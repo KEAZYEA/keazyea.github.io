@@ -1197,6 +1197,12 @@ async function signOutUser() {
         if (!currentUser) throw new Error("Sign in first.");
         return callTokensApi("useFrost", { giveawayId });
     }
+    // ↩️ Changed your mind: the Frost Doubler comes back off that giveaway (while entries are open).
+    async function removeFrostDoubler(giveawayId) {
+        await waitForAuthReady();
+        if (!currentUser) throw new Error("Sign in first.");
+        return callTokensApi("removeFrost", { giveawayId });
+    }
 
     // Changes your stake to exactly `amount` (0 removes it); the difference
     // goes back to, or comes out of, your wallet.
@@ -5954,7 +5960,7 @@ async function maybeRefreshAd(containerId) {
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items
         trackProgress, getProgressStatus, claimAchievement, setShownBadges, setProfileLike, openItemChest, trickOrTreat, claimEventGift, buyEventItem, sendSpookyGift, openSpookyGift,
-        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, buyHeartItem,
+        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, buyHeartItem,
         // profile
         getProfile, setProfile, isVipActive, isNoAdsActive, isBannedNow, shouldShowAds, listenToMyProfile,
         // unique names
