@@ -23,6 +23,8 @@
  *   unstake         { giveawayId }         -> refunds your whole stake (before leaving)
  *   useFrost        { giveawayId }         -> ❄️ a Frost Doubler: your tokens there count
  *                                              P.XMAS.doubler× in the draw (one use)
+ *   removeFrost     { giveawayId }         -> ↩️ takes it back off (back in your bag),
+ *                                              while entries are open
  *   reconcile       { giveawayId }         -> after a device switch, moves your
  *                                              stake to the new platform's total
  *   refundGiveaway  { giveawayId }         -> admin only, before deleting: refunds
@@ -625,7 +627,8 @@ async function setStake(db, uid, body, now) {
    one giveaway, while entries are open and your side hasn't been drawn. Kept
    on your inventory (frostOn: { giveawayId: at }, server-only — the draw and
    the odds read it there); the giveaway counts them (frostCount) so its odds
-   are worked out again. Comes back if the giveaway's cancelled and refunded. */
+   are worked out again. Comes back if the giveaway's cancelled and refunded,
+   or if you take it back off (removeFrost) before entries close. */
 async function useFrost(db, uid, body, now) {
   const { giveawayId } = body;
   if (!isDocId(giveawayId)) throw new HttpError(400, "Missing giveaway.");
@@ -649,6 +652,33 @@ async function useFrost(db, uid, body, now) {
     tx.set(iRef, { frostDoublers: have - 1, frostOn: { ...(d.frostOn || {}), [giveawayId]: now }, updatedAt: now }, { merge: true });
     tx.update(gRef, { frostCount: FieldValue.increment(1), ...max });
     return { ok: true, frost: true, frostDoublers: have - 1, ...max };
+  });
+}
+
+/* ↩️ Changed your mind? Take a ❄️ Frost Doubler back off a giveaway: it goes
+   back in your bag to use anywhere, and your tokens there count ×1 again.
+   Only while entries are open and your side hasn't been drawn — the same
+   window as putting one on. */
+async function removeFrost(db, uid, body, now) {
+  const { giveawayId } = body;
+  if (!isDocId(giveawayId)) throw new HttpError(400, "Missing giveaway.");
+  await assertNotBanned(db, uid);
+  const gRef = db.collection("secretGiveaways").doc(giveawayId);
+  const eRef = gRef.collection("entries").doc(uid);
+  const iRef = db.collection("inventories").doc(uid);
+  return db.runTransaction(async (tx) => {
+    const [g, e, inv] = await tx.getAll(gRef, eRef, iRef);
+    if (!g.exists) throw new HttpError(404, "This giveaway no longer exists.");
+    const d = inv.exists ? inv.data() : {};
+    if (!frostOn(d, giveawayId)) throw new HttpError(400, "There's no ❄️ Frost Doubler of yours on this giveaway.");
+    const gd = g.data(), ed = e.exists ? e.data() : {};
+    if ((gd.expiresAt || 0) <= now) throw new HttpError(400, "Entries have closed, so the Frost Doubler stays on.");
+    if (e.exists && poolDrawn(gd, ed.platform)) throw new HttpError(400, "The draw has already happened, so the Frost Doubler is used.");
+    const have = Math.max(0, Math.floor(d.frostDoublers || 0));
+    const max = e.exists ? await maxStakesWith(db, tx, gRef, uid, ed.platform, ed.tokens || 0, false) : {};
+    tx.set(iRef, { frostDoublers: have + 1, frostOn: { ...(d.frostOn || {}), [giveawayId]: false }, updatedAt: now }, { merge: true });
+    tx.update(gRef, { frostCount: FieldValue.increment(-1), ...max });
+    return { ok: true, frost: false, frostDoublers: have + 1, ...max };
   });
 }
 
@@ -1358,6 +1388,7 @@ module.exports = async (req, res) => {
       case "stake": result = await stake(db, uid, body, now); break;
       case "unstake": result = await unstake(db, uid, body, now); break;
       case "useFrost": result = await useFrost(db, uid, body, now); break;
+      case "removeFrost": result = await removeFrost(db, uid, body, now); break;
       case "setStake": result = await setStake(db, uid, body, now); break;
       case "reconcile": result = await reconcile(db, uid, body); break;
       case "refundGiveaway": result = await refundGiveaway(db, uid, body, now); break;

@@ -1640,6 +1640,43 @@ describe("🎅 tokens back and ❄️ Frost Doublers on Secret Giveaways (api/to
         assert.equal(odds.body.mine, 10, "10 more balls from the doubler");
         assert.equal(odds.body.itemExtra.ios, 10);
     });
+    test("↩️ removeFrost: changed your mind — the Frost Doubler goes back in your bag, ×1 again, and it can go on another giveaway", async () => {
+        db._data.set("inventories/player1", { items: {}, perks: {}, frostDoublers: 1 });
+        assert.match((await act({ action: "removeFrost", giveawayId: "g1" })).body.error, /no ❄️ Frost Doubler of yours/, "nothing on it yet");
+        await act({ action: "stake", giveawayId: "g1", amount: 10 });
+        assert.equal((await act({ action: "useFrost", giveawayId: "g1" })).status, 200);
+        assert.equal(inv().frostDoublers, 0);
+        assert.equal(db._data.get("secretGiveaways/g1").maxScoreIos, 20);
+        const r = await act({ action: "removeFrost", giveawayId: "g1" });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.equal(r.body.frostDoublers, 1);
+        assert.equal(inv().frostDoublers, 1, "back in the bag");
+        assert.equal(inv().frostOn.g1, false, "off this giveaway");
+        assert.equal(db._data.get("secretGiveaways/g1").frostCount, 0, "the odds are worked out again");
+        assert.equal(db._data.get("secretGiveaways/g1").maxScoreIos, 10, "the top bid is ×1 again");
+        assert.equal((await act({ action: "secretOdds", giveawayId: "g1" })).body.mine, 0, "no extra balls any more");
+        assert.equal(balance(), 990, "your tokens stay where they are");
+        assert.match((await act({ action: "removeFrost", giveawayId: "g1" })).body.error, /no ❄️ Frost Doubler of yours/, "can't take it back twice");
+        assert.equal(inv().frostDoublers, 1, "no free doublers");
+        // …and use it again: on another giveaway, or this one
+        db._data.set("secretGiveaways/g2", { title: "Other one", expiresAt: Date.now() + 864e5, winners: [] });
+        db._data.set("secretGiveaways/g2/entries/player1", { platform: "ios", tokens: 0 });
+        await act({ action: "stake", giveawayId: "g2", amount: 5 });
+        assert.equal((await act({ action: "useFrost", giveawayId: "g2" })).status, 200, "on another giveaway");
+        assert.equal(inv().frostDoublers, 0);
+        assert.ok(inv().frostOn.g2);
+    });
+    test("↩️ removeFrost: not once entries have closed or the draw has happened — it stays used", async () => {
+        db._data.set("inventories/player1", { items: {}, perks: {}, frostDoublers: 0, frostOn: { g1: Date.now() } });
+        db._data.set("secretGiveaways/g1/entries/player1", { platform: "ios", tokens: 5 });
+        db._data.set("secretGiveaways/g1", { title: "Big one", expiresAt: Date.now() - 1, winners: [], frostCount: 1 });
+        assert.match((await act({ action: "removeFrost", giveawayId: "g1" })).body.error, /Entries have closed/);
+        db._data.set("secretGiveaways/g1", { title: "Big one", expiresAt: Date.now() + 864e5, winners: [{ platform: "ios", uid: "someone" }], frostCount: 1 });
+        assert.match((await act({ action: "removeFrost", giveawayId: "g1" })).body.error, /draw has already happened/);
+        assert.equal(inv().frostDoublers, 0, "none given back");
+        assert.ok(inv().frostOn.g1, "still on");
+        assert.equal(db._data.get("secretGiveaways/g1").frostCount, 1);
+    });
     test("❄️ not on a closed giveaway or one without tokens", async () => {
         db._data.set("inventories/player1", { items: {}, perks: {}, frostDoublers: 3 });
         db._data.set("secretGiveaways/g1/entries/player1", { platform: "ios", tokens: 5 });
@@ -1679,6 +1716,8 @@ describe("🎄 the calendar in the app (Store, Home, Secret Giveaways)", () => {
         const promo = read("promo.html");
         assert.match(promo, /function frostHtml\(g, entry, closed\)/);
         assert.match(promo, /AppState\.useFrostDoubler\(giveawayId\)/);
+        assert.match(promo, /if \(myFrost\.has\(g\.id\)\) return closed \? "" : `<div class="frost-box"><button type="button" class="frost-btn frost-back" id="frostBack_\$\{g\.id\}" onclick="handleRemoveFrost\('\$\{g\.id\}'\)">↩️ Take the Frost Doubler back<\/button>/, "↩️ take it back while entries are open");
+        assert.match(promo, /const r = await AppState\.removeFrostDoubler\(giveawayId\);\s+myFrost\.delete\(giveawayId\); myFrostCount = r\.frostDoublers;/);
         assert.match(promo, /const myWeight = \(staked, gid\) => window\.ProgressCore \? ProgressCore\.secretWeight\(staked, mySecretPerks, myFrost\.has\(gid\)\)/);
         assert.doesNotMatch(promo, /myWeight\(staked\)|myBid\(staked\)|myWeight\(draftTokens\)/, "every odds figure knows its giveaway");
         assert.match(promo, /🎅 \+\$\{c\.back\} 🪙 back/);

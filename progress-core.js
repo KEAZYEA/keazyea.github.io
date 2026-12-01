@@ -550,7 +550,8 @@
          Frost Doublers and things nobody else can get.
        A ❄️ Frost Doubler (only from Premium): use one on a Secret Giveaway
        you're in and your 🪙 there count XMAS.doubler× in its draw. One use,
-       one giveaway; it doesn't run out until you use it.
+       one giveaway; it doesn't run out until you use it, and it can be taken
+       back off (api/tokens.js removeFrost) until entries close.
        A door's prize: { tokens, stardust, hearts, draws, doubler, item }.
        api/progress.js opens the doors and keeps them in inventories/{uid}.xmas
        = { premium, boughtAt, free: { day: at }, prem: { day: at }, swept }. */
