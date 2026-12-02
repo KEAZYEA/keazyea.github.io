@@ -98,3 +98,34 @@ describe("🏰 The Keep: 🪙 for a new find (api/progress.js keepFinds)", () =>
         assert.equal(db._data.has("keepFinds/player1"), false);
     });
 });
+
+describe("☁️ The Keep's progress on your account (api/progress.js keepLoad / keepSave)", () => {
+    let db;
+    const act = (body, token = "player-token") => call("progress.js", { token, body });
+    beforeEach(() => {
+        db = memoryFirestore();
+        db._data.set("users/player1", { name: "Ezra" });
+        db._data.set("tokenWallets/player1", { balance: 10 });
+        state.db = db;
+    });
+    test("nothing kept yet: an empty answer; kept: the same save back, on any device", async () => {
+        const none = await act({ action: "keepLoad" });
+        assert.equal(none.status, 200); assert.equal(none.body.save, null);
+        const save = { t: Date.now() - 1000, story: { cleared: { south: true } }, gold: 120 };
+        const put = await act({ action: "keepSave", save });
+        assert.equal(put.status, 200, JSON.stringify(put.body));
+        const back = await act({ action: "keepLoad" });
+        assert.deepEqual(back.body.save, save);
+        assert.equal(back.body.t, save.t);
+        assert.equal((await act({ action: "keepLoad" }, "player2-token")).body.save, null, "your save is yours: someone else gets theirs");
+        assert.equal(db._data.get("tokenWallets/player1").balance, 10, "keeping it pays nothing");
+    });
+    test("no save, a list, a giant one, no sign-in — refused; a time from the future is pulled back to now", async () => {
+        assert.equal((await act({ action: "keepSave" })).status, 400);
+        assert.equal((await act({ action: "keepSave", save: [1, 2] })).status, 400);
+        assert.equal((await act({ action: "keepSave", save: { junk: "x".repeat(D.SAVE_MAX) } })).status, 400);
+        assert.equal((await act({ action: "keepSave", save: { a: 1 } }, null)).status, 401);
+        const r = await act({ action: "keepSave", save: { t: Date.now() + 9e9 } });
+        assert.ok(r.body.t <= Date.now());
+    });
+});

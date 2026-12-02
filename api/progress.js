@@ -44,6 +44,9 @@
  *                                 (after that, status opens the Premium ones left, once)
  *   trickOrTreat { count }     -> 1 or 10 knocks at an event's door (P.EVENTS),
  *                                 only while it's on; each a treat or a trick
+ *   keepLoad {}                -> 🏰 The Keep's progress kept on your account ({ save, t }, or save: null)
+ *   keepSave { save }          -> keeps it there (the page merges it with the device's own first —
+ *                                  dungeon-core.js mergeSaves), so a phone and a computer share one
  *   keepFinds { ids }          -> 🏰 The Keep: D.FIND_TOKENS 🪙 for each of its rare-or-better
  *                                 things (D.findPays) you've found — once per thing per account, ever
  *
@@ -82,6 +85,7 @@
  *   heartGifts/{to}_{day}_{from}  { to, from, fromName, day, at, collected } — a heart
  *                              waiting to be collected (then collected: true)
  *   chestOpens/{id}          a log of every chest opened
+ *   keepSaves/{uid}          { json, t, size, updatedAt } — The Keep's progress (a JSON string: it pays nothing — the 🪙 for finds are keepFinds)
  *   keepFinds/{uid}          { ids: {itemId: at}, count, tokens } — The Keep's things already paid for
  */
 
@@ -1126,6 +1130,27 @@ async function keepFinds(db, uid, body, now) {
     return { ok: true, paid, fresh, balance, found: [...new Set([...Object.keys(had), ...fresh])] };
   });
 }
+/* ☁️ The Keep's progress on your account, so every device you sign in on
+   plays the same game. It's your own game's state and pays nothing (the 🪙
+   for finds are keepFinds, checked above), so it's kept as you send it — a
+   JSON string, one per account, no bigger than D.SAVE_MAX. */
+async function keepLoad(db, uid) {
+  const s = await db.collection("keepSaves").doc(uid).get();
+  if (!s.exists || typeof s.data().json !== "string") return { ok: true, save: null, t: 0 };
+  let save = null;
+  try { save = JSON.parse(s.data().json); } catch (e) { save = null; }
+  return { ok: true, save: save && typeof save === "object" && !Array.isArray(save) ? save : null, t: Number(s.data().t) || 0 };
+}
+async function keepSave(db, uid, body, now) {
+  const save = body.save;
+  if (!save || typeof save !== "object" || Array.isArray(save)) throw new HttpError(400, "Nothing to save.");
+  const json = JSON.stringify(save);
+  if (json.length > D.SAVE_MAX) throw new HttpError(400, "That save is too big to keep.");
+  await assertNotBanned(db, uid);
+  const t = Math.min(now, Math.max(0, Math.floor(Number(save.t) || now))); // (never from the future)
+  await db.collection("keepSaves").doc(uid).set({ json, t, size: json.length, updatedAt: now });
+  return { ok: true, t };
+}
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -1169,6 +1194,8 @@ module.exports = async (req, res) => {
       case "sendSpookyGift": result = await sendSpookyGift(db, uid, body, now); break;
       case "openSpookyGift": result = await openSpookyGift(db, uid, body, now); break;
       case "keepFinds": result = await keepFinds(db, uid, body, now); break;
+      case "keepLoad": result = await keepLoad(db, uid); break;
+      case "keepSave": result = await keepSave(db, uid, body, now); break;
       default: throw new HttpError(400, "Unknown action.");
     }
     res.status(200).json(result);

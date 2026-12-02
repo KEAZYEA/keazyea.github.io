@@ -375,6 +375,8 @@
             font-size: 1.3rem;
             background: linear-gradient(90deg, #fff, #d6c2ff); -webkit-background-clip: text; background-clip: text; color: transparent;
         }
+        /* its emoji in their own colours (the gradient would paint them white) */
+        .secret-card h3 .emo, h1 .emo { color: #fff; -webkit-text-fill-color: #fff; }
         .secret-card.entered { border-color: rgba(69, 170, 56, 0.55); box-shadow: 0 0 0 1px rgba(69, 170, 56, 0.15), 0 8px 24px rgba(0, 0, 0, 0.3); }
         .secret-card.closed { opacity: 0.82; background: rgba(26, 26, 46, 0.85); border-color: #2a2a4a; }
 
@@ -1301,6 +1303,11 @@
             updateModalScrollLock();
 
             /* ---------------- PROMO CODES (Firestore-backed) ---------------- */
+            /* An emoji in a title with a gradient fill (a giveaway's name) was painted over by the
+               gradient — it came out white. Each run of emoji gets a solid fill of its own, so it
+               shows in its own colours on top. (Run after escaping: it only adds the span.) */
+            const EMOJI_RUN = /(?:[0-9#*]\uFE0F?\u20E3|\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}\uFE0F?)*)+/gu;
+            const keepEmojiColour = (html) => String(html).replace(EMOJI_RUN, m => `<span class="emo">${m}</span>`);
             function escapeHtml(str) {
                 return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
             }
@@ -3758,7 +3765,7 @@ if (user && user.uid === winnerData.winnerUid) {
 
                 return `
                 <div class="secret-card${isExpired ? " closed" : ""}${detail.entry ? " entered" : ""}" id="secretCard_${g.id}">
-                    <div class="sc-head"><h3>${escapeHtml(g.title)}</h3><span class="sc-timer${!isExpired && g.expiresAt - Date.now() < 3600e3 ? " urgent" : ""}"${isExpired ? "" : ` data-ends="${g.expiresAt}"`}>${isExpired ? "Closed" : endsInText(g.expiresAt)}</span></div>
+                    <div class="sc-head"><h3>${keepEmojiColour(escapeHtml(g.title))}</h3><span class="sc-timer${!isExpired && g.expiresAt - Date.now() < 3600e3 ? " urgent" : ""}"${isExpired ? "" : ` data-ends="${g.expiresAt}"`}>${isExpired ? "Closed" : endsInText(g.expiresAt)}</span></div>
                     <div class="sc-chips">${chips}</div>
                     ${revealButtonsHtml}
                     ${bodyHtml}

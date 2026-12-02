@@ -414,6 +414,59 @@ describe("🎒 the bag", () => {
     });
 });
 
+describe("☁️ one game on every device: two saves merged", () => {
+    test("the newer save's bag and shards — and every road, story scene, find and recipe from both, and the higher level", () => {
+        const phone = { t: 200, story: { cleared: { south: true }, seen: { intro: true, south: true } }, gold: 50, hero: { lv: 4, xp: 10 }, seen: { bone: true }, coined: { frostHeart: 1 } };
+        const pc = { t: 300, story: { cleared: {}, seen: { intro: true } }, gold: 400, hero: { lv: 2, xp: 5 }, seen: { fang: true }, recipes: { bonePlate: true }, inv: { slots: 20, items: [{ id: "fang", n: 2 }] } };
+        const m = D.mergeSaves(pc, phone);
+        assert.deepEqual(m.story.cleared, { south: true }, "the south road you cleared on your phone");
+        assert.deepEqual(m.story.seen, { intro: true, south: true });
+        assert.equal(m.gold, 400, "the newer one's pouch"); assert.deepEqual(m.inv, pc.inv, "and its bag");
+        assert.deepEqual(m.hero, { lv: 4, xp: 10 }, "the higher level");
+        assert.deepEqual(m.seen, { fang: true, bone: true }); assert.deepEqual(m.recipes, { bonePlate: true }); assert.deepEqual(m.coined, { frostHeart: 1 });
+        assert.equal(m.t, 300);
+        assert.deepEqual(D.mergeSaves(phone, pc), m, "either way round");
+        assert.equal(D.mergeSaves(null, phone).gold, 50); assert.deepEqual(D.mergeSaves(phone, []).story.cleared, { south: true });
+        pc.story.cleared.west = true; assert.equal(m.story.cleared.west, undefined, "a copy — not tied to either");
+    });
+});
+
+describe("🔥 a fairer furnace · 💀 keeping half · 📦 a chest with no end", () => {
+    test("every miss on a recipe adds +10% to its next try — up to 100%, so it can't fail forever", () => {
+        const rec = D.RECIPES.find(r => r[3] <= 0.5);
+        assert.equal(D.FUSE_PITY, 0.1);
+        assert.equal(D.fuseChance(rec, 0, 0), rec[3]);
+        assert.ok(Math.abs(D.fuseChance(rec, 0, 2) - (rec[3] + 0.2)) < 1e-9);
+        assert.equal(D.fuseChance(rec, 0, 99), 1, "never past 100%");
+        assert.equal(D.fuseChance(rec, 5, 0), 0.95, "levels alone still stop at 95%");
+        assert.equal(D.fuseChance(rec, 0, -3), rec[3]); assert.equal(D.fuseChance(rec, 0, "x"), rec[3]);
+        const [a, b] = rec;
+        assert.equal(D.fuse(a, b, () => rec[3] + 0.05, 0, 0).ok, false);
+        assert.equal(D.fuse(a, b, () => rec[3] + 0.05, 0, 1).ok, true, "one miss later, the same roll works");
+        assert.equal(D.fuse(a, b, () => 0.999, 0, 99).ok, true, "enough misses: it always works");
+    });
+    test("a failure costs only the one worth less (rarity, then gear over a material, then level) — a tie loses the second", () => {
+        assert.equal(D.failLoses({ id: "bone" }, { id: "frostHeart" }), 0, "the common material goes, not the epic one");
+        assert.equal(D.failLoses({ id: "frostHeart" }, { id: "bone" }), 1);
+        assert.equal(D.failLoses({ id: "ironMace", lv: 5 }, { id: "ironMace", lv: 2 }), 1, "the lower level goes");
+        assert.equal(D.failLoses({ id: "bone" }, { id: "bone" }), 1, "a tie: the second");
+        const gear = Object.keys(D.ITEMS).find(id => D.isGear(id) && D.ITEMS[id].rarity === "common"), mat = Object.keys(D.ITEMS).find(id => D.ITEMS[id].kind === "mat" && D.ITEMS[id].rarity === "common");
+        assert.equal(D.failLoses({ id: gear }, { id: mat }), 1, "same rarity: the material goes, the gear stays");
+    });
+    test("💀 you keep half of a trip's finds — rounded your way", () => {
+        assert.equal(D.DEATH_KEEP, 0.5);
+        assert.deepEqual([0, 1, 2, 3, 7, 10].map(D.deathLoss), [0, 0, 1, 1, 3, 5]);
+        assert.equal(D.deathLoss(-4), 0); assert.equal(D.deathLoss(undefined), 0);
+    });
+    test("📦 the chest has no limit — a bag still stops at 50", () => {
+        const c = D.cleanBag({ slots: D.CHEST.slots }, D.CHEST.slots);
+        assert.equal(c.slots, D.CHEST.slots);
+        for (let i = 0; i < 300; i++) assert.equal(D.bagAdd(c, "ironMace"), 1);
+        assert.equal(c.items.length, 300);
+        assert.equal(D.cleanBag({ slots: 9999 }).slots, D.BAG.max, "a bag's still capped");
+    });
+});
+
 describe("🏰 the page", () => {
     const page = read("dungeon.html");
     const between = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i >= 0 && j > i, `${a} … ${b}`); return page.slice(i, j); };
@@ -463,19 +516,27 @@ describe("🏰 the page", () => {
     });
     test("👑 each road's boss waits in its lair: walk in and the fight's on, run off and it falls back; beat it and the story moves on (once)", () => {
         assert.match(page, /if \(!G\.boss && !G\.lairDone && d < lair\.r \* 0\.7\) startBoss\(lair\);/);
-        assert.match(page, /else if \(G\.boss && d > lair\.r \+ 190\) \{/);
+        assert.match(page, /const BOSS_LEASH = 190;/);
+        assert.match(page, /if \(G\.boss && d > lair\.r \+ BOSS_LEASH\) \{ \/\/ ran off: it falls back to its lair, healed/);
+        // 🚧 its range is drawn on the ground while it's awake (and you're warned near the edge)
+        const lairDraw = between('if (t.kind === "lair") {', "return;\n        }");
+        assert.match(lairDraw, /if \(G\.boss\) \{ \/\/ 🚧 its range[^\n]*\n\s*const R2 = t\.r \+ BOSS_LEASH,/);
+        assert.match(lairDraw, /\[pa, pa \+ Math\.PI\]\.forEach\(a => drawLabel\("🚧 Boss range — past here it falls back"/, "labelled where you'd cross it (always on screen)");
+        assert.match(page, /if \(vis\(t, t\.kind === "lair" && G\.boss \? t\.r \+ BOSS_LEASH \+ 20 : 90\)\) drawThing\(t\);/, "the ring's drawn even when the lair's off screen");
+        assert.match(page, /else if \(G\.boss && d > lair\.r \+ BOSS_LEASH - 70 && G\.time - \(G\.leashT \|\| -9\) > 3\) \{ G\.leashT = G\.time; toast\(`🚧 Leaving the boss's ring/);
         const down = between("function bossDown(b) {", "function bossThink");
         assert.match(down, /const road = G\.wild\.road, first = !story\(\)\.cleared\[road\];\s*story\(\)\.cleared\[road\] = true; writeSave\(save\);/);
         assert.match(down, /if \(first\) setTimeout\(\(\) => \{ if \(G && !G\.over\) storyTalk\(STORY1\.beats\[road\]\.after, road === "north" \? \(\) => storyTalk\(STORY1\.end\) : null\); \}, 1300\);/, "the clue — and after the north road, the end");
     });
-    test("🏠 your house: the furnace fuses, the chest keeps 40 slots, the bed heals, the door goes back out", () => {
+    test("🏠 your house: the furnace fuses, the chest never fills up, the bed heals, the door goes back out", () => {
         const os = between("function openStation(id) {", "\n    }\n");
         assert.match(os, /if \(id === "house"\) return startRun\(\{ mode: "house"/);
         assert.match(os, /if \(id === "furnace"\) return openPanel\("fusion"\);/);
         assert.match(os, /if \(id === "storage"\) return openPanel\("storage"\);/);
         assert.match(os, /if \(id === "bed"\) \{ const p = G\.player; p\.hp = p\.maxHp; p\.mana = p\.maxMana;/);
         assert.match(os, /if \(id === "door"\) return startLobby\("house"\);/);
-        assert.match(page, /save\.chest = D\.cleanBag\(\{ slots: 40, \.\.\.\(save\.chest \|\| \{\}\) \}\); save\.chest\.slots = 40;/);
+        assert.match(page, /save\.chest = D\.cleanBag\(\{ \.\.\.\(save\.chest \|\| \{\}\), slots: D\.CHEST\.slots \}, D\.CHEST\.slots\);/, "📦 no limit");
+        assert.match(page, /const cells = \(bag\) => \(bag\.slots > D\.BAG\.max \? Math\.max\(20, Math\.ceil\(\(bag\.items\.length \+ 5\) \/ 5\) \* 5\) : bag\.slots\);/, "it draws what's in it and a row to spare (not 100,000 boxes)");
         assert.match(between("function moveStack(to, id) {", "function renderStorage"), /const went = D\.bagMoveAll\(from, dest, id\);/, "only what fits moves — gear keeps its level, nothing's lost");
     });
     test("🛒 the shop and 🪞 the wardrobe are your account's: the Store's prices, bought and worn through the server", () => {
@@ -515,17 +576,23 @@ describe("🏰 the page", () => {
         assert.match(page, /<button type="button" class="hud-btn" id="bagBtn"/);
         assert.match(page, /D\.rollMats\(e\.type, rnd, stats\.luck\)\.forEach\(id => dropAt\(e\.x, e\.y, \{ kind: "mat", id \}\)\)/);
         assert.match(page, /it\.kind === "potion" \? potionSvg\(it\.color, sz\)/, "potions are drawn as bottles");
-        assert.match(page, /if \(\(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) && D\.bagFull\(inv\(\), k\.kind === "potion" \? "hpPot" : "mpPot"\)\) continue;/);
+        assert.match(page, /if \(\(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) && !needsPotion\(k\.kind\) && D\.bagFull\(inv\(\), k\.kind === "potion" \? "hpPot" : "mpPot"\)\) continue;/, "a full bag leaves it — unless you need it now");
         assert.match(page, /else if \(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) \{ const id = k\.kind === "potion" \? "hpPot" : "mpPot"; if \(gainItem\(id\)\)/);
     });
-    test("🔥 the furnace: ⚠️ asks first (what a failure costs), takes both, rolls (levelled gear: a better chance), then empties; a failure knocks gear a level down", () => {
+    test("🔥 the furnace (fairer): the chance always shows, a failure costs only ONE thing, and every miss adds +10% to that recipe", () => {
         assert.match(page, /if \(b\.id === "fuseGo"\) return askFuse\(\);/, "🔥 Fuse asks first");
         assert.match(page, /\[\{ label: "🔥 Fuse", main: true, id: "fuseSure", go: \(\) => \{ closeSheet\(\); doFuse\(\); \} \}, NOT_NOW\]/);
-        assert.match(page, /<div class="warn-box">⚠️ <b>Fusing can fail\.<\/b>/, "always said up front");
+        assert.match(page, /<div class="warn-box">⚠️ <b>Fusing can fail<\/b> — the chance always shows first\. A failure costs only <b>one<\/b> of the two/, "always said up front");
+        const rf = between("function renderFusion() {", "function recipeRow");
+        assert.match(rf, /chance = rec \? Math\.round\(D\.fuseChance\(rec, D\.levelBonus\(\.\.\.fLvs\(\)\), fails\) \* 100\) : 0;/, "the chance for any real mix — known or not");
+        assert.match(rf, /\$\{shown \? `📜 \$\{esc\(out\.name\)\}` : "❔ Something new"\} · ✨ <b>\$\{chance\}%<\/b> chance/);
+        assert.match(rf, /\(!rec \? `<p class="chance">🪨 These two don't go together — nothing would come out/, "a pair that makes nothing says so — and has no 🔥 Fuse");
+        assert.match(between("function askFuse() {", "function doFuse"), /if \(!rec\) return;/);
         const df = between("function doFuse() {", "// 📖 the collection");
         assert.match(df, /const ea = take\(a\), ec = take\(c\);\s*fuseA = fuseB = null;/, "both taken, the furnace emptied");
-        assert.match(df, /const res = D\.fuse\(ea\.id, ec\.id, fuseRoll, D\.levelBonus\(\.\.\.lvs\)\);/);
-        assert.match(df, /const after = !res\.ok \|\| res\.junk \? \[ea, ec\]\.map\(e => \{ const back = D\.afterFail\(e\); if \(back\) D\.bagAdd\(b, back\.id, 1, back\);/);
+        assert.match(df, /const res = D\.fuse\(ea\.id, ec\.id, fuseRoll, D\.levelBonus\(\.\.\.lvs\), failsOf\(rec\)\);/);
+        assert.match(df, /const li = D\.failLoses\(ea, ec\);\s*const after = !res\.ok \|\| res\.junk \? \[ea, ec\]\.map\(\(e, i\) => \{\s*if \(i !== li\) \{ D\.bagAdd\(b, e\.id, 1, D\.isGear\(e\.id\) \? e : undefined\); return \[e, "kept"\]; \}\s*const back = D\.afterFail\(e\); if \(back\) D\.bagAdd\(b, back\.id, 1, back\);/, "a failure: the one worth less goes, the other comes back");
+        assert.match(df, /if \(rec\) \{ if \(res\.ok && !res\.junk\) delete fuseFails\(\)\[rec\[2\]\]; else fuseFails\(\)\[rec\[2\]\] = failsOf\(rec\) \+ 1; \}/, "a miss counts; a success starts it over");
         assert.match(df, /const newLv = res\.ok && !res\.junk && D\.isGear\(res\.out\) \? D\.startLevel\(res\.out, lvs\) : 1;/, "made gear starts at half the best level in");
         assert.match(df, /if \(res\.ok\) gainItem\(res\.out, 1, \{ lv: newLv \}\); else writeSave\(save\);/);
     });
@@ -534,7 +601,7 @@ describe("🏰 the page", () => {
         assert.match(page, /worn\.forEach\(e => \{ if \(D\.addXp\(e, n\)\) up = e; \}\);\s*writeSave\(save\);/);
         assert.match(page, /else if \(k\.kind === "recipe"\) \{ [^}]*learnRecipe\(\); \}/);
         assert.match(page, /const id = D\.recipeToLearn\(Object\.fromEntries\(D\.RECIPES\.map\(r => \[r\[2\], known\(r\[2\]\)\]\)\), rnd\);/);
-        assert.match(page, /const potFor = \(k\) => Object\.keys\(D\.ITEMS\)\.filter\(id => D\.ITEMS\[id\]\.kind === "potion" && D\.ITEMS\[id\]\[k\] && D\.bagCount\(b, id\)\)/);
+        assert.match(page, /function potFor\(k\) \{ const b = inv\(\); return Object\.keys\(D\.ITEMS\)\.filter\(id => D\.ITEMS\[id\]\.kind === "potion" && D\.ITEMS\[id\]\[k\] && D\.bagCount\(b, id\)\)/);
         assert.match(page, /stats = withBuffs\(baseStats\(outfit, gear\(\)\), \(G && G\.buffs\) \|\| \[\]\);\s*if \(!G \|\| !plan\) return;\s*const p = G\.player, home = plan\.mode === "lobby" \|\| plan\.mode === "house";/, "a level-up mid-run keeps your elixirs (and your HP as it is)");
         assert.match(page, /const intro = \(\) => \{ if \(!me\.loaded\) return setTimeout\(intro, 200\); if \(!story\(\)\.seen\.intro && /, "the intro waits for your account (or it's remembered in the guest's save)");
         // 🪙 for a new find: asked of the server (once per thing), on a find and on signing in
@@ -542,15 +609,15 @@ describe("🏰 the page", () => {
         assert.match(page, /ids = Object\.keys\(seen\(\)\)\.filter\(id => D\.findPays\(id\) && !coined\(\)\[id\]\)/, "only rare-or-better finds are asked for");
         assert.match(page, /emoji\(t\.open \? "📭" : "🧰"/, "an opened crate is an empty box, not a 🪙");
         assert.ok(!/emoji\(t\.open \? "🪙"/.test(page));
-        assert.match(page, /me\.signedIn = true;\s*setTimeout\(payFinds, 0\);/);
+        assert.match(page, /me\.signedIn = true;\s*await cloudMerge\(A\);[^\n]*\n\s*setTimeout\(payFinds, 0\);/);
         assert.match(page, /if \(!me\.signedIn \|\| paying \|\| !window\.AppState \|\| !window\.AppState\.keepFinds\) return;/, "a guest's never asked; one at a time");
         assert.match(page, /\(r\.found \|\| \[\]\)\.forEach\(id => \{ coined\(\)\[id\] = true; \}\);/, "what the server's paid is remembered (not asked again)");
         assert.match(page, /const hero = \(\) => \(save\.hero = D\.heroEntry\(save\.hero\)\);/, "⭐ your level, kept in your save");
-        assert.match(page, /const h = hero\(\), was = h\.lv, ups = D\.heroXp\(h, n\);\s*writeSave\(save\);\s*if \(!ups\) return;\s*refreshStats\(\);\s*if \(G && G\.player\) \{ const p = G\.player; p\.hp = p\.maxHp; p\.mana = p\.maxMana;/, "a level up: your stats again, fully healed");
+        assert.match(page, /const h = hero\(\), was = h\.lv, ups = D\.heroXp\(h, n\);\s*writeSave\(save\);\s*if \(!ups\) return;\s*sfx\("level", 0\);\s*refreshStats\(\);\s*if \(G && G\.player\) \{ const p = G\.player; p\.hp = p\.maxHp; p\.mana = p\.maxMana;/, "a level up: your stats again, fully healed");
         assert.match(page, /<i id="xpFill"><\/i><\/div><span id="lvText"><\/span>/);
         assert.match(page, /hudSet\("lvText", "t", `⭐ Lv \$\{h\.lv\}`\);/);
         assert.match(page, /<div class="hero-lv" id="heroLv">⭐ Lv \$\{hero\(\)\.lv\}/);
-        assert.match(page, /if \(weaponToo \|\| home\) G\.weapon = stats\.weapon;/, "gear put on (or taken off) in the city or house is in your hand at once");
+        assert.match(page, /if \(weaponToo \|\| home\) G\.weapon = heldWeapon\(\);/, "gear put on (or taken off) in the city or house is in your hand at once (or the weapon you found)");
     });
     test("🪞 the wardrobe sells the Store's things too: sorted by any stat, filtered, ✨ your best overall or for one stat", () => {
         assert.match(page, /const buy = C\.WEARABLE\.filter\(id => \{ const w = C\.wearOf\(id\); return w && w\.slot === sl && !ownsIt\(id\) && P\.buyPrice\(id\) && C\.thingOf\(id\); \}\);/);
@@ -565,13 +632,108 @@ describe("🏰 the page", () => {
     test("❔ what you don't know stays a secret: the furnace won't say what comes out, the collection shows ???", () => {
         assert.match(page, /const known = \(id\) => !!seen\(\)\[id\] \|\| !!recipesKnown\(\)\[id\];/, "known: had it, or found its 📜 recipe");
         assert.match(page, /shown = rec && known\(rec\[2\]\);/, "the furnace names it only once you know it");
-        assert.match(page, /❔ An unknown mix — find its 📜 recipe on the roads, or try it and see/);
+        assert.match(page, /"❔ Something new"/, "an unknown mix: its chance, never its name");
         assert.match(page, /const mine = D\.RECIPES\.filter\(r => known\(r\[2\]\)\)/, "📜 your recipes: only the ones you know");
         assert.match(page, /if \(!known\(id\)\) return `<div class="recipe unseen"><span class="pic2" style="font-size:1\.4rem">❔<\/span><span class="eq"><b>\?\?\?<\/b><br>📍 \?\?\?<\/span><\/div>`;/);
     });
-    test("💀 fall on a road and this trip's materials go — only what this trip found", () => {
-        assert.match(page, /if \(plan\.mode === "wilds" && !won\) Object\.entries\(G\.trip \|\| \{\}\)\.forEach\(\(\[id, n\]\) => \{ const k = Math\.min\(n, D\.bagCount\(inv\(\), id\)\);/);
+    test("💀 fall on a road and you keep half of this trip's finds — only what this trip found can go", () => {
+        assert.match(page, /if \(plan\.mode === "wilds" && !won\) Object\.entries\(G\.trip \|\| \{\}\)\.forEach\(\(\[id, n\]\) => \{\s*const k = Math\.min\(D\.deathLoss\(n\), D\.bagCount\(inv\(\), id\)\);\s*if \(k && D\.bagTake\(inv\(\), id, k\)\) lost\.push\(\[id, k\]\);\s*if \(n - k > 0\) kept\.push\(\[id, n - k\]\);/);
+        assert.match(page, /you keep half of what you found<\/p>/);
+        assert.match(page, /"🚪 Give up \(lose half of what you found\)"/);
         assert.match(page, /if \(got && G && G\.trip && it\.kind === "mat"\) G\.trip\[id\] = \(G\.trip\[id\] \|\| 0\) \+ got;/);
+    });
+    test("🕷️ a shot starts from you and counts all along its step: a spider right on top of you gets hit", () => {
+        assert.match(page, /G\.shots\.push\(\{ from: "p", x: p\.x, y: p\.y, vx: Math\.cos\(a\) \* sp, vy: Math\.sin\(a\) \* sp,/, "from you — not 8 px ahead (past a spider that's on you)");
+        assert.match(page, /const ox = s\.x, oy = s\.y;[^\n]*\n\s*s\.x \+= s\.vx \* dt; s\.y \+= s\.vy \* dt;/);
+        assert.match(page, /if \(segDist\(e\.x, e\.y, ox, oy, s\.x, s\.y\) < e\.r \+ s\.r\) \{ s\.hits\.add\(e\);/, "anything it passed through this step");
+    });
+    test("🌊 a pond: you walk round it, but shots fly over it (both ways)", () => {
+        assert.match(page, /const solidAt = \(px, py, shot\) => \{/);
+        assert.match(page, /if \(G\.solids\) for \(const b of G\.solids\) if \(!\(shot && b\.low\) && px >= b\.x0/);
+        assert.match(page, /solid\(p\.x - o\.w \/ 2, p\.y - o\.h \/ 2, p\.x \+ o\.w \/ 2, p\.y \+ o\.h \/ 2, o\.kind === "pond"\);/, "only ponds are low — walls still stop shots");
+        assert.match(page, /if \(s\.kind !== "hammer" && solidAt\(s\.x, s\.y, true\)\)/);
+    });
+    test("🧱 a road's walls are drawn as stone (never like a 📦 crate); a picked herb leaves nothing behind", () => {
+        assert.match(page, /if \(t\.kind === "ruin"\) return drawRuin\(t\);/);
+        assert.match(page, /const RUIN_STONE = \{ south: /);
+        assert.doesNotMatch(between("function drawRuin(t) {", "function drawPickup"), /#7a5a3a|#9a6a34/, "none of a crate's wood browns");
+        assert.match(page, /if \(!t\.grown\) return; \/\/ picked: nothing left behind/);
+    });
+    test("⚔️ a weapon you find (or buy from the merchant) is yours: kept at home and out again, until you put it away", () => {
+        assert.match(page, /const foundWeapon = \(\) => \(save\.found && Object\.prototype\.hasOwnProperty\.call\(D\.WEAPONS, save\.found\) && save\.found !== stats\.weapon \? save\.found : null\);/);
+        assert.match(page, /const heldWeapon = \(\) => foundWeapon\(\) \|\| stats\.weapon;/);
+        assert.match(page, /weapon: heldWeapon\(\), buffs: runBuffs,/, "every trip starts with it in your hands");
+        assert.match(page, /save\.found = G\.weapon === stats\.weapon \? null : G\.weapon; writeSave\(save\);/, "equipping one saves it");
+        assert.match(page, /\+ foundRow\(\)\s*\+ `<div class="gear-row">/, "your bag shows it");
+        assert.match(page, /if \(b\.dataset\.p === "putaway"\) return askPutAway\(\);/);
+        assert.match(between("function askPutAway() {", "const statLines"), /go: \(\) => \{ save\.found = null; writeSave\(save\); if \(G\) G\.weapon = stats\.weapon;/);
+    });
+    test("🔷 out of mana: back to your own weapon (if you can still pay for it), the sling only after that", () => {
+        const f = between("function fire() {", "function explode");
+        assert.match(f, /const own = D\.WEAPONS\[stats\.weapon\] \|\| D\.WEAPONS\.sling;\s*w = own !== w && \(own\.mana \|\| 0\) <= p\.mana \? own : D\.WEAPONS\.sling;/);
+        assert.match(f, /\}\s*p\.mana -= w\.mana \|\| 0;/, "whatever it fires with, it pays for");
+    });
+    test("🧙 the merchant takes all your 🔶 — this trip's first, then your pouch", () => {
+        assert.match(page, /const shardsAll = \(\) => Math\.max\(0, G\.loot\.gold\) \+ gold\(\);/);
+        assert.match(between("function spendShards(n) {", "function openMerchant"), /G\.loot\.gold -= trip;\s*if \(n > trip\) \{ save\.gold = gold\(\) - \(n - trip\); writeSave\(save\);/);
+        assert.match(page, /if \(!price \|\| shardsAll\(\) < price\) return;\s*spendShards\(price\);/);
+    });
+    test("❤️ a hit that would finish you: a health potion goes down first", () => {
+        const h = between("function hurtPlayer(dmg, ignoreInv) {", "function fire");
+        assert.match(h, /if \(plan\.mode === "wilds"\) for \(let i = 0; i < 4 && p\.hp - d <= 0; i\+\+\) \{ const k = potFor\("heal"\); if \(!k\) break; drink\(k\); \}\s*p\.hp -= d;/);
+    });
+    test("🏘️ Head home: a button once the road's boss is down, and ☰ whenever nothing's after you — you keep everything", () => {
+        assert.match(page, /const homeOk = \(\) => !!G && !!plan && plan\.mode === "wilds" && !G\.over && !G\.boss && !G\.enemies\.some\(e => !e\.dead && !e\.prop && \(!e\.wild \|\| e\.angry\)\);/);
+        assert.match(page, /\$\("homeBtn"\)\.addEventListener\("click", \(\) => \{ if \(running && !paused && homeOk\(\)\) endRun\(true\); \}\);/);
+        assert.match(page, /const showHome = !!G\.lairDone && homeOk\(\);/);
+        assert.match(page, /if \(plan\.mode === "wilds" && homeOk\(\)\) btns\.push\(\["ghost", "🏘️ Head home \(keep everything you found\)"/);
+    });
+    test("🎵🔔 its own music (town, road, boss) and fight sounds — through the app's music.js and its settings", () => {
+        assert.match(page, /tune\(home \? "keepTown" : "keepRoad"\);/);
+        assert.match(page, /tune\("keepBoss"\); sfx\("roar", 0\);/);
+        ["swing", "shoot", "throw", "hit", "kill", "boom", "hurt", "coin", "pickup", "potion", "level"].forEach(n => assert.ok(page.includes(`"${n}"`) && Object.prototype.hasOwnProperty.call(require("../music.js").SFX, n), n));
+        assert.match(page, /if \(t - \(sfxLast\[name\] \|\| 0\) < \(gap == null \? 60 : gap\)\) return;/, "a fast weapon doesn't drown everything out");
+        assert.match(read("index.html"), /if \(window\.KihMusic && KihMusic\.gameSong\) KihMusic\.gameSong\(null\);/, "its tune stops when it closes");
+    });
+    test("🧊 no stall the first time you open the bag, wardrobe or shop: they're drawn once early, out of sight", () => {
+        const w = between("function warmPanels() {", "function closePanel");
+        assert.match(w, /scr\.style\.visibility = "hidden"; scr\.hidden = false;\s*try \{ panel = k; renderPanel\(\); void scr\.offsetHeight; \} catch \(e\) \{ \}\s*scr\.hidden = true; scr\.style\.visibility = ""; panel = was;/);
+        assert.match(w, /if \(!scr\.hidden \|\| !G\) return setTimeout\(\(\) => one\(list\), 1500\);/, "never while a panel's open");
+        assert.match(w, /one\(\["bag", "wardrobe", "shop"\]\);/);
+        assert.match(page, /me\.loaded = true;\s*setTimeout\(warmPanels, 1200\);/);
+    });
+    test("⚔️ your weapon is in your hand — drawn (not an emoji floating beside you), resting, swinging, thrusting, aiming", () => {
+        assert.match(page, /const bare = \{ \.\.\.outfit, wear: \{ \.\.\.\(outfit\.wear \|\| \{\}\), held: undefined, pet: undefined \} \};/, "the character's own held thing isn't drawn twice");
+        assert.match(page, /if \(heroImg && heroImg\.complete\) ctx\.drawImage\(heroImg, -13, -16, 26, 31\.2\);\s*ctx\.restore\(\);\s*drawHeld\(p, bob\);/);
+        assert.doesNotMatch(between("function drawPlayer() {", "function drawHeld"), /emoji\(w\.icon/, "no floating emoji weapon");
+        const h = between("function drawHeld(p, bob) {", "const HELD_REST");
+        assert.match(h, /const hx = p\.x \+ 5 \* f, hy = p\.y - 3 - bob;/, "the grip: the right fist");
+        assert.match(h, /if \(w\.kind === "slash" && since < 0\.2\)/);
+        assert.match(h, /else if \(w\.kind === "thrust" && since < 0\.22\)/);
+        Object.keys(D.WEAPONS).forEach(id => assert.ok(new RegExp(`case "${id}"`).test(between("function weaponArt(w) {", "function drawProp")) || id === "sling", `${id} is drawn`));
+        assert.match(page, /p\.lastAtk = G\.time; p\.lastW = w;/, "what it fired with (out of mana: your own)");
+    });
+    test("☁️ signed in, your progress is on your account: merged in when you arrive, sent up after a change and when you leave", () => {
+        assert.match(page, /function writeSave\(s\) \{ try \{ s\.t = Date\.now\(\); localStorage\.setItem\(SAVE_KEY\(\), JSON\.stringify\(s\)\); \} catch \(e\) \{ \} cloudSoon\(\); \}/);
+        assert.match(page, /function cloudSoon\(ms\) \{ if \(!me\.signedIn \|\| !cloudReady\) return;/, "a guest's stays on the device; nothing goes up before your account's has come in");
+        const m = between("async function cloudMerge(A) {", "\n    }\n");
+        assert.match(m, /save = D\.mergeSaves\(save, r\.save\);/);
+        assert.match(m, /if \(JSON\.stringify\(story\(\)\.cleared\) !== roadsWere && G && plan && plan\.mode === "lobby" && !G\.over\) startLobby\(\);/, "a road cleared elsewhere opens here at once");
+        assert.match(m, /cloudReady = true; cloudSoon\(1500\);/);
+        assert.match(page, /addEventListener\("visibilitychange", \(\) => \{ if \(document\.hidden\) cloudNow\(\); \}\);/);
+        assert.match(read("appState.js"), /async function keepSave\(save\) \{ return callProgressApi\("keepSave", \{ save \}\); \}/);
+    });
+    test("❤️ a potion you walk over while hurt is drunk at once; otherwise it goes in your bag", () => {
+        assert.match(page, /const needsPotion = \(kind\) => \{ const p = G\.player; return plan\.mode === "wilds" && \(kind === "potion" \? p\.hp < p\.maxHp \* 0\.65 : p\.mana < p\.maxMana \* 0\.5\); \};/);
+        assert.match(page, /else if \(\(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) && needsPotion\(k\.kind\)\) \{ if \(k\.kind === "potion"\) heal\(D\.LOOT\.potionHeal\); else refill\(D\.LOOT\.manaPotion\);/);
+    });
+    test("🔥 the furnace's empty slots say tap me; a recipe you can't make yet says what it needs", () => {
+        assert.match(page, /button\.fslot:not\(\.full\) \{ border-color: #ffd24a;[^}]*animation: slotPulse/);
+        assert.match(page, /<span class="ic">➕<\/span><small>Tap to pick<\/small>/);
+        assert.match(page, /<p class="fuse-how">👇 Tap a ➕ to put something in — or tap one of your 📜 recipes below<\/p>/);
+        assert.match(page, /if \(need\.length\) return toast\(`📜 \$\{esc\(D\.ITEMS\[r\[2\]\]\.name\)\} needs /);
+        assert.match(page, /\.toast \{ position: absolute; z-index: 40;/, "a message shows over a panel");
+        assert.match(page, /if \(!paused\) update\(dt\);\s*if \(toastT > 0\)/, "…and fades while it's open");
     });
     test("⏸ shows the controls", () => {
         ["<b>Move</b>", "<b>Attack</b>", "<b>Dash</b>", "<b>Use</b>", "<b>Bag</b>", "<b>Pause</b>", "WASD", "Space or J", "Shift or K", "← → to choose, Space or Enter to pick", "Esc"].forEach(t => assert.ok(page.includes(t), t));
