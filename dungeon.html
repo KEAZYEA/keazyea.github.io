@@ -635,7 +635,7 @@
         G.player = { x: 0, y: 0, r: 6, hp: stats.hp, maxHp: stats.hp, mana: stats.mana, maxMana: stats.mana, face: 1, aim: 0, cd: 0, dashCd: 0, dashT: 0, inv: 0, walk: 0, slow: 0, petT: 0, petA: 0 };
         enterFloor();
         const pl = G.player; camX = pl.x - innerWidth / scale / 2; camY = pl.y - innerHeight / scale / 2;
-        running = true; paused = false; last = performance.now(); raf = requestAnimationFrame(loop);
+        running = true; paused = false; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); // (one loop — the last place's stops)
     }
     const WILDS_LAYOUT = { rooms: [{ id: 0, gx: 1, gy: 1, type: "wilds", w: D.WILDS.w, h: D.WILDS.h }], links: [], theme: "wilds", mult: 1 };
     const HOUSE = { rooms: [{ id: 0, gx: 1, gy: 1, type: "house", w: 17, h: 13 }], links: [], theme: "house", mult: 1 };
@@ -2630,13 +2630,20 @@
 
     /* ---------------- the game loop ---------------- */
     let running = false, last = 0, raf = 0, paused = false;
+    /* One frame. Two guards (together they were "the game froze after equipping something"):
+       · a step never goes back in time — after a panel or sheet closes, `last` is the clock now, and the
+         browser's next frame can be stamped a moment earlier: a step below 0 made a ring or ripple that
+         had just started a negative size, which the canvas refuses (an error)…
+       · …and an error in a frame never stops the next one (it was asked for after drawing — so it never came). */
     function loop(ts) {
         if (!running) return;
-        const dt = Math.min(0.033, (ts - last) / 1000 || 0); last = ts;
-        if (!paused) update(dt);
-        if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("toast").classList.remove("on"); } // (a message fades even while a panel's open — it shows over it)
-        draw();
         raf = requestAnimationFrame(loop);
+        const dt = Math.max(0, Math.min(0.033, (ts - last) / 1000 || 0)); last = ts;
+        try {
+            if (!paused) update(dt);
+            if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("toast").classList.remove("on"); } // (a message fades even while a panel's open — it shows over it)
+            draw();
+        } catch (e) { if (!loop.warned) { loop.warned = true; console.error("The Keep: a frame went wrong (it carries on):", e); } }
     }
     const CONTROLS = `<div class="controls">
             <span class="k">🕹️</span><span><b>Move</b> — drag anywhere on the left<small>keyboard: WASD or the arrows</small></span>

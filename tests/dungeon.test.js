@@ -735,6 +735,13 @@ describe("🏰 the page", () => {
         assert.match(page, /\.toast \{ position: absolute; z-index: 40;/, "a message shows over a panel");
         assert.match(page, /if \(!paused\) update\(dt\);\s*if \(toastT > 0\)/, "…and fades while it's open");
     });
+    test("🧊 a frame never goes back in time, and one going wrong never stops the game (it froze after equipping)", () => {
+        const l = between("function loop(ts) {", "const CONTROLS");
+        assert.match(l, /if \(!running\) return;\s*raf = requestAnimationFrame\(loop\);/, "the next frame's asked for first");
+        assert.match(l, /const dt = Math\.max\(0, Math\.min\(0\.033, \(ts - last\) \/ 1000 \|\| 0\)\); last = ts;/, "never a step back");
+        assert.match(l, /try \{\s*if \(!paused\) update\(dt\);[\s\S]*draw\(\);\s*\} catch \(e\)/);
+        assert.match(page, /cancelAnimationFrame\(raf\); raf = requestAnimationFrame\(loop\); \/\/ \(one loop/, "one loop at a time");
+    });
     test("⏸ shows the controls", () => {
         ["<b>Move</b>", "<b>Attack</b>", "<b>Dash</b>", "<b>Use</b>", "<b>Bag</b>", "<b>Pause</b>", "WASD", "Space or J", "Shift or K", "← → to choose, Space or Enter to pick", "Esc"].forEach(t => assert.ok(page.includes(t), t));
         assert.match(page, /🎮 Controls<\/h2>\$\{CONTROLS\}/);
