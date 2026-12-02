@@ -48,11 +48,14 @@
         .demo-note { margin: 6px 0 2px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 140, 220, 0.1); border: 1px solid rgba(255, 140, 220, 0.35); color: #ffd6f4; font-size: .78rem; text-align: left; }
         .tag.quest.done { color: #7ddc92; border-color: rgba(125, 220, 146, 0.5); }
         #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 84px; height: 84px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); pointer-events: none; }
+        /* 🏘️ Head home: once the road's boss is down (no long walk back to the gate) */
+        #homeBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); height: 48px; padding: 0 20px; border-radius: 16px; border: 2px solid #ffd24a; background: linear-gradient(180deg, #5ccf6e, #2e9a4a); color: #fff; font-weight: 900; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); touch-action: manipulation; z-index: 6; white-space: nowrap; animation: homePulse 1.6s ease-in-out infinite; }
+        @keyframes homePulse { 50% { box-shadow: 0 0 0 6px rgba(255, 210, 74, 0.25), 0 4px 14px rgba(0, 0, 0, 0.45); } }
         .boss-bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); width: min(70vw, 320px); text-align: center; pointer-events: none; }
         .boss-bar b { display: block; font-size: .75rem; margin-bottom: 3px; text-shadow: 0 1px 3px #000; }
         .boss-bar div { height: 9px; border-radius: 6px; background: #2a1020; border: 1px solid rgba(255, 255, 255, 0.25); overflow: hidden; }
         .boss-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #b64bff, #ff4f8b); transition: width .15s; }
-        .toast { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-weight: 900; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; max-width: 86vw; }
+        .toast { position: absolute; z-index: 40; left: 50%; top: 32%; transform: translate(-50%, -50%); padding: 8px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-weight: 900; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; max-width: 86vw; }
         .toast.on { opacity: 1; }
         /* controls */
         .pad { position: absolute; left: 0; bottom: 0; width: 55%; height: 55%; }
@@ -151,6 +154,8 @@
         .wcard dd.up { color: #7ddc92; } .wcard dd.down { color: #ff9a9a; }
         /* 🎒 the bag: gear slots, a grid of slots */
         .gear-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+        .found-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin: 0 0 10px; border-radius: 14px; border: 1px solid rgba(255,210,74,.55); background: rgba(255,210,74,.08); text-align: left; }
+        .found-row .ic { font-size: 1.7rem; } .found-row .txt { flex: 1; min-width: 0; } .found-row small { display: block; color: var(--dim); font-size: .74rem; } .found-row .chip { flex-shrink: 0; }
         .gslot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 8px 4px; border-radius: 14px; border: 1px dashed rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.04); color: var(--ink); cursor: pointer; font: inherit; }
         .gslot.full { border-style: solid; border-color: rgba(255, 210, 74, 0.6); background: rgba(255, 210, 74, 0.07); }
         .gslot .ic { font-size: 1.6rem; line-height: 1.2; } .gslot small { font-size: .66rem; color: var(--dim); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -174,6 +179,12 @@
         .fuse-row { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 6px; margin: 0 0 10px; }
         .fslot { aspect-ratio: 1; border-radius: 16px; border: 2px dashed rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink); cursor: pointer; font: inherit; padding: 4px; min-width: 0; }
         .fslot.full { border-style: solid; border-color: rgba(201, 155, 255, 0.7); background: rgba(201, 155, 255, 0.08); }
+        /* ➕ an empty slot looks like something to tap: gold, pulsing, "Tap to pick" */
+        button.fslot:not(.full) { border-color: #ffd24a; background: rgba(255, 210, 74, 0.1); cursor: pointer; animation: slotPulse 1.4s ease-in-out infinite; }
+        button.fslot:not(.full) .ic { color: #ffd24a; } button.fslot:not(.full) small { color: #ffe27a; font-weight: 900; }
+        @keyframes slotPulse { 50% { box-shadow: 0 0 0 5px rgba(255, 210, 74, 0.25); transform: scale(1.03); } }
+        .fuse-how { margin: 0 0 8px; font-size: .82rem; font-weight: 800; color: #ffe27a; text-align: center; }
+        .fuse-row.flash .fslot.full { animation: slotFill .5s ease-out; } @keyframes slotFill { 0% { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(201, 155, 255, .45); } }
         .fslot .ic { font-size: 1.8rem; line-height: 1.1; } .fslot small { font-size: .64rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
         .fuse-row .op { font-size: 1.2rem; font-weight: 900; color: var(--dim); }
         .fslot.out { border-color: rgba(255, 210, 74, 0.6); cursor: default; }
@@ -255,6 +266,7 @@
     <canvas id="mini" width="168" height="168"></canvas>
     <button type="button" class="hud-btn" id="bagBtn" aria-label="Your bag (B)" title="Your bag (B)">🎒</button>
     <button type="button" id="backBtn" aria-label="Back">⬅ Games</button>
+    <button type="button" id="homeBtn" hidden aria-label="Head home">🏘️ Head home</button>
     <div class="boss-bar" id="bossBar" hidden><b id="bossName"></b><div><i id="bossFill"></i></div></div>
     <div class="toast" id="toast"></div>
     <div class="pad" id="pad"></div>
@@ -299,9 +311,54 @@
     const me = { signedIn: false, loaded: false, items: [], stardust: 0 };
     // inside the app (opened from Games, full screen): ☰ → ← Back to Games closes it
     const inApp = (() => { try { return window.parent !== window && typeof window.parent.closeKeepHome === "function"; } catch (e) { return false; } })();
+    /* 🎵🔔 music and sounds: the app's (music.js, in the page around this one —
+       its 🎵 settings, on/off and volume, count here too), or, opened on its own,
+       a copy of it. The Keep has its own tunes (town, road, boss — tune()) and
+       its fights make sounds (sfx(): each at most every `gap` ms). */
+    const music = () => { try { if (inApp && window.parent.KihMusic) return window.parent.KihMusic; } catch (e) { } return window.KihMusic || null; };
+    let curTune = null;
+    function tune(id) { curTune = id; const M = music(); try { if (M && M.gameSong) M.gameSong(id); } catch (e) { } }
+    if (!inApp) { const s = document.createElement("script"); s.src = "music.js"; s.onload = () => tune(curTune); document.head.appendChild(s); }
+    const sfxLast = {};
+    function sfx(name, gap) {
+        const t = performance.now();
+        if (t - (sfxLast[name] || 0) < (gap == null ? 60 : gap)) return;
+        sfxLast[name] = t;
+        const M = music(); try { if (M && M.sfx) M.sfx(name); } catch (e) { }
+    }
     const SAVE_KEY = () => "kih_keep_v1:" + uid;
     function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY())); return s && typeof s === "object" ? s : {}; } catch (e) { return {}; } }
-    function writeSave(s) { try { localStorage.setItem(SAVE_KEY(), JSON.stringify(s)); } catch (e) { } }
+    function writeSave(s) { try { s.t = Date.now(); localStorage.setItem(SAVE_KEY(), JSON.stringify(s)); } catch (e) { } cloudSoon(); }
+    /* ☁️ signed in, your progress is kept on your account too (AppState.keepSave): a few seconds after a
+       change, and when you leave the page. Coming in, what's on your account is merged with what this
+       device has (D.mergeSaves: the newer save, plus every road cleared, find and recipe from both) —
+       so the road you cleared on your phone is cleared on your computer. */
+    let cloudT = 0, cloudBusy = false, cloudReady = false; // (ready: once your account's save has been merged in)
+    function cloudSoon(ms) { if (!me.signedIn || !cloudReady) return; clearTimeout(cloudT); cloudT = setTimeout(cloudPush, ms == null ? 4000 : ms); }
+    async function cloudPush() {
+        if (!me.signedIn || !cloudReady || !window.AppState || !window.AppState.keepSave) return;
+        if (cloudBusy) return cloudSoon(2000);
+        cloudBusy = true;
+        try { await window.AppState.keepSave(save); } catch (e) { console.warn("Couldn't keep your progress on your account:", e.message); cloudSoon(15000); }
+        finally { cloudBusy = false; }
+    }
+    const cloudNow = () => { if (cloudT) { clearTimeout(cloudT); cloudT = 0; cloudPush(); } };
+    addEventListener("visibilitychange", () => { if (document.hidden) cloudNow(); });
+    addEventListener("pagehide", cloudNow);
+    async function cloudMerge(A) {
+        try {
+            const r = A && A.keepLoad ? await A.keepLoad() : null;
+            if (r && r.save) {
+                if (!r.save.t) r.save.t = r.t; // (when it reached your account)
+                const roadsWere = JSON.stringify((save.story || {}).cleared || {});
+                save = D.mergeSaves(save, r.save);
+                try { localStorage.setItem(SAVE_KEY(), JSON.stringify(save)); } catch (e) { }
+                // new roads open (cleared on another device): Hearthmoor again, with them
+                if (JSON.stringify(story().cleared) !== roadsWere && G && plan && plan.mode === "lobby" && !G.over) startLobby();
+            }
+        } catch (e) { console.warn("Couldn't load your progress from your account:", e.message); }
+        cloudReady = true; cloudSoon(1500); // (and what this device had goes up)
+    }
     let save = loadSave();
     /* 🔶 shards — the Keep's own money (named so nobody takes them for the app's 🪙):
        the ones you pick up are kept (your pouch, on this device like your stars);
@@ -355,6 +412,7 @@
         const h = hero(), was = h.lv, ups = D.heroXp(h, n);
         writeSave(save);
         if (!ups) return;
+        sfx("level", 0);
         refreshStats();
         if (G && G.player) { const p = G.player; p.hp = p.maxHp; p.mana = p.maxMana; fxRing(p.x, p.y, 34, "#ffd24a", 0.8); }
         const now = D.heroAdd(h.lv), then = D.heroAdd(was);
@@ -373,13 +431,18 @@
         toast(`⬆️ ${D.ITEMS[up.id].icon} ${esc(D.ITEMS[up.id].name)} is <b>Lv ${up.lv}</b>!`, 1500);
         if (G) fxRing(G.player.x, G.player.y, 26, "#ffe27a", 0.6);
     }
+    /* ⚔️ a weapon you found on a road (or got from the merchant): yours until you put it away — it
+       comes home with you and goes out again next time (save.found). Your own (your outfit's, or the
+       Keep's gear) is underneath: put the found one away, or run out of mana, and you fight with that. */
+    const foundWeapon = () => (save.found && Object.prototype.hasOwnProperty.call(D.WEAPONS, save.found) && save.found !== stats.weapon ? save.found : null);
+    const heldWeapon = () => foundWeapon() || stats.weapon;
     // your stats again (your gear went up a level, or you put something on) — at home: topped up; mid-run: the elixirs stay, your HP doesn't refill
     function refreshStats(weaponToo) {
         stats = withBuffs(baseStats(outfit, gear()), (G && G.buffs) || []);
         if (!G || !plan) return;
         const p = G.player, home = plan.mode === "lobby" || plan.mode === "house";
         Object.assign(p, home ? { maxHp: stats.hp, hp: stats.hp, maxMana: stats.mana, mana: stats.mana } : { maxHp: stats.hp, hp: Math.min(p.hp, stats.hp), maxMana: stats.mana, mana: Math.min(p.mana, stats.mana) });
-        if (weaponToo || home) G.weapon = stats.weapon;
+        if (weaponToo || home) G.weapon = heldWeapon();
     }
     // something found or made: into the bag (a satchel makes the bag bigger at once). How many went in. (`lv`: gear's { lv })
     function gainItem(id, n, lv) {
@@ -444,7 +507,10 @@
     const storyGoal = () => { const n = D.nextRoad(story().cleared); return n ? STORY1.beats[n].goal : "✅ Story 1 done — Elda's home safe. Story 2: coming soon"; };
     function makeHeroImg() {
         heroImg = new Image();
-        heroImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(C.svg(outfit, { size: 96, noBg: true }));
+        // (without what's in its hand or its pet: down here your weapon is drawn in your hand — it swings,
+        // points, thrusts — and your pet flies round you. Drawn twice, a weapon floated beside you.)
+        const bare = { ...outfit, wear: { ...(outfit.wear || {}), held: undefined, pet: undefined } };
+        heroImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(C.svg(bare, { size: 96, noBg: true }));
     }
     async function loadMe() {
         for (let i = 0; i < 40 && !window.AppState; i++) await new Promise(r => setTimeout(r, 100));
@@ -456,6 +522,7 @@
                 uid = who.uid; save = loadSave();
                 const st = await A.getProgressStatus();
                 me.signedIn = true;
+                await cloudMerge(A); // ☁️ your account's progress, merged with this device's
                 setTimeout(payFinds, 0); // 🪙 for what you'd found and not been paid for
                 me.items = Array.isArray(st && st.items) ? st.items : [];
                 me.stardust = Math.max(0, Number(st && st.stardust) || 0);
@@ -463,6 +530,7 @@
             }
         } catch (e) { console.warn("Couldn't load your character:", e.message); }
         me.loaded = true;
+        setTimeout(warmPanels, 1200); // (your things are in: get the panels ready)
         applyOutfit(outfit);
         if (!$("panelScreen").hidden) renderPanel();
     }
@@ -475,7 +543,7 @@
         hudSet("walletGold", "t", gold().toLocaleString("en-US")); // (through the HUD's own setter, so it knows)
         if (G && plan && plan.mode === "lobby") {
             const p = G.player;
-            G.weapon = stats.weapon;
+            G.weapon = heldWeapon();
             Object.assign(p, { maxHp: stats.hp, hp: stats.hp, maxMana: stats.mana, mana: stats.mana });
         }
     }
@@ -514,13 +582,14 @@
             }
         });
     }
-    const solidAt = (px, py) => {
+    // (`shot`: for something flying — it goes over the low things, like a pond, that you can't walk through)
+    const solidAt = (px, py, shot) => {
         const tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
         if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return true;
         const t = tiles[ty * MW + tx];
         if (t === WALL || t === VOID) return true;
         if (t === DOOR) return G.lockedDoors.has(ty * MW + tx);
-        if (G.solids) for (const b of G.solids) if (px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) return true;
+        if (G.solids) for (const b of G.solids) if (!(shot && b.low) && px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1) return true;
         return false;
     };
     const blocked = (x, y, r) => solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
@@ -548,10 +617,11 @@
        ("wilds": one of D.REGIONS). Each is one open map. */
     function startRun(p) {
         plan = p;
-        ["endScreen", "panelScreen", "pauseScreen", "sheet", "prompt"].forEach(id => { $(id).hidden = true; });
+        ["endScreen", "panelScreen", "pauseScreen", "sheet", "prompt", "homeBtn"].forEach(id => { $(id).hidden = true; });
         closeTalk();
         const home = p.mode === "lobby" || p.mode === "house";
         document.body.classList.toggle("in-lobby", home);
+        tune(home ? "keepTown" : "keepRoad");
         $("pauseBtn").textContent = home ? "☰" : "⏸";
         $("pauseBtn").setAttribute("aria-label", home ? "Menu" : "Pause");
         resize();
@@ -561,7 +631,7 @@
         if (runBuffs.length) { save.buffs = {}; writeSave(save); }
         stats = withBuffs(baseStats(outfit, gear()), runBuffs);
         G = { player: null, enemies: [], shots: [], hazards: [], pickups: [], things: [], fx: [], lockedDoors: new Set(), loot: { gold: 0, stardust: 0, hearts: 0, tokens: 0, gear: 0 },
-            carrying: null, time: 0, shake: 0, over: false, boss: null, weapon: stats.weapon, buffs: runBuffs, potT: 0, kills: 0, seen: new Set(), quest: null, depth: 1, noManaT: 0 };
+            carrying: null, time: 0, shake: 0, over: false, boss: null, weapon: heldWeapon(), buffs: runBuffs, potT: 0, kills: 0, seen: new Set(), quest: null, depth: 1, noManaT: 0 };
         G.player = { x: 0, y: 0, r: 6, hp: stats.hp, maxHp: stats.hp, mana: stats.mana, maxMana: stats.mana, face: 1, aim: 0, cd: 0, dashCd: 0, dashT: 0, inv: 0, walk: 0, slow: 0, petT: 0, petA: 0 };
         enterFloor();
         const pl = G.player; camX = pl.x - innerWidth / scale / 2; camY = pl.y - innerHeight / scale / 2;
@@ -745,15 +815,15 @@
        close (they give up if you run far), back a while after a pack's beaten;
        things to gather grow back. At the far end, the road's boss in its lair —
        walk in and the fight's on (run off and it falls back). Your bag's the
-       limit: walk home through the gate to keep it all — fall, and this trip's
-       materials are lost. */
+       limit: walk home through the gate (or 🏘️ Head home, once nothing's after
+       you) to keep it all — fall, and you keep half of this trip's finds. */
     function setupWilds() {
         const road = plan.road, R = D.REGIONS[road], r = rooms[0], ox = (r.x0 + 1.5) * TILE, oy = (r.y0 + 1.5) * TILE, M = D.regionMap(road);
         const W2 = (x, y) => ({ x: ox + x, y: oy + y });
         theme = LOBBY_THEME;
         G.wild = { ox, oy, map: M, packs: [], nodes: [], zone: null, road };
         G.solids = []; G.over2 = []; G.walkers = []; G.trip = {};
-        const solid = (x0, y0, x1, y1) => G.solids.push({ x0, y0, x1, y1 });
+        const solid = (x0, y0, x1, y1, low) => G.solids.push({ x0, y0, x1, y1, low: !!low }); // (low: a pond — shots fly over it)
         const gate = W2(M.gate.x, M.gate.y), camp = W2(M.camp.x, M.camp.y), lair = W2(M.lair.x, M.lair.y);
         Object.assign(G.player, { x: gate.x, y: gate.y - 40, hp: G.player.maxHp, mana: G.player.maxMana });
         G.things.push({ kind: "exit", x: gate.x, y: gate.y });
@@ -764,7 +834,7 @@
         M.obstacles.forEach(o => {
             const p = W2(o.x, o.y);
             if (o.r) { G.things.push({ kind: o.kind === "tree" ? "tree" : "rock", x: p.x, y: p.y, r: o.r, style: road }); if (o.kind === "tree") G.over2.push({ kind: "canopy", x: p.x, y: p.y, style: road }); solid(p.x - o.r * 0.75, p.y - o.r * 0.75, p.x + o.r * 0.75, p.y + o.r * 0.75); }
-            else { G.things.push({ kind: o.kind === "pond" ? "pond" : "ruin", x: p.x, y: p.y, w: o.w, h: o.h, style: road }); solid(p.x - o.w / 2, p.y - o.h / 2, p.x + o.w / 2, p.y + o.h / 2); }
+            else { G.things.push({ kind: o.kind === "pond" ? "pond" : "ruin", x: p.x, y: p.y, w: o.w, h: o.h, style: road }); solid(p.x - o.w / 2, p.y - o.h / 2, p.x + o.w / 2, p.y + o.h / 2, o.kind === "pond"); }
         });
         M.nodes.forEach(n => { const p = W2(n.x, n.y), t = { kind: "node", res: n.kind, x: p.x, y: p.y, grown: true, regrow: 0 }; G.wild.nodes.push(t); G.things.push(t); });
         M.props.forEach(o => { const p = W2(o.x, o.y), P = D.PROPS[o.kind]; G.enemies.push({ prop: true, kind: o.kind, x: p.x, y: p.y, r: P.r, hp: P.hp, maxHp: P.hp, room: r.id, flash: 0, spawnT: 0 }); });
@@ -789,9 +859,13 @@
         const q = G.boss ? `👑 ${G.boss.name}` : `🎒 ${b.items.length}/${b.slots} · 🏘️ the gate takes you home`;
         if ($("questTag").textContent !== q) { $("questTag").textContent = q; $("questTag").classList.toggle("done", false); }
     }
+    // 👑 how far from its lair you can lead a boss: past that ring (drawn on the ground while it's awake) it falls back, healed
+    const BOSS_LEASH = 190;
     function updateWilds(dt) {
         const p = G.player, b = inv();
         updateWildsTags();
+        const showHome = !!G.lairDone && homeOk(); // (the boss is down: 🏘️ straight home, no walk back)
+        if ($("homeBtn").hidden === showHome) $("homeBtn").hidden = !showHome;
         for (const n of G.wild.nodes) {
             if (!n.grown) { if (G.time > n.regrow) n.grown = true; continue; }
             if (Math.hypot(p.x - n.x, p.y - n.y) > 15) continue;
@@ -802,10 +876,11 @@
         if (lair) {
             const d = Math.hypot(p.x - lair.x, p.y - lair.y);
             if (!G.boss && !G.lairDone && d < lair.r * 0.7) startBoss(lair);
-            else if (G.boss && d > lair.r + 190) { // ran off: it falls back to its lair, healed
+            else if (G.boss && d > lair.r + BOSS_LEASH - 70 && G.time - (G.leashT || -9) > 3) { G.leashT = G.time; toast(`🚧 Leaving the boss's ring — ${esc(G.boss.name)} will fall back, healed`, 1500); }
+            if (G.boss && d > lair.r + BOSS_LEASH) { // ran off: it falls back to its lair, healed
                 toast(`${G.boss.icon} ${esc(G.boss.name)} falls back to its lair`, 1600);
                 G.enemies.forEach(e => { if (e.room === "lair" && !e.dead) e.dead = true; });
-                G.hazards = []; G.boss = null; $("bossBar").hidden = true;
+                G.hazards = []; G.boss = null; $("bossBar").hidden = true; tune("keepRoad");
             }
         }
         for (const pk of G.wild.packs) {
@@ -886,8 +961,8 @@
     // 🧭 the guide: what's where, and the controls
     function openGuide() {
         openSheet(`<div class="sheet-hero"><span class="big">🧭</span><span><small>The guide</small><b>Welcome to ${esc(STORY1.city)}!</b></span></div>
-            <ul><li>👴 <b>Elder Bram</b> (bottom right): the story — where to go next</li><li>🚪 <b>The four gates</b>: the roads out — each opens once the one before it's cleared. Walk home through a road's gate to keep what you found</li>
-                <li>🏠 <b>Your house</b> (bottom left): 🔥 the furnace fuses two things (it can fail — then both are lost), 📦 the chest keeps what your bag can't, 🛏️ rest · 🎒 <b>B</b> opens your bag</li>
+            <ul><li>👴 <b>Elder Bram</b> (bottom right): the story — where to go next</li><li>🚪 <b>The four gates</b>: the roads out — each opens once the one before it's cleared. Walk home through a road's gate (or ☰ → 🏘️ Head home when nothing's after you) to keep what you found — fall, and you keep half</li>
+                <li>🏠 <b>Your house</b> (bottom left): 🔥 the furnace fuses two things (it shows the chance first; a miss costs only one of them, and makes the next try likelier), 📦 the chest keeps what your bag can't (it never fills up), 🛏️ rest · 🎒 <b>B</b> opens your bag</li>
                 <li>🛒 <b>The shop</b>: 🧪 potions and elixirs for 🔶 shards (the Keep's own money), 💰 sell what you find; things to wear for ✨</li><li>🪞 <b>The wardrobe</b>: what you wear is your gear</li><li>⛲ <b>The fountain</b> heals you — and they say a coin brings luck… · 🎯 try your weapon on the dummy</li></ul>
             <h2 style="font-size:1rem">🎮 Controls</h2>${CONTROLS}`, [{ label: "👍 Got it", main: true, go: () => closeSheet() }]);
     }
@@ -921,11 +996,30 @@
         if ($("panelScreen").hidden) { $("panelScreen").hidden = false; freeze(true); }
         $("panelScreen").scrollTop = 0;
     }
+    /* the first time a panel opens, the browser draws its pictures and letters for the first time — on a
+       phone that's a stall of up to half a second (it felt like equipping froze the game). Do it early,
+       out of sight, one panel at a time while nothing's happening; after that they open at once. */
+    let warmed = false;
+    function warmPanels() {
+        if (warmed) return; warmed = true;
+        const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300));
+        const one = (list) => idle(() => {
+            const scr = $("panelScreen");
+            if (!list.length) return;
+            if (!scr.hidden || !G) return setTimeout(() => one(list), 1500); // (one's open: later)
+            const k = list.shift(), was = panel;
+            scr.style.visibility = "hidden"; scr.hidden = false;
+            try { panel = k; renderPanel(); void scr.offsetHeight; } catch (e) { }
+            scr.hidden = true; scr.style.visibility = ""; panel = was; $("panelCard").innerHTML = "";
+            one(list);
+        });
+        one(["bag", "wardrobe", "shop"]);
+    }
     function closePanel() { if ($("panelScreen").hidden) return; $("panelScreen").hidden = true; panel = null; freeze(false); }
     function renderPanel() { if (panel === "shop") renderShop(); else if (panel === "wardrobe") renderWardrobe(); else if (panel === "bag") renderBag(); else if (panel === "fusion") renderFusion(); else if (panel === "codex") renderCodex(); else if (panel === "storage") renderStorage(); }
-    /* 📦 your chest (40 slots, at home): what your bag can't carry. Tap a stack to move it across. */
+    /* 📦 your chest (at home): what your bag can't carry — no limit (D.CHEST). Tap a stack to move it across. */
     let chestOf = null;
-    function chest() { if (chestOf !== save || !save.chest) { save.chest = D.cleanBag({ slots: 40, ...(save.chest || {}) }); save.chest.slots = 40; chestOf = save; } return save.chest; }
+    function chest() { if (chestOf !== save || !save.chest) { save.chest = D.cleanBag({ ...(save.chest || {}), slots: D.CHEST.slots }, D.CHEST.slots); chestOf = save; } return save.chest; }
     function moveStack(to, id) {
         const from = to === "chest" ? inv() : chest(), dest = to === "chest" ? chest() : inv(), n = D.bagCount(from, id);
         if (!n) return;
@@ -934,8 +1028,10 @@
         writeSave(save); renderStorage();
     }
     function renderStorage() {
-        const c = chest(), b = inv(), grid = (bag, attr) => `<div class="bag-grid">${Array.from({ length: bag.slots }, (_, i) => { const x = bag.items[i]; if (!x) return `<span class="cell empty"></span>`; const it = D.ITEMS[x.id]; return `<button type="button" class="cell r-${it.rarity}" ${attr}="${x.id}" aria-label="${esc(it.name)}">${iconOf(x.id, 30)}${lvTag(x)}${x.n > 1 ? `<span class="n">${x.n}</span>` : ""}</button>`; }).join("")}</div>`;
-        $("panelCard").innerHTML = panelTop(`📦 Your chest · ${c.items.length}/${c.slots}`) + `<p class="sub" style="text-align:left">Tap something to move it across — the chest keeps what your bag can't carry.</p>`
+        // (the chest has no end: what's in it, then a row or two to spare)
+        const cells = (bag) => (bag.slots > D.BAG.max ? Math.max(20, Math.ceil((bag.items.length + 5) / 5) * 5) : bag.slots);
+        const c = chest(), b = inv(), grid = (bag, attr) => `<div class="bag-grid">${Array.from({ length: cells(bag) }, (_, i) => { const x = bag.items[i]; if (!x) return `<span class="cell empty"></span>`; const it = D.ITEMS[x.id]; return `<button type="button" class="cell r-${it.rarity}" ${attr}="${x.id}" aria-label="${esc(it.name)}">${iconOf(x.id, 30)}${lvTag(x)}${x.n > 1 ? `<span class="n">${x.n}</span>` : ""}</button>`; }).join("")}</div>`;
+        $("panelCard").innerHTML = panelTop(`📦 Your chest · ${c.items.length}`) + `<p class="sub" style="text-align:left">Tap something to move it across — the chest keeps what your bag can't carry, and it never fills up.</p>`
             + `<h2 style="font-size:1rem;text-align:left;margin:4px 0 6px">📦 In the chest</h2>${grid(c, "data-tobag")}`
             + `<h2 style="font-size:1rem;text-align:left;margin:14px 0 6px">🎒 In your bag · ${b.items.length}/${b.slots}</h2>${grid(b, "data-tochest")}`;
     }
@@ -1061,9 +1157,22 @@
             return `<button type="button" class="cell r-${it.rarity}" ${D.isGear(x.id) ? `data-bi="${i}"` : `data-iinfo="${x.id}"`} aria-label="${esc(it.name)}${x.lv ? " Lv " + x.lv : ""}${x.n > 1 ? " ×" + x.n : ""}">${iconOf(x.id, 30)}${lvTag(x)}${x.n > 1 ? `<span class="n">${x.n}</span>` : ""}</button>`;
         }).join("");
         $("panelCard").innerHTML = panelTop(`🎒 Bag · ${b.items.length}/${b.slots}`)
+            + foundRow()
             + `<div class="gear-row">${D.GEAR_SLOTS.map(sl => { const e = g[sl.id]; return `<button type="button" class="gslot${e ? " full" : ""}" ${e ? `data-gs="${sl.id}"` : `data-p="nogear" data-sl="${sl.id}"`}>${lvTag(e)}<span class="ic">${e ? D.ITEMS[e.id].icon : sl.icon}</span><small>${e ? esc(D.ITEMS[e.id].name) : `${sl.name}: none`}</small></button>`; }).join("")}</div>`
             + `<div class="bag-grid">${cells}</div>`
             + `<p class="note">Tap anything to see it. Monsters drop materials, and more grow along the roads — fuse them in 🔥 the furnace at your house. The Store's things aren't in here: you wear those at 🪞 the wardrobe.</p>`;
+    }
+    // ⚔️ the weapon you found, at the top of your bag — and ✋ back to your own
+    function foundRow() {
+        const f = foundWeapon(); if (!f) return "";
+        const w = D.WEAPONS[f], own = D.WEAPONS[stats.weapon] || D.WEAPONS.sling;
+        return `<div class="found-row"><span class="ic">${w.icon}</span><span class="txt"><b>${esc(w.name)}</b><small>Found on the road — you fight with it${w.mana ? ` · 🔷 ${w.mana} a hit` : ""}</small></span><button type="button" class="chip" data-p="putaway">✋ Use my ${own.icon} ${esc(own.name)}</button></div>`;
+    }
+    function askPutAway() {
+        const f = foundWeapon(); if (!f) return;
+        const w = D.WEAPONS[f], own = D.WEAPONS[stats.weapon] || D.WEAPONS.sling;
+        openSheet(`<h2>✋ Back to your own weapon?</h2><p class="sub">You'll leave the ${w.icon} <b>${esc(w.name)}</b> behind (it's gone) and fight with your ${own.icon} <b>${esc(own.name)}</b>.</p><div class="wcmp">${weaponCard(f, "Found", null, false)}${weaponCard(stats.weapon, "Your own", f, true)}</div>`,
+            [{ label: `✋ Use my ${esc(own.name)}`, main: true, id: "putAwayGo", go: () => { save.found = null; writeSave(save); if (G) G.weapon = stats.weapon; closeSheet(); renderPanel(); toast(`${own.icon} ${esc(own.name)} — back in your hands`, 1300); } }, NOT_NOW]);
     }
     const statLines = (add) => Object.entries(add || {}).map(([k, v]) => `<li>${D.STAT_INFO[k] ? `${D.STAT_INFO[k].icon} +${v}${D.STAT_INFO[k].unit || ""} ${D.STAT_INFO[k].name}` : `+${v} ${k}`}</li>`).join("");
     const usedIn = (id) => D.RECIPES.filter(r => r[0] === id || r[1] === id);
@@ -1079,7 +1188,7 @@
         if (it.kind === "gear") {
             const cap = D.levelCap(id), need = D.xpToNext(e.lv);
             lines.push(`<li>⬆️ <b>Lv ${e.lv}</b> of ${cap}${e.lv < cap ? `<div class="xpbar"><i style="width:${Math.round(e.xp / need * 100)}%"></i></div><small>${e.xp} / ${need} XP — it grows from what you beat while you wear it; each level +6% to its stats</small>` : " · ✨ max level"}</li>`);
-            if (it.weapon) lines.push(`<li>⚔️ Your weapon becomes: ${D.WEAPONS[it.weapon].icon} <b>${esc(D.WEAPONS[it.weapon].name)}</b></li>`);
+            if (it.weapon) lines.push(`<li>⚔️ Your weapon becomes: ${D.WEAPONS[it.weapon].icon} <b>${esc(D.WEAPONS[it.weapon].name)}</b>${!worn && foundWeapon() ? ` <small>(you'd put down the ${esc(D.WEAPONS[foundWeapon()].name)} you found)</small>` : ""}</li>`);
             lines.push(statLines(D.gearAdd(id, e.lv)));
             const cur = g[it.slot];
             if (!worn) { const now = stats, then = withBuffs(baseStats(outfit, { ...g, [it.slot]: e }), (G && G.buffs) || []); lines.push(`<li><span class="fx">${cur ? `In place of your ${esc(D.ITEMS[cur.id].name)} (Lv ${cur.lv}): ` : ""}${diffHtml(now, then)}</span></li>`); }
@@ -1106,8 +1215,10 @@
         const old = g[it.slot];
         g[it.slot] = D.gearEntry(e); save.gear = g;
         if (old) b.items.push({ n: 1, ...old }); // (a slot just came free)
+        const putDown = it.weapon && foundWeapon(); // (you'd want to fight with what you just put on)
+        if (putDown) save.found = null;
         writeSave(save); refreshStats(true); closeSheet(); renderPanel();
-        toast(`${it.icon} ${esc(it.name)} on${it.weapon ? ` — ${D.WEAPONS[it.weapon].icon} your weapon` : ""}`, 1300);
+        toast(`${it.icon} ${esc(it.name)} on${it.weapon ? ` — ${D.WEAPONS[it.weapon].icon} your weapon` : ""}${putDown ? `<br><small>(the ${esc(D.WEAPONS[putDown].name)} is put down)</small>` : ""}`, 1500);
     }
     function unequip(slot) {
         const g = gear(), e = g[slot], b = inv();
@@ -1116,13 +1227,18 @@
         delete g[slot]; save.gear = g; b.items.push({ n: 1, ...e });
         writeSave(save); refreshStats(true); closeSheet(); renderPanel();
     }
-    /* 🔥 fusion: two things in. A recipe you know (📜 found on the roads, or
-       made before) names what comes out and the chance; one you don't is a ❔.
-       Before it fires it says what a failure costs: materials and potions are
-       lost, gear drops a level (Lv 1 gear breaks). Levelled gear fuses with a
-       better chance. The furnace empties after every go. A slot holds an id
-       (a material or potion) or the piece of gear itself (in your bag). */
-    let fuseA = null, fuseB = null;
+    /* 🔥 fusion: two things in. The chance always shows. A recipe you know
+       (📜 found on the roads, or made before) names what comes out; one you
+       don't is a ❔ — but you still see its chance. Two that don't go together
+       say so (nothing to waste). A failure costs only ONE of the two — the
+       one worth less (D.failLoses); gear drops a level (Lv 1 gear breaks) —
+       and every miss on a recipe adds +10% to its next try (D.FUSE_PITY,
+       save.fuseFails), so it can't fail forever. Levelled gear helps too. The
+       furnace empties after every go. A slot holds an id (a material or
+       potion) or the piece of gear itself (in your bag). */
+    const fuseFails = () => { if (!save.fuseFails || typeof save.fuseFails !== "object") save.fuseFails = {}; return save.fuseFails; };
+    const failsOf = (rec) => (rec ? Math.max(0, Math.floor(Number(fuseFails()[rec[2]]) || 0)) : 0);
+    let fuseA = null, fuseB = null, fuseFlash = false;
     const fuseRoll = () => (typeof window.__fuseRoll === "number" ? window.__fuseRoll : rnd()); // (tests can fix the roll)
     function canMake(r) { const b = inv(); return r[0] === r[1] ? D.bagCount(b, r[0]) >= 2 : D.bagCount(b, r[0]) >= 1 && D.bagCount(b, r[1]) >= 1; }
     const known = (id) => !!seen()[id] || !!recipesKnown()[id]; // (had it, or found its 📜 recipe — the rest stays a ❔)
@@ -1134,21 +1250,30 @@
         if (!ok(fuseB) || (fuseB === fuseA && (typeof fuseB !== "string" || D.bagCount(b, fuseB) < 2))) fuseB = null;
     }
     const fName = (x) => `${iconOf(fId(x), 16)} ${esc(D.ITEMS[fId(x)].name)}${typeof x === "object" ? ` (Lv ${x.lv})` : ""}`;
-    // what a failure would cost, thing by thing
-    const failLines = () => [fuseA, fuseB].map(x => { const back = D.afterFail(typeof x === "object" ? x : { id: x });
-        return `<li>${fName(x)} — ${back ? `<b>drops to Lv ${back.lv}</b>` : D.isGear(fId(x)) ? "<b>breaks</b> 💥" : "<b>lost</b>"}</li>`; }).join("");
+    // what a failure would cost: the one worth less — the other comes back
+    const asEntry = (x) => (typeof x === "object" ? x : { id: x });
+    function failLines() {
+        const li = D.failLoses(asEntry(fuseA), asEntry(fuseB));
+        return [fuseA, fuseB].map((x, i) => { if (i !== li) return `<li>${fName(x)} — <b>comes back</b> ✓</li>`; const back = D.afterFail(asEntry(x));
+            return `<li>${fName(x)} — ${back ? `<b>drops to Lv ${back.lv}</b>` : D.isGear(fId(x)) ? "<b>breaks</b> 💥" : "<b>lost</b>"}</li>`; }).join("");
+    }
+    const failShort = () => { const li = D.failLoses(asEntry(fuseA), asEntry(fuseB)), x = li ? fuseB : fuseA, back = D.afterFail(asEntry(x));
+        return `you'd lose only the ${esc(D.ITEMS[fId(x)].name)}${back ? ` (it drops a level)` : D.isGear(fId(x)) ? " (it breaks)" : ""} — the other comes back`; };
     function renderFusion() {
         fuseValid();
         const a = fId(fuseA), c = fId(fuseB), both = !!(a && c), rec = both ? D.recipeFor(a, c) : null, shown = rec && known(rec[2]);
-        const slot = (x, k) => `<button type="button" class="fslot${x ? " full" : ""}" data-fslot="${k}">${x ? `${typeof x === "object" ? lvTag(x) : ""}<span class="ic">${iconOf(fId(x), 36)}</span><small>${esc(D.ITEMS[fId(x)].name)}</small>` : `<span class="ic">➕</span><small>Pick one</small>`}</button>`;
-        const out = shown ? D.ITEMS[rec[2]] : null, chance = shown ? Math.round(D.fuseChance(rec, D.levelBonus(...fLvs())) * 100) : 0;
+        const slot = (x, k) => `<button type="button" class="fslot${x ? " full" : ""}" data-fslot="${k}" aria-label="${x ? `Change the ${esc(D.ITEMS[fId(x)].name)}` : "Tap to pick something for the furnace"}">${x ? `${typeof x === "object" ? lvTag(x) : ""}<span class="ic">${iconOf(fId(x), 36)}</span><small>${esc(D.ITEMS[fId(x)].name)}</small>` : `<span class="ic">➕</span><small>Tap to pick</small>`}</button>`;
+        const out = shown ? D.ITEMS[rec[2]] : null, fails = failsOf(rec), chance = rec ? Math.round(D.fuseChance(rec, D.levelBonus(...fLvs()), fails) * 100) : 0;
+        const extra = rec ? [fLvs().some(l => l > 1) ? "levels" : "", fails ? `${fails} miss${fails === 1 ? "" : "es"}` : ""].filter(Boolean) : [];
+        const extraTxt = rec && chance > Math.round(rec[3] * 100) ? ` <span style="color:#ffe27a">(+${chance - Math.round(rec[3] * 100)}% for the ${extra.join(" and ")})</span>` : "";
         const mine = D.RECIPES.filter(r => known(r[2])).sort((p, q) => canMake(q) - canMake(p));
         $("panelCard").innerHTML = panelTop("🔥 Your furnace")
-            + `<div class="warn-box">⚠️ <b>Fusing can fail.</b> If it does, materials and potions are <b>lost</b>, and gear <b>drops a level</b> (Lv 1 gear breaks). Two things that don't go together make 🪨 slag. Levelled gear has a better chance.</div>`
-            + `<div class="fuse-row">${slot(fuseA, "a")}<span class="op">+</span>${slot(fuseB, "b")}<span class="op">=</span>
+            + `<div class="warn-box">⚠️ <b>Fusing can fail</b> — the chance always shows first. A failure costs only <b>one</b> of the two (the one worth less; gear drops a level instead), and every miss adds <b>+${Math.round(D.FUSE_PITY * 100)}%</b> to that recipe's next try — it can't fail forever. Levelled gear helps too.</div>`
+            + (both ? "" : `<p class="fuse-how">👇 Tap a ➕ to put something in — or tap one of your 📜 recipes below</p>`)
+            + `<div class="fuse-row${fuseFlash ? " flash" : ""}">${slot(fuseA, "a")}<span class="op">+</span>${slot(fuseB, "b")}<span class="op">=</span>
                 <span class="fslot out${out ? " full" : ""}"${out ? ` data-iinfo="${rec[2]}"` : ""}>${out ? `<span class="ic">${iconOf(rec[2], 36)}</span><small>${esc(out.name)}</small>` : `<span class="ic">❔</span><small>${both ? "???" : "…"}</small>`}</span></div>`
-            + (both ? (shown ? `<p class="chance">📜 ${esc(out.name)} · ✨ ${chance}% chance${fLvs().some(l => l > 1) ? ` <span style="color:#ffe27a">(+${chance - Math.round(rec[3] * 100)}% for the levels)</span>` : ""}<small>If it fails: ${[fuseA, fuseB].map(x => D.afterFail(typeof x === "object" ? x : { id: x }) ? `${esc(D.ITEMS[fId(x)].name)} drops a level` : `${esc(D.ITEMS[fId(x)].name)} ${D.isGear(fId(x)) ? "breaks" : "lost"}`).join(" · ")}</small></p>`
-                : `<p class="chance">❔ An unknown mix — find its 📜 recipe on the roads, or try it and see<small>If it fails: ${[fuseA, fuseB].map(x => D.afterFail(typeof x === "object" ? x : { id: x }) ? `${esc(D.ITEMS[fId(x)].name)} drops a level` : `${esc(D.ITEMS[fId(x)].name)} ${D.isGear(fId(x)) ? "breaks" : "lost"}`).join(" · ")}</small></p>`) + `<button type="button" class="big-btn" id="fuseGo">🔥 Fuse</button>` : "")
+            + (both ? (!rec ? `<p class="chance">🪨 These two don't go together — nothing would come out<small>Try a different pair (your 📜 recipes below, or a ❔ guess)</small></p>`
+                : `<p class="chance">${shown ? `📜 ${esc(out.name)}` : "❔ Something new"} · ✨ <b>${chance}%</b> chance${extraTxt}<small>If it fails: ${failShort()}</small></p><button type="button" class="big-btn" id="fuseGo">🔥 Fuse · ${chance}%</button>`) : "")
             + `<h2 style="font-size:1rem;text-align:left;margin:14px 0 6px">📜 Your recipes · ${mine.length}/${D.RECIPES.length}</h2>`
             + (mine.length ? `<div class="recipe-list">${mine.map(r => recipeRow(r, true)).join("")}</div>` : `<p class="sub" style="text-align:left">None yet — 📜 recipes drop from monsters, crates and bosses out on the roads. Or put two things in and see what happens.</p>`)
             + `<button type="button" class="ghost-btn" data-p="codex">📖 The collection — every recipe</button>`;
@@ -1171,9 +1296,11 @@
     function askFuse() {
         fuseValid();
         if (!fuseA || !fuseB) return;
-        const rec = D.recipeFor(fId(fuseA), fId(fuseB)), kn = rec && known(rec[2]), ch = kn ? Math.round(D.fuseChance(rec, D.levelBonus(...fLvs())) * 100) : null;
-        openSheet(`<div class="sheet-hero"><span class="big">⚠️</span><span><small>🔥 Your furnace</small><b>${kn ? `${ch}% it works` : "It might not work"}</b></span></div>
-            <p class="sub">${kn ? `If it works: ${iconOf(rec[2], 18)} <b>${esc(D.ITEMS[rec[2]].name)}</b>.` : "You don't know this mix — what comes out (if anything) is a surprise."}</p>
+        const rec = D.recipeFor(fId(fuseA), fId(fuseB)), kn = rec && known(rec[2]);
+        if (!rec) return; // (two that don't go together: nothing to fuse)
+        const ch = Math.round(D.fuseChance(rec, D.levelBonus(...fLvs()), failsOf(rec)) * 100);
+        openSheet(`<div class="sheet-hero"><span class="big">⚠️</span><span><small>🔥 Your furnace</small><b>${ch}% it works</b></span></div>
+            <p class="sub">${kn ? `If it works: ${iconOf(rec[2], 18)} <b>${esc(D.ITEMS[rec[2]].name)}</b>.` : "You don't know this mix yet — what comes out is a surprise."}${ch < 100 ? ` Miss, and its next try is +${Math.round(D.FUSE_PITY * 100)}%.` : ""}</p>
             <p class="sub" style="text-align:left;margin-bottom:2px"><b>If it fails:</b></p><ul class="lines">${failLines()}</ul>`,
             [{ label: "🔥 Fuse", main: true, id: "fuseSure", go: () => { closeSheet(); doFuse(); } }, NOT_NOW]);
     }
@@ -1186,17 +1313,23 @@
         fuseA = fuseB = null; // (the furnace empties after every go)
         if (!ea || !ec) { writeSave(save); return renderFusion(); }
         const lvs = [ea, ec].filter(e => D.isGear(e.id)).map(e => e.lv);
-        const res = D.fuse(ea.id, ec.id, fuseRoll, D.levelBonus(...lvs));
-        // a failure (or slag): gear a level down — Lv 1 gear breaks; the rest is gone
-        const after = !res.ok || res.junk ? [ea, ec].map(e => { const back = D.afterFail(e); if (back) D.bagAdd(b, back.id, 1, back); return [e, back]; }) : [];
-        const fate = after.map(([e, back]) => `<li>${iconOf(e.id, 16)} ${esc(D.ITEMS[e.id].name)}${D.isGear(e.id) ? ` (Lv ${e.lv})` : ""} — ${back ? `<b>down to Lv ${back.lv}</b>` : D.isGear(e.id) ? "<b>broke</b> 💥" : "gone"}</li>`).join("");
+        const res = D.fuse(ea.id, ec.id, fuseRoll, D.levelBonus(...lvs), failsOf(rec));
+        // a failure (or slag): only the one worth less goes (gear a level down — Lv 1 gear breaks); the other comes back as it was
+        const li = D.failLoses(ea, ec);
+        const after = !res.ok || res.junk ? [ea, ec].map((e, i) => {
+            if (i !== li) { D.bagAdd(b, e.id, 1, D.isGear(e.id) ? e : undefined); return [e, "kept"]; }
+            const back = D.afterFail(e); if (back) D.bagAdd(b, back.id, 1, back); return [e, back];
+        }) : [];
+        if (rec) { if (res.ok && !res.junk) delete fuseFails()[rec[2]]; else fuseFails()[rec[2]] = failsOf(rec) + 1; } // (a miss makes the next try likelier)
+        const fate = after.map(([e, back]) => `<li>${iconOf(e.id, 16)} ${esc(D.ITEMS[e.id].name)}${D.isGear(e.id) ? ` (Lv ${e.lv})` : ""} — ${back === "kept" ? "<b>came back</b> ✓" : back ? `<b>down to Lv ${back.lv}</b>` : D.isGear(e.id) ? "<b>broke</b> 💥" : "gone"}</li>`).join("");
         const newLv = res.ok && !res.junk && D.isGear(res.out) ? D.startLevel(res.out, lvs) : 1;
         if (res.ok) gainItem(res.out, 1, { lv: newLv }); else writeSave(save);
+        sfx(res.ok && !res.junk ? "match" : "wrong", 0);
         renderFusion();
         if (res.junk) openSheet(`<div class="icard"><span class="big">🪨</span><span><b>Slag…</b><small>The ${esc(D.ITEMS[ea.id].name)} and the ${esc(D.ITEMS[ec.id].name)} don't go together</small></span></div><ul class="lines">${fate}</ul><p class="sub">A lump of 🪨 slag is all that's left — the shop will give you a shard for it.</p>`, [{ label: "Oh well", main: true, id: "fuseOk", go: () => closeSheet() }]);
         else if (res.ok) openSheet(`<div class="icard"><span class="big">${iconOf(res.out, 56)}</span><span><b>✨ It worked!</b><small>${RAR(D.ITEMS[res.out].rarity)} · ${esc(D.ITEMS[res.out].name)}${D.isGear(res.out) ? ` · Lv ${newLv}` : ""}</small></span></div><p class="sub">${D.ITEMS[res.out].kind === "bag" ? esc(D.ITEMS[res.out].desc) : `It's in your bag${wasKnown ? "" : " — and now you know the recipe 📜"}.`}</p>`,
             [...(D.ITEMS[res.out].kind === "gear" ? [{ label: "Equip it", main: true, id: "equipNewGo", go: () => equipItem(res.out) }] : []), { label: "Nice!", main: D.ITEMS[res.out].kind !== "gear", id: "fuseOk", go: () => closeSheet() }]);
-        else openSheet(`<div class="icard"><span class="big">💨</span><span><b>It fizzled…</b><small>${wasKnown ? `${Math.round(res.chance * 100)}% wasn't enough this time` : "Something was there — but it didn't take"}</small></span></div><ul class="lines">${fate}</ul>`, [{ label: "Oh well", main: true, id: "fuseOk", go: () => closeSheet() }]);
+        else openSheet(`<div class="icard"><span class="big">💨</span><span><b>It fizzled…</b><small>${Math.round(res.chance * 100)}% wasn't enough this time${wasKnown ? "" : " — something was there, though"}</small></span></div><ul class="lines">${fate}</ul><p class="sub">Next try with this recipe: <b>${Math.round(D.fuseChance(rec, 0, failsOf(rec)) * 100)}%</b> or better (+${Math.round(D.FUSE_PITY * 100)}% for the miss).</p>`, [{ label: "Oh well", main: true, id: "fuseOk", go: () => closeSheet() }]);
         if (G && plan.mode === "house") { const al = G.things.find(t => t.st === "furnace"); if (al) { fxRing(al.bx, al.by - 6, 22, res.ok && !res.junk ? "#ffd24a" : "#9a9a9a", 0.7); fxPuff(al.bx, al.by - 14, res.ok && !res.junk ? "#c99bff" : "#888", 14); } }
     }
     // 📖 the collection: everything there is — what you've had ✓, the rest in shadow — and how to make it
@@ -1314,11 +1447,15 @@
         if (b.dataset.p === "codex") return openPanel("codex");
         if (b.dataset.p === "fusion") return openPanel("fusion");
         if (b.dataset.p === "nogear") return toast("Fuse gear in 🔥 the furnace at your house, then equip it from your bag", 1600);
+        if (b.dataset.p === "putaway") return askPutAway();
         if (b.dataset.iinfo) return itemSheet(b.dataset.iinfo);
         if (b.dataset.fslot) return pickForSlot(b.dataset.fslot);
         if (b.dataset.recipe) { // (gear: your highest-level one — the better chance)
             const r = D.RECIPES[+b.dataset.recipe], pickOf = (id, not) => (D.isGear(id) ? inv().items.filter(x => x.id === id && x !== not).sort((p, q) => q.lv - p.lv)[0] || null : id);
-            fuseA = pickOf(r[0]); fuseB = pickOf(r[1], fuseA); return renderFusion();
+            const need = [r[0], r[1]].filter((x, i, a) => D.bagCount(inv(), x) < (a[0] === a[1] ? 2 : 1)).filter((x, i, a) => a.indexOf(x) === i);
+            if (need.length) return toast(`📜 ${esc(D.ITEMS[r[2]].name)} needs ${need.map(x => `${iconOf(x, 14)} ${esc(D.ITEMS[x].name)}`).join(" and ")} — you don't have ${need.length === 1 ? "it" : "them"} yet`, 2000);
+            fuseA = pickOf(r[0]); fuseB = pickOf(r[1], fuseA); fuseFlash = true; renderFusion(); fuseFlash = false;
+            $("panelScreen").scrollTo({ top: 0, behavior: "smooth" }); return; // (up to the furnace: it's in)
         }
         if (b.id === "fuseGo") return askFuse();
         if (b.dataset.ctab) { codexTab = b.dataset.ctab; return renderCodex(); }
@@ -1439,6 +1576,7 @@
         // Ashira's reflect aura: some of it comes back to you
         if (e.boss && e.reflect > 0) hurtPlayer(Math.max(1, Math.round(dmg * 0.3)), true);
         e.hp -= dmg; e.flash = 0.1;
+        sfx("hit", 50);
         if (e.wild) e.angry = true; // (hit it and it comes for you)
         if (!e.prop || e.dummy) fxText(e.x + (rnd() - 0.5) * 8, e.y - e.r - 4, String(dmg), crit ? "#ffd24a" : "#fff", crit);
         if (fromAngle != null && !e.boss && !e.prop && e.ai !== "guard" && !e.elite) { e.x += Math.cos(fromAngle) * 3; e.y += Math.sin(fromAngle) * 3; }
@@ -1447,6 +1585,7 @@
     }
     function killEnemy(e) {
         e.dead = true;
+        sfx("kill", 40);
         if (e.prop) { fxPuff(e.x, e.y, "#a0782a", 10); D.rollProp(rnd, stats.luck).forEach(d => dropAt(e.x, e.y, d)); return; }
         fxPuff(e.x, e.y, e.color, 10);
         G.kills++;
@@ -1461,31 +1600,40 @@
         const a = rnd() * 6.28, s = 20 + rnd() * 40;
         G.pickups.push({ ...d, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0 });
     }
+    // 🧪 the potion in your bag for `k` ("heal" / "mana") — the smallest that does the job first
+    function potFor(k) { const b = inv(); return Object.keys(D.ITEMS).filter(id => D.ITEMS[id].kind === "potion" && D.ITEMS[id][k] && D.bagCount(b, id)).sort((x, y) => D.ITEMS[x][k] - D.ITEMS[y][k])[0]; }
+    function drink(k) { const it = D.ITEMS[k]; D.bagTake(inv(), k); writeSave(save); if (it.heal) heal(it.heal); if (it.mana) refill(it.mana); toast(`${potionSvg(it.color, 20)} ${esc(it.name)}!`, 900); G.potT = 1; sfx("potion"); }
     function hurtPlayer(dmg, ignoreInv) {
         const p = G.player;
         if (G.over || (!ignoreInv && (p.inv > 0 || p.dashT > 0))) return;
         const d = Math.max(1, Math.round(dmg * (1 - stats.def / 100)));
-        p.hp -= d; if (!ignoreInv) p.inv = 0.6; G.shake = Math.max(G.shake, 0.25);
+        // ❤️ a hit that would finish you: a health potion goes down first (as many as it takes), on a road
+        if (plan.mode === "wilds") for (let i = 0; i < 4 && p.hp - d <= 0; i++) { const k = potFor("heal"); if (!k) break; drink(k); }
+        p.hp -= d; if (!ignoreInv) p.inv = 0.6; G.shake = Math.max(G.shake, 0.25); sfx("hurt", 220);
         fxText(p.x, p.y - 16, "-" + d, "#ff6b7a");
         if (p.hp <= 0) { p.hp = 0; endRun(false); }
     }
     function fire() {
         const p = G.player;
         let w = W();
-        // a strong weapon costs mana; out of it, your sling
+        // a strong weapon costs mana; out of it, your own weapon (if you can still pay for it), or the sling
         if ((w.mana || 0) > p.mana) {
-            w = D.WEAPONS.sling;
-            if (G.noManaT <= 0) { fxText(p.x, p.y - 24, "🔷 out of mana", "#8fd8ff"); G.noManaT = 1.5; }
-        } else p.mana -= w.mana || 0;
+            const own = D.WEAPONS[stats.weapon] || D.WEAPONS.sling;
+            w = own !== w && (own.mana || 0) <= p.mana ? own : D.WEAPONS.sling;
+            if (G.noManaT <= 0) { fxText(p.x, p.y - 24, `🔷 out of mana — ${w.icon} ${w.name}`, "#8fd8ff"); G.noManaT = 1.5; }
+        }
+        p.mana -= w.mana || 0;
         const target = nearestEnemy(Math.max(w.range || 0, (w.reach || 0) + 60, 140));
         const a = target ? angTo(p, target) : p.aim;
         p.aim = a; p.face = Math.cos(a) < 0 ? -1 : 1;
         p.cd = 1 / w.rate;
-        p.lastAtk = G.time;
+        p.lastAtk = G.time; p.lastW = w; // (what it fired with — out of mana that's your own, or the sling)
+        if (w.kind === "lob") sfx("throw"); else if (w.kind === "shot" || w.kind === "orb" || w.kind === "spin") sfx("shoot"); else sfx("swing", w.kind === "flame" ? 160 : 60);
         const hit = () => playerDmg(w.dmg);
         if (w.kind === "shot" || w.kind === "orb" || w.kind === "spin") {
             const sp = w.speed;
-            G.shots.push({ from: "p", x: p.x + Math.cos(a) * 8, y: p.y + Math.sin(a) * 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: w.kind === "spin" ? 5 : 3, life: (w.range || 150) / sp,
+            // it starts from you: whatever it passes through on its first step counts (a spider right on you gets hit)
+            G.shots.push({ from: "p", x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: w.kind === "spin" ? 5 : 3, life: (w.range || 150) / sp,
                 hit, pierce: w.pierce || 0, kind: w.kind, color: w.color, hits: new Set(), rot: 0, icon: w.icon });
         } else if (w.kind === "lob") {
             const tx = target ? target.x : p.x + Math.cos(a) * 80, ty = target ? target.y : p.y + Math.sin(a) * 80;
@@ -1506,6 +1654,7 @@
     }
     function explode(e) {
         e.blown = true;
+        sfx("boom", 80);
         fxRing(e.x, e.y, e.boom.r, "#ff8a2f", 0.35);
         if (dist(e, G.player) < e.boom.r + G.player.r) hurtPlayer(e.boom.dmg * e.dm);
         G.shake = Math.max(G.shake, 0.15);
@@ -1528,9 +1677,11 @@
         $("bossName").textContent = `${b.icon} ${b.name}`;
         $("bossBar").hidden = false;
         banner(b.name, "👑 Defeat the boss");
+        tune("keepBoss"); sfx("roar", 0);
     }
     function bossDown(b) {
         $("bossBar").hidden = true;
+        tune("keepRoad"); sfx("win", 0);
         G.enemies.forEach(e => { if (!e.dead && !e.prop) { e.dead = true; fxPuff(e.x, e.y, e.color, 6); } });
         G.hazards = [];
         D.rollMats(b.id, rnd, stats.luck).forEach(id => dropAt(b.x, b.y, { kind: "mat", id }));
@@ -1540,7 +1691,7 @@
         G.boss = null; G.lairDone = true;
         const road = G.wild.road, first = !story().cleared[road];
         story().cleared[road] = true; writeSave(save);
-        banner(`${b.icon} ${b.name} is down!`, "Grab the loot — then walk home through the gate");
+        banner(`${b.icon} ${b.name} is down!`, "Grab the loot — then 🏘️ Head home");
         // 📜 the story moves on (the first time)
         if (first) setTimeout(() => { if (G && !G.over) storyTalk(STORY1.beats[road].after, road === "north" ? () => storyTalk(STORY1.end) : null); }, 1300);
     }
@@ -1612,6 +1763,9 @@
 
     /* ---------------- things you touch ---------------- */
     let near = null;
+    // 🏘️ you can go straight home (keeping everything) when you're out on a road and nothing's after you
+    const homeOk = () => !!G && !!plan && plan.mode === "wilds" && !G.over && !G.boss && !G.enemies.some(e => !e.dead && !e.prop && (!e.wild || e.angry));
+    $("homeBtn").addEventListener("click", () => { if (running && !paused && homeOk()) endRun(true); });
     function updateThings(dt) {
         const p = G.player;
         near = null;
@@ -1688,11 +1842,12 @@
     function offerWeapon(pickup, how) {
         const w = D.WEAPONS[pickup.weapon];
         const title = how === "bought" ? `🎁 You got the ${esc(w.name)}!` : how === "chest" ? `🎁 The chest had the ${esc(w.name)}!` : `${w.icon} ${esc(w.name)}`;
-        openSheet(`<h2>${title}</h2><p class="sub">Equip it? Yours goes on the floor — you can swap back any time.</p>
+        openSheet(`<h2>${title}</h2><p class="sub">Equip it? It's yours — it comes home with you and out on your next trip. The one in your hands goes on the floor (swap back any time).</p>
             <div class="wcmp">${weaponCard(G.weapon, "Yours now", null, false)}${weaponCard(pickup.weapon, "New", G.weapon, true)}</div>`,
             [{ label: `⚔️ Equip the ${esc(w.name)}`, main: true, id: "equipGo", go: () => {
                 const old = G.weapon;
                 G.weapon = pickup.weapon; pickup.weapon = old; // swap: yours stays on the floor
+                save.found = G.weapon === stats.weapon ? null : G.weapon; writeSave(save); // (yours now — home and out again)
                 pickup.x = G.player.x + 14; pickup.y = G.player.y + 6;
                 fxRing(G.player.x, G.player.y, 16, "#ffd24a");
                 closeSheet();
@@ -1700,20 +1855,26 @@
                 toast(`${n.icon} ${esc(n.name)} equipped${n.mana ? `<br><small>🔷 ${n.mana} mana a hit</small>` : ""}`, 1300);
             } }, { label: `Keep my ${esc(D.WEAPONS[G.weapon].name)}`, id: "keepGo", go: () => closeSheet() }]);
     }
-    // 🧙 the merchant: shards for supplies — this run's 🔶
+    // 🧙 the merchant: shards for supplies — all your 🔶: this trip's first, then your pouch
+    const shardsAll = () => Math.max(0, G.loot.gold) + gold();
+    function spendShards(n) {
+        const trip = Math.min(Math.max(0, G.loot.gold), n);
+        G.loot.gold -= trip;
+        if (n > trip) { save.gold = gold() - (n - trip); writeSave(save); hudSet("walletGold", "t", gold().toLocaleString("en-US")); }
+    }
     function openMerchant(t) {
-        const M = D.LOOT.merchant, have = G.loot.gold;
+        const M = D.LOOT.merchant, have = shardsAll();
         const rows = [["potion", potionSvg(D.ITEMS.hpPot.color, 34), "Health potion", "Drink it now — heals 35%", M.potion], ["manaPotion", potionSvg(D.ITEMS.mpPot.color, 34), "Mana potion", "Drink it now — refills half your mana", M.manaPotion], ["weapon", "🎲", "A mystery weapon", "One of the troops' weapons — see it before you equip it", M.weapon]];
         openSheet(`<div class="sheet-hero" style="--c1:#7a4a26;--c2:#2a1a10"><span class="big">🧙</span><span><small>The wandering merchant</small><b>"Shards for supplies, adventurer?"</b></span></div>
-            <p class="sub">You have 🔶 ${have} from this run.</p>
+            <p class="sub">You have 🔶 ${have.toLocaleString("en-US")}${G.loot.gold > 0 ? ` (${G.loot.gold} from this trip)` : ""} — your pouch counts too.</p>
             <div class="items">${rows.map(([k, ic, name, desc, price]) => `<div class="item"><div class="pic" style="font-size:1.5rem">${ic}</div><div class="info"><b>${name}</b><span class="desc">${desc}</span></div><button type="button" class="buy" data-m="${k}"${have < price ? " disabled" : ""}>🔶 ${price}</button></div>`).join("")}</div>
             <div style="height:10px"></div>`, [{ label: "👋 Bye", id: "byeGo", go: () => closeSheet() }]);
         G.merchantAt = t;
     }
     function merchantBuy(k) {
         const M = D.LOOT.merchant, price = { potion: M.potion, manaPotion: M.manaPotion, weapon: M.weapon }[k];
-        if (!price || G.loot.gold < price) return;
-        G.loot.gold -= price;
+        if (!price || shardsAll() < price) return;
+        spendShards(price);
         if (k === "potion") { heal(D.LOOT.potionHeal); return openMerchant(G.merchantAt); }
         if (k === "manaPotion") { refill(D.LOOT.manaPotion); return openMerchant(G.merchantAt); }
         const p = G.player, pk = { kind: "weapon", weapon: D.FIND_WEAPONS[Math.floor(rnd() * D.FIND_WEAPONS.length)], x: p.x + 14, y: p.y + 6, vx: 0, vy: 0, t: 0 };
@@ -1769,10 +1930,6 @@
         // 🎒 your potions drink themselves when you need them
         if (plan.mode !== "lobby") {
             G.potT -= dt;
-            const b = inv();
-            // (the smallest that does the job first)
-            const potFor = (k) => Object.keys(D.ITEMS).filter(id => D.ITEMS[id].kind === "potion" && D.ITEMS[id][k] && D.bagCount(b, id)).sort((x, y) => D.ITEMS[x][k] - D.ITEMS[y][k])[0];
-            const drink = (k) => { const it = D.ITEMS[k]; D.bagTake(b, k); writeSave(save); if (it.heal) heal(it.heal); if (it.mana) refill(it.mana); toast(`${potionSvg(it.color, 20)} ${esc(it.name)}!`, 900); G.potT = 1; };
             if (G.potT <= 0 && p.hp > 0 && p.hp < p.maxHp * 0.3) { const k = potFor("heal"); if (k) drink(k); }
             else if (G.potT <= 0 && p.mana < Math.max(1, W().mana || 0)) { const k = potFor("mana"); if (k) drink(k); }
         }
@@ -1843,13 +2000,14 @@
             }
             if (s.kind === "orb" && s.from === "p") { const t = nearestEnemy(160); if (t) { const want = Math.atan2(t.y - s.y, t.x - s.x), cur = Math.atan2(s.vy, s.vx), sp2 = Math.hypot(s.vx, s.vy); const diff = ((want - cur) + Math.PI * 3) % (Math.PI * 2) - Math.PI; const na = cur + clamp(diff, -5 * dt, 5 * dt); s.vx = Math.cos(na) * sp2; s.vy = Math.sin(na) * sp2; } }
             if (s.kind === "hammer" && s.back != null) { s.back -= dt; if (s.back <= 0 && s.owner && !s.owner.dead) { const a = Math.atan2(s.owner.y - s.y, s.owner.x - s.x); s.vx = Math.cos(a) * 210; s.vy = Math.sin(a) * 210; if (Math.hypot(s.owner.x - s.x, s.owner.y - s.y) < 14) s.dead = true; } }
+            const ox = s.x, oy = s.y; // (where it was: a hit anywhere along the step counts — fast shots don't skip over anything)
             s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; s.rot = (s.rot || 0) + dt * 14;
             if (s.life <= 0) { s.dead = true; continue; }
-            if (s.kind !== "hammer" && solidAt(s.x, s.y)) { s.dead = true; fxPuff(s.x, s.y, s.color, 3); continue; }
+            if (s.kind !== "hammer" && solidAt(s.x, s.y, true)) { s.dead = true; fxPuff(s.x, s.y, s.color, 3); continue; }
             if (s.from === "p") {
                 for (const e of foes()) {
                     if (e.dead || e.spawnT > 0 || s.hits.has(e)) continue;
-                    if (Math.hypot(e.x - s.x, e.y - s.y) < e.r + s.r) { s.hits.add(e); hurtEnemy(e, s.hit(), Math.atan2(s.vy, s.vx)); if (s.pierce-- <= 0) { s.dead = true; break; } }
+                    if (segDist(e.x, e.y, ox, oy, s.x, s.y) < e.r + s.r) { s.hits.add(e); hurtEnemy(e, s.hit(), Math.atan2(s.vy, s.vx)); if (s.pierce-- <= 0) { s.dead = true; break; } }
                 }
             } else if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r) {
                 if (p.dashT <= 0) { hurtPlayer(s.dmg); if (s.slow) p.slow = 1.4; if (s.kind !== "hammer") s.dead = true; }
@@ -1886,7 +2044,7 @@
             k.x += k.vx * dt; k.y += k.vy * dt; k.vx *= 0.9; k.vy *= 0.9;
             if (k.kind === "weapon") continue;
             if (k.kind === "mat" && D.bagFull(inv(), k.id)) { if (G.time - (G.fullT || -9) > 4) { G.fullT = G.time; toast("🎒 Your bag's full — it stays on the ground", 1400); } continue; }
-            if ((k.kind === "potion" || k.kind === "manaPotion") && D.bagFull(inv(), k.kind === "potion" ? "hpPot" : "mpPot")) continue; // (a full bag: it stays there)
+            if ((k.kind === "potion" || k.kind === "manaPotion") && !needsPotion(k.kind) && D.bagFull(inv(), k.kind === "potion" ? "hpPot" : "mpPot")) continue; // (a full bag: it stays there — unless you need it now)
             if (k.kind === "mana" && p.mana >= p.maxMana) continue;
             const d = Math.hypot(k.x - p.x, k.y - p.y);
             if (d < magnet && k.t > 0.35) { const a = Math.atan2(p.y - k.y, p.x - k.x); k.x += Math.cos(a) * 160 * dt; k.y += Math.sin(a) * 160 * dt; }
@@ -1896,17 +2054,20 @@
         for (const f of G.fx) { f.t += dt; if (f.kind === "dot") { f.x += f.vx * dt; f.y += f.vy * dt; } }
         G.fx = G.fx.filter(f => f.t < f.life);
         G.shake = Math.max(0, G.shake - dt);
-        if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("toast").classList.remove("on"); }
         if (!G.over) { updateThings(dt); if (plan.mode === "lobby") updateLobby(dt); if (plan.mode === "wilds") updateWilds(dt); }
     }
+    // a potion you walk over: drunk at once when you're missing a good part of your HP (or mana) — else it goes in your bag
+    const needsPotion = (kind) => { const p = G.player; return plan.mode === "wilds" && (kind === "potion" ? p.hp < p.maxHp * 0.65 : p.mana < p.maxMana * 0.5); };
     function collect(k) {
         const L = G.loot, p = G.player;
+        sfx(k.kind === "gold" || k.kind === "token" ? "coin" : "pickup", 40);
         if (k.kind === "gold") L.gold += k.amount;
         else if (k.kind === "mana") { p.mana = Math.min(p.maxMana, p.mana + k.amount); }
         else if (k.kind === "stardust") { L.stardust += k.amount; fxText(p.x, p.y - 20, `+${k.amount}✨`, "#8fd8ff"); }
         else if (k.kind === "heart") { L.hearts += k.amount; fxText(p.x, p.y - 20, `+${k.amount}💗`, "#ff8fbf"); }
         else if (k.kind === "token") { L.tokens += k.amount; fxText(p.x, p.y - 22, `+${k.amount}🪙`, "#ffd24a", true); toast(`🪙 +${k.amount} — a big one!`, 1100); }
-        else if (k.kind === "potion" || k.kind === "manaPotion") { const id = k.kind === "potion" ? "hpPot" : "mpPot"; if (gainItem(id)) fxText(p.x, p.y - 20, `+1 🧪`, "#ffe2a8"); } // (into the bag — it drinks itself when you need it)
+        else if ((k.kind === "potion" || k.kind === "manaPotion") && needsPotion(k.kind)) { if (k.kind === "potion") heal(D.LOOT.potionHeal); else refill(D.LOOT.manaPotion); sfx("potion", 0); } // ❤️ hurt: drunk on the spot
+        else if (k.kind === "potion" || k.kind === "manaPotion") { const id = k.kind === "potion" ? "hpPot" : "mpPot"; if (gainItem(id)) fxText(p.x, p.y - 20, `+1 🧪 bag`, "#ffe2a8"); } // (into the bag — it drinks itself when you need it)
         else if (k.kind === "gear") { L.gear++; toast("🎁 Gear! Something to wear, for keeps", 1500); }
         else if (k.kind === "recipe") { fxText(p.x, p.y - 20, "📜", "#ffe2a8", true); learnRecipe(); }
         else if (k.kind === "mat") { if (gainItem(k.id)) fxText(p.x, p.y - 20, `+1 ${D.ITEMS[k.id].icon}`, "#ffe2a8"); }
@@ -1989,7 +2150,7 @@
             }
         }
         const vis = (o, m) => o.x > camX - m && o.x < camX + vw + m && o.y > camY - m && o.y < camY + vh + m; // (only what's on screen)
-        for (const t of G.things) if (vis(t, 90)) drawThing(t);
+        for (const t of G.things) if (vis(t, t.kind === "lair" && G.boss ? t.r + BOSS_LEASH + 20 : 90)) drawThing(t); // (a boss's range ring reaches far)
         for (const k of G.pickups) drawPickup(k);
         const live = [...G.enemies.filter(e => vis(e, 40)), ...(G.boss ? [G.boss] : []), ...(G.walkers || []), p].sort((a, b) => a.y - b.y);
         for (const e of live) { if (e === p) drawPlayer(); else if (e.walker) drawWalker(e); else if (e.boss) drawBoss(e); else if (e.prop) drawProp(e); else drawEnemy(e); }
@@ -2038,9 +2199,72 @@
         if (p.face < 0) ctx.scale(-1, 1);
         if (heroImg && heroImg.complete) ctx.drawImage(heroImg, -13, -16, 26, 31.2);
         ctx.restore();
-        const w = W(), wx = p.x + Math.cos(p.aim) * 10, wy = p.y - 4 + Math.sin(p.aim) * 6;
-        emoji(w.icon, wx, wy, 9, w.kind === "shot" || w.kind === "orb" ? 0 : p.aim + Math.PI / 4);
+        drawHeld(p, bob);
         if (G.carrying) emoji(G.carrying.icon, p.x, p.y - 30 - bob, 9);
+    }
+    /* ⚔️ your weapon, in your hand: the grip is the middle of the character's right fist (138.5, 163 in
+       its 200 × 240 picture → 5 px in front, 3 px up). Each weapon is drawn (not an emoji, whose angle
+       differs phone to phone) pointing along +x from the grip, then turned:
+       · resting: a blade, a lance or a torch raised and forward; a bow, a staff, a sling held ready
+       · a slash: an arc through where you aim, top to bottom on the side you face
+       · a thrust: straight at it, out and back · anything that shoots: pointed at it while you fight */
+    function drawHeld(p, bob) {
+        const since = G.time - (p.lastAtk || -99), w = since < 0.7 && p.lastW ? p.lastW : W(), f = p.face < 0 ? -1 : 1;
+        const hx = p.x + 5 * f, hy = p.y - 3 - bob;
+        const mirror = (a) => (f > 0 ? a : Math.PI - a); // (an angle for facing right → the same for facing left)
+        const melee = w.kind === "slash" || w.kind === "thrust";
+        let ang, push = 0;
+        if (w.kind === "slash" && since < 0.2) { const k = since / 0.2, e = 1 - (1 - k) * (1 - k); ang = p.aim - f * 1.2 + f * 2.4 * e; } // the swing
+        else if (w.kind === "thrust" && since < 0.22) { ang = p.aim; push = Math.sin((since / 0.22) * Math.PI) * 8; } // out and back
+        else if (since < 0.7 && !melee) ang = p.aim; // aiming
+        else ang = mirror(HELD_REST[weaponId(w)] != null ? HELD_REST[weaponId(w)] : -0.8); // at rest
+        ctx.save(); ctx.translate(hx + Math.cos(ang) * push, hy + Math.sin(ang) * push); ctx.rotate(ang);
+        ctx.scale(0.72, Math.cos(ang) < 0 && w.kind !== "lob" ? -0.72 : 0.72); // (in scale with you; pointing left: the right way up)
+        weaponArt(w);
+        ctx.restore();
+    }
+    // how each one rests in your hand (an angle facing right: up is negative): blades and torches raised,
+    // a lance or a staff held upright, a bow out in front, the sling hanging, bombs and rockets ready
+    const HELD_REST = { sword: -1.05, axes: -1.05, torch: -1.15, lance: -1.4, staff: -1.3, skulls: -1.3, bow: 0, longbow: 0, sling: 1.25, bombs: 0.3, rocket: -0.15 };
+    const weaponId = (w) => Object.keys(D.WEAPONS).find(k => D.WEAPONS[k] === w) || "sling";
+    // a weapon, along +x from its grip (0,0), about 16 px long (drawn at 72%)
+    function weaponArt(w) {
+        const wood = "#7a4f2a", woodD = "#5a3a1c", steel = "#dfe7f0", steelD = "#9aa6b5", gold = "#ffd24a";
+        const line = (x0, y0, x1, y1, c, wd) => { ctx.strokeStyle = c; ctx.lineWidth = wd; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+        const id = weaponId(w);
+        switch (id) {
+            case "sword": // grip, a gold guard, a steel blade with a point
+                line(-3, 0, 2, 0, woodD, 2.4); ctx.fillStyle = gold; ctx.fillRect(1.5, -3.2, 1.8, 6.4);
+                ctx.fillStyle = steel; ctx.beginPath(); ctx.moveTo(3.3, -1.5); ctx.lineTo(15, -1.2); ctx.lineTo(18, 0); ctx.lineTo(15, 1.2); ctx.lineTo(3.3, 1.5); ctx.closePath(); ctx.fill();
+                line(4, 0, 15.5, 0, steelD, 0.6); break;
+            case "lance": // a long shaft and a leaf-shaped head
+                line(-5, 0, 20, 0, wood, 1.8); ctx.fillStyle = gold; ctx.fillRect(19, -1.6, 1.6, 3.2);
+                ctx.fillStyle = steel; ctx.beginPath(); ctx.moveTo(20.5, -2.4); ctx.quadraticCurveTo(25, -2, 28, 0); ctx.quadraticCurveTo(25, 2, 20.5, 2.4); ctx.closePath(); ctx.fill(); break;
+            case "staff": // a shaft and a glowing orb
+                line(-5, 0, 13, 0, wood, 1.8); ctx.fillStyle = `rgba(201,155,255,${0.35 + 0.2 * Math.sin(G.time * 6)})`; circle(15.5, 0, 4.6, true); ctx.fillStyle = "#c99bff"; circle(15.5, 0, 2.6, true); ctx.fillStyle = "#fff"; circle(14.6, -0.9, 0.8, true); break;
+            case "skulls": // a dark staff with a little skull, green-eyed
+                line(-5, 0, 12, 0, "#3a3346", 1.8); ctx.fillStyle = "#efe9dc"; circle(14.5, 0, 3.4, true); ctx.fillRect(15.5, -1.8, 2.6, 3.6);
+                ctx.fillStyle = "#9effb0"; circle(14, -1.2, 0.8, true); circle(14, 1.2, 0.8, true); break;
+            case "bow": case "longbow": { // held in the middle: the bow's curve across, its string, an arrow on it
+                const L = id === "longbow" ? 11 : 8.5;
+                ctx.strokeStyle = id === "longbow" ? "#c9a24a" : wood; ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(0, -L); ctx.quadraticCurveTo(7, 0, 0, L); ctx.stroke();
+                line(0, -L, 0, L, "rgba(255,255,255,.75)", 0.5);
+                line(-2, 0, 9, 0, "#e8d3a6", 0.9); ctx.fillStyle = steelD; ctx.beginPath(); ctx.moveTo(9, -1.4); ctx.lineTo(12, 0); ctx.lineTo(9, 1.4); ctx.closePath(); ctx.fill(); break;
+            }
+            case "torch": // a stick, a flickering flame
+                line(-3, 0, 9, 0, wood, 2.2);
+                for (let i = 0; i < 3; i++) { const fl = Math.sin(G.time * 18 + i * 2) * 1.2; ctx.fillStyle = ["#ff5a2a", "#ff9a3a", "#ffe27a"][i]; circle(11.5 + i * 0.6, fl * 0.5, 3.6 - i * 1.1, true); } break;
+            case "axes": // a short handle, a curved axe head
+                line(-3, 0, 9, 0, wood, 1.8); ctx.fillStyle = "#b9c2cc"; ctx.beginPath(); ctx.moveTo(7, -1); ctx.quadraticCurveTo(10, -6, 13, -5); ctx.quadraticCurveTo(11.5, -1.5, 13, 2); ctx.quadraticCurveTo(10, 2, 7, 1); ctx.closePath(); ctx.fill(); break;
+            case "bombs": // a round black bomb in your hand, its fuse fizzing
+                ctx.fillStyle = "#2a2a34"; circle(3.5, 0, 4.2, true); ctx.fillStyle = "rgba(255,255,255,.25)"; circle(2.2, -1.4, 1.2, true);
+                line(5.5, -3, 7.5, -5.5, "#c9b48a", 0.9); ctx.fillStyle = Math.floor(G.time * 12) % 2 ? "#ffe27a" : "#ff8a2f"; circle(7.8, -5.9, 1.2, true); break;
+            case "rocket": // a red tube on your shoulder, fins at the back
+                ctx.fillStyle = "#d8443a"; ctx.fillRect(-4, -2, 15, 4); ctx.fillStyle = "#f2f2f2"; ctx.beginPath(); ctx.moveTo(11, -2); ctx.lineTo(14.5, 0); ctx.lineTo(11, 2); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = "#8a2a24"; ctx.beginPath(); ctx.moveTo(-4, -2); ctx.lineTo(-6.5, -4); ctx.lineTo(-2, -2); ctx.moveTo(-4, 2); ctx.lineTo(-6.5, 4); ctx.lineTo(-2, 2); ctx.fill(); break;
+            default: // 🪨 the sling: a leather strap swinging a stone
+                line(-1, 0, 6, Math.sin(G.time * 10) * 1.5, "#8a6a3a", 1.1); ctx.fillStyle = "#9a948a"; circle(7, Math.sin(G.time * 10) * 1.5, 2.2, true);
+        }
     }
     function drawProp(e) {
         const hurt = e.flash > 0;
@@ -2252,9 +2476,9 @@
         if (t.kind === "rock") { shadow(t.x, t.y + t.r * 0.6, t.r); ctx.fillStyle = t.style === "north" ? "#b8d4e8" : t.style === "east" ? "#a88650" : "#7d7590"; ctx.beginPath(); ctx.ellipse(t.x, t.y, t.r, t.r * 0.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#9a92ad"; ctx.beginPath(); ctx.ellipse(t.x - t.r * 0.3, t.y - t.r * 0.3, t.r * 0.45, t.r * 0.3, 0, 0, Math.PI * 2); ctx.fill(); return; }
         if (t.kind === "pond" && t.style === "north") { ctx.fillStyle = "#9fd0ee"; rrect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 14); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(t.x - 20, t.y - 6); ctx.lineTo(t.x + 6, t.y + 4); ctx.lineTo(t.x + 22, t.y - 2); ctx.stroke(); return; } // (frozen)
         if (t.kind === "pond") { ctx.fillStyle = "#3a6f9a"; rrect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h, 14); ctx.fill(); ctx.fillStyle = "#4f8fc4"; rrect(t.x - t.w / 2 + 4, t.y - t.h / 2 + 4, t.w - 8, t.h - 8, 11); ctx.fill(); ctx.strokeStyle = "rgba(220,240,255,.45)"; ctx.lineWidth = 0.8; for (let i = 0; i < 2; i++) { const k = (G.time * 0.4 + i * 0.5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(t.x + (i ? 12 : -10), t.y, 3 + k * 12, 2 + k * 6, 0, 0, Math.PI * 2); ctx.stroke(); } ctx.globalAlpha = 1; return; }
-        if (t.kind === "ruin") { ctx.fillStyle = t.style === "east" ? "#a3854f" : t.style === "south" ? "#7a5a3a" : "#5d5470"; ctx.fillRect(t.x - t.w / 2, t.y - t.h / 2, t.w, t.h); ctx.fillStyle = "rgba(0,0,0,.2)"; for (let yy = 0; yy < t.h; yy += 7) ctx.fillRect(t.x - t.w / 2, t.y - t.h / 2 + yy, t.w, 1); ctx.fillStyle = "#8a82a0"; ctx.fillRect(t.x - t.w / 2, t.y - t.h / 2, t.w, 3); return; }
+        if (t.kind === "ruin") return drawRuin(t);
         if (t.kind === "node") {
-            if (!t.grown) { ctx.fillStyle = "#5a4030"; ctx.beginPath(); ctx.ellipse(t.x, t.y + 2, 4, 2, 0, 0, Math.PI * 2); ctx.fill(); return; }
+            if (!t.grown) return; // picked: nothing left behind (it grows back in a minute)
             ctx.fillStyle = `rgba(200,255,160,${0.18 + 0.1 * Math.sin(G.time * 3 + t.x)})`; circle(t.x, t.y, 9, true);
             emoji(D.ITEMS[t.res].icon, t.x, t.y - Math.abs(Math.sin(G.time * 2 + t.y)) * 1.5, 11); return;
         }
@@ -2267,6 +2491,16 @@
         if (t.kind === "table") { ctx.fillStyle = "#6b4423"; rrect(t.x - 13, t.y - 7, 26, 14, 2); ctx.fill(); emoji("🕯️", t.x - 5, t.y - 8, 8); emoji("📜", t.x + 6, t.y - 3, 7); return; }
         if (t.kind === "lair") { // the boss's lair: a ring of standing stones, torches
             const done = G.lairDone && !G.boss, B = D.BOSSES[t.boss];
+            if (G.boss) { // 🚧 its range: step past this and it falls back, healed
+                const R2 = t.r + BOSS_LEASH, pa = Math.atan2(G.player.y - t.y, G.player.x - t.x), near = Math.hypot(G.player.x - t.x, G.player.y - t.y) > R2 - 70;
+                ctx.fillStyle = "rgba(255,59,90,.07)"; circle(t.x, t.y, R2, true);
+                ctx.save(); ctx.setLineDash([12, 8]); ctx.lineDashOffset = -G.time * 14;
+                ctx.strokeStyle = "rgba(40,0,10,.55)"; ctx.lineWidth = near ? 6 : 5; circle(t.x, t.y, R2, false); // (a dark edge: it shows on any ground)
+                ctx.strokeStyle = near ? `rgba(255,70,95,${0.75 + 0.25 * Math.sin(G.time * 9)})` : "rgba(255,70,95,.85)"; ctx.lineWidth = near ? 3.5 : 2.5; circle(t.x, t.y, R2, false);
+                ctx.restore();
+                // the label where you'd cross it (always on screen), and opposite
+                [pa, pa + Math.PI].forEach(a => drawLabel("🚧 Boss range — past here it falls back", t.x + Math.cos(a) * R2, t.y + Math.sin(a) * R2 - 8, near && a === pa));
+            }
             ctx.strokeStyle = G.boss ? "rgba(255,90,106,.5)" : "rgba(255,255,255,.18)"; ctx.lineWidth = 2; circle(t.x, t.y, t.r * 0.7, false);
             for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, sx = t.x + Math.cos(a) * t.r * 0.85, sy = t.y + Math.sin(a) * t.r * 0.85; ctx.fillStyle = "#6e6585"; ctx.fillRect(sx - 4, sy - 10, 8, 14); if (i % 2 === 0) emoji("🔥", sx, sy - 14, 7); }
             if (!G.boss) { ctx.globalAlpha = done ? 0.9 : 0.35 + 0.15 * Math.sin(G.time * 2); emoji(done ? "✅" : B.icon, t.x, t.y, done ? 16 : 22); ctx.globalAlpha = 1; }
@@ -2298,6 +2532,40 @@
             return;
         }
         if (t.kind === "relic" && !t.taken) { ctx.fillStyle = `rgba(201,155,255,${0.25 + 0.15 * Math.sin(G.time * 5)})`; circle(t.x, t.y, 10, true); emoji("🔮", t.x, t.y - Math.abs(Math.sin(G.time * 3)) * 2, 11); }
+    }
+    /* 🧱 a broken stone wall (a road's ruins): grey stone blocks in courses, a
+       lit top, cracks and moss — stone, so it never looks like a 📦 crate you
+       could break (those are small, wooden, with an ✕). Tinted to its road. */
+    const RUIN_STONE = { south: ["#8f887c", "#6a6358", "#b3ac9e"], west: ["#857e98", "#5f5874", "#aba4c0"], east: ["#b39b70", "#8a7452", "#d6c193"], north: ["#9ba8ba", "#748093", "#ccd6e3"] };
+    function drawRuin(t) {
+        const x0 = Math.round(t.x - t.w / 2), y0 = Math.round(t.y - t.h / 2), w = t.w, h = t.h, pal = RUIN_STONE[t.style] || RUIN_STONE.west;
+        const seed = (n) => { const v = Math.sin(t.x * 12.9898 + t.y * 78.233 + n * 37.719) * 43758.5453; return v - Math.floor(v); };
+        ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(x0 + 3, y0 + h - 1, w, 5); // its shadow on the ground
+        ctx.fillStyle = pal[1]; ctx.fillRect(x0, y0, w, h); // the mortar between the stones
+        const rowH = 7, brick = 11;
+        for (let yy = 0, row = 0; yy < h - 1; yy += rowH, row++) {
+            const sh = Math.min(rowH - 1, h - yy - 1);
+            for (let xx = row % 2 ? -Math.floor(brick / 2) : 0, i = 0; xx < w; xx += brick, i++) {
+                const sx = Math.max(0, xx), ex = Math.min(w, xx + brick - 1);
+                if (ex - sx < 2) continue;
+                const v = seed(row * 31 + i);
+                ctx.fillStyle = v < 0.33 ? pal[0] : v < 0.66 ? pal[2] : pal[0];
+                ctx.globalAlpha = 0.82 + v * 0.18;
+                ctx.fillRect(x0 + sx, y0 + yy, ex - sx, sh);
+                ctx.globalAlpha = 1;
+                if (v > 0.86) { ctx.strokeStyle = "rgba(30,24,36,.45)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x0 + sx + 2, y0 + yy + 1); ctx.lineTo(x0 + sx + 4, y0 + yy + sh / 2); ctx.lineTo(x0 + sx + 3, y0 + yy + sh - 1); ctx.stroke(); } // a crack
+            }
+        }
+        ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(x0, y0, w, 1.5); // the lit top
+        ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(x0, y0 + h - 2, w, 2);
+        // a few stones fallen off the top, and moss
+        const across = w >= h;
+        for (let i = 0; i < 3; i++) {
+            const k = seed(90 + i), mx = across ? x0 + 4 + k * (w - 8) : x0 + w / 2, my = across ? y0 : y0 + 4 + k * (h - 8);
+            ctx.fillStyle = "rgba(96,150,72,.85)"; ctx.beginPath(); ctx.ellipse(mx, my + 1, 3 + k * 2, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = pal[0];
+        for (let i = 0; i < 2; i++) { const k = seed(140 + i); const fx = across ? x0 + k * w : x0 + w + 3 + k * 3, fy = across ? y0 + h + 3 + k * 2 : y0 + k * h; ctx.fillRect(fx, fy, 3, 2); }
     }
     function drawPickup(k) {
         const bob = Math.sin(G.time * 6 + k.x) * 1.2;
@@ -2366,6 +2634,7 @@
         if (!running) return;
         const dt = Math.min(0.033, (ts - last) / 1000 || 0); last = ts;
         if (!paused) update(dt);
+        if (toastT > 0) { toastT -= dt; if (toastT <= 0) $("toast").classList.remove("on"); } // (a message fades even while a panel's open — it shows over it)
         draw();
         raf = requestAnimationFrame(loop);
     }
@@ -2379,12 +2648,13 @@
         </div>
         <details class="how"><summary>👕 Your gear, 🔷 mana and the rest</summary>
             <b>Your outfit is your loadout</b>: boots = speed, top = HP, bottom = defense, hat = crit, necklace = luck, hair &amp; glasses = mana, what you hold = your weapon, your pet fights beside you. Rarer = stronger — dress up at 🪞 the wardrobe.<br>
-            🔷 <b>Mana</b>: strong weapons cost mana a hit — pick up 🔷 and blue potions; run dry and you fall back on your sling. 🔥 Sit by the camp fire at a road's gate to heal; 🛏️ your bed at home heals you to full. 📦 Break crates and barrels for loot.</details>`;
+            🔷 <b>Mana</b>: strong weapons cost mana a hit — pick up 🔷 and blue potions; run dry and you fall back on your own weapon (or the sling). ⚔️ A weapon you find or buy from the merchant is yours — it comes home with you; 🎒 your bag puts it away. 🔥 Sit by the camp fire at a road's gate to heal; 🛏️ your bed at home heals you to full. 📦 Break crates and barrels for loot.</details>`;
     function pause() {
         if (!running || G.over) return;
         const lobby = plan.mode === "lobby" || plan.mode === "house", w = W();
         const btns = [["big", "▶ Keep going", () => resume()]];
-        if (plan.mode === "wilds") btns.push(["ghost", "🚪 Give up (lose this trip's materials)", () => { $("pauseScreen").hidden = true; endRun(false, true); }]);
+        if (plan.mode === "wilds" && homeOk()) btns.push(["ghost", "🏘️ Head home (keep everything you found)", () => { $("pauseScreen").hidden = true; paused = frozenBy > 0; endRun(true); }]);
+        if (plan.mode === "wilds") btns.push(["ghost", "🚪 Give up (lose half of what you found)", () => { $("pauseScreen").hidden = true; endRun(false, true); }]);
         else if (inApp) btns.push(["ghost", "← Back to Games", () => window.parent.postMessage({ kih: "keepClose" }, location.origin)]);
         $("pauseCard").innerHTML = `<h1>${lobby ? `☰ ${esc(STORY1.city)}` : "⏸ Paused"}</h1>
             ${lobby ? `<p class="sub">📜 ${esc(storyGoal())}</p>` : `<div class="pause-quest">${esc($("floorTag").textContent)}<br>${esc($("questTag").textContent)}</div>
@@ -2400,12 +2670,12 @@
     function resume() { $("pauseScreen").hidden = true; paused = frozenBy > 0; if (!paused) last = performance.now(); }
     $("pauseBtn").addEventListener("click", () => { if (!$("pauseScreen").hidden) resume(); else pause(); });
     $("bagBtn").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("bag"); });
-    // ⬅ back to Games (in the app) or Home: at once in the city; on a road it asks first — leaving gives up the trip (its materials are lost), as ☰ → Give up does
+    // ⬅ back to Games (in the app) or Home: at once in the city; on a road it asks first — leaving gives up the trip (half its finds are lost), as ☰ → Give up does
     const goBack = () => { if (inApp) { try { window.parent.postMessage({ kih: "keepClose" }, location.origin); return; } catch (e) { } } location.href = "index.html"; };
     $("backBtn").textContent = inApp ? "⬅ Games" : "⬅ Home";
     $("backBtn").addEventListener("click", () => {
         if (!G || !plan || plan.mode !== "wilds" || G.over) return goBack();
-        openSheet(`<h2>🚪 Leave the road?</h2><p class="sub">This trip's materials are lost — walk back through the gate to keep them.</p>`,
+        openSheet(`<h2>🚪 Leave the road?</h2><p class="sub">Half of what you found on this trip is lost.${homeOk() ? " Or ☰ → 🏘️ Head home keeps it all (nothing's attacking you)." : " Get clear of the fight (or walk back through the gate) to keep it all."}</p>`,
             [{ label: "🚪 Leave", main: true, id: "leaveGo", go: () => { closeSheet(); endRun(false, true); setTimeout(goBack, 1000); } }, { label: "Stay", go: () => closeSheet() }]);
     });
 
@@ -2413,10 +2683,17 @@
     function endRun(won, quit) {
         if (G.over) return;
         G.over = true;
+        $("homeBtn").hidden = true;
+        if (!won) sfx("lose", 0);
         closeTalk();
         $("prompt").hidden = true;
-        const lost = [];
-        if (plan.mode === "wilds" && !won) Object.entries(G.trip || {}).forEach(([id, n]) => { const k = Math.min(n, D.bagCount(inv(), id)); if (k && D.bagTake(inv(), id, k)) lost.push([id, k]); });
+        // 💀 fell (or gave up): half of this trip's finds are lost — you keep the rest (D.deathLoss, rounded your way)
+        const lost = [], kept = [];
+        if (plan.mode === "wilds" && !won) Object.entries(G.trip || {}).forEach(([id, n]) => {
+            const k = Math.min(D.deathLoss(n), D.bagCount(inv(), id));
+            if (k && D.bagTake(inv(), id, k)) lost.push([id, k]);
+            if (n - k > 0) kept.push([id, n - k]);
+        });
         save.gold = gold() + Math.max(0, G.loot.gold); writeSave(save); // 🔶 kept, win or lose
         setTimeout(() => {
             running = false; cancelAnimationFrame(raf);
@@ -2427,7 +2704,8 @@
             const finds = (list) => list.length ? `<div class="tally">${list.map(([id, n]) => `<span>${iconOf(id, 18)} ${n} ${esc(D.ITEMS[id].name)}</span>`).join("")}</div>` : "";
             const R = D.REGIONS[plan.road], got = Object.entries(G.trip || {}), road = plan.road;
             html = won ? `<h1>🏘️ Back in ${esc(STORY1.city)}</h1><p class="sub">${R.icon} ${esc(R.name)} · ${time} · what you found is in your bag</p>${finds(got) || `<p class="sub">You came back empty-handed.</p>`}`
-                : `<h1>${quit ? "🚪 You gave up" : `💀 You fell on the ${R.dir.toLowerCase()} road`}</h1><p class="sub">${time} · this trip's materials are lost</p>${finds(lost) || `<p class="sub">You hadn't found anything yet.</p>`}`;
+                : `<h1>${quit ? "🚪 You gave up" : `💀 You fell on the ${R.dir.toLowerCase()} road`}</h1><p class="sub">${time} · you keep half of what you found</p>`
+                    + (lost.length || kept.length ? `${kept.length ? `<p class="sub" style="margin:8px 0 2px">🎒 Kept:</p>${finds(kept)}` : ""}${lost.length ? `<p class="sub" style="margin:8px 0 2px">💨 Lost:</p>${finds(lost)}` : ""}` : `<p class="sub">You hadn't found anything yet.</p>`);
             btns.push(["big", `⚔️ Set out again (${R.icon} ${R.dir.toLowerCase()})`, () => playRoad(road)]);
             btns.push(["ghost", "🎒 Open your bag", () => { startLobby(road); openPanel("bag"); }]);
             btns.push(["ghost", `🏘️ Back to ${esc(STORY1.city)}`, () => startLobby(plan.road)]);

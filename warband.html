@@ -130,6 +130,10 @@
         .card .nm { display: block; font-size: .58rem; font-weight: 800; line-height: 1.1; margin-top: 2px; height: 1.3em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
         .card .co { position: absolute; top: 2px; right: 2px; padding: 0 4px; border-radius: 7px; background: rgba(0, 0, 0, 0.7); font-size: .62rem; font-weight: 900; color: var(--gold); }
         .card .fa { position: absolute; top: 2px; left: 2px; font-size: .7rem; text-shadow: 0 1px 2px #000; }
+        /* 🛡️ its faction, by name (and how many you'd have) — and ⓘ to read about it before you buy */
+        .card .fl { display: block; font-size: .54rem; font-weight: 800; line-height: 1.2; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c9c5ee; }
+        .card .fl.got { color: #7ddc92; }
+        .card .inf { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; font-size: .62rem; font-weight: 900; line-height: 15px; text-align: center; z-index: 2; }
         .card.have { box-shadow: 0 0 0 2px #fff1a8, 0 0 10px #ffd24a; }
         .card.poor { opacity: .45; }
         .card.empty { border-style: dashed; border-color: var(--line); cursor: default; background: none; }
@@ -384,12 +388,16 @@
         const room = p.level - p.board.length;
         return `<div class="info"><div class="grow">${room > 0 && W.units(p).length > p.board.length ? `<b>You can field ${room} more</b> — tap one on your bench, then a square.` : p.board.length ? "☄️5 over a unit: its ability in 5 s. Tap a unit to move it or ✕ delete it." : "<b>Buy units below</b>, put them on your half. ☄️5 over a unit: its ability in 5 s."}</div></div>`;
     }
+    // 🛡️ how many different units of a faction you have (board and bench) — not counting `but`
+    function factionHave(faction, but) { return new Set(W.units(me()).filter(u => cat[u.k] && cat[u.k].faction === faction && u.k !== but).map(u => u.k)).size; }
     function shopHtml() {
         const p = me(), have = new Set(W.units(p).map(u => u.k));
         return `<div class="shop${p.locked ? " locked" : ""}" id="shop">${p.shop.map((k, i) => {
             if (!k) return `<div class="card empty"></div>`;
-            const c = cat[k];
-            return `<button class="card${have.has(k) ? " have" : ""}${p.gold < c.cost ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><img src="${img(k)}" alt="" loading="lazy"><span class="co">${c.cost}💰</span><span class="fa">${FACTION_ICON[c.faction] || ""}${c.attack === "Ranged" ? "🏹" : ""}</span><span class="nm">${esc(c.name)}</span></button>`;
+            const c = cat[k], n = factionHave(c.faction, k), T = W.TRAITS[c.faction], next = T ? T.steps.find(s => s > n) : null;
+            // under its name: its faction (green, with your count towards the next bonus, if you have some) and 🏹 if it shoots
+            const fl = `<span class="fl${n ? " got" : ""}" title="${esc(c.faction)}${n ? ` — you have ${n}` : ""}">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}${n ? ` ${n + 1}${next ? "/" + next : ""}` : ""}${c.attack === "Ranged" ? " 🏹" : ""}</span>`;
+            return `<button class="card${have.has(k) ? " have" : ""}${p.gold < c.cost ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><span class="inf" data-info="${i}" role="button" aria-label="About the ${esc(c.name)}">ⓘ</span><img src="${img(k)}" alt="" loading="lazy"><span class="co">${c.cost}💰</span><span class="nm">${esc(c.name)}</span>${fl}</button>`;
         }).join("")}</div>
         <div class="acts"><button class="lock${p.locked ? " on" : ""}" data-do="lock" aria-pressed="${p.locked}" aria-label="${p.locked ? "Unlock the shop" : "Lock the shop: keep it for the next round"}" title="${p.locked ? "Locked: this shop stays for the next round" : "Lock: keep this shop for the next round"}">${p.locked ? "🔒" : "🔓"}</button><button data-do="reroll"${p.gold < W.ECON.reroll ? " disabled" : ""}>🔄 Refresh<small>2 💰</small></button><button data-do="xp"${p.gold < W.ECON.xpCost || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>4 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
     }
@@ -600,6 +608,18 @@
             <h2>🛡️ Team bonuses</h2>${Object.entries(W.TRAITS).map(([k, T]) => `<p><b>${T.icon} ${T.name}</b> (${T.steps.join(" / ")}): ${esc(T.desc(T.vals.join(" / ")))}</p>`).join("")}
             <h2>⏱ What abilities do</h2>${Object.values(W.ABILITIES).map(a => `<p>${a.icon} ${esc(a.desc)}</p>`).join("")}`);
     }
+    // ⓘ a unit in the shop, before you buy it: its faction and that team bonus (and how close you are), how it fights, its ability
+    function shopSheet(i) {
+        const p = me(), k = p.shop[i]; if (!k) return;
+        const c = cat[k], n = factionHave(c.faction, k), T = W.TRAITS[c.faction], A = W.TRAITS[c.attack], ab = c.ability, A2 = W.ABILITIES[ab.kind];
+        const bonus = (Tr, have) => Tr ? `<p><b>${Tr.icon} ${esc(Tr.name)}</b> team bonus — ${Tr.steps.map((s, j) => `${have + 1 >= s ? "✅" : "⬜"} ${s}: ${esc(Tr.desc(Tr.vals[j]))}`).join("<br>")}<br><small>${have ? `You have ${have} other ${have === 1 ? "unit" : "units"} of it — this makes ${have + 1}.` : "You don't have any of these yet."} (On the board, each different unit counts once.)</small></p>` : "";
+        $("sheet").innerHTML = `<h2>${esc(c.name)} · ${c.cost}💰</h2><div class="mini">${unitHtml({ k, s: 1 })}</div>
+            <p>${FACTION_ICON[c.faction] || ""} <b>${esc(c.faction)}</b> · ${c.attack === "Ranged" ? "🏹 Ranged" : "⚔️ Melee"} · ❤️ ${c.hp} ⚔️ ${c.atk}<br>${A2.icon} <b>${esc(ab.name)}</b> (every ${ab.cd} s): ${esc(A2.desc)}${c.talent ? `<br>⭐ <b>${esc(c.talent.name)}</b>: ${esc(W.TALENTS[c.talent.kind](c.talent.val))}` : ""}</p>
+            ${bonus(T, n)}${A ? bonus(A, new Set(W.units(p).filter(u => cat[u.k] && cat[u.k].attack === c.attack && u.k !== k).map(u => u.k)).size) : ""}
+            <button class="big main" style="width:100%;margin-top:10px" data-buyinfo="${i}"${p.gold < c.cost || mode !== "plan" ? " disabled" : ""}>${p.gold < c.cost ? `Not enough gold (${p.gold}💰)` : `Buy · ${c.cost}💰`}</button>
+            <button class="big" style="width:100%;margin-top:8px" data-do="close">Close</button>`;
+        $("sheetBg").hidden = false;
+    }
     function traitSheet(k) {
         const T = W.TRAITS[k], t = W.traitsOf(me().board.map(u => cat[u.k]))[k] || { n: 0, tier: 0 };
         const all = Object.values(cat).filter(c => c.faction === k || c.attack === k).sort((a, b) => a.cost - b.cost);
@@ -654,9 +674,11 @@
             return;
         }
         const tr = el.closest("[data-trait]"); if (tr) return traitSheet(tr.dataset.trait);
+        const bi = el.closest("[data-buyinfo]"); if (bi) { if (bi.disabled) return; closeSheet(); return act({ t: "buy", i: +bi.dataset.buyinfo }); }
         const pl = el.closest("[data-pl]"); if (pl && match) return playerSheet(+pl.dataset.pl);
         if (el.closest("#sheetBg") && !el.closest("#sheet")) return closeSheet();
         if (mode !== "plan") return;
+        const inf = el.closest("[data-info]"); if (inf) return shopSheet(+inf.dataset.info);
         const card = el.closest("[data-shop]"); if (card) return act({ t: "buy", i: +card.dataset.shop });
         const here = whereOf(el);
         const spot = el.closest("#board [data-x], #bench [data-slot], #board [data-ex]");

@@ -316,6 +316,9 @@ async function signOutUser() {
     async function keepFinds(ids) {
         return callProgressApi("keepFinds", { ids });
     }
+    // ☁️ The Keep's progress on your account (so your phone and your computer play the same game)
+    async function keepLoad() { return callProgressApi("keepLoad", {}); }
+    async function keepSave(save) { return callProgressApi("keepSave", { save }); }
     async function buyHeartItem(id) {
         return callProgressApi("buyHeartItem", { id });
     }
@@ -5960,7 +5963,7 @@ async function maybeRefreshAd(containerId) {
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items
         trackProgress, getProgressStatus, claimAchievement, setShownBadges, setProfileLike, openItemChest, trickOrTreat, claimEventGift, buyEventItem, sendSpookyGift, openSpookyGift,
-        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, buyHeartItem,
+        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, keepLoad, keepSave, buyHeartItem,
         // profile
         getProfile, setProfile, isVipActive, isNoAdsActive, isBannedNow, shouldShowAds, listenToMyProfile,
         // unique names

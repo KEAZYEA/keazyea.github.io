@@ -122,7 +122,120 @@
             return out;
         }
     };
-    const SONGS = { main: MAIN, games: GAMES };
+    /* ---------------- 🏰 The Keep: its own three ----------------
+       keepTown — Hearthmoor and your house: a folk tune, G major, 96 a minute,
+         a lute strumming the chord and a flute on top.
+       keepRoad — out on a road: an adventure, A minor, 120 a minute, a
+         driving bass and a war drum.
+       keepBoss — a boss is awake: D minor, 138 a minute, pumping bass, the
+         drums on every beat. (The Keep asks for them — gameSong.) */
+    const KEEP_TOWN = {
+        id: "keepTown", BPM: 96,
+        scale: [7, 9, 11, 0, 2, 4, 6], sharpOn: {},
+        chords: [
+            { name: "G", bass: 43, pad: [55, 59, 62] },
+            { name: "D", bass: 50, pad: [54, 57, 62] },
+            { name: "Em", bass: 40, pad: [55, 59, 64] },
+            { name: "C", bass: 48, pad: [55, 60, 64] },
+            { name: "G", bass: 43, pad: [55, 59, 62] },
+            { name: "C", bass: 48, pad: [55, 60, 64] },
+            { name: "D", bass: 50, pad: [54, 57, 62] },
+            { name: "G", bass: 43, pad: [55, 59, 62] }
+        ],
+        melody: [
+            [[67, 0, 2], [71, 2, 2], [74, 4, 3], [72, 7, 1]],
+            [[74, 0, 2], [69, 2, 2], [66, 4, 2], [69, 6, 2]],
+            [[71, 0, 3], [67, 3, 1], [64, 4, 2], [67, 6, 2]],
+            [[72, 0, 2], [71, 2, 2], [69, 4, 4]],
+            [[74, 0, 2], [79, 2, 2], [78, 4, 1], [76, 5, 1], [74, 6, 2]],
+            [[76, 0, 2], [72, 2, 2], [69, 4, 2], [72, 6, 2]],
+            [[74, 0, 3], [72, 3, 1], [71, 4, 2], [69, 6, 2]],
+            [[67, 0, 6], [62, 6, 2]]
+        ],
+        lead: "flute",
+        pattern(bar, step, chord, second, stepSec) {
+            const out = [];
+            if (step === 0 || step === 8) out.push({ kind: "bass", note: chord.bass, len: 6 * stepSec, vel: step === 0 ? 1 : 0.7 });
+            if (step % 2 === 0) { // the lute: up and down the chord
+                const tones = [chord.pad[0], chord.pad[1], chord.pad[2], chord.pad[0] + 12, chord.pad[2], chord.pad[1], chord.pad[0] + 12, chord.pad[2]];
+                out.push({ kind: "harp", note: tones[step / 2], vel: step === 0 ? 0.9 : 0.6 });
+            }
+            if (step === 0 && second) out.push({ kind: "pad", notes: chord.pad, len: STEPS * stepSec, vel: 0.5 });
+            if (step === 0) out.push({ kind: "drum", vel: 0.4 });
+            if (step === 4 || step === 12) out.push({ kind: "shaker", vel: 0.55 });
+            return out;
+        }
+    };
+    const KEEP_ROAD = {
+        id: "keepRoad", BPM: 120,
+        scale: [9, 11, 0, 2, 4, 5, 7, 8], sharpOn: { 8: "E" },
+        chords: [
+            { name: "Am", bass: 45, pad: [57, 60, 64] },
+            { name: "F", bass: 41, pad: [57, 60, 65] },
+            { name: "G", bass: 43, pad: [55, 59, 62] },
+            { name: "Em", bass: 40, pad: [55, 59, 64] },
+            { name: "Am", bass: 45, pad: [57, 60, 64] },
+            { name: "F", bass: 41, pad: [57, 60, 65] },
+            { name: "G", bass: 43, pad: [55, 59, 62] },
+            { name: "E", bass: 40, pad: [56, 59, 64] }
+        ],
+        melody: [
+            [[69, 0, 1], [72, 1, 1], [76, 2, 2], [74, 4, 1], [72, 5, 1], [71, 6, 2]],
+            [[72, 0, 2], [69, 2, 2], [65, 4, 2], [69, 6, 2]],
+            [[71, 0, 1], [74, 1, 1], [79, 2, 2], [77, 4, 2], [74, 6, 2]],
+            [[76, 0, 4], [71, 4, 4]],
+            [[81, 0, 2], [79, 2, 1], [77, 3, 1], [76, 4, 2], [72, 6, 2]],
+            [[77, 0, 2], [76, 2, 2], [74, 4, 2], [72, 6, 2]],
+            [[74, 0, 2], [71, 2, 2], [67, 4, 2], [71, 6, 2]],
+            [[68, 0, 4], [71, 4, 2], [76, 6, 2]]
+        ],
+        lead: "flute",
+        pattern(bar, step, chord, second, stepSec) {
+            const out = [];
+            if (step % 2 === 0) out.push({ kind: "bass", note: chord.bass + (step % 8 === 6 ? 12 : 0), len: 1.6 * stepSec, vel: step % 4 === 0 ? 0.9 : 0.55 });
+            if (step === 0 || step === 8 || (second && step === 14)) out.push({ kind: "drum", vel: step === 0 ? 1 : 0.7 });
+            if (step === 4 || step === 12) out.push({ kind: "snare", vel: second ? 0.9 : 0.6 });
+            if (step % 2 === 1) out.push({ kind: "shaker", vel: 0.4 });
+            if (step === 0) out.push({ kind: "pad", notes: chord.pad, len: STEPS * stepSec, vel: second ? 0.8 : 0.5 });
+            return out;
+        }
+    };
+    const KEEP_BOSS = {
+        id: "keepBoss", BPM: 138,
+        scale: [2, 4, 5, 7, 9, 10, 1], sharpOn: { 1: "A" },
+        chords: [
+            { name: "Dm", bass: 38, pad: [57, 62, 65] },
+            { name: "Dm", bass: 38, pad: [57, 62, 65] },
+            { name: "Bb", bass: 46, pad: [58, 62, 65] },
+            { name: "A", bass: 45, pad: [57, 61, 64] },
+            { name: "Dm", bass: 38, pad: [57, 62, 65] },
+            { name: "Gm", bass: 43, pad: [55, 58, 62] },
+            { name: "Bb", bass: 46, pad: [58, 62, 65] },
+            { name: "A", bass: 45, pad: [57, 61, 64] }
+        ],
+        melody: [
+            [[74, 0, 1], [74, 1, 1], [77, 2, 1], [74, 3, 1], [81, 4, 2], [79, 6, 2]],
+            [[77, 0, 2], [76, 2, 2], [74, 4, 4]],
+            [[74, 0, 1], [77, 1, 1], [82, 2, 2], [81, 4, 2], [77, 6, 2]],
+            [[76, 0, 2], [73, 2, 2], [69, 4, 4]],
+            [[86, 0, 2], [82, 2, 1], [81, 3, 1], [79, 4, 2], [77, 6, 2]],
+            [[79, 0, 2], [82, 2, 2], [86, 4, 2], [82, 6, 2]],
+            [[81, 0, 2], [77, 2, 2], [74, 4, 2], [77, 6, 2]],
+            [[76, 0, 4], [73, 4, 2], [69, 6, 2]]
+        ],
+        lead: "bell",
+        pattern(bar, step, chord, second, stepSec) {
+            const out = [];
+            if (step % 2 === 0) out.push({ kind: "bass", note: chord.bass, len: 1.2 * stepSec, vel: 0.85 });
+            if (step % 4 === 0) out.push({ kind: "kick", vel: 1 });
+            if (step === 0 || step === 8) out.push({ kind: "drum", vel: 0.8 });
+            if (step === 4 || step === 12) out.push({ kind: "snare", vel: 1 });
+            out.push({ kind: "shaker", vel: step % 2 ? 0.3 : 0.5 });
+            if (step === 0) out.push({ kind: "pad", notes: chord.pad, len: STEPS * stepSec, vel: 0.7 });
+            return out;
+        }
+    };
+    const SONGS = { main: MAIN, games: GAMES, keepTown: KEEP_TOWN, keepRoad: KEEP_ROAD, keepBoss: KEEP_BOSS };
 
     const stepSecOf = (song) => 60 / song.BPM / 4;
     const loopSeconds = (song) => BARS * STEPS * stepSecOf(song);
@@ -149,7 +262,20 @@
         match: { voice: "bell", notes: [[79, 0, 0.1], [84, 0.07, 0.1], [88, 0.14, 0.3]], vol: 0.75 }, // a little sparkle
         wrong: { voice: "buzz", notes: [[52, 0, 0.14], [47, 0.13, 0.3]], vol: 0.8 },      // a low bwomp
         win: { voice: "bell", notes: [[72, 0, 0.14], [76, 0.12, 0.14], [79, 0.24, 0.14], [84, 0.36, 0.7], [88, 0.36, 0.7]], vol: 1 }, // fanfare
-        lose: { voice: "sad", notes: [[67, 0, 0.26], [64, 0.25, 0.26], [60, 0.5, 0.6]], vol: 0.9 } // three falling notes
+        lose: { voice: "sad", notes: [[67, 0, 0.26], [64, 0.25, 0.26], [60, 0.5, 0.6]], vol: 0.9 }, // three falling notes
+        // ⚔️ The Keep's fights (the page calls them, a few a second at most)
+        swing: { voice: "whoosh", notes: [[69, 0, 0.13]], vol: 0.7 },        // a blade through the air
+        shoot: { voice: "zap", notes: [[81, 0, 0.09]], vol: 0.55 },          // a shot, an arrow, an orb
+        throw: { voice: "whoosh", notes: [[57, 0, 0.2]], vol: 0.55 },         // a bomb or rocket lobbed
+        hit: { voice: "thud", notes: [[50, 0, 0.09]], vol: 0.75 },           // it landed
+        kill: { voice: "pop", notes: [[76, 0, 0.12]], vol: 0.6 },            // one down
+        boom: { voice: "boom", notes: [[40, 0, 0.45]], vol: 0.9 },           // an explosion
+        hurt: { voice: "buzz", notes: [[45, 0, 0.12]], vol: 0.6 },           // you got hit
+        pickup: { voice: "bell", notes: [[88, 0, 0.07]], vol: 0.35 },        // something into the bag
+        coin: { voice: "bell", notes: [[84, 0, 0.06], [91, 0.05, 0.12]], vol: 0.4 }, // 🔶 shards
+        potion: { voice: "bell", notes: [[72, 0, 0.07], [79, 0.06, 0.07], [84, 0.12, 0.16]], vol: 0.55 }, // glug-glug-ding
+        level: { voice: "bell", notes: [[67, 0, 0.1], [72, 0.09, 0.1], [76, 0.18, 0.1], [79, 0.27, 0.5]], vol: 0.85 }, // ⭐ a level
+        roar: { voice: "boom", notes: [[33, 0, 0.8]], vol: 0.8 }             // a boss wakes
     };
 
     /* ---------------- your settings ---------------- */
@@ -317,6 +443,47 @@
             o.start(t); o.stop(end);
         },
         snare(e, t) { noiseHit(t, "bandpass", 1800, 0.12 * e.vel, 0.14, null, 0.3); },
+        // ⚔️ the fights' sounds (The Keep)
+        whoosh(e, t, dest) { // air swept by a blade: noise through a band that slides up
+            const s = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+            s.buffer = noise; flt.type = "bandpass"; flt.Q.value = 1.4;
+            flt.frequency.setValueAtTime(freq(e.note), t); flt.frequency.exponentialRampToValueAtTime(freq(e.note) * 3.5, t + e.len);
+            s.connect(flt); flt.connect(g); out(g, 0, dest);
+            const end = env(g, t, 0.55 * e.vel, 0.015, e.len * 0.25, e.len * 0.75);
+            s.start(t); s.stop(end);
+        },
+        zap(e, t, dest) { // "pew": a square that drops an octave
+            const g = ctx.createGain(), lp = ctx.createBiquadFilter();
+            lp.type = "lowpass"; lp.frequency.value = 2600;
+            g.connect(lp); out(lp, 0, dest);
+            const end = env(g, t, 0.11 * e.vel, 0.003, 0, e.len);
+            const o = osc("square", freq(e.note), t, end, g);
+            o.frequency.setValueAtTime(freq(e.note), t); o.frequency.exponentialRampToValueAtTime(freq(e.note) / 2, t + e.len);
+        },
+        thud(e, t, dest) { // a hit: a short low knock and a click
+            const g = ctx.createGain(); out(g, 0, dest);
+            const o = ctx.createOscillator();
+            o.frequency.setValueAtTime(freq(e.note) * 2, t); o.frequency.exponentialRampToValueAtTime(freq(e.note), t + e.len);
+            o.connect(g);
+            const end = env(g, t, 0.45 * e.vel, 0.002, 0, e.len);
+            o.start(t); o.stop(end);
+            noiseHit(t, "lowpass", 2200, 0.16 * e.vel, 0.04, dest);
+        },
+        pop(e, t, dest) { // one down: a bright blip that falls away
+            const g = ctx.createGain(); out(g, 0, dest);
+            const end = env(g, t, 0.2 * e.vel, 0.003, 0, e.len);
+            const o = osc("triangle", freq(e.note), t, end, g);
+            o.frequency.setValueAtTime(freq(e.note), t); o.frequency.exponentialRampToValueAtTime(freq(e.note) * 0.6, t + e.len);
+        },
+        boom(e, t, dest) { // an explosion: a rumble and a low drop
+            noiseHit(t, "lowpass", 700, 0.55 * e.vel, e.len, dest);
+            const g = ctx.createGain(); out(g, 0, dest);
+            const o = ctx.createOscillator();
+            o.frequency.setValueAtTime(freq(e.note) * 2, t); o.frequency.exponentialRampToValueAtTime(freq(e.note) * 0.7, t + e.len);
+            o.connect(g);
+            const end = env(g, t, 0.55 * e.vel, 0.004, 0.02, e.len);
+            o.start(t); o.stop(end);
+        },
         shaker(e, t) { noiseHit(t, "highpass", 6000, 0.05 * e.vel, 0.07, null, 0.3); }
     };
 
@@ -412,8 +579,12 @@
         frame.addEventListener("load", hook);
         hook();
     }
-    // which tune: the Games page's, or the main one
+    // a game playing full screen (The Keep) can ask for its own tune — town, road, boss — until it closes (null)
+    let gameTune = null;
+    function gameSong(id) { gameTune = id && SONGS[id] ? id : null; pickSong(); }
+    // which tune: a game's own, the Games page's, or the main one
     function pickSong() {
+        if (gameTune) return setSong(gameTune);
         const games = document.getElementById("page-games"), landing = document.getElementById("homeLanding");
         const onGames = !!games && games.classList.contains("active") && !(landing && !landing.classList.contains("hidden"));
         setSong(onGames ? "games" : "main");
@@ -507,7 +678,7 @@
         return peak ? m : Math.sqrt(s / d.length);
     }
     return Object.assign(core, {
-        prefs: () => ({ ...prefs }), setOn, setSfx, setVolume, sfx, unlock, openPop, closePop, level, stats,
+        prefs: () => ({ ...prefs }), setOn, setSfx, setVolume, sfx, gameSong, unlock, openPop, closePop, level, stats,
         state: () => ({ ctx: ctx ? ctx.state : "none", playing: !!timer, unlocked, mediaPlaying, bar, step, song: song.id })
     });
 });

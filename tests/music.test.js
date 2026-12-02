@@ -16,8 +16,9 @@ const all = (song) => {
 };
 const notesOf = (e) => e.notes || (e.note != null ? [e.note] : []);
 
-test("two tunes: calm (72 a minute, ~53 s) and the Games one (108, ~36 s)", () => {
-    assert.deepEqual(Object.keys(M.SONGS).sort(), ["games", "main"]);
+test("the app's two tunes: calm (72 a minute, ~53 s) and the Games one (108, ~36 s) — and 🏰 The Keep's own three", () => {
+    assert.deepEqual(Object.keys(M.SONGS).sort(), ["games", "keepBoss", "keepRoad", "keepTown", "main"]);
+    assert.deepEqual([M.SONGS.keepTown.BPM, M.SONGS.keepRoad.BPM, M.SONGS.keepBoss.BPM], [96, 120, 138], "town calm, road on the move, boss fast");
     assert.equal(M.SONGS.main.BPM, 72);
     assert.equal(M.SONGS.games.BPM, 108);
     assert.ok(Math.abs(M.loopSeconds(M.SONGS.main) - 53.33) < 0.01);
@@ -57,13 +58,20 @@ for (const song of Object.values(M.SONGS)) {
 }
 test("the main tune is the default", () => assert.deepEqual(M.eventsAt(3, 4), M.eventsAt(3, 4, M.SONGS.main)));
 
+test("🏰 a full-screen game (The Keep) can ask for its own tune until it closes", () => {
+    const src = fs.readFileSync(path.join(ROOT, "music.js"), "utf8");
+    assert.match(src, /function gameSong\(id\) \{ gameTune = id && SONGS\[id\] \? id : null; pickSong\(\); \}/, "only a real tune — anything else (null) gives the page back its own");
+    assert.match(src, /function pickSong\(\) \{\s*if \(gameTune\) return setSong\(gameTune\);/, "the game's tune wins over the page's");
+    assert.match(src, /sfx, gameSong, unlock,/);
+});
+
 test("note to pitch", () => {
     assert.equal(M.freq(69), 440);
     assert.ok(Math.abs(M.freq(57) - 220) < 1e-9);
 });
 
 test("sound effects: right, wrong, tick, match, win, lose — short, and win/right go up, wrong/lose go down", () => {
-    assert.deepEqual(Object.keys(M.SFX).sort(), ["lose", "match", "right", "tick", "win", "wrong"]);
+    assert.deepEqual(Object.keys(M.SFX).sort(), ["boom", "coin", "hit", "hurt", "kill", "level", "lose", "match", "pickup", "potion", "right", "roar", "shoot", "swing", "throw", "tick", "win", "wrong"]);
     for (const [name, fx] of Object.entries(M.SFX)) {
         const end = Math.max(...fx.notes.map(([, at, len]) => at + len));
         assert.ok(end <= 1.2, `${name} lasts ${end}s`);
@@ -112,5 +120,6 @@ test("every game makes its sounds", () => {
     }
     assert.match(body("applyRunResp"), /sfx\(runSound\(ui, resp, fb\)\)/, "ranked runs play them too");
     assert.match(GAMES, /window\.parent\.KihMusic/, "through the app's music.js");
-    Object.keys(M.SFX).forEach(s => assert.ok(GAMES.includes(`"${s}"`), `${s} is used`));
+    const KEEP = fs.readFileSync(path.join(ROOT, "dungeon.html"), "utf8"); // (🏰 The Keep's fights make the rest)
+    Object.keys(M.SFX).forEach(s => assert.ok(GAMES.includes(`"${s}"`) || KEEP.includes(`"${s}"`), `${s} is used`));
 });

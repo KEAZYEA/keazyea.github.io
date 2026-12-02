@@ -830,6 +830,13 @@ body {
         .pf-hero-char svg { display: block; width: 100%; height: 100%; }
         /* Profile → Character / Achievements: two cards, side by side at any width */
         .pf-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 20px; }
+        .pf-signin { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 74, 0.55); background: linear-gradient(135deg, rgba(255, 210, 74, 0.12), rgba(138, 109, 255, 0.12)); }
+        .pf-signin[hidden] { display: none; }
+        .pf-signin-ic { font-size: 1.8rem; }
+        .pf-signin-txt { flex: 1 1 180px; min-width: 0; }
+        .pf-signin-txt b { display: block; font-size: 1rem; }
+        .pf-signin-txt small { display: block; color: #b9b9d6; font-size: 0.82rem; line-height: 1.35; margin-top: 2px; }
+        .pf-signin .btn-settings-action { flex: 1 1 100%; margin: 0; }
         .pf-link { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 16px 10px 14px; border-radius: 16px; border: 1px solid var(--kih-border);
             background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01)), var(--kih-panel); color: var(--kih-text); font: inherit; text-align: center; cursor: pointer;
             transition: transform 0.12s, border-color 0.15s; }
@@ -2502,6 +2509,12 @@ body {
                 <!-- PROFILE (was a modal, now its own page) -->
                 <div class="home-page-content" id="page-profile">
                     <div class="page-panel">
+                        <!-- 🔑 signed out: sign in right here (your card, name and things live on your account) -->
+                        <div class="pf-signin" id="pfSignIn" hidden>
+                            <span class="pf-signin-ic">🔑</span>
+                            <div class="pf-signin-txt"><b>You're not signed in</b><small>Sign in to save your profile, your character and your things — the same on every device.</small></div>
+                            <button type="button" class="btn-settings-action" onclick="toggleGoogleSignIn()">Sign in with Google</button>
+                        </div>
                         <!-- Your card as others see it: your character, name, hearts and
                              items, the badges you show, your bio and game stats. -->
                         <div class="pf-hero">
@@ -5491,6 +5504,7 @@ function getNewsTypeInfo(type) {
             if (box.hidden) return;
             box.hidden = true;
             box.innerHTML = ""; // stops the game
+            try { if (window.KihMusic && KihMusic.gameSong) KihMusic.gameSong(null); } catch (e) { } // (its own tune ends with it)
             document.body.classList.remove("keep-open");
             if (fromBack !== true) leavePopupStep();
             const g = document.querySelector("#page-games iframe");
@@ -6957,6 +6971,9 @@ window.closeInboxItemModal = closeInboxItemModal;
             // generation check inside startQuestListeners keeps only the newest.
             AppState.waitForAuthReady().then(startQuestListeners);
             AppState.onAuthChange(() => startQuestListeners());
+            // 🔑 the profile page: a sign-in button while you're signed out
+            const showProfileSignIn = () => { const el = document.getElementById("pfSignIn"); if (el) el.hidden = !!AppState.getCurrentUser(); };
+            AppState.onAuthChange(showProfileSignIn); AppState.waitForAuthReady().then(showProfileSignIn).catch(() => { }); // (not before: no flash for the signed in)
             AppState.onAuthChange(() => { progressStatus = null; progressDotChecked = false; updateAchievementDots(); checkAchievementsSoon(); });
             AppState.waitForAuthReady().then(checkAchievementsSoon);
             // 🎃 An event's login gift (a free profile picture), once per event.

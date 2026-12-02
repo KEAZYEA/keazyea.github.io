@@ -1,0 +1,65 @@
+/* The site's fixes from the 2 Dec 2026 list: ⏱ a ranked run's timer you can always see,
+   🔑 a sign-in button on your profile, 🎁 emoji in a giveaway's name in full colour, and
+   ⚔️ Warband's shop telling you a unit's faction (and its team bonus) before you buy. */
+const { test, describe } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+const between = (src, a, b) => { const i = src.indexOf(a); assert.ok(i >= 0, a); return src.slice(i, src.indexOf(b, i + a.length)); };
+
+describe("⏱ a ranked run's timer stays in sight (games.html)", () => {
+    const games = read("games.html");
+    test("it sticks to the top while you scroll, reads big, and goes red near the end", () => {
+        assert.match(games, /\.run-clock \{ position: sticky; top: 0; z-index: 3;/);
+        assert.match(games, /<div class="run-clock"><div class="run-timer"><div class="run-timer-fill" id="runTimerFill"><\/div><\/div><div class="run-timer-text" id="runTimerText"><\/div><\/div>/);
+        assert.match(games, /\.run-timer-text \{ flex-shrink: 0; min-width: 58px; text-align: right; font-size: 1rem; font-weight: 800; color: #fff;/, "not the old small grey 0.75rem");
+        assert.match(games, /text\.classList\.toggle\("low", !waiting && shown < total \* 0\.25\);/);
+    });
+});
+
+describe("🔑 your profile: sign in right there (index.html)", () => {
+    const index = read("index.html");
+    test("a sign-in card at the top while you're signed out — gone once you're in", () => {
+        const pf = between(index, '<div class="home-page-content" id="page-profile">', '<div class="pf-hero">');
+        assert.match(pf, /<div class="pf-signin" id="pfSignIn" hidden>/, "hidden to start (no flash for the signed in)");
+        assert.match(pf, /onclick="toggleGoogleSignIn\(\)">Sign in with Google<\/button>/);
+        assert.match(index, /const showProfileSignIn = \(\) => \{ const el = document\.getElementById\("pfSignIn"\); if \(el\) el\.hidden = !!AppState\.getCurrentUser\(\); \};/);
+        assert.match(index, /AppState\.onAuthChange\(showProfileSignIn\); AppState\.waitForAuthReady\(\)\.then\(showProfileSignIn\)/);
+        assert.match(index, /\.pf-signin\[hidden\] \{ display: none; \}/, "hidden means hidden (its display: flex would show it)");
+    });
+});
+
+describe("🎁 emoji in a giveaway's name keep their colours (promo.html)", () => {
+    const promo = read("promo.html");
+    const line = promo.split("\n").find(l => l.includes("const EMOJI_RUN = "));
+    const re = new Function("return " + line.trim().replace(/^const EMOJI_RUN = /, "").replace(/;\s*$/, ""))();
+    const keep = (h) => String(h).replace(re, m => `<span class="emo">${m}</span>`);
+    test("each run of emoji gets a solid fill of its own (the title's gradient painted them white)", () => {
+        assert.equal(keep("🎁 Big prize 🏆"), '<span class="emo">🎁</span> Big prize <span class="emo">🏆</span>');
+        assert.equal(keep("Win 👨‍👩‍👧 now"), 'Win <span class="emo">👨‍👩‍👧</span> now', "a family is one emoji");
+        assert.equal(keep("🇸🇬 💪🏽 ❤️ 1️⃣"), '<span class="emo">🇸🇬</span> <span class="emo">💪🏽</span> <span class="emo">❤️</span> <span class="emo">1️⃣</span>', "flags, skin tones, ❤️, keycaps");
+        assert.equal(keep("Tom &amp; Jerry #1 2024"), "Tom &amp; Jerry #1 2024", "plain text (and what escaping made) untouched");
+        assert.ok(/^[\x20-\x7e]*$/.test(line.trim()), "written with \\u escapes, nothing invisible in the code");
+        assert.match(promo, /<h3>\$\{keepEmojiColour\(escapeHtml\(g\.title\)\)\}<\/h3>/, "escaped first, then the emoji wrapped");
+        assert.match(promo, /\.secret-card h3 \.emo, h1 \.emo \{ color: #fff; -webkit-text-fill-color: #fff; \}/);
+    });
+});
+
+describe("⚔️ Warband's shop: a unit's faction before you buy it (warband.html)", () => {
+    const wb = read("warband.html");
+    test("each card names its faction (and how many you'd have), and ⓘ tells you about it — tapping the card still buys", () => {
+        const sh = between(wb, "function shopHtml() {", "const PLAN_PARTS");
+        assert.match(sh, /const c = cat\[k\], n = factionHave\(c\.faction, k\), T = W\.TRAITS\[c\.faction\], next = T \? T\.steps\.find\(s => s > n\) : null;/);
+        assert.match(sh, /<span class="fl\$\{n \? " got" : ""\}"/, "its faction, by name");
+        assert.match(sh, /<span class="nm">\$\{esc\(c\.name\)\}<\/span>\$\{fl\}<\/button>`;/, "on the card, under its name");
+        assert.match(sh, /<span class="inf" data-info="\$\{i\}" role="button"/);
+        const tap = between(wb, 'const inf = el.closest("[data-info]")', "const here = whereOf(el);");
+        assert.ok(tap.indexOf("shopSheet(") < tap.indexOf('act({ t: "buy"'), "ⓘ is checked before the card's buy");
+        const ss = between(wb, "function shopSheet(i) {", "function traitSheet");
+        assert.match(ss, /team bonus — \$\{Tr\.steps\.map/, "its faction's team bonus, step by step");
+        assert.match(ss, /data-buyinfo="\$\{i\}"\$\{p\.gold < c\.cost \|\| mode !== "plan" \? " disabled" : ""\}/, "and a Buy you can't press without the gold");
+        assert.match(wb, /const bi = el\.closest\("\[data-buyinfo\]"\); if \(bi\) \{ if \(bi\.disabled\) return; closeSheet\(\); return act\(\{ t: "buy", i: \+bi\.dataset\.buyinfo \}\); \}/);
+        assert.match(wb, /function factionHave\(faction, but\) \{ return new Set\(W\.units\(me\(\)\)\.filter\(u => cat\[u\.k\] && cat\[u\.k\]\.faction === faction && u\.k !== but\)\.map\(u => u\.k\)\)\.size; \}/, "different units count once");
+    });
+});

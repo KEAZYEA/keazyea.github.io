@@ -371,18 +371,46 @@
         if (e.lv >= cap) e.xp = 0;
         return ups;
     }
-    // the chance, with levelled gear going in (never past 95%, never below the recipe's own)
+    // the chance, with levelled gear going in (never past 95%, never below the recipe's own) —
+    // and +FUSE_PITY for every time that recipe has failed you since it last worked: it can't fail forever (100% at most)
+    const FUSE_PITY = 0.1;
     const levelBonus = (...lvs) => LEVELS.fuseBonus * lvs.reduce((a, lv) => a + Math.max(0, (lv || 1) - 1), 0);
-    const fuseChance = (rec, bonus) => Math.min(LEVELS.maxChance, Math.max(rec[3], rec[3] + (bonus || 0)));
+    const fuseChance = (rec, bonus, fails) => Math.min(1, Math.min(LEVELS.maxChance, Math.max(rec[3], rec[3] + (bonus || 0))) + FUSE_PITY * Math.max(0, Math.floor(Number(fails) || 0)));
     // fuse two things: { ok, out } — or { ok: false } (it fizzled) — or, two that don't go together, 🪨 slag ({ junk: true })
-    function fuse(a, b, r, bonus) {
+    // (`fails`: how many times this recipe has failed you in a row)
+    function fuse(a, b, r, bonus, fails) {
         const rec = recipeFor(a, b);
         if (!rec) return { ok: true, out: "slag", junk: true };
-        const chance = fuseChance(rec, bonus);
+        const chance = fuseChance(rec, bonus, fails);
         return r() < chance ? { ok: true, out: rec[2], chance } : { ok: false, chance };
     }
     // what's left of a thing after a failed fusion (or slag): gear a level down — Lv 1 gear breaks; anything else is gone
     const afterFail = (e) => (e && isGear(e.id) && e.lv > 1 ? { id: e.id, lv: e.lv - 1, xp: 0 } : null);
+    // a failure costs only ONE of the two: the one worth less (rarity, then gear over a material, then level) —
+    // the other comes back. Which goes: 0 (the first) or 1 (the second; it goes on a tie)
+    const fuseWorth = (e) => (TIER[ITEMS[e.id].rarity] || 1) * 1000 + (isGear(e.id) ? 100 : 0) + Math.max(1, Math.floor(e.lv || 1));
+    const failLoses = (a, b) => (fuseWorth(b) <= fuseWorth(a) ? 1 : 0);
+    /* ☁️ your progress on two devices: one save from the newer (its bag, chest, gear, shards…), and from
+       both what only ever grows — the roads you've cleared, the story you've seen, what you've found, the
+       recipes you know, the finds already paid for — and the higher ⭐ level. (`t`: when each was saved.) */
+    const plainObj = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+    function mergeSaves(a, b) {
+        const A = plainObj(a), B = plainObj(b), ta = Number(A.t) || 0, tb = Number(B.t) || 0;
+        const newer = tb > ta ? B : A, older = newer === A ? B : A;
+        const out = JSON.parse(JSON.stringify(newer));
+        const both = (x, y) => ({ ...plainObj(x), ...plainObj(y) });
+        ["seen", "recipes", "coined"].forEach(k => { const m = both(older[k], newer[k]); if (Object.keys(m).length) out[k] = m; });
+        const so = plainObj(older.story), sn = plainObj(newer.story);
+        out.story = { ...sn, cleared: both(so.cleared, sn.cleared), seen: both(so.seen, sn.seen) };
+        const ho = plainObj(older.hero), hn = plainObj(newer.hero), lv = (h) => (Number(h.lv) || 0) * 1e6 + (Number(h.xp) || 0);
+        if (lv(ho) > lv(hn)) out.hero = { ...ho };
+        out.t = Math.max(ta, tb);
+        return out;
+    }
+    const SAVE_MAX = 300000; // (characters: a save bigger than this isn't kept on your account)
+    // 💀 falling on a road: you keep DEATH_KEEP of what you found on that trip (rounded your way) — how many of `n` are lost
+    const DEATH_KEEP = 0.5;
+    const deathLoss = (n) => Math.floor(Math.max(0, Math.floor(n || 0)) * (1 - DEATH_KEEP));
     // what the furnace makes starts at half the best level that went in
     const startLevel = (out, lvs) => Math.max(1, Math.min(levelCap(out), Math.ceil(Math.max(1, ...(lvs || [])) / 2)));
     // 📜 a recipe found: one you don't know yet (the commoner ones more often) — or null, you know them all
@@ -406,9 +434,12 @@
     }
     // 🎒 the bag: `slots` (20 to start; a satchel adds more); the same material or potion stacks up to 10 a slot
     const BAG = { start: 20, stack: 10, max: 50 };
+    // 📦 your chest at home: no limit (as many slots as you'll ever fill)
+    const CHEST = { slots: 100000 };
     const stackOf = (id) => (ITEMS[id] && (ITEMS[id].kind === "mat" || ITEMS[id].kind === "potion") ? BAG.stack : 1);
-    function cleanBag(b) {
-        const slots = Math.max(BAG.start, Math.min(BAG.max, Math.floor(Number(b && b.slots) || BAG.start)));
+    // (`max`: the most slots it can have — a bag's BAG.max, the chest's CHEST.slots)
+    function cleanBag(b, max) {
+        const slots = Math.max(BAG.start, Math.min(max || BAG.max, Math.floor(Number(b && b.slots) || BAG.start)));
         const items = (Array.isArray(b && b.items) ? b.items : []).filter(x => x && Object.prototype.hasOwnProperty.call(ITEMS, x.id) && x.n >= 1)
             .map(x => (isGear(x.id) ? { n: 1, ...gearEntry(x) } : { id: x.id, n: Math.min(stackOf(x.id), Math.floor(x.n)) })).slice(0, slots);
         return { slots, items };
@@ -536,7 +567,7 @@
 
     const findPays = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id) && FIND_RARITIES.includes(ITEMS[id].rarity);
     return {
-        ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, GEAR_SLOTS, RECIPES, recipeFor, fuse, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
+        ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
         LEVELS, isGear, levelCap, xpToNext, gearEntry, gearAdd, addXp, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, levelBonus, fuseChance, afterFail, startLevel, recipeToLearn,
         WILDS, ROADS, BANDS, REGIONS, zoneAt, regionMap, blockedAt, STORY, roadOpen, nextRoad, SELL, sellPrice,
         hashString, rng, TIER, BASE, STATS_BY_SLOT, CAPS, STAT_INFO, tierOf, WEAPONS, FIND_WEAPONS, HELD_WEAPON, weaponFor, statsOf,
