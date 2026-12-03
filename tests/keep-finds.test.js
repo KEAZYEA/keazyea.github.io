@@ -50,9 +50,9 @@ describe("🏰 The Keep: 🪙 for a new find (api/progress.js keepFinds)", () =>
         assert.equal(wallet().lifetimeEarned, 7);
     });
 
-    test("several at once (what you'd found before this) — and never more than The Keep's 50 rare-or-better things", async () => {
+    test("several at once (what you'd found before this) — and never more than The Keep's 88 rare-or-better things", async () => {
         const all = Object.keys(D.ITEMS).filter(D.findPays);
-        assert.equal(all.length, 50);
+        assert.equal(all.length, 88);
         assert.ok(all.every(id => ["rare", "epic", "legendary"].includes(D.ITEMS[id].rarity)));
         const r = await act({ action: "keepFinds", ids: all });
         assert.equal(r.body.paid, all.length * D.FIND_TOKENS);
@@ -127,5 +127,38 @@ describe("☁️ The Keep's progress on your account (api/progress.js keepLoad /
         assert.equal((await act({ action: "keepSave", save: { a: 1 } }, null)).status, 401);
         const r = await act({ action: "keepSave", save: { t: Date.now() + 9e9 } });
         assert.ok(r.body.t <= Date.now());
+    });
+});
+
+describe("🛡️ Story 1's reward on your account (api/progress.js keepStoryReward)", () => {
+    let db;
+    const act = (body, token = "player-token") => call("progress.js", { token, body });
+    beforeEach(() => {
+        db = memoryFirestore();
+        db._data.set("users/player1", { name: "Ezra" });
+        db._data.set("tokenWallets/player1", { balance: 10 });
+        state.db = db;
+    });
+    const kept = (cleared) => db._data.set("keepSaves/player1", { json: JSON.stringify({ t: 1, story: { cleared } }), t: 1 });
+    test("not done (or nothing kept) — refused; done — the Warden's Crest, once", async () => {
+        assert.match((await act({ action: "keepStoryReward", story: 1 })).body.error, /Finish the story first/);
+        kept({ south: true, west: true, east: true });
+        assert.equal((await act({ action: "keepStoryReward", story: 1 })).status, 400, "the north road isn't cleared");
+        kept({ south: true, west: true, east: true, north: true });
+        const r = await act({ action: "keepStoryReward", story: 1 });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.deepEqual([r.body.already, r.body.item], [false, "kp_warden"]);
+        const inv = db._data.get("inventories/player1");
+        assert.ok(inv.items.kp_warden, "on your account"); assert.equal(inv.items.kp_warden.from, "keep:story1");
+        assert.equal(inv.perks.loginStardust, 10, "its perk counts");
+        const again = await act({ action: "keepStoryReward", story: 1 });
+        assert.equal(again.body.already, true, "once");
+        assert.equal((await act({ action: "keepStoryReward", story: 2 })).status, 400, "no such story yet");
+        assert.equal((await act({ action: "keepStoryReward", story: 1 }, null)).status, 401);
+    });
+    test("it can't be bought or drawn from a chest", () => {
+        const P = require("../progress-core.js");
+        assert.equal(P.buyPrice("kp_warden"), null);
+        assert.ok(!P.chestPool("2026-12-02").some(x => x.id === "kp_warden"));
     });
 });

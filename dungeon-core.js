@@ -55,6 +55,23 @@
     /* ---------------- your gear → your stats ---------------- */
     const TIER = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5 };
     const BASE = { hp: 60, mana: 100, def: 0, speed: 70, crit: 5, luck: 0, dmg: 0 };
+    /* 🧙 who you are (2026-12): pick one at the start — its stats to begin with, its weapon, its ability and
+       where your story starts. More (a merchant, a healer…) can come later. */
+    const CLASSES = {
+        mage: { name: "Mage", icon: "🔮", base: { hp: 50, mana: 160, def: 0, speed: 70, crit: 5, luck: 5, dmg: 10 }, weapon: "staff", ability: "fireball",
+            home: "The Mage Tower", blurb: "An apprentice of the Mage Tower — your spells hit hard, but you can't take many hits.", tag: "Strong spells · lots of mana · fragile" },
+        knight: { name: "Knight", icon: "🛡️", base: { hp: 110, mana: 60, def: 15, speed: 62, crit: 3, luck: 0, dmg: 0 }, weapon: "sword", ability: "shieldWall",
+            home: "House Ashford", blurb: "The youngest of a knight's household — built to stand in front and take the blows.", tag: "Lots of HP and defense · slow" },
+        assassin: { name: "Assassin", icon: "🗡️", base: { hp: 60, mana: 80, def: 0, speed: 86, crit: 18, luck: 10, dmg: 5 }, weapon: "daggers", ability: "shadowStep",
+            home: "The Lowtown streets", blurb: "An orphan of the city streets — quick, lucky and deadly, if you strike first.", tag: "Fast · big crits · lucky · fragile" }
+    };
+    const CLASS_IDS = Object.keys(CLASSES);
+    /* ✨ each class's ability (its own button): what it costs, how often, what it does — the page plays it */
+    const ABILITIES = {
+        fireball: { name: "Fireball", icon: "🔥", mana: 20, cd: 6, dmg: 36, blast: 42, desc: "Hurls a fireball that bursts where it lands — hits everything around it." },
+        shieldWall: { name: "Shield Wall", icon: "🛡️", mana: 15, cd: 10, dur: 3, cut: 0.75, push: 70, desc: "For 3 seconds you take a quarter of the damage, and it shoves back whatever's close." },
+        shadowStep: { name: "Shadow Step", icon: "🌑", mana: 12, cd: 5, dist: 95, mult: 2.5, desc: "Vanish and strike through everything in your path — every hit a critical one." }
+    };
     // what each slot adds per tier of rarity (a starter piece adds nothing)
     const STATS_BY_SLOT = {
         shoes: { speed: 5 }, top: { hp: 10 }, bottom: { def: 4 }, hat: { crit: 3 }, glasses: { crit: 2, mana: 5 },
@@ -78,6 +95,7 @@
         sword: { name: "Sword", icon: "🗡️", kind: "slash", dmg: 11, rate: 2.2, reach: 28, arc: 120, mana: 2, color: "#dbe7f3" },
         staff: { name: "Arcane Staff", icon: "🪄", kind: "orb", dmg: 10, rate: 1.7, speed: 150, range: 170, mana: 8, color: "#c99bff" },
         bow: { name: "Bow", icon: "🏹", kind: "shot", dmg: 8, rate: 2.2, speed: 270, range: 210, mana: 4, color: "#e8d3a6", pierce: 1 },
+        daggers: { name: "Twin Daggers", icon: "🗡️", kind: "slash", dmg: 7, rate: 3.6, reach: 22, arc: 90, mana: 2, color: "#e6e9f0" },
         torch: { name: "Torch", icon: "🔥", kind: "flame", dmg: 3, rate: 9, reach: 34, arc: 50, mana: 1, color: "#ff8a2f" },
         // 🎒 found in the Keep — the game's troops' own weapons (for that run)
         lance: { name: "Lancer's Lance", icon: "🔱", kind: "thrust", dmg: 16, rate: 1.6, reach: 44, arc: 26, mana: 5, color: "#e0e6ee", find: true },
@@ -96,9 +114,11 @@
         return (w && HELD_WEAPON[w.look]) || "sling";
     }
     // Your stats in the Keep, from the outfit you wear (as character-core.js cleans it).
-    function statsOf(outfit) {
+    // (`cls`: your class — its stats to begin with, its weapon unless you hold one)
+    function statsOf(outfit, cls) {
         const wear = (outfit && outfit.wear) || {};
-        const s = { ...BASE };
+        const C0 = Object.prototype.hasOwnProperty.call(CLASSES, cls) ? CLASSES[cls] : null;
+        const s = { ...(C0 ? C0.base : BASE) };
         Object.keys(STATS_BY_SLOT).forEach(slot => {
             const t = tierOf(wear[slot]);
             if (!t) return;
@@ -106,7 +126,8 @@
         });
         Object.keys(CAPS).forEach(k => { s[k] = Math.min(CAPS[k], s[k]); });
         const petTier = tierOf(wear.pet);
-        return { ...s, weapon: weaponFor(wear.held), weaponTier: tierOf(wear.held), pet: wear.pet || null, petDmg: petTier ? 2 + petTier * 2 : 0 };
+        const held = weaponFor(wear.held), weapon = held !== "sling" || !C0 ? held : C0.weapon; // (a weapon in your hand, or your class's)
+        return { ...s, weapon, weaponTier: tierOf(wear.held), pet: wear.pet || null, petDmg: petTier ? 2 + petTier * 2 : 0 };
     }
 
     /* ---------------- who you fight ----------------
@@ -115,11 +136,11 @@
        quarry) is one of these, bigger and much tougher (ELITE). */
     const ENEMIES = {
         imp: { name: "Imp", hp: 10, speed: 82, r: 6, ai: "chase", touch: 6, gold: [1, 2], color: "#e0453a" },
-        boneWarrior: { name: "Bone Warrior", hp: 24, speed: 44, r: 7, ai: "chase", touch: 10, gold: [1, 3], color: "#e8e2d0" },
-        spearthrower: { name: "Bone Spearthrower", hp: 16, speed: 34, r: 7, ai: "ranged", shot: { dmg: 8, speed: 140, every: 1.9 }, gold: [2, 3], color: "#d8d0b8" },
-        axeThrower: { name: "Axe Thrower", hp: 20, speed: 36, r: 7, ai: "ranged", shot: { dmg: 9, speed: 120, every: 2.2, spin: true }, gold: [2, 3], color: "#8a5a2b" },
+        boneWarrior: { name: "Bone Warrior", hp: 24, speed: 44, r: 7, carries: true, ai: "chase", touch: 10, gold: [1, 3], color: "#e8e2d0" },
+        spearthrower: { name: "Bone Spearthrower", hp: 16, speed: 34, r: 7, carries: true, ai: "ranged", shot: { dmg: 8, speed: 140, every: 1.9 }, gold: [2, 3], color: "#d8d0b8" },
+        axeThrower: { name: "Axe Thrower", hp: 20, speed: 36, r: 7, carries: true, ai: "ranged", shot: { dmg: 9, speed: 120, every: 2.2, spin: true }, gold: [2, 3], color: "#8a5a2b" },
         spider: { name: "Explosive Spider", hp: 8, speed: 95, r: 5, ai: "kamikaze", boom: { dmg: 16, r: 26 }, gold: [1, 2], color: "#2a2433" },
-        ironGuard: { name: "Iron Guard", hp: 46, speed: 30, r: 9, ai: "guard", touch: 12, gold: [3, 5], color: "#8d97a8" },
+        ironGuard: { name: "Iron Guard", hp: 46, speed: 30, r: 9, carries: true, ai: "guard", touch: 12, gold: [3, 5], color: "#8d97a8" },
         toad: { name: "Giant Toad", hp: 34, speed: 0, r: 9, ai: "leap", leap: { dmg: 14, r: 22, every: 2.4 }, gold: [3, 4], color: "#5f8f3a" },
         // the bosses' own (they summon them)
         spiderling: { name: "Spiderling", hp: 6, speed: 90, r: 4, ai: "chase", touch: 5, gold: [0, 1], color: "#3a2a4a" },
@@ -150,28 +171,30 @@
        What dies (or breaks) drops something; luck (your necklace…) makes it
        more. Gold is for this run (the merchant); ✨ / 💗 / 🪙 are yours. */
     const LOOT = {
-        enemy: { stardust: { chance: 0.06, amount: [3, 6] }, mana: { chance: 0.4, amount: [5, 10] }, potion: 0.04, manaPotion: 0.03, heart: 0.02, token: 0.004, weapon: 0.012, recipe: 0.025 },
+        enemy: { mana: { chance: 0.4, amount: [5, 10] }, potion: 0.06, manaPotion: 0.05, weapon: 0.015, recipe: 0.03 },
         prop: { gold: [1, 3], potion: 0.18, manaPotion: 0.22, mana: 0.4, recipe: 0.05 },
-        boss: { gold: [30, 45], stardust: [120, 200], tokens: [2, 5], hearts: [5, 10], gearChance: 0.15 },
+        boss: { gold: [40, 60] },
         chest: { gold: [10, 18], stardust: [10, 20] },
         potionHeal: 0.35, manaPotion: 0.5, // of your max HP / mana
         manaRegen: 0.8, manaRegenDelay: 1.5, // a second — only once you've stopped attacking for manaRegenDelay s
         merchant: { potion: 15, manaPotion: 12, weapon: 40 }
     };
+    /* what one leaves (its parts — the materials — come from rollMats): drops that make sense (2026-12).
+       A beast (an imp, a spider, a toad…) leaves only its parts and the magic in it (🔷 mana). Someone who
+       `carries` things (a skeleton raider, an axe thrower, an iron guard) has 🔶 coins on them, and maybe a
+       potion, a weapon or a 📜 recipe. Nothing in the world drops ✨ 💗 🪙 — those come from achievements. */
     function rollDrop(type, r, luck) {
         const e = ENEMIES[type];
         const L = LOOT.enemy, mult = 1 + Math.max(0, luck || 0) / 100;
         const out = [];
+        if (r() < L.mana.chance) out.push({ kind: "mana", amount: between(r, L.mana.amount[0], L.mana.amount[1]) });
+        if (!e || !e.carries) return out;
         const coins = between(r, e.gold[0], e.gold[1]) + (r() < (mult - 1) ? 1 : 0);
         for (let i = 0; i < coins; i++) out.push({ kind: "gold", amount: 1 });
-        if (r() < L.mana.chance) out.push({ kind: "mana", amount: between(r, L.mana.amount[0], L.mana.amount[1]) });
-        if (r() < L.stardust.chance * mult) out.push({ kind: "stardust", amount: between(r, L.stardust.amount[0], L.stardust.amount[1]) });
         if (r() < L.potion * mult) out.push({ kind: "potion" });
         if (r() < L.manaPotion * mult) out.push({ kind: "manaPotion" });
-        if (r() < L.heart * mult) out.push({ kind: "heart", amount: 1 });
-        if (r() < L.token * mult) out.push({ kind: "token", amount: 1 }); // a big one!
         if (r() < L.weapon * mult) out.push({ kind: "weapon", weapon: pick(r, FIND_WEAPONS) });
-        if (r() < L.recipe * mult) out.push({ kind: "recipe" }); // 📜 teaches a fusion
+        if (r() < L.recipe * mult) out.push({ kind: "recipe" }); // 📜 a note of how to make something
         return out;
     }
     function rollProp(r, luck) {
@@ -185,9 +208,7 @@
     }
     function rollBoss(r, luck) {
         const B = LOOT.boss, mult = 1 + Math.max(0, luck || 0) / 100;
-        const out = [{ kind: "gold", amount: between(r, B.gold[0], B.gold[1]) }, { kind: "stardust", amount: Math.round(between(r, B.stardust[0], B.stardust[1]) * mult) },
-            { kind: "token", amount: between(r, B.tokens[0], B.tokens[1]) }, { kind: "heart", amount: between(r, B.hearts[0], B.hearts[1]) }];
-        if (r() < B.gearChance * mult) out.push({ kind: "gear" }); // a chest draw — something to wear, for keeps
+        const out = [{ kind: "gold", amount: Math.round(between(r, B.gold[0], B.gold[1]) * mult) }]; // (a boss's hoard — and its own part, from rollMats)
         out.push({ kind: "recipe" }); // 📜 a boss always has one
         return out;
     }
@@ -201,6 +222,19 @@
         // materials: each monster has its own; the Wilds grow the rest
         bone: { kind: "mat", icon: "🦴", name: "Bone", rarity: "common", from: "Bone warriors and spearthrowers" },
         fang: { kind: "mat", icon: "🦷", name: "Imp fang", rarity: "common", from: "Imps" },
+        branch: { kind: "mat", icon: "🪵", name: "Branch", rarity: "common", from: "Broken crates and barrels on the roads" },
+        feather: { kind: "mat", icon: "🪶", name: "Imp feather", rarity: "uncommon", from: "Imps (their wings)" },
+        rustyBlade: { kind: "mat", icon: "🗡️", name: "Rusty blade", rarity: "common", from: "Bone warriors" },
+        spearTip: { kind: "mat", icon: "🔺", name: "Spear tip", rarity: "common", from: "Bone spearthrowers" },
+        leather: { kind: "mat", icon: "🟫", name: "Leather", rarity: "common", from: "Axe throwers" },
+        venomSac: { kind: "mat", icon: "🟢", name: "Venom sac", rarity: "uncommon", from: "Explosive spiders" },
+        cog: { kind: "mat", icon: "⚙️", name: "Iron cog", rarity: "uncommon", from: "Iron guards" },
+        toadSkin: { kind: "mat", icon: "🐸", name: "Toad skin", rarity: "uncommon", from: "Giant toads" },
+        iceShard: { kind: "mat", icon: "🔷", name: "Ice shard", rarity: "uncommon", from: "Ice guardians" },
+        flower: { kind: "mat", icon: "🌼", name: "Wild flower", rarity: "common", from: "Grows in the farmlands" },
+        moss: { kind: "mat", icon: "🍀", name: "Glow moss", rarity: "uncommon", from: "Grows in the spider woods" },
+        cactus: { kind: "mat", icon: "🌵", name: "Cactus flesh", rarity: "common", from: "Grows in the dunes" },
+        snowbloom: { kind: "mat", icon: "❄️", name: "Snowbloom", rarity: "rare", from: "Grows on the frost peaks" },
         silk: { kind: "mat", icon: "🕸️", name: "Spider silk", rarity: "common", from: "Spiders and spiderlings" },
         herb: { kind: "mat", icon: "🌿", name: "Healing herb", rarity: "common", from: "The Farmlands and the Spider Woods" },
         shroom: { kind: "mat", icon: "🍄", name: "Glow mushroom", rarity: "common", from: "The Spider Woods" },
@@ -275,10 +309,80 @@
         ironBand: { kind: "gear", slot: "charm", icon: "⭕", name: "Iron Band", rarity: "rare", add: { def: 5, hp: 10 } },
         sunAmulet: { kind: "gear", slot: "charm", icon: "☀️", name: "Sun Amulet", rarity: "epic", add: { dmg: 8, hp: 20 } },
         starCharm: { kind: "gear", slot: "charm", icon: "🌟", name: "Star of Hearthmoor", rarity: "legendary", add: { luck: 15, crit: 8, dmg: 8 } },
-        // a bigger bag
-        satchel: { kind: "bag", icon: "👜", name: "Sturdy Satchel", rarity: "rare", slots: 5, desc: "+5 bag slots — used the moment it's made." },
-        threadPouch: { kind: "bag", icon: "👝", name: "Thread Pouch", rarity: "uncommon", slots: 3, desc: "+3 bag slots — used the moment it's made." },
-        explorerPack: { kind: "bag", icon: "🎒", name: "Explorer's Pack", rarity: "epic", slots: 10, desc: "+10 bag slots — used the moment it's made." }
+        // 🪵🪶 more to make (2026-12): a branch and a sword make a Branchblade — and much more
+        walkingStick: { kind: "gear", slot: "weapon", icon: "🦯", name: "Walking Stick", rarity: "common", weapon: "staff", add: { dmg: 6, mana: 5 } },
+        twigBow: { kind: "gear", slot: "weapon", icon: "🏹", name: "Twig Bow", rarity: "common", weapon: "bow", add: { dmg: 7 } },
+        stoneAxe: { kind: "gear", slot: "weapon", icon: "🪓", name: "Stone Axe", rarity: "common", weapon: "axes", add: { dmg: 8 } },
+        spikedClub: { kind: "gear", slot: "weapon", icon: "🏏", name: "Spiked Club", rarity: "uncommon", weapon: "sword", add: { dmg: 10, crit: 2 } },
+        boneSpear: { kind: "gear", slot: "weapon", icon: "🔱", name: "Bone Spear", rarity: "uncommon", weapon: "lance", add: { dmg: 11 } },
+        webSling: { kind: "gear", slot: "weapon", icon: "🪃", name: "Web Sling", rarity: "uncommon", weapon: "sling", add: { dmg: 8, luck: 3 } },
+        campTorch: { kind: "gear", slot: "weapon", icon: "🔥", name: "Camp Torch", rarity: "uncommon", weapon: "torch", add: { dmg: 9 } },
+        branchblade: { kind: "gear", slot: "weapon", icon: "🗡️", name: "Branchblade", rarity: "rare", weapon: "sword", add: { dmg: 18, luck: 4 } },
+        icicleWand: { kind: "gear", slot: "weapon", icon: "🪄", name: "Icicle Wand", rarity: "rare", weapon: "staff", add: { dmg: 14, mana: 15 } },
+        venomFang: { kind: "gear", slot: "weapon", icon: "🗡️", name: "Venom Fang", rarity: "rare", weapon: "sword", add: { dmg: 13, crit: 7 } },
+        featherBow: { kind: "gear", slot: "weapon", icon: "🏹", name: "Feathered Bow", rarity: "rare", weapon: "bow", add: { dmg: 14, crit: 5 } },
+        frostblade: { kind: "gear", slot: "weapon", icon: "🗡️", name: "Frostblade", rarity: "epic", weapon: "sword", add: { dmg: 22, crit: 5 } },
+        flameSword: { kind: "gear", slot: "weapon", icon: "🗡️", name: "Flame Sword", rarity: "epic", weapon: "sword", add: { dmg: 24 } },
+        plumedLance: { kind: "gear", slot: "weapon", icon: "🔱", name: "Plumed Lance", rarity: "epic", weapon: "lance", add: { dmg: 22, speed: 6 } },
+        phoenixQuill: { kind: "gear", slot: "weapon", icon: "🪶", name: "Phoenix Quill", rarity: "epic", weapon: "staff", add: { dmg: 20, mana: 20 } },
+        jawboneClub: { kind: "gear", slot: "weapon", icon: "☠️", name: "Jawbone Club", rarity: "epic", weapon: "sword", add: { dmg: 24, crit: 4 } },
+        barkVest: { kind: "gear", slot: "armour", icon: "🦺", name: "Bark Vest", rarity: "common", add: { def: 5, hp: 10 } },
+        featherCloak: { kind: "gear", slot: "armour", icon: "🧥", name: "Feather Cloak", rarity: "rare", add: { def: 6, speed: 12 } },
+        twigWreath: { kind: "gear", slot: "charm", icon: "🌿", name: "Twig Wreath", rarity: "common", add: { hp: 10 } },
+        featherCharm: { kind: "gear", slot: "charm", icon: "🪶", name: "Feather Charm", rarity: "uncommon", add: { speed: 6, luck: 4 } },
+        threadBracelet: { kind: "gear", slot: "charm", icon: "🧵", name: "Thread Bracelet", rarity: "uncommon", add: { speed: 4, luck: 4 } },
+        huntersTotem: { kind: "gear", slot: "charm", icon: "🗿", name: "Hunter's Totem", rarity: "rare", add: { crit: 5, luck: 5 } },
+        queensFan: { kind: "gear", slot: "charm", icon: "🪭", name: "Queen's Fan", rarity: "epic", add: { luck: 15, speed: 6 } },
+        heartOfSeasons: { kind: "gear", slot: "charm", icon: "💞", name: "Heart of Seasons", rarity: "legendary", add: { dmg: 10, mana: 30, hp: 20 } },
+        // 🧪 more potions
+        flowerTea: { kind: "potion", color: "#ff7ac0", name: "Flower tea", rarity: "uncommon", heal: 0.5, desc: "Heals half your HP — drinks itself when your HP drops below 30%." },
+        mossBrew: { kind: "potion", color: "#46c99a", name: "Glowmoss brew", rarity: "uncommon", mana: 0.75, desc: "Refills three-quarters of your mana — drinks itself when you run out." },
+        cactusJuice: { kind: "potion", color: "#8fd14f", name: "Cactus juice", rarity: "common", heal: 0.3, mana: 0.3, desc: "A little HP and mana — drinks itself when you're low on either." },
+        snowElixir: { kind: "potion", color: "#e6f6ff", name: "Snowbloom elixir", rarity: "epic", heal: 1, mana: 1, desc: "Fills your HP and your mana — drinks itself when you're low on either." },
+        // ⚔️ more weapons — what each monster leaves, put to use; and two great ones merged into one
+        rustyCleaver: { kind: "gear", slot: "weapon", icon: "🔪", name: "Rusty Cleaver", rarity: "uncommon", weapon: "sword", add: { dmg: 10 } },
+        huntingSpear: { kind: "gear", slot: "weapon", icon: "🔱", name: "Hunting Spear", rarity: "uncommon", weapon: "lance", add: { dmg: 11, speed: 2 } },
+        leatherSling: { kind: "gear", slot: "weapon", icon: "🪃", name: "Leather Sling", rarity: "common", weapon: "sling", add: { dmg: 7 } },
+        cactusClub: { kind: "gear", slot: "weapon", icon: "🌵", name: "Cactus Club", rarity: "uncommon", weapon: "sword", add: { dmg: 11 } },
+        blossomWand: { kind: "gear", slot: "weapon", icon: "🪄", name: "Blossom Wand", rarity: "uncommon", weapon: "staff", add: { dmg: 9, mana: 15 } },
+        strappedAxes: { kind: "gear", slot: "weapon", icon: "🪓", name: "Strapped Axes", rarity: "uncommon", weapon: "axes", add: { dmg: 10 } },
+        reforgedBlade: { kind: "gear", slot: "weapon", icon: "🗡️", name: "Reforged Blade", rarity: "rare", weapon: "sword", add: { dmg: 17, crit: 3 } },
+        venomDarts: { kind: "gear", slot: "weapon", icon: "🎯", name: "Venom Darts", rarity: "rare", weapon: "bow", add: { dmg: 13, crit: 6 } },
+        mossStaff: { kind: "gear", slot: "weapon", icon: "🪄", name: "Glowmoss Staff", rarity: "rare", weapon: "staff", add: { dmg: 15, mana: 20 } },
+        snowBow: { kind: "gear", slot: "weapon", icon: "🏹", name: "Snowbloom Bow", rarity: "rare", weapon: "bow", add: { dmg: 13, crit: 4 } },
+        icefangSpear: { kind: "gear", slot: "weapon", icon: "🔱", name: "Icefang Spear", rarity: "rare", weapon: "lance", add: { dmg: 16 } },
+        cogBombs: { kind: "gear", slot: "weapon", icon: "💣", name: "Clockwork Bombs", rarity: "epic", weapon: "bombs", add: { dmg: 24 } },
+        dunesTrident: { kind: "gear", slot: "weapon", icon: "🔱", name: "Trident of the Dunes", rarity: "epic", weapon: "lance", add: { dmg: 24, crit: 3 } },
+        vipersEdge: { kind: "gear", slot: "weapon", icon: "🗡️", name: "Viper's Edge", rarity: "epic", weapon: "sword", add: { dmg: 22, crit: 7 } },
+        broodStaff: { kind: "gear", slot: "weapon", icon: "💀", name: "Brood Staff", rarity: "epic", weapon: "skulls", add: { dmg: 20, mana: 20 } },
+        stingwingBow: { kind: "gear", slot: "weapon", icon: "🏹", name: "Stingwing Bow", rarity: "epic", weapon: "longbow", add: { dmg: 22, crit: 6 } },
+        clockworkRockets: { kind: "gear", slot: "weapon", icon: "🚀", name: "Clockwork Rockets", rarity: "legendary", weapon: "rocket", add: { dmg: 34, crit: 4 } },
+        everflameBranch: { kind: "gear", slot: "weapon", icon: "🔥", name: "Everflame Branch", rarity: "epic", weapon: "sword", add: { dmg: 26, luck: 6 } },
+        twinSeasons: { kind: "gear", slot: "weapon", icon: "⚔️", name: "Twin Seasons", rarity: "epic", weapon: "sword", add: { dmg: 28, crit: 5 } },
+        // 🛡️ more armour
+        leatherJerkin: { kind: "gear", slot: "armour", icon: "🦺", name: "Leather Jerkin", rarity: "common", add: { def: 6, speed: 2 } },
+        cactusPlate: { kind: "gear", slot: "armour", icon: "🌵", name: "Thornback Plate", rarity: "uncommon", add: { def: 9 } },
+        toadhideCoat: { kind: "gear", slot: "armour", icon: "🧥", name: "Toadhide Coat", rarity: "uncommon", add: { def: 7, hp: 15 } },
+        patchworkMail: { kind: "gear", slot: "armour", icon: "🎽", name: "Patchwork Mail", rarity: "rare", add: { def: 12, hp: 10 } },
+        mossCloak: { kind: "gear", slot: "armour", icon: "🧥", name: "Mossweave Cloak", rarity: "rare", add: { def: 8, hp: 20, speed: 6 } },
+        cogPlate: { kind: "gear", slot: "armour", icon: "🛡️", name: "Clockwork Plate", rarity: "epic", add: { def: 18, dmg: 4 } },
+        snowMantle: { kind: "gear", slot: "armour", icon: "🧣", name: "Snowbloom Mantle", rarity: "epic", add: { def: 10, speed: 12, mana: 20 } },
+        // 📿 more charms
+        flowerCrown: { kind: "gear", slot: "charm", icon: "💐", name: "Flower Crown", rarity: "common", add: { luck: 6 } },
+        mossLocket: { kind: "gear", slot: "charm", icon: "🍀", name: "Glowmoss Locket", rarity: "uncommon", add: { hp: 12 } },
+        snowPin: { kind: "gear", slot: "charm", icon: "❄️", name: "Snowbloom Pin", rarity: "uncommon", add: { mana: 15, luck: 4 } },
+        explorerBelt: { kind: "gear", slot: "charm", icon: "🎗️", name: "Explorer's Belt", rarity: "uncommon", add: { def: 3, speed: 4 } },
+        spearTotem: { kind: "gear", slot: "charm", icon: "🗿", name: "Spear Totem", rarity: "uncommon", add: { crit: 4, dmg: 2 } },
+        desertRose: { kind: "gear", slot: "charm", icon: "🌹", name: "Desert Rose", rarity: "rare", add: { luck: 10, hp: 10 } },
+        cogCharm: { kind: "gear", slot: "charm", icon: "⚙️", name: "Clockwork Heart", rarity: "rare", add: { def: 6, crit: 4 } },
+        toadkingCharm: { kind: "gear", slot: "charm", icon: "🐸", name: "Toadking's Charm", rarity: "rare", add: { hp: 35 } },
+        shardPendant: { kind: "gear", slot: "charm", icon: "🔷", name: "Ice Shard Pendant", rarity: "rare", add: { mana: 25 } },
+        viperRing: { kind: "gear", slot: "charm", icon: "💍", name: "Viper Ring", rarity: "epic", add: { crit: 8, mana: 20 } },
+        hearthmoorCrown: { kind: "gear", slot: "charm", icon: "👑", name: "Crown of Hearthmoor", rarity: "legendary", add: { luck: 20, crit: 10, dmg: 12 } },
+        // (bags: no longer needed — your bag has no limit now. Ones you have can be sold.)
+        satchel: { kind: "bag", icon: "👜", name: "Sturdy Satchel", rarity: "rare", slots: 5, desc: "Not needed any more — your bag has no limit. The shop will buy it." },
+        threadPouch: { kind: "bag", icon: "👝", name: "Thread Pouch", rarity: "uncommon", slots: 3, desc: "Not needed any more — your bag has no limit. The shop will buy it." },
+        explorerPack: { kind: "bag", icon: "🎒", name: "Explorer's Pack", rarity: "epic", slots: 10, desc: "Not needed any more — your bag has no limit. The shop will buy it." }
     };
     const GEAR_SLOTS = [{ id: "weapon", icon: "⚔️", name: "Weapon" }, { id: "armour", icon: "🛡️", name: "Armour" }, { id: "charm", icon: "💍", name: "Charm" }];
     // 🔥 A + B → C (either way round), and the chance it works. A failure loses the materials and potions; gear drops a level (Lv 1 gear breaks)
@@ -292,7 +396,7 @@
         ["iron", "ore", "ironPlate", 0.6], ["ironPlate", "chainShirt", "knightMail", 0.4],
         ["fang", "shroom", "fangCharm", 0.75], ["slime", "herb", "toadAmulet", 0.75], ["ember", "ore", "emberCharm", 0.6],
         ["frost", "ore", "frostRing", 0.55], ["emberCharm", "fangCharm", "phoenixCharm", 0.35],
-        ["silk", "slime", "satchel", 0.6], ["satchel", "queenSilk", "explorerPack", 0.5],
+        ["silk", "slime", "webSling", 0.75],
         // made materials
         ["iron", "iron", "ironIngot", 0.8], ["silk", "herb", "silkThread", 0.85], ["ember", "ember", "emberCore", 0.6], ["frost", "frost", "glacierGlass", 0.5], ["slime", "shroom", "toxicGel", 0.8],
         // potions
@@ -306,8 +410,26 @@
         ["silkThread", "bone", "threadVest", 0.8], ["chainShirt", "ember", "emberMail", 0.55], ["ironPlate", "glacierGlass", "frostGuard", 0.45], ["knightMail", "captainJaw", "raiderCoat", 0.25], ["silkCloak", "queenSilk", "queenRobe", 0.3],
         // charms
         ["herb", "silkThread", "herbPouch", 0.85], ["toxicGel", "fang", "venomCharm", 0.6], ["ironIngot", "silkThread", "ironBand", 0.65], ["emberCore", "toadAmulet", "sunAmulet", 0.45], ["phoenixCharm", "frostHeart", "starCharm", 0.25],
-        // bags
-        ["silkThread", "silkThread", "threadPouch", 0.8]
+        // 🪵🪶 more to make: branches, feathers — and what goes with what
+        ["branch", "branch", "walkingStick", 0.9], ["branch", "silk", "twigBow", 0.85], ["branch", "ore", "stoneAxe", 0.85], ["branch", "fang", "spikedClub", 0.75],
+        ["branch", "bone", "boneSpear", 0.75], ["branch", "ember", "campTorch", 0.75], ["branch", "ironSword", "branchblade", 0.6], ["branch", "frost", "icicleWand", 0.55],
+        ["branch", "silkThread", "barkVest", 0.85], ["branch", "herb", "twigWreath", 0.9], ["branch", "captainJaw", "jawboneClub", 0.4],
+        ["fangDagger", "toxicGel", "venomFang", 0.55], ["feather", "silkBow", "featherBow", 0.55], ["feather", "ironLance", "plumedLance", 0.4], ["feather", "emberCore", "phoenixQuill", 0.4],
+        ["feather", "silkCloak", "featherCloak", 0.55], ["feather", "herb", "featherCharm", 0.8], ["feather", "fang", "huntersTotem", 0.6], ["feather", "queenSilk", "queensFan", 0.35],
+        ["ironSword", "frost", "frostblade", 0.45], ["ironSword", "ember", "flameSword", 0.45], ["frostHeart", "emberCore", "heartOfSeasons", 0.2],
+        ["silkThread", "silkThread", "threadBracelet", 0.8],
+        // 🌼🍀🌵❄️ what grows, and what each monster leaves (2026-12): more potions, weapons, armour, charms — and some merged
+        ["flower", "herb", "flowerTea", 0.85], ["moss", "shroom", "mossBrew", 0.85], ["cactus", "cactus", "cactusJuice", 0.9], ["snowbloom", "lifeElixir", "snowElixir", 0.4],
+        ["rustyBlade", "branch", "rustyCleaver", 0.8], ["spearTip", "branch", "huntingSpear", 0.8], ["leather", "branch", "leatherSling", 0.85], ["cactus", "branch", "cactusClub", 0.8],
+        ["flower", "walkingStick", "blossomWand", 0.7], ["leather", "stoneAxe", "strappedAxes", 0.75], ["rustyBlade", "ironIngot", "reforgedBlade", 0.6], ["venomSac", "fang", "venomDarts", 0.6],
+        ["moss", "walkingStick", "mossStaff", 0.6], ["snowbloom", "twigBow", "snowBow", 0.6], ["iceShard", "boneSpear", "icefangSpear", 0.6], ["cog", "toadBombs", "cogBombs", 0.45],
+        ["spearTip", "ironLance", "dunesTrident", 0.45], ["venomSac", "ironSword", "vipersEdge", 0.45], ["venomSac", "skullStaff", "broodStaff", 0.45], ["featherBow", "venomBow", "stingwingBow", 0.4],
+        ["sandCore", "cogBombs", "clockworkRockets", 0.3], ["branchblade", "flameSword", "everflameBranch", 0.3], ["frostblade", "flameSword", "twinSeasons", 0.25],
+        ["leather", "leather", "leatherJerkin", 0.9], ["cactus", "bonePlate", "cactusPlate", 0.75], ["toadSkin", "leather", "toadhideCoat", 0.75], ["rustyBlade", "chainShirt", "patchworkMail", 0.6],
+        ["moss", "silkCloak", "mossCloak", 0.55], ["cog", "ironPlate", "cogPlate", 0.45], ["snowbloom", "featherCloak", "snowMantle", 0.45],
+        ["flower", "flower", "flowerCrown", 0.9], ["moss", "herb", "mossLocket", 0.85], ["snowbloom", "flower", "snowPin", 0.75], ["leather", "silkThread", "explorerBelt", 0.8], ["spearTip", "feather", "spearTotem", 0.8],
+        ["cactus", "flower", "desertRose", 0.6], ["cog", "ironBand", "cogCharm", 0.55], ["toadSkin", "toadAmulet", "toadkingCharm", 0.55], ["iceShard", "silkThread", "shardPendant", 0.6], ["venomSac", "frostRing", "viperRing", 0.45],
+        ["heartOfSeasons", "captainJaw", "hearthmoorCrown", 0.2]
     ];
     const recipeFor = (a, b) => RECIPES.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) || null;
     /* ⬆️ gear levels: a piece of the Keep's gear grows with use — XP from what
@@ -334,6 +456,19 @@
        mana, +1% ⚔️ damage; +1% 🛡️ defense every 2 levels, +1% 🎯 crit every 3
        (the caps still hold). */
     const HERO = { cap: 30, per: { hp: 3, mana: 2, dmg: 1 }, every: { def: 2, crit: 3 } };
+    /* ⭐ a level gives you SKILL.perLevel points to spend (2026-12 — levels used to add stats by themselves):
+       each point adds SKILL.per of a stat; some take only so many points (SKILL.max), and every stat
+       still stops at CAPS. Spent points can be taken back with a respec. */
+    const SKILL = { perLevel: 3, per: { hp: 6, mana: 6, dmg: 2, def: 1, crit: 1, speed: 2, luck: 2 }, max: { def: 15, crit: 15, speed: 10, luck: 10 } };
+    const SKILL_KEYS = Object.keys(SKILL.per);
+    const skillPoints = (lv) => (Math.max(1, Math.min(HERO.cap, Math.floor(Number(lv) || 1))) - 1) * SKILL.perLevel;
+    // a saved spread of points, made sure of: whole numbers, none past a stat's max, never more than you have
+    function cleanAlloc(a, lv) {
+        const out = {}; let left = skillPoints(lv);
+        SKILL_KEYS.forEach(k => { const v = Math.max(0, Math.min(SKILL.max[k] || Infinity, left, Math.floor(Number(a && a[k]) || 0))); if (v) { out[k] = v; left -= v; } });
+        return out;
+    }
+    const pointsLeft = (a, lv) => skillPoints(lv) - SKILL_KEYS.reduce((t, k) => t + (cleanAlloc(a, lv)[k] || 0), 0);
     const heroNext = (lv) => 30 * lv;
     function heroEntry(x) {
         const lv = Math.max(1, Math.min(HERO.cap, Math.floor(Number(x && x.lv) || 1)));
@@ -347,9 +482,11 @@
         Object.entries(HERO.every).forEach(([k, v]) => { out[k] = Math.floor(n / v); });
         return out;
     }
-    function heroStats(st, lv) {
+    // your stats with your points spent (`alloc`); an old save with no spread: the levels as they used to add
+    function heroStats(st, lv, alloc) {
         const out = { ...st };
-        Object.entries(heroAdd(lv)).forEach(([k, v]) => { out[k] = (out[k] || 0) + v; });
+        if (alloc) Object.entries(cleanAlloc(alloc, lv)).forEach(([k, n]) => { out[k] = (out[k] || 0) + n * SKILL.per[k]; });
+        else Object.entries(heroAdd(lv)).forEach(([k, v]) => { out[k] = (out[k] || 0) + v; });
         Object.keys(CAPS).forEach(k => { out[k] = Math.min(CAPS[k], out[k]); });
         return out;
     }
@@ -402,10 +539,50 @@
         ["seen", "recipes", "coined"].forEach(k => { const m = both(older[k], newer[k]); if (Object.keys(m).length) out[k] = m; });
         const so = plainObj(older.story), sn = plainObj(newer.story);
         out.story = { ...sn, cleared: both(so.cleared, sn.cleared), seen: both(so.seen, sn.seen) };
+        if (so.rewarded || sn.rewarded) out.story.rewarded = true; // (🛡️ Story 1's reward: given — on either device)
         const ho = plainObj(older.hero), hn = plainObj(newer.hero), lv = (h) => (Number(h.lv) || 0) * 1e6 + (Number(h.xp) || 0);
         if (lv(ho) > lv(hn)) out.hero = { ...ho };
         out.t = Math.max(ta, tb);
         return out;
+    }
+    /* 📍 where you find a thing: [{ how, who, road, zones }] — which monster leaves it, on which road and
+       in which places; a boss in its lair; crates and barrels; what grows where. (From the drops and the
+       maps, so it's always right.) Things only the furnace makes: []. */
+    function whereFound(id) {
+        const out = [];
+        Object.entries(MAT_DROPS).forEach(([k, list]) => {
+            if (!list.some(([m]) => m === id)) return;
+            if (BOSSES[k]) { const road = ROADS.find(r => REGIONS[r].boss === k); if (road) out.push({ how: "boss", who: BOSSES[k].name, road, zones: [] }); return; }
+            if (PROPS[k]) { out.push({ how: "prop", who: PROPS[k].name + "s", road: null, zones: [] }); return; }
+            ROADS.forEach(r => { const zs = REGIONS[r].zones.filter(z => z.pool.includes(k)).map(z => z.name); if (zs.length) out.push({ how: "monster", who: ENEMIES[k].name, road: r, zones: zs }); });
+        });
+        ROADS.forEach(r => { const zs = REGIONS[r].zones.filter(z => z.node === id || z.node2 === id).map(z => z.name); if (zs.length) out.push({ how: "grows", who: null, road: r, zones: zs }); });
+        return out;
+    }
+    /* 🧺 Hearthmoor's traders (2026-12) — what they trade stays in The Keep (your bag), never your account:
+       Pip the peddler sells today's stock (each once a day), Mara the collector pays double the shop's price
+       for what she wants today, Old Tom the tinker sells a mystery bundle. Today's picks come from the day
+       (the same for everyone). Pip sells for 3× (gear 2.5×) what the shop pays — Mara's 2× never beats it. */
+    const TRADE = { markup: 3, gearMarkup: 2.5, collectorPays: 2, bundle: { price: 60, n: 3 } };
+    const BOSS_MATS = ["captainJaw", "queenSilk", "sandCore", "frostHeart"];
+    const tradeBuy = (id) => Math.max(5, Math.round(sellPrice(id) * (ITEMS[id].kind === "gear" ? TRADE.gearMarkup : TRADE.markup)));
+    const tradePays = (id) => Math.round(sellPrice(id) * TRADE.collectorPays);
+    const pickN = (r, list, n) => { const a = [...list], out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(r() * a.length), 1)[0]); return out; };
+    const shopMats = () => Object.keys(ITEMS).filter(id => ITEMS[id].kind === "mat" && !ITEMS[id].junk && !BOSS_MATS.includes(id));
+    function peddlerStock(day) {
+        const r = rng("kih-keep:peddler:" + day);
+        const potions = Object.keys(ITEMS).filter(id => ITEMS[id].kind === "potion" && TIER[ITEMS[id].rarity] <= 3);
+        const gear = Object.keys(ITEMS).filter(id => isGear(id) && TIER[ITEMS[id].rarity] <= 3);
+        return [...pickN(r, shopMats(), 3), ...pickN(r, potions, 2), ...pickN(r, gear, 1)].map(id => ({ id, price: tradeBuy(id) }));
+    }
+    function collectorWants(day) {
+        const r = rng("kih-keep:collector:" + day);
+        return pickN(r, [...shopMats(), ...BOSS_MATS], 3).map(id => ({ id, pays: tradePays(id) }));
+    }
+    // 🎁 Old Tom's bundle: TRADE.bundle.n materials, the commoner ones more often
+    function rollBundle(r) {
+        const W = { common: 6, uncommon: 3, rare: 1 }, list = shopMats().filter(id => W[ITEMS[id].rarity]), total = list.reduce((a, id) => a + W[ITEMS[id].rarity], 0);
+        return Array.from({ length: TRADE.bundle.n }, () => { let t = r() * total; for (const id of list) { t -= W[ITEMS[id].rarity]; if (t < 0) return id; } return list[list.length - 1]; });
     }
     const SAVE_MAX = 300000; // (characters: a save bigger than this isn't kept on your account)
     // 💀 falling on a road: you keep DEATH_KEEP of what you found on that trip (rounded your way) — how many of `n` are lost
@@ -424,16 +601,18 @@
     }
     // what each monster drops (on top of shards); a boss always leaves its own
     const MAT_DROPS = {
-        imp: [["fang", 0.35], ["ember", 0.04]], boneWarrior: [["bone", 0.4]], spearthrower: [["bone", 0.4]], axeThrower: [["axehead", 0.3]],
-        spider: [["silk", 0.35]], spiderling: [["silk", 0.2]], ironGuard: [["iron", 0.4]], toad: [["slime", 0.4]], iceGuardian: [["frost", 0.3]],
+        imp: [["fang", 0.35], ["feather", 0.25], ["ember", 0.04]], boneWarrior: [["bone", 0.4], ["rustyBlade", 0.25]], spearthrower: [["bone", 0.4], ["spearTip", 0.25]], axeThrower: [["axehead", 0.3], ["leather", 0.3]],
+        spider: [["silk", 0.35], ["venomSac", 0.2]], spiderling: [["silk", 0.2]], ironGuard: [["iron", 0.4], ["cog", 0.2]], toad: [["slime", 0.4], ["toadSkin", 0.25]], iceGuardian: [["frost", 0.3], ["iceShard", 0.2]],
+        crate: [["branch", 0.6]], barrel: [["branch", 0.45]], // (🪵 the wood of a broken crate or barrel)
         ashira: [["queenSilk", 1]], kalidor: [["sandCore", 1]], shaiKhold: [["frostHeart", 1]], rattlebones: [["captainJaw", 1]]
     };
     function rollMats(type, r, luck) {
         const mult = 1 + Math.max(0, luck || 0) / 100;
         return (MAT_DROPS[type] || []).filter(([, p]) => r() < Math.min(1, p * mult)).map(([id]) => id);
     }
-    // 🎒 the bag: `slots` (20 to start; a satchel adds more); the same material or potion stacks up to 10 a slot
-    const BAG = { start: 20, stack: 10, max: 50 };
+    // 🎒 the bag: no limit (2026-12 — it was 20 slots of 10 a stack, and a chest at home for the rest);
+    // the same material or potion is one stack, however many
+    const BAG = { start: 100000, stack: 1000000, max: 100000 };
     // 📦 your chest at home: no limit (as many slots as you'll ever fill)
     const CHEST = { slots: 100000 };
     const stackOf = (id) => (ITEMS[id] && (ITEMS[id].kind === "mat" || ITEMS[id].kind === "potion") ? BAG.stack : 1);
@@ -494,24 +673,24 @@
     const BANDS = [[0.62, 1], [0.3, 0.62], [0, 0.3]]; // (by the gate · the middle · the far end)
     const REGIONS = {
         south: { name: "The Farmlands", icon: "🌾", dir: "South", boss: "rattlebones", mult: 1, foes: "Bone raiders and imps",
-            zones: [{ name: "🌾 The wheat fields", pool: ["imp", "boneWarrior"], node: "herb", colors: ["#8a9a3c", "#829236"] },
-                { name: "🍎 The old orchard", pool: ["boneWarrior", "spearthrower", "imp"], node: "herb", colors: ["#5c8f40", "#56883b"] },
-                { name: "⛺ The raiders' camp", pool: ["boneWarrior", "spearthrower", "axeThrower"], node: "ore", colors: ["#7f7350", "#796d4b"] }],
+            zones: [{ name: "🌾 The wheat fields", pool: ["imp", "boneWarrior"], node: "herb", node2: "flower", colors: ["#8a9a3c", "#829236"] },
+                { name: "🍎 The old orchard", pool: ["boneWarrior", "spearthrower", "imp"], node: "herb", node2: "flower", colors: ["#5c8f40", "#56883b"] },
+                { name: "⛺ The raiders' camp", pool: ["boneWarrior", "spearthrower", "axeThrower"], node: "ore", node2: "flower", colors: ["#7f7350", "#796d4b"] }],
             obstacles: { tree: 12, rock: 6, pond: 1, wall: 4 } },
         west: { name: "The Spider Woods", icon: "🕸️", dir: "West", boss: "ashira", mult: 1.5, foes: "Spiders, axe throwers and toads",
-            zones: [{ name: "🌲 The woods' edge", pool: ["spider", "spiderling", "imp"], node: "shroom", colors: ["#3f7a3a", "#3a7336"] },
-                { name: "🕸️ The webbed hollow", pool: ["spider", "axeThrower", "spiderling"], node: "shroom", colors: ["#2f5a2c", "#2b5428"] },
-                { name: "🕷️ The nest", pool: ["spider", "toad", "axeThrower"], node: "herb", colors: ["#2b3f2a", "#283a27"] }],
+            zones: [{ name: "🌲 The woods' edge", pool: ["spider", "spiderling", "imp"], node: "shroom", node2: "moss", colors: ["#3f7a3a", "#3a7336"] },
+                { name: "🕸️ The webbed hollow", pool: ["spider", "axeThrower", "spiderling"], node: "shroom", node2: "moss", colors: ["#2f5a2c", "#2b5428"] },
+                { name: "🕷️ The nest", pool: ["spider", "toad", "axeThrower"], node: "herb", node2: "moss", colors: ["#2b3f2a", "#283a27"] }],
             obstacles: { tree: 34, rock: 4, pond: 2, wall: 0 } },
         east: { name: "The Sunken Dunes", icon: "🏜️", dir: "East", boss: "kalidor", mult: 2, foes: "Axe throwers, iron guards and toads",
-            zones: [{ name: "🏜️ The dunes", pool: ["axeThrower", "spearthrower", "toad"], node: "ore", colors: ["#c2a266", "#ba9b60"] },
-                { name: "🌵 The cactus flats", pool: ["ironGuard", "toad", "axeThrower"], node: "ore", colors: ["#b08d55", "#a88650"] },
-                { name: "🏛️ The sunken ruins", pool: ["ironGuard", "spearthrower", "boneWarrior"], node: "ore", colors: ["#8a7552", "#836f4e"] }],
+            zones: [{ name: "🏜️ The dunes", pool: ["axeThrower", "spearthrower", "toad"], node: "ore", node2: "cactus", colors: ["#c2a266", "#ba9b60"] },
+                { name: "🌵 The cactus flats", pool: ["ironGuard", "toad", "axeThrower"], node: "ore", node2: "cactus", colors: ["#b08d55", "#a88650"] },
+                { name: "🏛️ The sunken ruins", pool: ["ironGuard", "spearthrower", "boneWarrior"], node: "ore", node2: "cactus", colors: ["#8a7552", "#836f4e"] }],
             obstacles: { tree: 8, rock: 14, pond: 1, wall: 8 } },
         north: { name: "The Frost Peaks", icon: "❄️", dir: "North", boss: "shaiKhold", mult: 2.6, foes: "Ice guardians and iron guards",
-            zones: [{ name: "🌲 The pine slopes", pool: ["iceGuardian", "ironGuard", "spearthrower"], node: "frost", colors: ["#a9bfcf", "#a2b8c8"] },
-                { name: "🏔️ The ice fields", pool: ["iceGuardian", "ironGuard", "toad"], node: "frost", colors: ["#c9dbe8", "#c2d4e1"] },
-                { name: "🧊 The Frost King's hall", pool: ["iceGuardian", "ironGuard"], node: "ore", colors: ["#8fa8c4", "#88a1bd"] }],
+            zones: [{ name: "🌲 The pine slopes", pool: ["iceGuardian", "ironGuard", "spearthrower"], node: "frost", node2: "snowbloom", colors: ["#a9bfcf", "#a2b8c8"] },
+                { name: "🏔️ The ice fields", pool: ["iceGuardian", "ironGuard", "toad"], node: "frost", node2: "snowbloom", colors: ["#c9dbe8", "#c2d4e1"] },
+                { name: "🧊 The Frost King's hall", pool: ["iceGuardian", "ironGuard"], node: "ore", node2: "snowbloom", colors: ["#8fa8c4", "#88a1bd"] }],
             obstacles: { tree: 16, rock: 12, pond: 2, wall: 4 } }
     };
     const zoneAt = (road, y) => { const i = BANDS.findIndex(([a, b]) => y / WILDS.ph >= a && y / WILDS.ph <= b); return REGIONS[road].zones[i < 0 ? 0 : i]; };
@@ -537,6 +716,8 @@
         });
         const elite = place(2, 30) || { x: W / 2 + 200, y: H * 0.2 };
         packs.push({ zone: 2, ...elite, types: [pick(r, R.zones[2].pool)], elite: true, mult: R.mult * 1.4 });
+        // (and a second thing growing in each place — placed last, so the rest of the map is as it was)
+        [[0, 3], [1, 3], [2, 3]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p && R.zones[band].node2) nodes.push({ kind: R.zones[band].node2, ...p }); } });
         return { road, gate, camp, lair, obstacles, nodes, props, packs };
     }
     /* 📜 the stories. Story 1, "The Missing Warden": the roads open one after
@@ -567,9 +748,10 @@
 
     const findPays = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id) && FIND_RARITIES.includes(ITEMS[id].rarity);
     return {
-        ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
+        ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, whereFound, TRADE, BOSS_MATS, tradeBuy, tradePays, peddlerStock, collectorWants, rollBundle, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
         LEVELS, isGear, levelCap, xpToNext, gearEntry, gearAdd, addXp, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, levelBonus, fuseChance, afterFail, startLevel, recipeToLearn,
         WILDS, ROADS, BANDS, REGIONS, zoneAt, regionMap, blockedAt, STORY, roadOpen, nextRoad, SELL, sellPrice,
+        CLASSES, CLASS_IDS, ABILITIES, SKILL, SKILL_KEYS, skillPoints, cleanAlloc, pointsLeft,
         hashString, rng, TIER, BASE, STATS_BY_SLOT, CAPS, STAT_INFO, tierOf, WEAPONS, FIND_WEAPONS, HELD_WEAPON, weaponFor, statsOf,
         ENEMIES, ELITE, PROPS, BOSSES, BOSS_ORDER, THEMES, GRID, LOOT, rollDrop, rollProp, rollBoss
     };

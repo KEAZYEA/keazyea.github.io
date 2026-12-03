@@ -158,12 +158,17 @@ describe("👕 your gear is your loadout", () => {
 });
 
 describe("💰 loot", () => {
-    test("what an enemy drops: gold always, 🔷 mana often, sometimes ✨, potions, 💗, a weapon — and, rarely, a 🪙", () => {
-        const r = D.rng("t"), kinds = new Set();
+    test("what one leaves makes sense: a beast only 🔷 mana (its parts come from rollMats); someone who carries things has coins, potions, a weapon, a 📜 — nothing drops ✨ 💗 🪙", () => {
+        assert.deepEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].carries).sort(), ["axeThrower", "boneWarrior", "ironGuard", "spearthrower"], "the raiders and guards carry things");
+        const r = D.rng("t"), kinds = new Set(), beast = new Set();
         let gold = 0;
         for (let i = 0; i < 4000; i++) D.rollDrop("boneWarrior", r, 0).forEach(d => { kinds.add(d.kind); if (d.kind === "gold") gold++; });
         assert.ok(gold >= 4000, "at least a coin each");
-        ["gold", "mana", "stardust", "potion", "manaPotion", "heart", "weapon", "token"].forEach(k => assert.ok(kinds.has(k), k));
+        ["gold", "mana", "potion", "manaPotion", "weapon", "recipe"].forEach(k => assert.ok(kinds.has(k), k));
+        Object.keys(D.ENEMIES).filter(k => !D.ENEMIES[k].carries).forEach(k => { for (let i = 0; i < 800; i++) D.rollDrop(k, r, 200).forEach(d => beast.add(d.kind)); });
+        assert.deepEqual([...beast], ["mana"], "a beast: only the magic in it");
+        ["stardust", "heart", "token", "gear"].forEach(k => assert.ok(!kinds.has(k) && !beast.has(k), `no ${k} from a monster`));
+        ["stardust", "heart", "token"].forEach(k => assert.ok(!(k in D.LOOT.enemy), k));
     });
     test("crates and barrels: a little gold, often mana or a potion", () => {
         const r = D.rng("crate"), kinds = new Set();
@@ -171,16 +176,17 @@ describe("💰 loot", () => {
         ["gold", "potion", "manaPotion", "mana"].forEach(k => assert.ok(kinds.has(k), k));
     });
     test("luck (your necklace) brings more", () => {
-        const count = (luck) => { const r = D.rng("luck"); let n = 0; for (let i = 0; i < 4000; i++) n += D.rollDrop("imp", r, luck).filter(d => d.kind !== "gold" && d.kind !== "mana").length; return n; };
+        const count = (luck) => { const r = D.rng("luck"); let n = 0; for (let i = 0; i < 4000; i++) n += D.rollDrop("boneWarrior", r, luck).filter(d => d.kind !== "gold" && d.kind !== "mana").length; return n; };
         assert.ok(count(60) > count(0) * 1.3);
     });
-    test("a boss: the big drops — gold, ✨, 🪙 and 💗, sometimes gear", () => {
+    test("a boss: its hoard of 🔶 gold and a 📜 recipe (its own part comes from rollMats) — no ✨ 🪙 💗 or gear", () => {
         const r = D.rng("boss");
-        const drop = D.rollBoss(r, 0), by = Object.fromEntries(drop.map(d => [d.kind, d.amount]));
-        assert.ok(by.token >= D.LOOT.boss.tokens[0] && by.token <= D.LOOT.boss.tokens[1]);
-        assert.ok(by.stardust >= D.LOOT.boss.stardust[0]);
-        let gear = 0; for (let i = 0; i < 2000; i++) if (D.rollBoss(r, 0).some(d => d.kind === "gear")) gear++;
-        assert.ok(gear > 200 && gear < 420, `about ${D.LOOT.boss.gearChance * 100}% (${gear / 20}%)`);
+        for (let i = 0; i < 300; i++) {
+            const drop = D.rollBoss(r, 0);
+            assert.deepEqual(drop.map(d => d.kind).sort(), ["gold", "recipe"]);
+            const g = drop.find(d => d.kind === "gold").amount; assert.ok(g >= D.LOOT.boss.gold[0] && g <= D.LOOT.boss.gold[1], g);
+        }
+        assert.deepEqual(Object.keys(D.LOOT.boss), ["gold"]);
     });
 });
 
@@ -197,19 +203,20 @@ describe("🎒 the Keep's things · 🔥 the furnace's fusions", () => {
         });
     });
     test("everything can be had: from what drops, grows and the shop sells, every recipe can be made in turn (slag: from a fusion that doesn't go)", () => {
-        const drops = new Set(Object.values(D.MAT_DROPS).flat().map(x => x[0])), grows = new Set(D.ROADS.flatMap(r => D.REGIONS[r].zones.map(z => z.node))), made = new Set(D.RECIPES.map(r => r[2]));
+        const drops = new Set(Object.values(D.MAT_DROPS).flat().map(x => x[0])), grows = new Set(D.ROADS.flatMap(r => D.REGIONS[r].zones.flatMap(z => [z.node, z.node2].filter(Boolean)))), made = new Set(D.RECIPES.map(r => r[2]));
         const have = new Set([...drops, ...grows, "hpPot", "mpPot"]);
         for (let more = true; more;) { more = false; D.RECIPES.forEach(([a, b, out]) => { if (have.has(a) && have.has(b) && !have.has(out)) { have.add(out); more = true; } }); }
         Object.entries(I).forEach(([id, it]) => {
             if (it.junk) assert.equal(D.fuse("bone", "frostHeart", () => 0).out, id, `${id}: what a bad pair makes`);
+            else if (it.kind === "bag") assert.ok(!made.has(id) && /no limit/.test(it.desc), `${id}: retired (the bag has no limit) — only sold`);
             else assert.ok(have.has(id), `${id} can be had`);
             if (it.kind === "mat" && !it.junk && !made.has(id)) assert.ok(drops.has(id) || grows.has(id), `${id} drops or grows`);
-            if (it.kind !== "mat") assert.ok(made.has(id), `${id} is made in the furnace`);
+            if (it.kind !== "mat" && it.kind !== "bag") assert.ok(made.has(id), `${id} is made in the furnace`);
             assert.ok(["common", "uncommon", "rare", "epic", "legendary"].includes(it.rarity), id);
             assert.ok(["mat", "potion", "gear", "bag"].includes(it.kind), id);
         });
         assert.equal(Object.values(I).filter(it => it.junk).length, 1, "one kind of junk");
-        Object.keys(D.MAT_DROPS).forEach(k => assert.ok(D.ENEMIES[k] || D.BOSSES[k], k));
+        Object.keys(D.MAT_DROPS).forEach(k => assert.ok(D.ENEMIES[k] || D.BOSSES[k] || D.PROPS[k], k)); // (🪵 crates and barrels leave wood)
         D.BOSS_ORDER.forEach(b => assert.equal(D.MAT_DROPS[b][0][1], 1, `${b} always leaves its own`));
     });
     test("the better gear needs the lesser — up to legendaries, each from a boss's material", () => {
@@ -246,7 +253,8 @@ describe("🎒 the Keep's things · 🔥 the furnace's fusions", () => {
     });
     test("a material drops as often as its chance (luck brings more); a boss's own, every time", () => {
         const r = D.rng("mats"); let n = 0; for (let i = 0; i < 4000; i++) n += D.rollMats("ironGuard", r, 0).length;
-        assert.ok(Math.abs(n / 4000 - 0.4) < 0.03, `${n / 40}%`);
+        const each = D.MAT_DROPS.ironGuard.reduce((a, [, p]) => a + p, 0); // (iron and a cog)
+        assert.ok(Math.abs(n / 4000 - each) < 0.04, `${n / 40}% (${each * 100}%)`);
         const r2 = D.rng("mats"); let m = 0; for (let i = 0; i < 4000; i++) m += D.rollMats("ironGuard", r2, 50).length;
         assert.ok(m > n * 1.3);
         assert.deepEqual(D.rollMats("kalidor", () => 0.999, 0), ["sandCore"]);
@@ -295,22 +303,21 @@ describe("⬆️ gear levels · 📜 recipes you find", () => {
         assert.equal(D.startLevel("steelMace", []), 1); assert.equal(D.startLevel("steelMace", [1, 1]), 1);
         assert.equal(D.startLevel("steelMace", [7]), 4); assert.equal(D.startLevel("boneClub", [12]), 5, "never past the new piece's cap");
     });
-    test("🎒 gear in the bag keeps its level; to the chest and back too", () => {
+    test("🎒 gear in the bag keeps its level (and moving it between bags too)", () => {
         const b = D.cleanBag({}), c = D.cleanBag({ slots: 40 });
         D.bagAdd(b, "ironMace", 1, { lv: 6, xp: 10 }); D.bagAdd(b, "ironMace"); D.bagAdd(b, "bone", 12);
         assert.deepEqual(b.items.filter(x => x.id === "ironMace").map(x => x.lv), [6, 1]);
         assert.equal(D.bagMoveAll(b, c, "ironMace"), 2); assert.equal(D.bagMoveAll(b, c, "bone"), 12);
-        assert.deepEqual(c.items, [{ n: 1, id: "ironMace", lv: 6, xp: 10 }, { n: 1, id: "ironMace", lv: 1, xp: 0 }, { id: "bone", n: 10 }, { id: "bone", n: 2 }]);
+        assert.deepEqual(c.items, [{ n: 1, id: "ironMace", lv: 6, xp: 10 }, { n: 1, id: "ironMace", lv: 1, xp: 0 }, { id: "bone", n: 12 }]);
         assert.deepEqual(b.items, []);
-        const full = D.cleanBag({}); for (let i = 0; i < 20; i++) D.bagAdd(full, "boneClub");
-        assert.equal(D.bagMoveAll(c, full, "ironMace"), 0, "no room: nothing moves, nothing's lost"); assert.equal(D.bagCount(c, "ironMace"), 2);
         assert.equal(D.sellPrice("ironMace", 5), Math.round(D.SELL.gear.rare * 2), "a levelled piece sells for more");
     });
     test("📜 a recipe drops now and then (a boss always has one) — one you don't know, the commoner more often", () => {
         const kinds = (f, n) => { const r = D.rng("rec"); let k = 0; for (let i = 0; i < n; i++) k += f(r).filter(d => d.kind === "recipe").length; return k / n; };
-        const e = kinds(r => D.rollDrop("imp", r, 0), 8000), p = kinds(r => D.rollProp(r, 0), 8000);
-        assert.equal(D.LOOT.enemy.recipe, 0.025, "a monster: 1 in 40"); assert.equal(D.LOOT.prop.recipe, 0.05, "a crate: 1 in 20");
-        assert.ok(Math.abs(e - 0.025) < 0.01, `a monster: ${e}`); assert.ok(Math.abs(p - 0.05) < 0.012, `a crate: ${p}`);
+        const e = kinds(r => D.rollDrop("boneWarrior", r, 0), 8000), p = kinds(r => D.rollProp(r, 0), 8000);
+        assert.equal(D.LOOT.enemy.recipe, 0.03, "a raider: 3 in 100 (a beast: never)"); assert.equal(D.LOOT.prop.recipe, 0.05, "a crate: 1 in 20");
+        assert.equal(kinds(r => D.rollDrop("imp", r, 0), 2000), 0, "an imp has no notes on it");
+        assert.ok(Math.abs(e - 0.03) < 0.01, `a raider: ${e}`); assert.ok(Math.abs(p - 0.05) < 0.012, `a crate: ${p}`);
         assert.ok([1, 2, 3].every(i => D.rollBoss(D.rng("b" + i), 0).some(d => d.kind === "recipe")), "a boss: always");
         const outs = [...new Set(D.RECIPES.map(r => r[2]))], allBut = Object.fromEntries(outs.filter(x => x !== "ironMace").map(x => [x, true]));
         assert.equal(D.recipeToLearn(allBut, Math.random), "ironMace", "only the one you don't know");
@@ -378,24 +385,20 @@ describe("💰 selling to the shop", () => {
 });
 
 describe("🎒 the bag", () => {
-    test("20 slots to start; materials and potions stack 10 a slot; gear one a slot", () => {
+    test("🎒 the bag has no limit: a material or potion is one stack however many; gear one a slot", () => {
         const b = D.cleanBag({});
-        assert.equal(b.slots, 20);
-        assert.equal(D.bagAdd(b, "bone", 25), 25);
-        assert.deepEqual(b.items, [{ id: "bone", n: 10 }, { id: "bone", n: 10 }, { id: "bone", n: 5 }]);
-        assert.equal(D.bagAdd(b, "bone", 3), 3, "tops up the last stack first");
-        assert.equal(b.items.length, 3);
+        assert.ok(b.slots >= 100000);
+        assert.equal(D.bagAdd(b, "bone", 2500), 2500);
+        assert.deepEqual(b.items, [{ id: "bone", n: 2500 }]);
+        assert.equal(D.bagAdd(b, "bone", 3), 3); assert.equal(b.items.length, 1);
         assert.equal(D.bagAdd(b, "ironMace", 2), 2);
-        assert.equal(b.items.length, 5, "gear doesn't stack");
+        assert.equal(b.items.length, 3, "gear doesn't stack");
     });
-    test("a full bag: a new kind doesn't fit (it says how many went in); one that stacks on yours still does", () => {
+    test("🎒 never full: 300 pieces of gear and every material still go in", () => {
         const b = D.cleanBag({});
-        for (let i = 0; i < 19; i++) D.bagAdd(b, "boneClub");
-        D.bagAdd(b, "herb", 4);
-        assert.equal(b.items.length, 20);
-        assert.ok(D.bagFull(b, "silk") && !D.bagFull(b, "herb"));
-        assert.equal(D.bagAdd(b, "silk", 1), 0);
-        assert.equal(D.bagAdd(b, "herb", 9), 6, "only what fits: 4 → 10");
+        for (let i = 0; i < 300; i++) D.bagAdd(b, "boneClub");
+        Object.keys(D.ITEMS).filter(id => D.ITEMS[id].kind === "mat").forEach(id => assert.equal(D.bagAdd(b, id, 50), 50, id));
+        assert.ok(!D.bagFull(b, "silk"));
     });
     test("taking out is all or nothing, and empties slots", () => {
         const b = D.cleanBag({}); D.bagAdd(b, "silk", 12);
@@ -404,13 +407,39 @@ describe("🎒 the bag", () => {
         assert.equal(D.bagTake(b, "silk", 12), true);
         assert.deepEqual(b.items, []);
     });
-    test("a saved bag is cleaned: unknown things dropped, stacks capped, slots 20–50", () => {
+    test("a saved bag is cleaned: unknown things dropped, gear one a slot (an old save's 20 slots: no limit now)", () => {
         const b = D.cleanBag({ slots: 999, items: [{ id: "bone", n: 99 }, { id: "zzz", n: 1 }, { id: "__proto__", n: 1 }, { id: "ironMace", n: 5 }, null] });
         assert.equal(b.slots, D.BAG.max);
-        assert.deepEqual(b.items, [{ id: "bone", n: 10 }, { n: 1, id: "ironMace", lv: 1, xp: 0 }]);
-        assert.equal(D.cleanBag({ slots: 3 }).slots, 20);
+        assert.deepEqual(b.items, [{ id: "bone", n: 99 }, { n: 1, id: "ironMace", lv: 1, xp: 0 }]);
+        assert.equal(D.cleanBag({ slots: 20 }).slots, D.BAG.max, "an old 20-slot bag: no limit");
         assert.deepEqual(D.cleanBag({ items: [{ id: "boneClub", n: 3, lv: 99, xp: 9999 }, { id: "ironMace", n: 1, lv: 3, xp: 9999 }, { id: "ironMace", n: 1, lv: "x" }] }).items,
             [{ n: 1, id: "boneClub", lv: 5, xp: 0 }, { n: 1, id: "ironMace", lv: 3, xp: 59 }, { n: 1, id: "ironMace", lv: 1, xp: 0 }], "levels kept, but never past the cap");
+    });
+});
+
+describe("📍 where things are found · 🧺 Hearthmoor's traders", () => {
+    test("every material says where it's found — the monster that leaves it, the road and the place; what grows where; a boss in its lair", () => {
+        const made = new Set(D.RECIPES.map(r => r[2]));
+        Object.keys(D.ITEMS).filter(id => D.ITEMS[id].kind === "mat" && !D.ITEMS[id].junk && !made.has(id)).forEach(id => { // (made ones — an iron ingot — come from the furnace)
+            const w = D.whereFound(id);
+            assert.ok(w.length, `${id}: somewhere`);
+            w.forEach(x => { assert.ok(["monster", "boss", "prop", "grows"].includes(x.how), id); if (x.how !== "prop") assert.ok(D.ROADS.includes(x.road), `${id}: a road`); });
+        });
+        assert.deepEqual(D.whereFound("snowbloom").map(x => [x.how, x.road]), [["grows", "north"]], "snowbloom: only the frost peaks");
+        assert.deepEqual(D.whereFound("captainJaw"), [{ how: "boss", who: "Captain Rattlebones", road: "south", zones: [] }]);
+        assert.ok(D.whereFound("toadSkin").every(x => x.who === "Giant Toad"), "toad skin: from toads");
+        assert.ok(D.whereFound("bone").some(x => x.road === "south" && x.zones.includes("🌾 The wheat fields")));
+        assert.deepEqual(D.whereFound("ironSword"), [], "made, not found");
+        D.ROADS.forEach(r => D.REGIONS[r].zones.forEach(z => assert.ok(D.ITEMS[z.node2], `${z.name}: a second thing grows there`)));
+        assert.ok(Object.keys(D.ITEMS).length >= 150, "plenty to find and make");
+    });
+    test("🧺 Pip sells today's stock (the same for everyone, new each day), 🧐 Mara pays double, 🔧 Tom's bundle — and you can't buy from one to sell to the other", () => {
+        const a = D.peddlerStock("2026-12-02"), b = D.peddlerStock("2026-12-02"), c = D.peddlerStock("2026-12-03");
+        assert.deepEqual(a, b); assert.notDeepEqual(a, c);
+        assert.equal(a.length, 6); assert.ok(a.every(x => D.ITEMS[x.id] && x.price === D.tradeBuy(x.id) && !D.BOSS_MATS.includes(x.id)), "no boss's own for sale");
+        const w = D.collectorWants("2026-12-02"); assert.equal(w.length, 3); assert.ok(w.every(x => x.pays === D.sellPrice(x.id) * 2));
+        Object.keys(D.ITEMS).filter(id => !D.ITEMS[id].junk).forEach(id => assert.ok(D.tradePays(id) < D.tradeBuy(id), `${id}: no money machine`));
+        const got = D.rollBundle(D.rng("t")); assert.equal(got.length, D.TRADE.bundle.n); assert.ok(got.every(id => D.ITEMS[id].kind === "mat" && !D.BOSS_MATS.includes(id)));
     });
 });
 
@@ -478,8 +507,8 @@ describe("🏰 the page", () => {
     test("drawn from the rules: your outfit and gear, each road's map, the loot rolls, mana", () => {
         assert.match(page, /<script src="dungeon-core\.js"><\/script>/);
         assert.match(page, /stats = withBuffs\(baseStats\(outfit, gear\(\)\), runBuffs\);/, "your outfit, then your Keep gear on top, your level, then the shop's tonics");
-        assert.match(page, /const baseStats = \(o, g\) => D\.heroStats\(D\.gearStats\(D\.statsOf\(o\), g\), hero\(\)\.lv\);/);
-        assert.ok(!/D\.gearStats\(D\.statsOf\(/.test(page.replace("const baseStats = (o, g) => D.heroStats(D.gearStats(D.statsOf(o), g), hero().lv);", "")), "every stat sum goes through baseStats (so your level counts everywhere)");
+        assert.match(page, /const baseStats = \(o, g\) => D\.heroStats\(D\.gearStats\(D\.statsOf\(o, cls\(\)\), g\), hero\(\)\.lv, alloc\(\)\);/, "your class, your outfit, your gear, then your skill points");
+        assert.ok(!/D\.gearStats\(D\.statsOf\(/.test(page.replace("const baseStats = (o, g) => D.heroStats(D.gearStats(D.statsOf(o, cls()), g), hero().lv, alloc());", "")), "every stat sum goes through baseStats (so your class and points count everywhere)");
         assert.match(page, /M = D\.regionMap\(road\);/);
         assert.match(page, /M\.props\.forEach\(o => \{ const p = W2\(o\.x, o\.y\), P = D\.PROPS\[o\.kind\]; G\.enemies\.push\(\{ prop: true, kind: o\.kind,/, "📦 the road's crates and barrels");
         assert.match(page, /G\.things\.push\(\{ kind: "fire", x: camp\.x, y: camp\.y, benches: true \}, \{ kind: "merchant", x: camp\.x \+ 40, y: camp\.y - 4 \}\);/, "🔥 a camp fire by the gate, 🧙 a merchant beside it");
@@ -491,11 +520,11 @@ describe("🏰 the page", () => {
         ["D.chapterStage", "D.dailyStage", "D.endlessFloor", "D.starsFor", "D.wildsMap"].forEach(f => assert.ok(!page.includes(f), `no ${f} — the dungeon's gone`));
     });
     test("progress is per player; names in a conversation are escaped; it says plainly it's an early version", () => {
-        assert.match(page, /const SAVE_KEY = \(\) => "kih_keep_v1:" \+ uid;/);
+        assert.match(page, /const SAVE_KEY = \(\) => "kih_keep_v2:" \+ uid;/, "v2: the class game — a fresh start");
         assert.match(page, /box\.innerHTML = `<b>\$\{esc\(who\)\}<\/b><p>\$\{esc\(text\)\}<\/p>/);
         assert.match(page, /<div class="tag demo" id="demoTag">🧪 Demo — still being built<\/div>/, "🧪 always on screen: it's a demo");
         assert.match(page, /<p class="demo-note">🧪 <b>This is a demo<\/b> — The Keep is still being built/, "…and the ☰ menu says so");
-        assert.match(page, /This is a demo — The Keep is still being built\. What you pick up stays in the Keep for now — ✨ 💗 🪙 aren't added to your account yet \(but each new rare or better thing for your 📖 collection is \+\$\{D\.FIND_TOKENS\} 🪙 in your account/);
+        assert.match(page, /🧪 This is a demo — The Keep is still being built\. What you find stays in The Keep; 🏆 achievements will bring rewards to your account\./);
     });
     test("🏘️ it opens in Hearthmoor: four gates, the shop, the wardrobe, your house, the Elder — each asks ✅ Yes / No", () => {
         assert.match(page, /makeHeroImg\(\); startLobby\(\); loadMe\(\);/);
@@ -509,7 +538,7 @@ describe("🏰 the page", () => {
         assert.match(page, /\$\("promptText"\)\.textContent = promptFor\(t\)/, "the question is text, never markup");
     });
     test("📜 the story: the Elder tells it the first time; a road's barred till the one before is cleared", () => {
-        assert.match(page, /if \(!story\(\)\.seen\.intro\) \{[^\n]*\n\s*const intro = \(\) => \{ if \(!me\.loaded\) return setTimeout\(intro, 200\); if \(!story\(\)\.seen\.intro && G && plan\.mode === "lobby" && \$\("sheet"\)\.hidden\) \{ story\(\)\.seen\.intro = true; writeSave\(save\); storyTalk\(STORY1\.intro\); \} \};\s*setTimeout\(intro, 700\);/);
+        assert.match(page, /if \(!story\(\)\.seen\.intro && cls\(\)\) \{[^\n]*\n\s*const intro = \(\) => \{ if \(!me\.loaded \|\| !cls\(\)\) return setTimeout\(intro, 200\); if \(!story\(\)\.seen\.intro && G && plan\.mode === "lobby" && \$\("sheet"\)\.hidden\) \{ story\(\)\.seen\.intro = true; writeSave\(save\); storyTalk\(STORY1\.intro\); \} \};\s*setTimeout\(intro, 700\);/);
         assert.match(page, /const roadOpen = \(road\) => D\.roadOpen\(story\(\)\.cleared, road\);/);
         assert.match(between("function joinRoad(road) {", "function playRoad"), /if \(!roadOpen\(road\)\) \{ [^\n]*return openSheet\(/, "barred: it says so, and you can't set out");
         assert.match(page, /if \(st && st\.road\) return joinRoad\(st\.road\);/);
@@ -526,18 +555,17 @@ describe("🏰 the page", () => {
         assert.match(page, /else if \(G\.boss && d > lair\.r \+ BOSS_LEASH - 70 && G\.time - \(G\.leashT \|\| -9\) > 3\) \{ G\.leashT = G\.time; toast\(`🚧 Leaving the boss's ring/);
         const down = between("function bossDown(b) {", "function bossThink");
         assert.match(down, /const road = G\.wild\.road, first = !story\(\)\.cleared\[road\];\s*story\(\)\.cleared\[road\] = true; writeSave\(save\);/);
-        assert.match(down, /if \(first\) setTimeout\(\(\) => \{ if \(G && !G\.over\) storyTalk\(STORY1\.beats\[road\]\.after, road === "north" \? \(\) => storyTalk\(STORY1\.end\) : null\); \}, 1300\);/, "the clue — and after the north road, the end");
+        assert.match(down, /if \(first\) setTimeout\(\(\) => \{ if \(G && !G\.over\) storyTalk\(STORY1\.beats\[road\]\.after, road === "north" \? \(\) => \{ storyTalk\(STORY1\.end\); setTimeout\(claimStory1, 2500\); \} : null\); \}, 1300\);/, "the clue — and after the north road, the end (and 🛡️ its reward)");
     });
-    test("🏠 your house: the furnace fuses, the chest never fills up, the bed heals, the door goes back out", () => {
+    test("🏠 your house: the furnace fuses, the bed heals, the door goes back out — no chest (what was in it is in your bag)", () => {
         const os = between("function openStation(id) {", "\n    }\n");
         assert.match(os, /if \(id === "house"\) return startRun\(\{ mode: "house"/);
         assert.match(os, /if \(id === "furnace"\) return openPanel\("fusion"\);/);
-        assert.match(os, /if \(id === "storage"\) return openPanel\("storage"\);/);
+        assert.doesNotMatch(page, /"storage"|function chest\(|renderStorage/, "the chest's gone");
+        assert.match(page, /if \(save\.chest && Array\.isArray\(save\.chest\.items\)\) D\.cleanBag\(save\.chest, D\.CHEST\.slots\)\.items\.forEach\(x => D\.bagAdd\(save\.inv, x\.id, x\.n, D\.isGear\(x\.id\) \? x : undefined\)\);\s*delete save\.chest;/, "what was in it: into your bag");
         assert.match(os, /if \(id === "bed"\) \{ const p = G\.player; p\.hp = p\.maxHp; p\.mana = p\.maxMana;/);
         assert.match(os, /if \(id === "door"\) return startLobby\("house"\);/);
-        assert.match(page, /save\.chest = D\.cleanBag\(\{ \.\.\.\(save\.chest \|\| \{\}\), slots: D\.CHEST\.slots \}, D\.CHEST\.slots\);/, "📦 no limit");
-        assert.match(page, /const cells = \(bag\) => \(bag\.slots > D\.BAG\.max \? Math\.max\(20, Math\.ceil\(\(bag\.items\.length \+ 5\) \/ 5\) \* 5\) : bag\.slots\);/, "it draws what's in it and a row to spare (not 100,000 boxes)");
-        assert.match(between("function moveStack(to, id) {", "function renderStorage"), /const went = D\.bagMoveAll\(from, dest, id\);/, "only what fits moves — gear keeps its level, nothing's lost");
+        assert.match(page, /const cells = Array\.from\(\{ length: Math\.max\(15, Math\.ceil\(\(b\.items\.length \+ 1\) \/ 5\) \* 5\) \}/, "🎒 the bag draws what's in it and a row to spare (not 100,000 boxes)");
     });
     test("🛒 the shop and 🪞 the wardrobe are your account's: the Store's prices, bought and worn through the server", () => {
         assert.match(page, /const r = await window\.AppState\.buyItem\(id, deal\);/);
@@ -571,13 +599,14 @@ describe("🏰 the page", () => {
         assert.match(page, /offerWeapon\(pk, "bought"\);/);
         assert.match(page, /\$\{weaponCard\(G\.weapon, "Yours now", null, false\)\}\$\{weaponCard\(pickup\.weapon, "New", G\.weapon, true\)\}/);
     });
-    test("🎒 the bag's on B and the 🎒 button; what you find goes in it — potions too (left on the ground if it's full)", () => {
+    test("🎒 the bag's on B and the 🎒 button; what you find goes in it (a potion on the ground is drunk, if you need it — else it stays)", () => {
         assert.match(page, /if \(e\.code === "KeyB" && running && !paused && !e\.repeat\) openPanel\("bag"\);/);
         assert.match(page, /<button type="button" class="hud-btn" id="bagBtn"/);
         assert.match(page, /D\.rollMats\(e\.type, rnd, stats\.luck\)\.forEach\(id => dropAt\(e\.x, e\.y, \{ kind: "mat", id \}\)\)/);
         assert.match(page, /it\.kind === "potion" \? potionSvg\(it\.color, sz\)/, "potions are drawn as bottles");
-        assert.match(page, /if \(\(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) && !needsPotion\(k\.kind\) && D\.bagFull\(inv\(\), k\.kind === "potion" \? "hpPot" : "mpPot"\)\) continue;/, "a full bag leaves it — unless you need it now");
-        assert.match(page, /else if \(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) \{ const id = k\.kind === "potion" \? "hpPot" : "mpPot"; if \(gainItem\(id\)\)/);
+        assert.match(page, /if \(\(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) && !needsPotion\(k\.kind\)\) continue; \/\/ \(full: it stays on the ground for later\)/, "full HP (or mana): it stays there");
+        assert.match(page, /else if \(\(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) && needsPotion\(k\.kind\)\) \{ if \(k\.kind === "potion"\) heal\(D\.LOOT\.potionHeal\); else refill\(D\.LOOT\.manaPotion\);/, "drunk at once");
+        assert.match(page, /D\.rollMats\(e\.kind, rnd, stats\.luck\)\.forEach\(id => dropAt\(e\.x, e\.y, \{ kind: "mat", id \}\)\); return; \}/, "🪵 a broken crate or barrel leaves wood");
     });
     test("🔥 the furnace (fairer): the chance always shows, a failure costs only ONE thing, and every miss adds +10% to that recipe", () => {
         assert.match(page, /if \(b\.id === "fuseGo"\) return askFuse\(\);/, "🔥 Fuse asks first");
@@ -603,20 +632,17 @@ describe("🏰 the page", () => {
         assert.match(page, /const id = D\.recipeToLearn\(Object\.fromEntries\(D\.RECIPES\.map\(r => \[r\[2\], known\(r\[2\]\)\]\)\), rnd\);/);
         assert.match(page, /function potFor\(k\) \{ const b = inv\(\); return Object\.keys\(D\.ITEMS\)\.filter\(id => D\.ITEMS\[id\]\.kind === "potion" && D\.ITEMS\[id\]\[k\] && D\.bagCount\(b, id\)\)/);
         assert.match(page, /stats = withBuffs\(baseStats\(outfit, gear\(\)\), \(G && G\.buffs\) \|\| \[\]\);\s*if \(!G \|\| !plan\) return;\s*const p = G\.player, home = plan\.mode === "lobby" \|\| plan\.mode === "house";/, "a level-up mid-run keeps your elixirs (and your HP as it is)");
-        assert.match(page, /const intro = \(\) => \{ if \(!me\.loaded\) return setTimeout\(intro, 200\); if \(!story\(\)\.seen\.intro && /, "the intro waits for your account (or it's remembered in the guest's save)");
-        // 🪙 for a new find: asked of the server (once per thing), on a find and on signing in
-        assert.match(page, /const isNew = !seen\(\)\[id\];\s*seen\(\)\[id\] = true;\s*if \(isNew && D\.findPays\(id\)\) setTimeout\(payFinds, 0\);/);
-        assert.match(page, /ids = Object\.keys\(seen\(\)\)\.filter\(id => D\.findPays\(id\) && !coined\(\)\[id\]\)/, "only rare-or-better finds are asked for");
+        assert.match(page, /const intro = \(\) => \{ if \(!me\.loaded \|\| !cls\(\)\) return setTimeout\(intro, 200\); if \(!story\(\)\.seen\.intro && /, "the intro waits for your account and your class (or it's remembered in the guest's save)");
+        // 🪙 for a new find is gone (2026-12): rewards for your account come from achievements only
+        assert.ok(!/payFinds|keepFinds|FIND_TOKENS|coined\(\)/.test(page), "nothing in The Keep pays out per find");
         assert.match(page, /emoji\(t\.open \? "📭" : "🧰"/, "an opened crate is an empty box, not a 🪙");
         assert.ok(!/emoji\(t\.open \? "🪙"/.test(page));
-        assert.match(page, /me\.signedIn = true;\s*await cloudMerge\(A\);[^\n]*\n\s*setTimeout\(payFinds, 0\);/);
-        assert.match(page, /if \(!me\.signedIn \|\| paying \|\| !window\.AppState \|\| !window\.AppState\.keepFinds\) return;/, "a guest's never asked; one at a time");
-        assert.match(page, /\(r\.found \|\| \[\]\)\.forEach\(id => \{ coined\(\)\[id\] = true; \}\);/, "what the server's paid is remembered (not asked again)");
+        assert.match(page, /me\.signedIn = true;\s*await cloudMerge\(A\);/);
         assert.match(page, /const hero = \(\) => \(save\.hero = D\.heroEntry\(save\.hero\)\);/, "⭐ your level, kept in your save");
         assert.match(page, /const h = hero\(\), was = h\.lv, ups = D\.heroXp\(h, n\);\s*writeSave\(save\);\s*if \(!ups\) return;\s*sfx\("level", 0\);\s*refreshStats\(\);\s*if \(G && G\.player\) \{ const p = G\.player; p\.hp = p\.maxHp; p\.mana = p\.maxMana;/, "a level up: your stats again, fully healed");
         assert.match(page, /<i id="xpFill"><\/i><\/div><span id="lvText"><\/span>/);
-        assert.match(page, /hudSet\("lvText", "t", `⭐ Lv \$\{h\.lv\}`\);/);
-        assert.match(page, /<div class="hero-lv" id="heroLv">⭐ Lv \$\{hero\(\)\.lv\}/);
+        assert.match(page, /hudSet\("lvText", "t", `⭐ Lv \$\{h\.lv\}\$\{D\.pointsLeft\(alloc\(\), h\.lv\) \? " · " \+ D\.pointsLeft\(alloc\(\), h\.lv\) \+ " pts" : ""\}`\);/, "⭐ Lv 5 · 12 pts — points waiting");
+        assert.match(page, /<div class="hero-lv" id="heroLv" data-p="skills">⭐ Lv \$\{hero\(\)\.lv\}/);
         assert.match(page, /if \(weaponToo \|\| home\) G\.weapon = heldWeapon\(\);/, "gear put on (or taken off) in the city or house is in your hand at once (or the weapon you found)");
     });
     test("🪞 the wardrobe sells the Store's things too: sorted by any stat, filtered, ✨ your best overall or for one stat", () => {
@@ -664,7 +690,7 @@ describe("🏰 the page", () => {
         assert.match(page, /const heldWeapon = \(\) => foundWeapon\(\) \|\| stats\.weapon;/);
         assert.match(page, /weapon: heldWeapon\(\), buffs: runBuffs,/, "every trip starts with it in your hands");
         assert.match(page, /save\.found = G\.weapon === stats\.weapon \? null : G\.weapon; writeSave\(save\);/, "equipping one saves it");
-        assert.match(page, /\+ foundRow\(\)\s*\+ `<div class="gear-row">/, "your bag shows it");
+        assert.match(page, /\+ foundRow\(\)\s*\+ `<button type="button" class="ghost-btn" data-p="skills"[^\n]*\n\s*\+ `<div class="gear-row">/, "your bag shows it (and ⭐ Skills under it)");
         assert.match(page, /if \(b\.dataset\.p === "putaway"\) return askPutAway\(\);/);
         assert.match(between("function askPutAway() {", "const statLines"), /go: \(\) => \{ save\.found = null; writeSave\(save\); if \(G\) G\.weapon = stats\.weapon;/);
     });
@@ -714,17 +740,19 @@ describe("🏰 the page", () => {
         assert.match(page, /p\.lastAtk = G\.time; p\.lastW = w;/, "what it fired with (out of mana: your own)");
     });
     test("☁️ signed in, your progress is on your account: merged in when you arrive, sent up after a change and when you leave", () => {
-        assert.match(page, /function writeSave\(s\) \{ try \{ s\.t = Date\.now\(\); localStorage\.setItem\(SAVE_KEY\(\), JSON\.stringify\(s\)\); \} catch \(e\) \{ \} cloudSoon\(\); \}/);
+        assert.match(page, /function writeSave\(s\) \{ try \{ s\.v = 2; s\.t = Date\.now\(\); localStorage\.setItem\(SAVE_KEY\(\), JSON\.stringify\(s\)\); \} catch \(e\) \{ \} cloudSoon\(\); \}/);
         assert.match(page, /function cloudSoon\(ms\) \{ if \(!me\.signedIn \|\| !cloudReady\) return;/, "a guest's stays on the device; nothing goes up before your account's has come in");
         const m = between("async function cloudMerge(A) {", "\n    }\n");
         assert.match(m, /save = D\.mergeSaves\(save, r\.save\);/);
+        assert.match(m, /if \(r && r\.save && r\.save\.v === 2\) \{/, "an old game's save on the account isn't brought back in");
         assert.match(m, /if \(JSON\.stringify\(story\(\)\.cleared\) !== roadsWere && G && plan && plan\.mode === "lobby" && !G\.over\) startLobby\(\);/, "a road cleared elsewhere opens here at once");
         assert.match(m, /cloudReady = true; cloudSoon\(1500\);/);
         assert.match(page, /addEventListener\("visibilitychange", \(\) => \{ if \(document\.hidden\) cloudNow\(\); \}\);/);
         assert.match(read("appState.js"), /async function keepSave\(save\) \{ return callProgressApi\("keepSave", \{ save \}\); \}/);
     });
-    test("❤️ a potion you walk over while hurt is drunk at once; otherwise it goes in your bag", () => {
-        assert.match(page, /const needsPotion = \(kind\) => \{ const p = G\.player; return plan\.mode === "wilds" && \(kind === "potion" \? p\.hp < p\.maxHp \* 0\.65 : p\.mana < p\.maxMana \* 0\.5\); \};/);
+    test("❤️ a potion on the ground: picked up only if you're missing some HP (or mana) — and drunk at once; full, it stays there", () => {
+        assert.match(page, /const needsPotion = \(kind\) => \{ const p = G\.player; return kind === "potion" \? p\.hp < p\.maxHp : p\.mana < p\.maxMana; \};/);
+        assert.doesNotMatch(page, /if \(gainItem\(id\)\) fxText\(p\.x, p\.y - 20, `\+1 🧪/, "never into the bag from the ground");
         assert.match(page, /else if \(\(k\.kind === "potion" \|\| k\.kind === "manaPotion"\) && needsPotion\(k\.kind\)\) \{ if \(k\.kind === "potion"\) heal\(D\.LOOT\.potionHeal\); else refill\(D\.LOOT\.manaPotion\);/);
     });
     test("🔥 the furnace's empty slots say tap me; a recipe you can't make yet says what it needs", () => {
@@ -742,11 +770,111 @@ describe("🏰 the page", () => {
         assert.match(l, /try \{\s*if \(!paused\) update\(dt\);[\s\S]*draw\(\);\s*\} catch \(e\)/);
         assert.match(page, /cancelAnimationFrame\(raf\); raf = requestAnimationFrame\(loop\); \/\/ \(one loop/, "one loop at a time");
     });
+    test("🎨 the Keep's own pictures: every material, the drops, chests, the camp — and its people dressed like you", () => {
+        const art = between("const ART = {", "    // emoji drawn as a picture");
+        const drawn = (n) => art.includes(`\n        ${n}(g) {`) || art.includes(`\r\n        ${n}(g) {`);
+        Object.keys(D.ITEMS).filter(id => D.ITEMS[id].kind === "mat").forEach(id => assert.ok(drawn(id), `${id} has its own picture`));
+        ["stardust", "heart", "token", "gift", "scroll", "chest", "chestOpen", "moneybag", "flame", "tent"].forEach(n => assert.ok(drawn(n), n));
+        assert.match(page, /const who = NPC_FOR\[ch\]; if \(who && drawNpc\(who, x, y, size\)\) return;/, "a person: dressed");
+        assert.match(page, /const art = ART_FOR\[ch\]; if \(art\) return drawArt\(art, x, y, size, rot\);/, "a thing: drawn");
+        assert.match(page, /return itemArt\(k\.id, k\.x, k\.y \+ bob, 9\);/, "on the ground");
+        assert.match(page, /itemArt\(t\.res, t\.x, t\.y - Math\.abs/, "growing on the roads");
+        const npc = between("const NPC_LOOKS = {", "const NPC_FOR");
+        for (const m of npc.matchAll(/wear: \{([^}]*)\}/g)) for (const [, id] of m[1].matchAll(/: "(\w+)"/g)) assert.ok(C.thingOf(id) && C.wearOf(id), `${id} is a real thing to wear`);
+        assert.doesNotMatch(between("function artSprite(name, px) {", "function drawArt"), /fillText/, "drawn — not a letter from a font");
+    });
+    test("👹 every monster and boss is drawn (its own picture, facing you, walking, white when hit); ❤️ the camp's healing is marked", () => {
+        const foes = between("const FOE_ART = {", "    // how tall each is drawn");
+        const drawn = (n) => foes.includes(`\n        ${n}(g, f) {`) || foes.includes(`\r\n        ${n}(g, f) {`);
+        [...Object.keys(D.ENEMIES), ...Object.keys(D.BOSSES)].forEach(n => { assert.ok(drawn(n), `${n} has its own picture`); assert.ok(new RegExp("const FOE_H = \\{[^}]*\\b" + n + ": \\d+").test(page), `${n}: how tall`); });
+        assert.match(page, /if \(FOE_ART\[e\.type\]\) \{ \/\/ 👹 its picture/);
+        assert.match(page, /drawFoe\(e\.type, e\.x, feet, h, Math\.cos\(e\.facing \|\| 0\) < 0 \? -1 : 1, frame, e\.flash > 0\);/);
+        assert.match(page, /drawFoe\(b\.id, b\.x, b\.y \+ b\.r \* 0\.85, FOE_H\[b\.id\] \|\| 50, G\.player\.x < b\.x \? -1 : 1,/);
+        assert.match(page, /if \(flash\) \{ g\.globalCompositeOperation = "source-atop";/, "the flash: a white copy");
+        assert.match(page, /const HEAL_R = 36;/);
+        assert.match(page, /if \(t\.kind === "fire" && d < HEAL_R\) \{/);
+        assert.match(page, /drawLabel\(inside \? "❤️ Healing…" : "❤️ Rest here — heals you"/);
+    });
+    test("🧺 three traders walk Hearthmoor — what you trade with them stays in The Keep (your bag)", () => {
+        ["peddler", "collector", "tinker"].forEach(t => assert.match(page, new RegExp(`trade: "${t}"`), t));
+        assert.match(page, /if \(w\.trade && Math\.hypot\(p\.x - w\.x, p\.y - w\.y\) < 30\) w\.wait = Math\.max\(w\.wait, 0\.6\);/, "they stop for you");
+        assert.match(page, /if \(t\.kind === "trader"\) return openTrader\(t\.trade\);/);
+        const ta = between("function tradeAct(el) {", "\n    }\n");
+        assert.match(ta, /if \(!gainItem\(x\.id, 1, D\.isGear\(x\.id\) \? \{ lv: 1 \} : undefined\)\) return; save\.gold = gold\(\) - x\.price; trades\(\)\.bought\[x\.id\] = true;/, "into the bag, paid in shards, once a day");
+        assert.doesNotMatch(ta, /AppState/, "never your account");
+    });
+    test("🛡️ Story 1 done: the Warden's Crest on your account — the one thing from The Keep that leaves it", () => {
+        assert.match(page, /storyTalk\(STORY1\.end\); setTimeout\(claimStory1, 2500\);/);
+        const c = between("async function claimStory1() {", "async function cloudMerge");
+        assert.match(c, /if \(!me\.signedIn \|\| claiming \|\| !story\(\)\.cleared\.north \|\| story\(\)\.rewarded/);
+        assert.match(c, /await window\.AppState\.keepSave\(save\);[^\n]*\n\s*const r = await window\.AppState\.keepStoryReward\(1\);/, "its progress first, so the server can see it's done");
+        assert.match(page, /setTimeout\(claimStory1, 2500\); \/\/ \(Story 1 done before/);
+    });
     test("⏸ shows the controls", () => {
         ["<b>Move</b>", "<b>Attack</b>", "<b>Dash</b>", "<b>Use</b>", "<b>Bag</b>", "<b>Pause</b>", "WASD", "Space or J", "Shift or K", "← → to choose, Space or Enter to pick", "Esc"].forEach(t => assert.ok(page.includes(t), t));
         assert.match(page, /🎮 Controls<\/h2>\$\{CONTROLS\}/);
     });
     test("phones: a joystick, ⚔️ that aims for you, 💨 dash, ✋ use; keyboard too", () => {
         ["id=\"pad\"", "id=\"atkBtn\"", "id=\"dashBtn\"", "id=\"useBtn\"", "KeyW", "ArrowUp", "Space", "ShiftLeft", "KeyE"].forEach(s => assert.ok(page.includes(s), s));
+    });
+});
+
+describe("🧙 who you are: a class, skill points, an ability (2026-12)", () => {
+    const page = read("dungeon.html");
+    const between = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i >= 0 && j > i, `${a} … ${b}`); return page.slice(i, j); };
+    test("three classes, each its own stats, weapon, ability and home — a mage hits hard and breaks easily, a knight takes the hits, an assassin is quick and lucky", () => {
+        assert.deepEqual(D.CLASS_IDS, ["mage", "knight", "assassin"]);
+        D.CLASS_IDS.forEach(id => { const c = D.CLASSES[id];
+            assert.ok(D.WEAPONS[c.weapon] && D.ABILITIES[c.ability] && c.home && c.blurb && c.tag, id);
+            assert.deepEqual(Object.keys(c.base).sort(), Object.keys(D.BASE).sort(), `${id}: every stat`); });
+        const s = Object.fromEntries(D.CLASS_IDS.map(id => [id, D.statsOf({}, id)]));
+        assert.ok(s.mage.mana > s.knight.mana && s.mage.mana > s.assassin.mana && s.mage.dmg > s.knight.dmg, "the mage: mana and damage");
+        assert.ok(s.knight.hp > 1.5 * s.mage.hp && s.knight.def > s.mage.def && s.knight.speed < s.assassin.speed, "the knight: HP and defense, slow");
+        assert.ok(s.assassin.crit > s.knight.crit && s.assassin.speed > s.mage.speed && s.assassin.luck > s.mage.luck, "the assassin: crits, speed, luck");
+        assert.deepEqual(D.CLASS_IDS.map(id => s[id].weapon), ["staff", "sword", "daggers"], "each starts with its own weapon");
+        assert.equal(D.statsOf({ wear: { held: "blade" } }, "mage").weapon, "sword", "a weapon in your hand wins over your class's"); assert.equal(D.statsOf({ wear: { held: "compass" } }, "mage").weapon, "staff", "(a compass isn't one)");
+        assert.deepEqual(D.statsOf({}, "nope"), D.statsOf({}), "no class (or a made-up one): the old base");
+        assert.equal(D.statsOf({}, "__proto__").hp, D.BASE.hp);
+    });
+    test("⭐ every level gives 3 points; some stats take only so many; a saved spread is checked (never more than you have, never past a max)", () => {
+        assert.equal(D.skillPoints(1), 0); assert.equal(D.skillPoints(5), 12); assert.equal(D.skillPoints(999), (D.HERO.cap - 1) * 3);
+        assert.deepEqual(D.cleanAlloc({ hp: 2, luck: 3 }, 5), { hp: 2, luck: 3 });
+        assert.deepEqual(D.cleanAlloc({ hp: 50 }, 5), { hp: 12 }, "no more than you have");
+        assert.deepEqual(D.cleanAlloc({ luck: 99 }, 30), { luck: D.SKILL.max.luck }, "luck: only so many");
+        assert.deepEqual(D.cleanAlloc({ hp: -3, mana: "x", dmg: 1.7, nope: 5, __proto__: { hp: 9 } }, 5), { dmg: 1 });
+        assert.equal(D.pointsLeft({ hp: 2 }, 5), 10);
+        const base = D.statsOf({}, "knight"), up = D.heroStats(base, 5, { hp: 2, def: 1 });
+        assert.equal(up.hp, base.hp + 2 * D.SKILL.per.hp); assert.equal(up.def, base.def + D.SKILL.per.def);
+        assert.equal(D.heroStats(base, 5, {}).hp, base.hp, "levels add nothing by themselves any more — you spend the points");
+        assert.ok(D.SKILL.max.luck <= 10 && D.SKILL.max.crit && D.SKILL.max.def && D.SKILL.max.speed, "the stats that break the game when stacked are limited");
+    });
+    test("✨ each class's ability: a cost, a wait, what it does", () => {
+        assert.deepEqual(D.CLASS_IDS.map(id => D.CLASSES[id].ability), ["fireball", "shieldWall", "shadowStep"]);
+        Object.values(D.ABILITIES).forEach(A => assert.ok(A.mana > 0 && A.mana <= 25 && A.cd >= 4 && A.desc, A.name));
+        assert.ok(D.ABILITIES.shieldWall.cut > 0 && D.ABILITIES.shieldWall.cut < 1);
+    });
+    test("the page: a prologue first (pick your class), points to spend, the ability button, 📱 turn your phone", () => {
+        assert.match(page, /makeHeroImg\(\); startLobby\(\); loadMe\(\); prologueWhenReady\(\);/);
+        assert.match(page, /const prologueWhenReady = \(\) => \{ if \(!me\.loaded\) return setTimeout\(prologueWhenReady, 200\); showPrologue\(\); \};/, "after your account's save is in (a class picked on another device counts)");
+        assert.match(between("function showPrologue() {", "const prologueWhenReady"), /if \(cls\(\) \|\| !\$\("prologue"\)\.hidden\) return;/, "once: not when you've a class");
+        assert.match(between("function showPrologue() {", "const prologueWhenReady"), /save\.cls = b\.dataset\.cls; save\.alloc = \{\}; writeSave\(save\);/);
+        assert.match(page, /body\.in-prologue \.toast \{ display: none; \}/, "nothing pops up over the class cards");
+        assert.match(page, /Begin as \$\{\/\^\[AEIOU\]\/\.test\(c\.name\) \? "an" : "a"\}/, "an Assassin");
+        assert.match(page, /const cls = \(\) => \(save\.cls && Object\.prototype\.hasOwnProperty\.call\(D\.CLASSES, save\.cls\) \? save\.cls : null\);/);
+        const sp = between("function spendPoint(k) {", "function respec()");
+        assert.match(sp, /if \(D\.pointsLeft\(a, hero\(\)\.lv\) < 1\) return;/); assert.match(sp, /clean = D\.cleanAlloc\(next, hero\(\)\.lv\);/);
+        assert.match(between("function respec() {", "function paintSkillHint"), /save\.gold = gold\(\) - RESPEC; save\.alloc = \{\};/, "a respec costs shards and gives every point back");
+        assert.match(page, /if \(G\.skillCd > 0\) return;\s*if \(p\.mana < A\.mana\)/, "it waits, and needs the mana");
+        assert.match(page, /\(G\.shieldT > 0 \? 1 - D\.ABILITIES\.shieldWall\.cut : 1\)/, "behind the Shield Wall: a quarter of the damage");
+        assert.match(page, /@media \(orientation: portrait\) and \(pointer: coarse\) and \(max-width: 900px\) \{ \.rotate \{ display: flex; \} \}/);
+        assert.match(page, /<b>Turn your phone sideways<\/b>/);
+        assert.match(page, /#skillBtn \{ right: 178px;/, "left of the dash — clear of the weapon tag");
+    });
+    test("🕹️ the Games page's Keep card reads the same save as The Keep (and shows your class)", () => {
+        const games = read("games.html"), key = page.match(/const SAVE_KEY = \(\) => "(kih_keep_v\d+:)" \+ uid;/)[1];
+        assert.ok(games.includes(`localStorage.getItem("${key}" + keepUid)`), `games.html reads ${key}`);
+        assert.ok(!/kih_keep_v1:/.test(games));
+        assert.match(games, /cls: KEEP_CLASS\[s\.cls\] \|\| "" \};/);
+        assert.match(games, /const KEEP_CLASS = Object\.assign\(Object\.create\(null\), \{ mage: "🔮 Mage", knight: "🛡️ Knight", assassin: "🗡️ Assassin" \}\);/);
     });
 });

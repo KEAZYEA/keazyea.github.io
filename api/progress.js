@@ -47,6 +47,8 @@
  *   keepLoad {}                -> 🏰 The Keep's progress kept on your account ({ save, t }, or save: null)
  *   keepSave { save }          -> keeps it there (the page merges it with the device's own first —
  *                                  dungeon-core.js mergeSaves), so a phone and a computer share one
+ *   keepStoryReward { story }  -> 🏰 a story's reward on your account (Story 1: 🛡️ the Warden's Crest), once —
+ *                                  when your kept progress (keepSaves) shows the story done
  *   keepFinds { ids }          -> 🏰 The Keep: D.FIND_TOKENS 🪙 for each of its rare-or-better
  *                                 things (D.findPays) you've found — once per thing per account, ever
  *
@@ -1151,6 +1153,30 @@ async function keepSave(db, uid, body, now) {
   await db.collection("keepSaves").doc(uid).set({ json, t, size: json.length, updatedAt: now });
   return { ok: true, t };
 }
+/* 🏰 a story finished in The Keep: its reward is yours — on your account (the one thing from The Keep that
+   leaves it: everything else you find or buy there stays there). Once per account. The Keep saves on
+   your device, so this checks the progress you've kept on your account (keepSaves) shows it done. */
+const KEEP_STORY_REWARDS = { 1: { item: "kp_warden", cleared: "north" } };
+async function keepStoryReward(db, uid, body, now) {
+  const n = Math.floor(Number(body.story) || 0);
+  const R = Object.prototype.hasOwnProperty.call(KEEP_STORY_REWARDS, n) ? KEEP_STORY_REWARDS[n] : null;
+  if (!R) throw new HttpError(400, "Which story?");
+  await assertNotBanned(db, uid);
+  const kept = await db.collection("keepSaves").doc(uid).get();
+  let save = null;
+  try { save = kept.exists ? JSON.parse(kept.data().json) : null; } catch (e) { save = null; }
+  const cleared = save && save.story && save.story.cleared && typeof save.story.cleared === "object" ? save.story.cleared : {};
+  if (cleared[R.cleared] !== true) throw new HttpError(400, "Finish the story first.");
+  const lbRef = db.collection("gameLeaderboards").doc(weekOf(now)).collection("players").doc(uid);
+  return db.runTransaction(async (tx) => {
+    const [inv, row] = await tx.getAll(invRef(db, uid), lbRef);
+    const items = { ...((inv.exists && inv.data().items) || {}) };
+    if (R.item in items) return { ok: true, already: true, item: R.item, items: Object.keys(items) };
+    items[R.item] = { at: now, from: "keep:story" + n };
+    const perks = writeInventory(tx, db, uid, items, {}, lbRef, row, now);
+    return { ok: true, already: false, item: R.item, items: Object.keys(items), perks };
+  });
+}
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -1196,6 +1222,7 @@ module.exports = async (req, res) => {
       case "keepFinds": result = await keepFinds(db, uid, body, now); break;
       case "keepLoad": result = await keepLoad(db, uid); break;
       case "keepSave": result = await keepSave(db, uid, body, now); break;
+      case "keepStoryReward": result = await keepStoryReward(db, uid, body, now); break;
       default: throw new HttpError(400, "Unknown action.");
     }
     res.status(200).json(result);

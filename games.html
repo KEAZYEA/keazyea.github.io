@@ -697,12 +697,13 @@
             guess: { icon: "🪢", name: "Hangman" }, blur: { icon: "🔍", name: "Blur" }, memory: { icon: "🃏", name: "Memory" }
         };
         let keepUid = "guest";
+        const KEEP_CLASS = Object.assign(Object.create(null), { mage: "🔮 Mage", knight: "🛡️ Knight", assassin: "🗡️ Assassin" }); // (the class you picked in The Keep)
         // The Keep keeps your progress on this device for now (dungeon.html): Story 1's four roads, your shards, what you've found.
         function keepProgress() {
             let s = {};
-            try { s = JSON.parse(localStorage.getItem("kih_keep_v1:" + keepUid)) || {}; } catch (e) { }
+            try { s = JSON.parse(localStorage.getItem("kih_keep_v2:" + keepUid)) || {}; } catch (e) { } // (dungeon.html's SAVE_KEY — v2: the class game)
             const cleared = ["south", "west", "east", "north"].filter(r => s.story && s.story.cleared && s.story.cleared[r] === true).length;
-            return { cleared, started: !!(s.story && s.story.seen && s.story.seen.intro), shards: Math.max(0, Math.floor(Number(s.gold) || 0)), found: s.seen && typeof s.seen === "object" ? Object.keys(s.seen).length : 0, lv: Math.max(1, Math.min(30, Math.floor(Number(s.hero && s.hero.lv) || 1))) };
+            return { cleared, started: !!(s.story && s.story.seen && s.story.seen.intro), shards: Math.max(0, Math.floor(Number(s.gold) || 0)), found: s.seen && typeof s.seen === "object" ? Object.keys(s.seen).length : 0, lv: Math.max(1, Math.min(30, Math.floor(Number(s.hero && s.hero.lv) || 1))), cls: KEEP_CLASS[s.cls] || "" };
         }
         function renderPlay() {
             const k = keepProgress();
@@ -710,9 +711,9 @@
             $("gameArea").innerHTML = `<button type="button" class="keep-card" id="keepCard">
                     <span class="keep-new">🧪 DEMO</span>
                     <div class="keep-top"><div class="keep-art">🏰</div><div><div class="keep-name">The Keep</div><div class="keep-sub">An open-world adventure, as your own character — 📜 Story 1: The Missing Warden · a demo, still being built</div></div></div>
-                    <div class="keep-stats"><span>⭐ Lv ${k.lv}</span><span>🗺️ ${k.cleared === 4 ? "Story 1 done ✅" : `Roads cleared · ${k.cleared}/4`}</span><span>🔶 ${k.shards.toLocaleString("en-US")} shards</span><span>📖 ${k.found} found</span></div>
+                    <div class="keep-stats">${k.cls ? `<span>${k.cls}</span>` : ""}<span>⭐ Lv ${k.lv}</span><span>🗺️ ${k.cleared === 4 ? "Story 1 done ✅" : `Roads cleared · ${k.cleared}/4`}</span><span>🔶 ${k.shards.toLocaleString("en-US")} shards</span><span>📖 ${k.found} found</span></div>
                     <div class="keep-bar"><i style="width:${Math.round(k.cleared / 4 * 100)}%"></i></div>
-                    <span class="keep-go">⚔️ ${k.started ? "Keep going" : "Play"}</span></button>
+                    <span class="keep-go">⚔️ ${k.cls ? "Keep going" : "Play"} · 📱 sideways</span></button>
                 <button type="button" class="keep-card wb-card" id="wbCard"><span class="keep-new">NEW</span>
                     <div class="keep-top"><div class="keep-art">⚔️</div><div><div class="keep-name">Warband</div><div class="keep-sub">Buy troops and heroes, merge three into a stronger one, build team bonuses — outlast 7 rivals</div></div></div>
                     <div class="keep-stats"><span>👥 You vs 7</span><span>✨ 3 of a kind → ★2</span><span>🛡️ Team bonuses</span></div>

@@ -154,6 +154,35 @@
         .wcard dd.up { color: #7ddc92; } .wcard dd.down { color: #ff9a9a; }
         /* 🎒 the bag: gear slots, a grid of slots */
         .gear-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+        ul.where { margin: 4px 0 0; padding-left: 16px; font-size: .8rem; color: var(--dim); } ul.where li { margin: 2px 0; } ul.where b { color: var(--text, #f3efff); }
+        /* 📜 the prologue and the classes */
+        body.in-prologue .toast { display: none; }
+        .prologue { z-index: 30; background: radial-gradient(circle at 50% 0%, #2a2050, #0b0916 70%); }
+        .pro-card { width: min(100%, 980px); }
+        .pro-story { text-align: center; margin: 4px 0 14px; } .pro-story p { margin: 4px 0; font-size: 1.05rem; font-weight: 800; opacity: 0; animation: proIn .8s ease forwards; } .pro-story p:first-child { color: #ffd24a; font-size: 1.2rem; }
+        @keyframes proIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .cls-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; opacity: 0; animation: proIn .8s ease 2.6s forwards; }
+        .cls-card { text-align: left; border: 1px solid var(--line); border-radius: 18px; padding: 12px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; gap: 6px; }
+        .cls-top { display: flex; gap: 10px; align-items: center; } .cls-ic { font-size: 2rem; } .cls-top b { display: block; font-size: 1.15rem; } .cls-top small { color: var(--dim); font-size: .76rem; font-weight: 700; }
+        .cls-card p { margin: 0; font-size: .84rem; } .cls-card ul { margin: 0; padding-left: 16px; font-size: .78rem; color: var(--dim); } .cls-card ul b { color: #f3efff; }
+        .cls-stats { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: .78rem; font-weight: 800; } .cls-card .big-btn { margin-top: auto; }
+        /* ⭐ skills */
+        .sk-head { text-align: center; margin: 0 0 10px; font-size: 1rem; } .sk-head b { font-size: 1.6rem; color: #ffd24a; } .sk-head small { display: block; color: var(--dim); font-size: .76rem; }
+        .sk-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; }
+        .sk-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.04); text-align: left; }
+        .sk-ic { font-size: 1.3rem; } .sk-n { flex: 1; min-width: 0; } .sk-n b { display: block; } .sk-n small { color: var(--dim); font-size: .72rem; } .sk-v { font-weight: 900; min-width: 44px; text-align: right; }
+        .sk-plus { width: 38px; height: 38px; border-radius: 12px; border: 2px solid #ffd24a; background: rgba(255, 210, 74, 0.15); color: #ffd24a; font-size: 1.3rem; font-weight: 900; cursor: pointer; }
+        .sk-plus:disabled { opacity: .3; cursor: default; }
+        .bar.has-points { cursor: pointer; } .bar.has-points #lvText { color: #ffd24a; animation: slotPulse 1.4s ease-in-out infinite; }
+        /* ✨ your ability */
+        #skillBtn { right: 178px; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; font-size: 1.4rem; background: radial-gradient(circle at 35% 30%, #c99bff, #6a3ab0); }
+        #skillBtn i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; font-size: 1.1rem; border-radius: 50%; background: rgba(0, 0, 0, 0.55); }
+        #skillBtn i:empty { display: none; }
+        /* 📱 turn your phone */
+        .rotate { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; text-align: center; background: #0b0916; color: #f3efff; }
+        .rotate b { display: block; font-size: 1.2rem; margin-top: 10px; } .rotate small { display: block; color: var(--dim); margin-top: 4px; }
+        .rot-ic { display: inline-block; font-size: 3rem; animation: rotIt 2s ease-in-out infinite; } @keyframes rotIt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+        @media (orientation: portrait) and (pointer: coarse) and (max-width: 900px) { .rotate { display: flex; } }
         .found-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin: 0 0 10px; border-radius: 14px; border: 1px solid rgba(255,210,74,.55); background: rgba(255,210,74,.08); text-align: left; }
         .found-row .ic { font-size: 1.7rem; } .found-row .txt { flex: 1; min-width: 0; } .found-row small { display: block; color: var(--dim); font-size: .74rem; } .found-row .chip { flex-shrink: 0; }
         .gslot { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 8px 4px; border-radius: 14px; border: 1px dashed rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.04); color: var(--ink); cursor: pointer; font: inherit; }
@@ -256,10 +285,10 @@
         <div class="bars">
             <div class="bar"><div class="bar-track hp-track"><i id="hpFill"></i></div><span id="hpText"></span></div>
             <div class="bar"><div class="bar-track mp-track"><i id="mpFill"></i></div><span id="mpText"></span></div>
-            <div class="bar"><div class="bar-track xp-track"><i id="xpFill"></i></div><span id="lvText"></span></div>
+            <div class="bar" id="lvBar" title="Your skills"><div class="bar-track xp-track"><i id="xpFill"></i></div><span id="lvText"></span></div>
         </div>
         <div class="wallet" id="wallet"><span title="Your shards — the Keep's own money, from the roads and from selling, for the shop's supplies">🔶 <b id="walletGold">0</b></span><span title="Your Stardust (your account's)">✨ <b id="walletSd">–</b></span></div>
-        <div class="loot" aria-label="What you've picked up"><span title="Shards (this run)">🔶<b id="goldTxt">0</b></span><span title="Stardust">✨<b id="sdTxt">0</b></span><span title="Hearts" id="hrBox" hidden>💗<b id="hrTxt">0</b></span><span title="Tokens" id="tkBox" hidden>🪙<b id="tkTxt">0</b></span></div>
+        <div class="loot" aria-label="What you've picked up"><span title="Shards (this trip)">🔶<b id="goldTxt">0</b></span></div>
         <button type="button" class="hud-btn" id="pauseBtn" aria-label="Pause">⏸</button>
     </div>
     <div class="tags"><div class="tag demo" id="demoTag">🧪 Demo — still being built</div><div class="tag" id="floorTag"></div><div class="tag quest" id="questTag"></div><div class="tag" id="bagTag" hidden></div></div>
@@ -275,9 +304,12 @@
     <div class="weapon-chip" id="weaponTag"></div>
     <button type="button" class="act" id="useBtn" hidden aria-label="Use">✋</button>
     <button type="button" class="act" id="dashBtn" aria-label="Dash">💨</button>
+    <button type="button" class="act" id="skillBtn" aria-label="Your ability (Q)"><span id="skillIc">✨</span><i id="skillCd"></i></button>
     <button type="button" class="act" id="atkBtn" aria-label="Attack (aims for you)">⚔️</button>
     <div class="dialog" id="dialog" hidden></div>
     <div class="prompt" id="prompt" hidden role="dialog" aria-live="polite"><b id="promptText"></b><div class="opts"><button type="button" class="sel" id="promptYes" data-v="yes">✅ Yes</button><button type="button" id="promptNo" data-v="no">✖ No</button></div><small><kbd>←</kbd> <kbd>→</kbd> choose · <kbd>Space</kbd> picks · or tap ⚔️</small></div>
+    <div class="screen prologue" id="prologue" hidden></div>
+    <div class="rotate" id="rotate"><div><span class="rot-ic">📱</span><b>Turn your phone sideways</b><small>The Keep plays in landscape</small></div></div>
     <div class="screen" id="endScreen" hidden><div class="card" id="endCard"></div></div>
     <div class="screen" id="panelScreen" hidden><div class="card" id="panelCard"></div></div>
     <div class="screen" id="pauseScreen" hidden><div class="card" id="pauseCard"></div></div>
@@ -304,7 +336,7 @@
     const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
     /* ---------------- you, and your progress ----------------
-       Progress (the story, your bag, chest, shards and gear) is kept on this
+       Progress (the story, your bag, shards and gear) is kept on this
        device for now, per player — it moves to your account with real rewards. */
     let outfit = C.cleanOutfit({}, []), stats = D.statsOf(outfit), heroImg = null, uid = "guest";
     // your account (signed in): what you own and your ✨ — the 🛒 shop and 🪞 wardrobe use them
@@ -326,9 +358,9 @@
         sfxLast[name] = t;
         const M = music(); try { if (M && M.sfx) M.sfx(name); } catch (e) { }
     }
-    const SAVE_KEY = () => "kih_keep_v1:" + uid;
+    const SAVE_KEY = () => "kih_keep_v2:" + uid; // (v2, 2026-12: the class and skill-point game — everyone starts again)
     function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY())); return s && typeof s === "object" ? s : {}; } catch (e) { return {}; } }
-    function writeSave(s) { try { s.t = Date.now(); localStorage.setItem(SAVE_KEY(), JSON.stringify(s)); } catch (e) { } cloudSoon(); }
+    function writeSave(s) { try { s.v = 2; s.t = Date.now(); localStorage.setItem(SAVE_KEY(), JSON.stringify(s)); } catch (e) { } cloudSoon(); }
     /* ☁️ signed in, your progress is kept on your account too (AppState.keepSave): a few seconds after a
        change, and when you leave the page. Coming in, what's on your account is merged with what this
        device has (D.mergeSaves: the newer save, plus every road cleared, find and recipe from both) —
@@ -345,10 +377,30 @@
     const cloudNow = () => { if (cloudT) { clearTimeout(cloudT); cloudT = 0; cloudPush(); } };
     addEventListener("visibilitychange", () => { if (document.hidden) cloudNow(); });
     addEventListener("pagehide", cloudNow);
+    /* 🛡️ Story 1 done: the Warden's Crest — the one thing from The Keep that's yours outside it (your
+       account: wear it in 🧍 Character). Everything else you find, make or buy here stays here. Asked of the
+       server once your progress is on your account (it checks the story's done); once, ever (save.story.rewarded). */
+    let claiming = false;
+    async function claimStory1() {
+        if (!me.signedIn || claiming || !story().cleared.north || story().rewarded || !window.AppState || !window.AppState.keepStoryReward) return;
+        claiming = true;
+        try {
+            await window.AppState.keepSave(save); // (so the server sees the story's done)
+            const r = await window.AppState.keepStoryReward(1);
+            story().rewarded = true; writeSave(save);
+            if (r && !r.already) {
+                me.items = Array.isArray(r.items) ? r.items : me.items; sfx("win", 0);
+                openSheet(`<div class="sheet-hero"><span class="big">🛡️</span><span><small>📜 Story 1 complete — The Missing Warden</small><b>The Warden's Crest is yours</b></span></div>
+                    <p class="sub">Elda's own crest — <b>on your account</b>: wear it in 🧍 Character, and it shows on your profile. (+10 ✨ with every daily login.)</p>
+                    <p class="sub" style="font-size:.8rem">It's the one thing from The Keep that leaves it — everything else you find, make or buy here stays here.</p>`, [{ label: "🛡️ Wonderful", main: true, go: () => closeSheet() }]);
+            }
+        } catch (e) { console.warn("Couldn't give you the Warden's Crest yet:", e.message); } // (tried again next time)
+        finally { claiming = false; }
+    }
     async function cloudMerge(A) {
         try {
             const r = A && A.keepLoad ? await A.keepLoad() : null;
-            if (r && r.save) {
+            if (r && r.save && r.save.v === 2) { // (an old game's save — before classes — isn't brought in: it's a fresh start)
                 if (!r.save.t) r.save.t = r.t; // (when it reached your account)
                 const roadsWere = JSON.stringify((save.story || {}).cleared || {});
                 save = D.mergeSaves(save, r.save);
@@ -358,6 +410,7 @@
             }
         } catch (e) { console.warn("Couldn't load your progress from your account:", e.message); }
         cloudReady = true; cloudSoon(1500); // (and what this device had goes up)
+        setTimeout(claimStory1, 2500); // (Story 1 done before — here or on another device: its reward)
     }
     let save = loadSave();
     /* 🔶 shards — the Keep's own money (named so nobody takes them for the app's 🪙):
@@ -382,6 +435,9 @@
             const old = save.bag && typeof save.bag === "object" ? save.bag : null; // (potions from before the bag)
             save.inv = D.cleanBag(save.inv);
             if (old) { ["hpPot", "mpPot"].forEach(k => { if (old[k] > 0) D.bagAdd(save.inv, k, old[k]); }); delete save.bag; }
+            // 📦 the chest's gone (the bag has no limit now): what was in it comes into the bag
+            if (save.chest && Array.isArray(save.chest.items)) D.cleanBag(save.chest, D.CHEST.slots).items.forEach(x => D.bagAdd(save.inv, x.id, x.n, D.isGear(x.id) ? x : undefined));
+            delete save.chest;
             invOf = save;
         }
         return save.inv;
@@ -406,8 +462,11 @@
     // ⭐ your own level (what you beat, as your gear) — it adds to your stats
     const hero = () => (save.hero = D.heroEntry(save.hero));
     // your stats down here: your outfit, the Keep's gear on top, then your level
-    const baseStats = (o, g) => D.heroStats(D.gearStats(D.statsOf(o), g), hero().lv);
-    const heroLine = (lv) => { const a = D.heroAdd(lv); return Object.keys(a).filter(k => a[k]).map(k => `+${a[k]}${D.STAT_INFO[k].unit || ""} ${D.STAT_INFO[k].icon}`).join(" "); };
+    // 🧙 your class (save.cls) and ⭐ the skill points you've spent (save.alloc)
+    const cls = () => (save.cls && Object.prototype.hasOwnProperty.call(D.CLASSES, save.cls) ? save.cls : null);
+    const alloc = () => (save.alloc = D.cleanAlloc(save.alloc || {}, hero().lv));
+    const baseStats = (o, g) => D.heroStats(D.gearStats(D.statsOf(o, cls()), g), hero().lv, alloc());
+    const heroLine = () => { const a = alloc(); return D.SKILL_KEYS.filter(k => a[k]).map(k => `+${a[k] * D.SKILL.per[k]}${D.STAT_INFO[k].unit || ""} ${D.STAT_INFO[k].icon}`).join(" ") || "no points spent yet"; };
     function heroGain(n) {
         const h = hero(), was = h.lv, ups = D.heroXp(h, n);
         writeSave(save);
@@ -415,8 +474,7 @@
         sfx("level", 0);
         refreshStats();
         if (G && G.player) { const p = G.player; p.hp = p.maxHp; p.mana = p.maxMana; fxRing(p.x, p.y, 34, "#ffd24a", 0.8); }
-        const now = D.heroAdd(h.lv), then = D.heroAdd(was);
-        banner(`🌟 Level ${h.lv}!`, Object.keys(now).filter(k => now[k] > then[k]).map(k => `+${now[k] - then[k]}${D.STAT_INFO[k].unit || ""} ${D.STAT_INFO[k].icon}`).join(" ") + " · fully healed");
+        banner(`🌟 Level ${h.lv}!`, `+${ups * D.SKILL.perLevel} skill points — tap ⭐ to spend them · fully healed`);
         if (panel && !$("panelScreen").hidden) renderPanel();
     }
     // ⬆️ what you beat while wearing the Keep's gear: XP for every piece you wear
@@ -450,37 +508,11 @@
         if (!it) return 0;
         const isNew = !seen()[id];
         seen()[id] = true;
-        if (isNew && D.findPays(id)) setTimeout(payFinds, 0); // 🪙 for a new rare-or-better find
-        if (it.kind === "bag") { b.slots = Math.min(D.BAG.max, b.slots + it.slots); writeSave(save); return 1; }
         const got = D.bagAdd(b, id, n == null ? 1 : n, lv);
         if (got && G && G.trip && it.kind === "mat") G.trip[id] = (G.trip[id] || 0) + got;
         writeSave(save);
         if (got && panel && !$("panelScreen").hidden) renderPanel(); // (the bag or the furnace open: show it)
         return got;
-    }
-    /* 🪙 D.FIND_TOKENS for each rare-or-better thing you find for the first time
-       (D.findPays) — paid by the server, once per thing per account (save.coined:
-       the ones it's paid). Common and uncommon things pay nothing. */
-    const coined = () => { if (!save.coined || typeof save.coined !== "object") save.coined = {}; return save.coined; };
-    let paying = false;
-    async function payFinds() {
-        if (!me.signedIn || paying || !window.AppState || !window.AppState.keepFinds) return;
-        const mine = save, ids = Object.keys(seen()).filter(id => D.findPays(id) && !coined()[id]);
-        if (!ids.length) return;
-        paying = true;
-        try {
-            const r = await window.AppState.keepFinds(ids);
-            if (mine !== save) return; // (another account's save by now)
-            (r.found || []).forEach(id => { coined()[id] = true; });
-            writeSave(save);
-            if (r.paid > 0) {
-                const one = r.fresh && r.fresh.length === 1 && D.ITEMS[r.fresh[0]];
-                if (G && G.player) fxText(G.player.x, G.player.y - 30, `+${r.paid}🪙`, "#ffd24a", true);
-                toast(one ? `🪙 +${r.paid} — a new find: ${iconOf(r.fresh[0], 16)} <b>${esc(one.name)}</b>` : `🪙 +${r.paid} — for ${r.fresh.length} rare finds in the Keep`, 1800);
-            }
-        } catch (e) { console.warn("Couldn't add your 🪙 for a new find:", e.message); } // (tried again with the next find, or next time)
-        finally { paying = false; }
-        if (Object.keys(seen()).some(id => D.findPays(id) && !coined()[id]) && mine === save) setTimeout(payFinds, 1500); // found more meanwhile
     }
     const RAR = (r) => `<span class="rar-${r || "common"}">${esc(r || "common")}</span>`;
     // a potion, drawn — a bottle, not a heart
@@ -523,7 +555,6 @@
                 const st = await A.getProgressStatus();
                 me.signedIn = true;
                 await cloudMerge(A); // ☁️ your account's progress, merged with this device's
-                setTimeout(payFinds, 0); // 🪙 for what you'd found and not been paid for
                 me.items = Array.isArray(st && st.items) ? st.items : [];
                 me.stardust = Math.max(0, Number(st && st.stardust) || 0);
                 if (st && st.outfit) outfit = st.outfit;
@@ -654,7 +685,7 @@
     /* ---------------- 🏘️ Hearthmoor, the city ----------------
        A square you walk around: four gates (the roads out — each opens once
        the one before it's cleared), 🛒 the shop (buy and sell), 🪞 the
-       wardrobe, 🏠 your house (the furnace, the chest), 👴 Elder Bram (the
+       wardrobe, 🏠 your house (the furnace, the bed), 👴 Elder Bram (the
        story), ⛲ a fountain, a 🎯 dummy, townsfolk. Walk up to one: it asks. */
     const LOBBY = { rooms: [{ id: 0, gx: 1, gy: 1, type: "lobby", w: 31, h: 23 }], links: [], theme: "lobby", mult: 1 };
     const LOBBY_THEME = { floor: "#3e6a3a", floor2: "#3a6336", wall: "#4a4458", wallTop: "#8a82a0", path: "#958c7e", path2: "#8b8274" };
@@ -672,13 +703,17 @@
     const WALKERS = [
         { icon: "🧑‍🌾", fx: 0.32, fy: 0.72, says: ["The south road's crawling with bone raiders…", "Elda always knew what to do. We miss her."] },
         { icon: "👵", fx: 0.7, fy: 0.3, says: ["Your house has a furnace, dear — fuse things in it!", "The fountain's water heals, you know."] },
-        { icon: "🧒", fx: 0.35, fy: 0.32, says: ["Try your weapon on the dummy!", "I want to be a Warden like Elda one day!"] }
+        { icon: "🧒", fx: 0.35, fy: 0.32, says: ["Try your weapon on the dummy!", "I want to be a Warden like Elda one day!"] },
+        // 🧺 the traders (what they trade stays in The Keep): walk up and they'll stop for you
+        { icon: "🧺", trade: "peddler", name: "Pip the Peddler", fx: 0.42, fy: 0.62, says: ["Fresh stock every day!", "Wares, adventurer? Only shards!"] },
+        { icon: "🧐", trade: "collector", name: "Mara the Collector", fx: 0.6, fy: 0.42, says: ["I pay double for what I'm after…", "Show me something rare, dear."] },
+        { icon: "🔧", trade: "tinker", name: "Old Tom the Tinker", fx: 0.62, fy: 0.68, says: ["A mystery bundle? Never know what's in it!", "Bits and bobs, bits and bobs…"] }
     ];
     const ROAD_DIR = { north: "⬆️", south: "⬇️", west: "⬅️", east: "➡️" };
     function stationLabel(id) {
         const st = STATIONS.find(x => x.id === id);
         if (st && st.road) { const R = D.REGIONS[st.road]; return `${roadOpen(st.road) ? R.icon : "🔒"} ${R.dir} road${story().cleared[st.road] ? " ✓" : ""}`; }
-        return { shop: "🛒 Shop", wardrobe: "🪞 Wardrobe", house: "🏠 Your house", elder: "👴 Elder Bram", furnace: "🔥 Furnace", storage: "📦 Chest", bed: "🛏️ Bed", door: "🚪 Out" }[id] || id;
+        return { shop: "🛒 Shop", wardrobe: "🪞 Wardrobe", house: "🏠 Your house", elder: "👴 Elder Bram", furnace: "🔥 Furnace", bed: "🛏️ Bed", door: "🚪 Out" }[id] || id;
     }
     function setupLobby() {
         const r = rooms[0], at = (fx, fy) => roomSpot(r, fx, fy);
@@ -713,7 +748,7 @@
         [[0.36, 0.3], [0.64, 0.3], [0.36, 0.54], [0.64, 0.54]].forEach(([fx, fy]) => { const p = at(fx, fy); G.things.push({ kind: "lamp", x: p.x, y: p.y }); solid(p.x - 2, p.y - 2, p.x + 2, p.y + 2); });
         [[0.27, 0.02], [0.73, 0.02]].forEach(([fx, fy]) => { const p = at(fx, fy); G.things.push({ kind: "banner", x: p.x, y: p.y - 10 }); });
         [[0.4, 0.47], [0.6, 0.47], [0.42, 0.35], [0.58, 0.35]].forEach(([fx, fy], i) => { const p = at(fx, fy); G.things.push({ kind: "flowers", x: p.x, y: p.y, seed: i }); });
-        WALKERS.forEach(w => { const p = at(w.fx, w.fy); G.walkers.push({ walker: true, icon: w.icon, says: w.says, x: p.x, y: p.y, r: 5, tx: p.x, ty: p.y, wait: 1 + rnd() * 2, walk: 0, face: 1, said: -99, line: 0 }); });
+        WALKERS.forEach(w => { const p = at(w.fx, w.fy); G.walkers.push({ walker: true, icon: w.icon, says: w.says, ...(w.trade ? { kind: "trader", trade: w.trade, name: w.name } : {}), x: p.x, y: p.y, r: 5, tx: p.x, ty: p.y, wait: 1 + rnd() * 2, walk: 0, face: 1, said: -99, line: 0 }); });
         // ✅ Elda's home: she stands in the square
         if (story().cleared.north) { const p = at(0.5, 0.56); G.walkers.push({ walker: true, elda: true, icon: "💂‍♀️", says: ["Thank you, friend. Hearthmoor is safe again.", "A ship came in from Saltmere… I wonder."], x: p.x, y: p.y, r: 5, tx: p.x, ty: p.y, wait: 2, walk: 0, face: 1, said: -99, line: 0 }); }
         // stone paths from the fountain to every door
@@ -727,8 +762,8 @@
         $("questTag").textContent = `📜 ${storyGoal()}`;
         $("questTag").classList.remove("done");
         $("bossBar").hidden = true;
-        if (!story().seen.intro) { // (once your account's loaded — or "seen" lands in the guest save and the Elder tells it again)
-            const intro = () => { if (!me.loaded) return setTimeout(intro, 200); if (!story().seen.intro && G && plan.mode === "lobby" && $("sheet").hidden) { story().seen.intro = true; writeSave(save); storyTalk(STORY1.intro); } };
+        if (!story().seen.intro && cls()) { // (once your account's loaded (and you've a class) — or "seen" lands in the guest save and the Elder tells it again)
+            const intro = () => { if (!me.loaded || !cls()) return setTimeout(intro, 200); if (!story().seen.intro && G && plan.mode === "lobby" && $("sheet").hidden) { story().seen.intro = true; writeSave(save); storyTalk(STORY1.intro); } };
             setTimeout(intro, 700);
         }
         else if (!from) banner(`🏘️ ${STORY1.city}`, storyGoal());
@@ -757,19 +792,19 @@
         if (!roadOpen(road)) { const prev = D.ROADS[D.ROADS.indexOf(road) - 1]; return openSheet(`<div class="sheet-hero" style="--c1:#4a4458;--c2:#1d1838"><span class="big">🔒</span><span><small>${ROAD_DIR[road]} The ${R.dir.toLowerCase()} road</small><b>Barred</b></span></div><p class="sub">The gate won't open yet — clear the ${prev} road first (${D.REGIONS[prev].icon} ${D.REGIONS[prev].name}).</p>`, [{ label: "OK", main: true, go: () => closeSheet() }]); }
         openSheet(`<div class="sheet-hero" style="--c1:${c1};--c2:${c2}"><span class="big">${R.icon}</span><span><small>${ROAD_DIR[road]} The ${R.dir.toLowerCase()} road${story().cleared[road] ? " · ✓ cleared" : ""}</small><b>${esc(R.name)}</b></span></div>
             <p class="sub">${esc(STORY1.beats[road].goal)}</p>
-            <div class="facts"><span>⚔️ ${esc(R.foes)}</span><span>👑 ${boss.icon} ${esc(boss.name)}, at the far end</span><span>🎒 ${b.items.length}/${b.slots} slots used</span><span>🏘️ back through the gate: keep it all</span><span>💀 fall: lose this trip's materials</span></div>`,
+            <div class="facts"><span>⚔️ ${esc(R.foes)}</span><span>👑 ${boss.icon} ${esc(boss.name)}, at the far end</span><span>🎒 ${b.items.length} things in your bag</span><span>🏘️ back through the gate: keep it all</span><span>💀 fall: lose this trip's materials</span></div>`,
             [{ label: "⚔️ Set out", main: true, id: "joinGo", go: () => playRoad(road) }, NOT_NOW]);
     }
     function playRoad(road) { startRun({ mode: "wilds", road, title: D.REGIONS[road].name }); }
     function startLobby(from) { startRun({ mode: "lobby", title: STORY1.city, from: from || null }); }
 
-    /* ---------------- 🏠 your house: the furnace, your chest, a bed ---------------- */
+    /* ---------------- 🏠 your house: the furnace, a bed ---------------- */
     function setupHouse() {
         const r = rooms[0], at = (fx, fy) => roomSpot(r, fx, fy);
         theme = HOUSE_THEME;
         G.seen = new Set([0]); G.solids = []; G.over2 = []; G.walkers = [];
         const solid = (x0, y0, x1, y1) => G.solids.push({ x0, y0, x1, y1 });
-        [["furnace", 0.18, 0.12, 22, [-18, -26, 18, 8]], ["storage", 0.82, 0.12, 20, [-16, -12, 16, 8]], ["bed", 0.84, 0.72, 0, [-14, -20, 14, 20], -24], ["door", 0.5, 1, -22, null]].forEach(([id, fx, fy, door, B, dx]) => {
+        [["furnace", 0.18, 0.12, 22, [-18, -26, 18, 8]], ["bed", 0.84, 0.72, 0, [-14, -20, 14, 20], -24], ["door", 0.5, 1, -22, null]].forEach(([id, fx, fy, door, B, dx]) => {
             const c = at(fx, fy); G.things.push({ kind: "station", st: id, bx: c.x, by: c.y, x: c.x + (dx || 0), y: c.y + door, top: id === "door" ? 30 : 40 });
             if (B) solid(c.x + B[0], c.y + B[1], c.x + B[2], c.y + B[3]);
         });
@@ -777,11 +812,10 @@
         const tbl = at(0.3, 0.62); G.things.push({ kind: "table", x: tbl.x, y: tbl.y }); solid(tbl.x - 12, tbl.y - 6, tbl.x + 12, tbl.y + 6);
         const p0 = at(0.5, 0.82); Object.assign(G.player, { x: p0.x, y: p0.y, hp: G.player.maxHp, mana: G.player.maxMana });
         $("floorTag").textContent = "🏠 Your house";
-        $("questTag").textContent = "🔥 the furnace fuses · 📦 the chest keeps · 🛏️ rest";
+        $("questTag").textContent = "🔥 the furnace fuses · 🛏️ rest";
         $("questTag").classList.remove("done");
         $("bossBar").hidden = true;
     }
-    function storagePanel() { openPanel("storage"); }
 
     function segDist(px, py, ax, ay, bx, by) {
         const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, k = L ? clamp(((px - ax) * dx + (py - ay) * dy) / L, 0, 1) : 0;
@@ -791,6 +825,7 @@
     function updateLobby(dt) {
         const p = G.player, r = rooms[0];
         for (const w of G.walkers) {
+            if (w.trade && Math.hypot(p.x - w.x, p.y - w.y) < 30) w.wait = Math.max(w.wait, 0.6); // (a trader waits for you)
             if (w.wait > 0) { w.wait -= dt; }
             else {
                 const d = Math.hypot(w.tx - w.x, w.ty - w.y);
@@ -856,7 +891,7 @@
     function updateWildsTags(force) {
         const R = D.REGIONS[G.wild.road], z = D.zoneAt(G.wild.road, G.player.y - G.wild.oy), b = inv();
         if (force || z.name !== G.wild.zone) { G.wild.zone = z.name; $("floorTag").textContent = `${R.icon} ${R.name} · ${z.name}`; }
-        const q = G.boss ? `👑 ${G.boss.name}` : `🎒 ${b.items.length}/${b.slots} · 🏘️ the gate takes you home`;
+        const q = G.boss ? `👑 ${G.boss.name}` : `🎒 ${b.items.length} · 🏘️ the gate takes you home`;
         if ($("questTag").textContent !== q) { $("questTag").textContent = q; $("questTag").classList.toggle("done", false); }
     }
     // 👑 how far from its lair you can lead a boss: past that ring (drawn on the ground while it's awake) it falls back, healed
@@ -907,7 +942,6 @@
         if (id === "house") return startRun({ mode: "house", title: "Your house" });
         if (id === "elder") return talkElder();
         if (id === "furnace") return openPanel("fusion");
-        if (id === "storage") return openPanel("storage");
         if (id === "bed") { const p = G.player; p.hp = p.maxHp; p.mana = p.maxMana; fxRing(p.x, p.y, 20, "#c99bff", 0.6); return toast("🛏️ A good rest — HP and mana full", 1300); }
         if (id === "door") return startLobby("house");
     }
@@ -962,7 +996,7 @@
     function openGuide() {
         openSheet(`<div class="sheet-hero"><span class="big">🧭</span><span><small>The guide</small><b>Welcome to ${esc(STORY1.city)}!</b></span></div>
             <ul><li>👴 <b>Elder Bram</b> (bottom right): the story — where to go next</li><li>🚪 <b>The four gates</b>: the roads out — each opens once the one before it's cleared. Walk home through a road's gate (or ☰ → 🏘️ Head home when nothing's after you) to keep what you found — fall, and you keep half</li>
-                <li>🏠 <b>Your house</b> (bottom left): 🔥 the furnace fuses two things (it shows the chance first; a miss costs only one of them, and makes the next try likelier), 📦 the chest keeps what your bag can't (it never fills up), 🛏️ rest · 🎒 <b>B</b> opens your bag</li>
+                <li>🏠 <b>Your house</b> (bottom left): 🔥 the furnace fuses two things (it shows the chance first; a miss costs only one of them, and makes the next try likelier), 🛏️ the bed heals · 🎒 your bag holds everything you find — no limit · <b>B</b> opens it</li>
                 <li>🛒 <b>The shop</b>: 🧪 potions and elixirs for 🔶 shards (the Keep's own money), 💰 sell what you find; things to wear for ✨</li><li>🪞 <b>The wardrobe</b>: what you wear is your gear</li><li>⛲ <b>The fountain</b> heals you — and they say a coin brings luck… · 🎯 try your weapon on the dummy</li></ul>
             <h2 style="font-size:1rem">🎮 Controls</h2>${CONTROLS}`, [{ label: "👍 Got it", main: true, go: () => closeSheet() }]);
     }
@@ -1016,25 +1050,34 @@
         one(["bag", "wardrobe", "shop"]);
     }
     function closePanel() { if ($("panelScreen").hidden) return; $("panelScreen").hidden = true; panel = null; freeze(false); }
-    function renderPanel() { if (panel === "shop") renderShop(); else if (panel === "wardrobe") renderWardrobe(); else if (panel === "bag") renderBag(); else if (panel === "fusion") renderFusion(); else if (panel === "codex") renderCodex(); else if (panel === "storage") renderStorage(); }
-    /* 📦 your chest (at home): what your bag can't carry — no limit (D.CHEST). Tap a stack to move it across. */
-    let chestOf = null;
-    function chest() { if (chestOf !== save || !save.chest) { save.chest = D.cleanBag({ ...(save.chest || {}), slots: D.CHEST.slots }, D.CHEST.slots); chestOf = save; } return save.chest; }
-    function moveStack(to, id) {
-        const from = to === "chest" ? inv() : chest(), dest = to === "chest" ? chest() : inv(), n = D.bagCount(from, id);
-        if (!n) return;
-        const went = D.bagMoveAll(from, dest, id); // (gear keeps its level)
-        if (went < n) toast(to === "chest" ? "📦 Your chest's full" : "🎒 Your bag's full", 1200);
-        writeSave(save); renderStorage();
+    /* ⭐ your skill points: each level gives D.SKILL.perLevel — put them where you like (some stats take only
+       so many), see your stats change; ↺ a respec gives them all back, for 🔶 shards */
+    const RESPEC = 50;
+    function renderSkills() {
+        const a = alloc(), left = D.pointsLeft(a, hero().lv), st = stats, C0 = cls() && D.CLASSES[cls()];
+        const rows = D.SKILL_KEYS.map(k => { const i = D.STAT_INFO[k], n = a[k] || 0, max = D.SKILL.max[k], capped = D.CAPS[k] != null && st[k] >= D.CAPS[k];
+            return `<div class="sk-row"><span class="sk-ic">${i.icon}</span><span class="sk-n"><b>${i.name}</b><small>+${D.SKILL.per[k]}${i.unit || ""} a point${max ? ` · ${n}/${max} points` : ` · ${n} points`}${capped ? " · at its limit" : ""}</small></span>
+                <span class="sk-v">${st[k]}${i.unit || ""}</span><button type="button" class="sk-plus" data-sk="${k}"${!left || (max && n >= max) || capped ? " disabled" : ""} aria-label="One point into ${i.name}">＋</button></div>`; }).join("");
+        $("panelCard").innerHTML = panelTop(`⭐ Skills · Lv ${hero().lv}`)
+            + `<div class="sk-head"><b>${left}</b> point${left === 1 ? "" : "s"} to spend<small>${C0 ? `${C0.icon} ${esc(C0.name)} · ` : ""}every level gives ${D.SKILL.perLevel}</small></div>`
+            + `<div class="sk-list">${rows}</div>`
+            + `<button type="button" class="ghost-btn" data-p="respec"${D.SKILL_KEYS.some(k => a[k]) ? "" : " disabled"}>↺ Take all your points back · 🔶 ${RESPEC}</button>`
+            + `<p class="note">Defense, crit, speed and luck take only so many points — and every stat has a limit. A respec gives all your points back to spend again.</p>`;
     }
-    function renderStorage() {
-        // (the chest has no end: what's in it, then a row or two to spare)
-        const cells = (bag) => (bag.slots > D.BAG.max ? Math.max(20, Math.ceil((bag.items.length + 5) / 5) * 5) : bag.slots);
-        const c = chest(), b = inv(), grid = (bag, attr) => `<div class="bag-grid">${Array.from({ length: cells(bag) }, (_, i) => { const x = bag.items[i]; if (!x) return `<span class="cell empty"></span>`; const it = D.ITEMS[x.id]; return `<button type="button" class="cell r-${it.rarity}" ${attr}="${x.id}" aria-label="${esc(it.name)}">${iconOf(x.id, 30)}${lvTag(x)}${x.n > 1 ? `<span class="n">${x.n}</span>` : ""}</button>`; }).join("")}</div>`;
-        $("panelCard").innerHTML = panelTop(`📦 Your chest · ${c.items.length}`) + `<p class="sub" style="text-align:left">Tap something to move it across — the chest keeps what your bag can't carry, and it never fills up.</p>`
-            + `<h2 style="font-size:1rem;text-align:left;margin:4px 0 6px">📦 In the chest</h2>${grid(c, "data-tobag")}`
-            + `<h2 style="font-size:1rem;text-align:left;margin:14px 0 6px">🎒 In your bag · ${b.items.length}/${b.slots}</h2>${grid(b, "data-tochest")}`;
+    function spendPoint(k) {
+        const a = alloc(); if (D.pointsLeft(a, hero().lv) < 1) return;
+        const next = { ...a, [k]: (a[k] || 0) + 1 }, clean = D.cleanAlloc(next, hero().lv);
+        if ((clean[k] || 0) === (a[k] || 0)) return; // (that one's full)
+        save.alloc = clean; writeSave(save); refreshStats(); sfx("tick", 0); renderPanel(); paintSkillHint();
     }
+    function respec() {
+        if (gold() < RESPEC) return toast(`↺ A respec costs 🔶 ${RESPEC}`, 1400);
+        openSheet(`<h2>↺ Take all your points back?</h2><p class="sub">You get every point back to spend again. It costs 🔶 ${RESPEC}.</p>`,
+            [{ label: `↺ Respec · 🔶 ${RESPEC}`, main: true, id: "respecGo", go: () => { save.gold = gold() - RESPEC; save.alloc = {}; writeSave(save); refreshStats(); closeSheet(); renderPanel(); paintSkillHint(); toast("↺ Your points are back — spend them again", 1500); } }, NOT_NOW]);
+    }
+    // the level on the HUD glows while you've points to spend (tap it)
+    function paintSkillHint() { const el = $("lvText"); if (el) el.parentElement.classList.toggle("has-points", D.pointsLeft(alloc(), hero().lv) > 0); }
+    function renderPanel() { if (panel === "skills") return renderSkills(); if (panel === "shop") renderShop(); else if (panel === "wardrobe") renderWardrobe(); else if (panel === "bag") renderBag(); else if (panel === "fusion") renderFusion(); else if (panel === "codex") renderCodex(); }
     const lvTag = (x) => (x && x.lv && D.isGear(x.id) ? `<span class="lv">Lv${x.lv}</span>` : "");
     const panelTop = (title) => `<div class="panel-top"><button type="button" class="back" data-p="close" aria-label="Close">←</button><h1>${title}</h1><span class="sd">🔶 ${fmtN(gold())}</span><span class="sd">✨ ${me.signedIn ? fmtN(me.stardust) : "–"}</span></div>`;
     const signInNote = () => me.signedIn ? "" : `<p class="note" style="margin-top:0">🔑 Sign in to shop and dress up — your ✨ and things are on your account. <button type="button" class="chip" data-p="signin">Sign in</button></p>`;
@@ -1111,7 +1154,7 @@
         $("panelCard").innerHTML = panelTop("🪞 Wardrobe") + signInNote()
             + `<div class="hero"><div class="hero-fig">${C.svg(outfit, { size: 98, animate: true })}</div><div style="flex:1;min-width:0"><div class="stats">${STAT_KEYS.map(statRow).join("")}</div>
                 <div class="weapon-line">${w.icon} ${esc(w.name)}${w.mana ? ` · 🔷 ${w.mana} a hit` : ""}${st.pet ? " · 🐾 helps you" : ""}</div>
-                <div class="hero-lv" id="heroLv">⭐ Lv ${hero().lv}${hero().lv >= D.HERO.cap ? " (the top)" : ` · ${hero().xp} / ${D.heroNext(hero().lv)} XP`}<div class="xpbar"><i style="width:${hero().lv >= D.HERO.cap ? 100 : Math.round(100 * hero().xp / D.heroNext(hero().lv))}%"></i></div><small>${hero().lv > 1 ? `Your level adds ${heroLine(hero().lv)}` : "Beat monsters to level up — each level makes you stronger"}</small></div></div></div>
+                <div class="hero-lv" id="heroLv" data-p="skills">⭐ Lv ${hero().lv}${hero().lv >= D.HERO.cap ? " (the top)" : ` · ${hero().xp} / ${D.heroNext(hero().lv)} XP`}<div class="xpbar"><i style="width:${hero().lv >= D.HERO.cap ? 100 : Math.round(100 * hero().xp / D.heroNext(hero().lv))}%"></i></div><small>${hero().lv > 1 ? `Your points: ${heroLine()} · tap to spend` : `Beat monsters to level up — each level is ${D.SKILL.perLevel} skill points`}</small></div></div></div>
                 <div class="saving" id="wardMsg">${wardMsg}</div><button type="button" class="best-btn" data-p="best">✨ Wear my best</button>
                 ${chips("…or the most:", WARD_SORTS.slice(1), null, "data-best")}
                 ${chips("Sort by:", WARD_SORTS, wardSort, "data-wsort")}${chips("Show:", WARD_SHOW, wardShow, "data-wshow")}
@@ -1150,14 +1193,15 @@
     // 🎒 the bag (B, or the 🎒 button): what you wear from the Keep, then your slots
     function renderBag() {
         const b = inv(), g = gear();
-        const cells = Array.from({ length: b.slots }, (_, i) => {
+        const cells = Array.from({ length: Math.max(15, Math.ceil((b.items.length + 1) / 5) * 5) }, (_, i) => {
             const x = b.items[i];
             if (!x) return `<span class="cell empty"></span>`;
             const it = D.ITEMS[x.id];
             return `<button type="button" class="cell r-${it.rarity}" ${D.isGear(x.id) ? `data-bi="${i}"` : `data-iinfo="${x.id}"`} aria-label="${esc(it.name)}${x.lv ? " Lv " + x.lv : ""}${x.n > 1 ? " ×" + x.n : ""}">${iconOf(x.id, 30)}${lvTag(x)}${x.n > 1 ? `<span class="n">${x.n}</span>` : ""}</button>`;
         }).join("");
-        $("panelCard").innerHTML = panelTop(`🎒 Bag · ${b.items.length}/${b.slots}`)
+        $("panelCard").innerHTML = panelTop(`🎒 Bag · ${b.items.length}`)
             + foundRow()
+            + `<button type="button" class="ghost-btn" data-p="skills" style="margin:0 0 10px">⭐ Skills${D.pointsLeft(alloc(), hero().lv) ? ` — ${D.pointsLeft(alloc(), hero().lv)} points to spend` : ""}</button>`
             + `<div class="gear-row">${D.GEAR_SLOTS.map(sl => { const e = g[sl.id]; return `<button type="button" class="gslot${e ? " full" : ""}" ${e ? `data-gs="${sl.id}"` : `data-p="nogear" data-sl="${sl.id}"`}>${lvTag(e)}<span class="ic">${e ? D.ITEMS[e.id].icon : sl.icon}</span><small>${e ? esc(D.ITEMS[e.id].name) : `${sl.name}: none`}</small></button>`; }).join("")}</div>`
             + `<div class="bag-grid">${cells}</div>`
             + `<p class="note">Tap anything to see it. Monsters drop materials, and more grow along the roads — fuse them in 🔥 the furnace at your house. The Store's things aren't in here: you wear those at 🪞 the wardrobe.</p>`;
@@ -1173,6 +1217,23 @@
         const w = D.WEAPONS[f], own = D.WEAPONS[stats.weapon] || D.WEAPONS.sling;
         openSheet(`<h2>✋ Back to your own weapon?</h2><p class="sub">You'll leave the ${w.icon} <b>${esc(w.name)}</b> behind (it's gone) and fight with your ${own.icon} <b>${esc(own.name)}</b>.</p><div class="wcmp">${weaponCard(f, "Found", null, false)}${weaponCard(stats.weapon, "Your own", f, true)}</div>`,
             [{ label: `✋ Use my ${esc(own.name)}`, main: true, id: "putAwayGo", go: () => { save.found = null; writeSave(save); if (G) G.weapon = stats.weapon; closeSheet(); renderPanel(); toast(`${own.icon} ${esc(own.name)} — back in your hands`, 1300); } }, NOT_NOW]);
+    }
+    /* 📍 where a thing is found — D.whereFound: who leaves it, on which road and in which places; what grows where */
+    const ROAD_DIR_ICON = { north: "⬆️", south: "⬇️", west: "⬅️", east: "➡️" };
+    const roadName = (r) => `${ROAD_DIR_ICON[r]} the ${D.REGIONS[r].dir.toLowerCase()} road (${D.REGIONS[r].icon} ${D.REGIONS[r].name})`;
+    function whereHtml(id) {
+        const w = D.whereFound(id);
+        if (!w.length) return `<small style="display:block">${esc(D.ITEMS[id].from || "Made in the furnace")}</small>`;
+        return `<ul class="where">${w.map(x => `<li>${x.how === "boss" ? `👑 <b>${esc(x.who)}</b> — always, in its lair on ${roadName(x.road)}`
+            : x.how === "prop" ? `📦 <b>${esc(x.who)}</b> you break — on every road`
+            : x.how === "grows" ? `🌱 <b>Grows</b> on ${roadName(x.road)}: ${x.zones.map(esc).join(", ")}`
+            : `⚔️ <b>${esc(x.who)}s</b> on ${roadName(x.road)}: ${x.zones.map(esc).join(", ")}`}</li>`).join("")}</ul>`;
+    }
+    // (one line, for the collection: the roads it's on)
+    function whereShort(id) {
+        const w = D.whereFound(id); if (!w.length) return "";
+        const roads = [...new Set(w.filter(x => x.road).map(x => ROAD_DIR_ICON[x.road] + " " + D.REGIONS[x.road].dir))];
+        return [w.some(x => x.how === "prop") ? "📦 crates & barrels" : "", roads.length ? roads.join(" · ") : ""].filter(Boolean).join(" · ");
     }
     const statLines = (add) => Object.entries(add || {}).map(([k, v]) => `<li>${D.STAT_INFO[k] ? `${D.STAT_INFO[k].icon} +${v}${D.STAT_INFO[k].unit || ""} ${D.STAT_INFO[k].name}` : `+${v} ${k}`}</li>`).join("");
     const usedIn = (id) => D.RECIPES.filter(r => r[0] === id || r[1] === id);
@@ -1195,7 +1256,7 @@
         }
         if (it.kind === "potion") lines.push(`<li>${esc(it.desc)}</li>`);
         if (it.kind === "bag") lines.push(`<li>${esc(it.desc)}</li>`);
-        if (it.kind === "mat") lines.push(`<li>📍 From: ${esc(it.from)}</li>`);
+        if (it.kind === "mat") lines.push(`<li>📍 <b>Where to find it</b>${whereHtml(id)}</li>`);
         if (rec) lines.push(`<li>⚗️ Made from: ${iconOf(rec[0], 16)} ${esc(D.ITEMS[rec[0]].name)} + ${iconOf(rec[1], 16)} ${esc(D.ITEMS[rec[1]].name)} · ${Math.round(rec[3] * 100)}%</li>`);
         if (uses.length) { const kn = uses.filter(r => known(r[2])).map(r => esc(D.ITEMS[r[2]].name)), un = uses.length - kn.length; lines.push(`<li>🧪 Goes into: ${[...kn, ...(un ? [`${un ? `❔ ${un} thing${un === 1 ? "" : "s"} you haven't made yet` : ""}`] : [])].join(", ")}</li>`); }
         const btns = [];
@@ -1340,10 +1401,10 @@
         const ids = all.filter(id => D.ITEMS[id].kind === codexTab);
         const rows = ids.map(id => { const r = madeBy(id); if (r) return recipeRow(r, false); const it = D.ITEMS[id];
             if (!known(id)) return `<div class="recipe unseen"><span class="pic2" style="font-size:1.4rem">❔</span><span class="eq"><b>???</b><br>📍 ???</span></div>`;
-            return `<button type="button" class="recipe" data-iinfo="${id}"><span class="pic2" style="font-size:1.4rem">${iconOf(id, 26)}</span><span class="eq"><b>${esc(it.name)}</b> ${RAR(it.rarity)}<br>📍 ${esc(it.from || it.desc || "")} <span class="have">✓ found</span></span></button>`; }).join("");
+            return `<button type="button" class="recipe" data-iinfo="${id}"><span class="pic2" style="font-size:1.4rem">${iconOf(id, 26)}</span><span class="eq"><b>${esc(it.name)}</b> ${RAR(it.rarity)}<br>📍 ${esc(whereShort(id) || it.from || it.desc || "")} <span class="have">✓ found</span></span></button>`; }).join("");
         $("panelCard").innerHTML = panelTop(`📖 The collection · ${had}/${all.length}`)
             + `<div class="chips">${tabs.map(([k, l]) => `<button type="button" class="chip${codexTab === k ? " on" : ""}" data-ctab="${k}">${l}</button>`).join("")}</div>`
-            + `<p class="sub" style="text-align:left">What you haven't found yet stays a ❔ — find 📜 recipes on the roads, or fuse things and see. ${me.signedIn ? `Each new rare (or better) thing you find: +${D.FIND_TOKENS} 🪙 for your account.` : `Sign in: +${D.FIND_TOKENS} 🪙 for each new rare (or better) thing you find.`}</p><div class="recipe-list">${rows}</div><button type="button" class="ghost-btn" data-p="fusion">🔥 Back to the furnace</button>`;
+            + `<p class="sub" style="text-align:left">What you haven't found yet stays a ❔ — find 📜 recipes on the roads, or fuse things and see. What you find stays in The Keep.</p><div class="recipe-list">${rows}</div><button type="button" class="ghost-btn" data-p="fusion">🔥 Back to the furnace</button>`;
     }
     async function signIn() {
         try { await window.AppState.signIn(); } catch (e) { return; }
@@ -1448,6 +1509,9 @@
         if (b.dataset.p === "fusion") return openPanel("fusion");
         if (b.dataset.p === "nogear") return toast("Fuse gear in 🔥 the furnace at your house, then equip it from your bag", 1600);
         if (b.dataset.p === "putaway") return askPutAway();
+        if (b.dataset.p === "skills") return openPanel("skills");
+        if (b.dataset.p === "respec") return respec();
+        if (b.dataset.sk) return spendPoint(b.dataset.sk);
         if (b.dataset.iinfo) return itemSheet(b.dataset.iinfo);
         if (b.dataset.fslot) return pickForSlot(b.dataset.fslot);
         if (b.dataset.recipe) { // (gear: your highest-level one — the better chance)
@@ -1464,7 +1528,6 @@
         if (b.dataset.sup) return askSupply(b.dataset.sup);
         if (b.dataset.sellbi) { const bag = inv(), x = bag.items[+b.dataset.sellbi]; if (x && D.isGear(x.id)) { bag.items.splice(+b.dataset.sellbi, 1); save.gold = gold() + D.sellPrice(x.id, x.lv); writeSave(save); toast(`💰 Sold ${esc(D.ITEMS[x.id].name)} (Lv ${x.lv}) · +🔶 ${D.sellPrice(x.id, x.lv)}`, 1100); renderPanel(); } return; }
         if (b.dataset.sell || b.dataset.sellall) { const id = b.dataset.sell || b.dataset.sellall, n = b.dataset.sellall ? D.bagCount(inv(), id) : 1; if (D.bagTake(inv(), id, n)) { save.gold = gold() + D.sellPrice(id) * n; writeSave(save); toast(`💰 Sold ${n > 1 ? n + " × " : ""}${esc(D.ITEMS[id].name)} · +🔶 ${D.sellPrice(id) * n}`, 1100); renderPanel(); } return; }
-        if (b.dataset.tochest || b.dataset.tobag) return moveStack(b.dataset.tochest ? "chest" : "bag", b.dataset.tochest || b.dataset.tobag);
         if (b.dataset.slot) { wardOpen = wardOpen === b.dataset.slot ? null : b.dataset.slot; renderWardrobe(); return; }
         if (b.dataset.put) return putOn(b.dataset.put, b.dataset.id || null);
     });
@@ -1503,7 +1566,7 @@
         const off = () => { input[key] = false; el.classList.remove("on"); };
         el.addEventListener("pointerup", off); el.addEventListener("pointercancel", off); el.addEventListener("lostpointercapture", off);
     };
-    holdBtn($("atkBtn"), "attack"); holdBtn($("dashBtn"), "dash"); holdBtn($("useBtn"), "use");
+    holdBtn($("atkBtn"), "attack"); holdBtn($("dashBtn"), "dash"); holdBtn($("useBtn"), "use"); holdBtn($("skillBtn"), "skill");
     $("atkBtn").addEventListener("pointerdown", () => { if (running && !paused && promptUp() && promptSafe()) { input.attack = false; confirmPrompt(); } });
     $("useBtn").addEventListener("pointerdown", () => { if (running && !paused && near && !talking) { input.use = false; $("prompt").hidden = true; useNear(near); } });
     addEventListener("keydown", (e) => {
@@ -1522,6 +1585,7 @@
         if (e.code === "Space" || e.code === "KeyJ") input.attack = true;
         if (e.code === "ShiftLeft" || e.code === "KeyK") input.dash = true;
         if (e.code === "KeyE") input.use = true;
+        if (e.code === "KeyQ" || e.code === "KeyL") input.skill = true;
         if (e.code === "Escape" && running && !e.repeat) pause();
         if (e.code === "KeyB" && running && !paused && !e.repeat) openPanel("bag");
         if (running && (e.code.startsWith("Arrow") || e.code === "Space")) e.preventDefault();
@@ -1531,6 +1595,7 @@
         if (e.code === "Space" || e.code === "KeyJ") input.attack = false;
         if (e.code === "ShiftLeft" || e.code === "KeyK") input.dash = false;
         if (e.code === "KeyE") input.use = false;
+        if (e.code === "KeyQ" || e.code === "KeyL") input.skill = false;
     });
     function moveVec() {
         let x = input.mx, y = input.my;
@@ -1586,7 +1651,7 @@
     function killEnemy(e) {
         e.dead = true;
         sfx("kill", 40);
-        if (e.prop) { fxPuff(e.x, e.y, "#a0782a", 10); D.rollProp(rnd, stats.luck).forEach(d => dropAt(e.x, e.y, d)); return; }
+        if (e.prop) { fxPuff(e.x, e.y, "#a0782a", 10); D.rollProp(rnd, stats.luck).forEach(d => dropAt(e.x, e.y, d)); D.rollMats(e.kind, rnd, stats.luck).forEach(id => dropAt(e.x, e.y, { kind: "mat", id })); return; }
         fxPuff(e.x, e.y, e.color, 10);
         G.kills++;
         const xp = e.boss ? D.LEVELS.xp.boss : e.elite ? D.LEVELS.xp.elite : D.LEVELS.xp.enemy;
@@ -1606,7 +1671,7 @@
     function hurtPlayer(dmg, ignoreInv) {
         const p = G.player;
         if (G.over || (!ignoreInv && (p.inv > 0 || p.dashT > 0))) return;
-        const d = Math.max(1, Math.round(dmg * (1 - stats.def / 100)));
+        const d = Math.max(1, Math.round(dmg * (1 - stats.def / 100) * (G.shieldT > 0 ? 1 - D.ABILITIES.shieldWall.cut : 1))); // (🛡️ behind your Shield Wall: a quarter)
         // ❤️ a hit that would finish you: a health potion goes down first (as many as it takes), on a road
         if (plan.mode === "wilds") for (let i = 0; i < 4 && p.hp - d <= 0; i++) { const k = potFor("heal"); if (!k) break; drink(k); }
         p.hp -= d; if (!ignoreInv) p.inv = 0.6; G.shake = Math.max(G.shake, 0.25); sfx("hurt", 220);
@@ -1652,6 +1717,32 @@
             if (w.kind !== "flame") G.shots.forEach(s => { if (s.from === "e" && Math.hypot(s.x - p.x, s.y - p.y) < reach + 6) s.dead = true; }); // a swing knocks shots away
         }
     }
+    /* ✨ your class's ability: 🔥 Fireball (it bursts where it lands), 🛡️ Shield Wall (a quarter of the damage
+       for a few seconds, and a shove), 🌑 Shadow Step (through everything in your path — every hit a crit) */
+    function castAbility() {
+        const id = cls() && D.CLASSES[cls()].ability, A = id && D.ABILITIES[id], p = G.player;
+        if (!A || G.over) return;
+        if (G.skillCd > 0) return;
+        if (p.mana < A.mana) { fxText(p.x, p.y - 24, `🔷 ${A.name} needs ${A.mana} mana`, "#8fd8ff"); return; }
+        p.mana -= A.mana; G.skillCd = A.cd; p.lastAtk = G.time;
+        const target = nearestEnemy(220), a = target ? angTo(p, target) : p.aim;
+        if (id === "fireball") {
+            const d = target ? Math.min(200, dist(p, target)) : 120;
+            G.shots.push({ from: "p", kind: "lob", x: p.x, y: p.y, sx: p.x, sy: p.y, tx: p.x + Math.cos(a) * d, ty: p.y + Math.sin(a) * d, t: 0, life: 0.4, hit: () => playerDmg(A.dmg), blast: A.blast, color: "#ff6a2a", icon: "🔥" });
+            sfx("throw", 0);
+        } else if (id === "shieldWall") {
+            G.shieldT = A.dur; fxRing(p.x, p.y, A.push, "#8fd8ff", 0.5); sfx("boom", 0);
+            foes().forEach(e => { if (e.dead || e.boss || e.prop) return; const d = dist(p, e); if (d < A.push) { const k = (A.push - d) / Math.max(1, d); moveEnt(e, (e.x - p.x) * k, (e.y - p.y) * k); } });
+        } else if (id === "shadowStep") {
+            const ox = p.x, oy = p.y, steps = 12;
+            for (let i = 0; i < steps; i++) moveEnt(p, Math.cos(a) * A.dist / steps, Math.sin(a) * A.dist / steps);
+            p.inv = Math.max(p.inv, 0.35);
+            const w = W(), hitDmg = () => ({ dmg: Math.round(w.dmg * A.mult * (1 + stats.dmg / 100)) * 2, crit: true });
+            foes().forEach(e => { if (!e.dead && e.spawnT <= 0 && segDist(e.x, e.y, ox, oy, p.x, p.y) < e.r + 10) hurtEnemy(e, hitDmg(), a); });
+            for (let i = 0; i < 6; i++) G.fx.push({ kind: "dot", x: ox + (p.x - ox) * i / 6, y: oy + (p.y - oy) * i / 6, vx: 0, vy: -10, color: "#6a4a9a", t: 0, life: 0.4 });
+            sfx("swing", 0);
+        }
+    }
     function explode(e) {
         e.blown = true;
         sfx("boom", 80);
@@ -1693,7 +1784,7 @@
         story().cleared[road] = true; writeSave(save);
         banner(`${b.icon} ${b.name} is down!`, "Grab the loot — then 🏘️ Head home");
         // 📜 the story moves on (the first time)
-        if (first) setTimeout(() => { if (G && !G.over) storyTalk(STORY1.beats[road].after, road === "north" ? () => storyTalk(STORY1.end) : null); }, 1300);
+        if (first) setTimeout(() => { if (G && !G.over) storyTalk(STORY1.beats[road].after, road === "north" ? () => { storyTalk(STORY1.end); setTimeout(claimStory1, 2500); } : null); }, 1300);
     }
     function bossThink(b, dt) {
         const p = G.player, room = b.lairRoom || rooms.find(r => r.id === b.room);
@@ -1766,18 +1857,24 @@
     // 🏘️ you can go straight home (keeping everything) when you're out on a road and nothing's after you
     const homeOk = () => !!G && !!plan && plan.mode === "wilds" && !G.over && !G.boss && !G.enemies.some(e => !e.dead && !e.prop && (!e.wild || e.angry));
     $("homeBtn").addEventListener("click", () => { if (running && !paused && homeOk()) endRun(true); });
+    const HEAL_R = 36; // (how close to a camp fire heals you)
     function updateThings(dt) {
         const p = G.player;
         near = null;
         for (const t of G.things) {
             const d = Math.hypot(t.x - p.x, t.y - p.y);
-            if (t.kind === "fire" && d < 26) { p.hp = Math.min(p.maxHp, p.hp + 40 * dt); p.mana = Math.min(p.maxMana, p.mana + 40 * dt); }
+            if (t.kind === "fire" && d < HEAL_R) { // ❤️ the camp fire heals you (its ring's on the ground)
+                if (p.hp < p.maxHp && G.time - (G.healFx || -9) > 0.35) { G.healFx = G.time; fxText(p.x + (rnd() - 0.5) * 10, p.y - 14, "+", "#7ddc92"); }
+                p.hp = Math.min(p.maxHp, p.hp + 40 * dt); p.mana = Math.min(p.maxMana, p.mana + 40 * dt);
+            }
             if (t.kind === "merchant" && d < 26) near = t;
             if (t.kind === "station" && d < 30) near = t;
             if (t.kind === "guide" && d < 24) near = t;
             if (t.kind === "exit" && d < 30) near = t;
             if (t.kind === "fountain" && d < 36 && !G.tossing) near = t;
         }
+        // 🧺 a trader right by you comes first (over the fountain, or a building further off)
+        if (plan.mode === "lobby") for (const w of G.walkers) { const d = Math.hypot(w.x - p.x, w.y - p.y); if (w.trade && d < 24 && (!near || near.kind === "fountain" || d < Math.hypot(near.x - p.x, near.y - p.y))) { near = w; break; } }
         G.nearStation = near && near.kind === "station" ? near.st : null;
         if (!near) for (const pk of G.pickups) if (pk.kind === "weapon" && Math.hypot(pk.x - p.x, pk.y - p.y) < 16) { near = pk; break; }
         $("useBtn").hidden = !near;
@@ -1787,8 +1884,9 @@
     }
     function promptFor(t) {
         if (t.kind === "station" && t.road) { const R = D.REGIONS[t.road]; return roadOpen(t.road) ? `${R.icon} The ${R.dir.toLowerCase()} road — set out?` : `🔒 The ${R.dir.toLowerCase()} road — barred`; }
-        if (t.kind === "station") return { shop: "🛒 Shop — go in?", wardrobe: "🪞 Wardrobe — change your gear?", house: "🏠 Your house — go in?", elder: "👴 Elder Bram — talk?", furnace: "🔥 The furnace — fuse things?", storage: "📦 Your chest — open it?", bed: "🛏️ Rest a moment?", door: "🚪 Back out to the city?" }[t.st];
+        if (t.kind === "station") return { shop: "🛒 Shop — go in?", wardrobe: "🪞 Wardrobe — change your gear?", house: "🏠 Your house — go in?", elder: "👴 Elder Bram — talk?", furnace: "🔥 The furnace — fuse things?", bed: "🛏️ Rest a moment?", door: "🚪 Back out to the city?" }[t.st];
         if (t.kind === "merchant") return "🧙 The merchant — see his wares?";
+        if (t.kind === "trader") return { peddler: "🧺 Pip the Peddler — see today's wares?", collector: "🧐 Mara the Collector — what's she after?", tinker: "🔧 Old Tom — a mystery bundle?" }[t.trade];
         if (t.kind === "weapon") { const w = D.WEAPONS[t.weapon]; return `${w.icon} ${w.name} — take a look?`; }
         if (t.kind === "guide") return "🧭 The guide — any tips?";
         if (t.kind === "exit") return `🏘️ Back to ${STORY1.city}? (you keep what you found)`;
@@ -1799,7 +1897,7 @@
     // again once you've walked off and come back)
     function updatePrompt() {
         const t = talking || !G || G.over ? null : near;
-        const key = t ? (t.kind === "station" ? "s:" + t.st : t.kind + ":" + Math.round(t.x) + "," + Math.round(t.y)) : null;
+        const key = t ? (t.kind === "station" ? "s:" + t.st : t.kind === "trader" ? "tr:" + t.trade : t.kind + ":" + Math.round(t.x) + "," + Math.round(t.y)) : null;
         if (key !== G.promptKey) { G.promptKey = key; G.promptNo = null; if (key) { $("promptText").textContent = promptFor(t); setSel("yes"); } }
         let show = !!key;
         if (show && G.promptNo) { // put away: back once you move a little, or after a moment
@@ -1883,6 +1981,7 @@
     }
     $("sheetCard").addEventListener("click", (e) => {
         const b = e.target.closest("[data-m]"); if (b && !b.disabled) merchantBuy(b.dataset.m);
+        const tr = e.target.closest("[data-tbuy], [data-tsell], [data-tbundle]"); if (tr && !tr.disabled) tradeAct(tr);
         const f = e.target.closest("[data-pickf]"); if (f) { const [k, id] = f.dataset.pickf.split(":"), v = id[0] === "#" ? inv().items[+id.slice(1)] : id; if (k === "a") fuseA = v; else fuseB = v; closeSheet(); renderFusion(); }
     });
     function useNear(t) {
@@ -1892,6 +1991,42 @@
         if (t.kind === "fountain") return tossCoin(t);
         if (t.kind === "weapon") return offerWeapon(t, "floor");
         if (t.kind === "merchant") return openMerchant(t);
+        if (t.kind === "trader") return openTrader(t.trade);
+    }
+    /* 🧺 Hearthmoor's traders: everything stays in The Keep — bought things go in your bag (they aren't
+       your account's, so not in your Character), sold things pay 🔶 shards. Today's picks: D.peddlerStock /
+       D.collectorWants (the same for everyone, new each day); each of Pip's once a day (save.trade). */
+    const trades = () => { const day = sgtDay(); if (!save.trade || save.trade.day !== day) save.trade = { day, bought: {} }; return save.trade; };
+    function openTrader(kind) {
+        const day = sgtDay(), b = inv(), have = gold();
+        const row = (id, right, sub) => `<div class="item"><div class="pic" style="font-size:1.5rem" data-iinfo="${id}">${iconOf(id, 32)}</div><div class="info" data-iinfo="${id}"><b>${esc(D.ITEMS[id].name)} ${RAR(D.ITEMS[id].rarity)}</b><span class="desc">${sub}</span></div>${right}</div>`;
+        let head, rows, foot = "";
+        if (kind === "peddler") {
+            head = `<div class="sheet-hero" style="--c1:#7a5a26;--c2:#2a1a10"><span class="big">🧺</span><span><small>Pip the Peddler · today's wares</small><b>"Fresh stock, every day!"</b></span></div>`;
+            rows = D.peddlerStock(day).map(x => { const sold = !!trades().bought[x.id];
+                return row(x.id, `<button type="button" class="buy" data-tbuy="${x.id}"${sold || have < x.price ? " disabled" : ""}>${sold ? "Sold ✓" : `🔶 ${x.price}`}</button>`, sold ? "Sold — back tomorrow" : `You have ${D.bagCount(b, x.id)}`); }).join("");
+        } else if (kind === "collector") {
+            head = `<div class="sheet-hero" style="--c1:#5a2a7a;--c2:#1a1024"><span class="big">🧐</span><span><small>Mara the Collector · today she's after</small><b>"Double what the shop pays!"</b></span></div>`;
+            rows = D.collectorWants(day).map(x => { const n = D.bagCount(b, x.id);
+                return row(x.id, `<button type="button" class="buy" data-tsell="${x.id}"${n ? "" : " disabled"}>Sell · 🔶 ${x.pays}</button>`, n ? `You have ${n}` : `You have none — ${esc(whereShort(x.id) || "find one")}`); }).join("");
+        } else {
+            head = `<div class="sheet-hero" style="--c1:#4a4a5a;--c2:#1a1a24"><span class="big">🔧</span><span><small>Old Tom the Tinker</small><b>"A bundle of bits — what's in it? Who knows!"</b></span></div>`;
+            rows = `<div class="item"><div class="pic" style="font-size:1.6rem">🎁</div><div class="info"><b>Mystery bundle</b><span class="desc">${D.TRADE.bundle.n} random materials — the commoner ones more often</span></div><button type="button" class="buy" data-tbundle="1"${have < D.TRADE.bundle.price ? " disabled" : ""}>🔶 ${D.TRADE.bundle.price}</button></div>`;
+        }
+        foot = `<p class="sub">You have 🔶 ${fmtN(gold())}. What you trade here stays in The Keep — it goes in your 🎒 bag.</p>`;
+        openSheet(head + `<div class="items">${rows}</div>` + foot, [{ label: "👋 Bye", id: "traderBye", go: () => closeSheet() }]);
+        G.traderOpen = kind;
+    }
+    function tradeAct(el) {
+        const kind = G.traderOpen;
+        if (el.dataset.tbuy) { const x = D.peddlerStock(sgtDay()).find(y => y.id === el.dataset.tbuy); if (!x || trades().bought[x.id] || gold() < x.price) return;
+            if (!gainItem(x.id, 1, D.isGear(x.id) ? { lv: 1 } : undefined)) return; save.gold = gold() - x.price; trades().bought[x.id] = true; writeSave(save); sfx("coin", 0); toast(`🧺 ${iconOf(x.id, 16)} ${esc(D.ITEMS[x.id].name)} — in your bag`, 1300); }
+        if (el.dataset.tsell) { const x = D.collectorWants(sgtDay()).find(y => y.id === el.dataset.tsell); if (!x || !D.bagTake(inv(), x.id)) return;
+            save.gold = gold() + x.pays; writeSave(save); sfx("coin", 0); toast(`🧐 "Lovely!" — 🔶 +${x.pays}`, 1200); }
+        if (el.dataset.tbundle) { if (gold() < D.TRADE.bundle.price) return; save.gold = gold() - D.TRADE.bundle.price; const got = D.rollBundle(rnd); got.forEach(id => gainItem(id, 1)); writeSave(save); sfx("match", 0);
+            toast(`🎁 ${got.map(id => `${iconOf(id, 16)} ${esc(D.ITEMS[id].name)}`).join(" · ")}`, 2400); }
+        hudSet("walletGold", "t", gold().toLocaleString("en-US"));
+        openTrader(kind);
     }
     function heal(frac) { const p = G.player; const h = Math.round(p.maxHp * frac); p.hp = Math.min(p.maxHp, p.hp + h); fxText(p.x, p.y - 18, "+" + h, "#7ddc92"); }
     function refill(frac) { const p = G.player; const m = Math.round(p.maxMana * frac); p.mana = Math.min(p.maxMana, p.mana + m); fxText(p.x, p.y - 18, "+" + m + "🔷", "#8fd8ff"); }
@@ -1934,6 +2069,8 @@
             else if (G.potT <= 0 && p.mana < Math.max(1, W().mana || 0)) { const k = potFor("mana"); if (k) drink(k); }
         }
         if (input.attack && p.cd <= 0 && !talking) fire();
+        G.skillCd = Math.max(0, (G.skillCd || 0) - dt); G.shieldT = Math.max(0, (G.shieldT || 0) - dt);
+        if (input.skill && !talking) { input.skill = false; castAbility(); }
         // the pet helps
         if (stats.pet && stats.petDmg) {
             p.petA += dt * 2; p.petT -= dt;
@@ -2044,7 +2181,7 @@
             k.x += k.vx * dt; k.y += k.vy * dt; k.vx *= 0.9; k.vy *= 0.9;
             if (k.kind === "weapon") continue;
             if (k.kind === "mat" && D.bagFull(inv(), k.id)) { if (G.time - (G.fullT || -9) > 4) { G.fullT = G.time; toast("🎒 Your bag's full — it stays on the ground", 1400); } continue; }
-            if ((k.kind === "potion" || k.kind === "manaPotion") && !needsPotion(k.kind) && D.bagFull(inv(), k.kind === "potion" ? "hpPot" : "mpPot")) continue; // (a full bag: it stays there — unless you need it now)
+            if ((k.kind === "potion" || k.kind === "manaPotion") && !needsPotion(k.kind)) continue; // (full: it stays on the ground for later)
             if (k.kind === "mana" && p.mana >= p.maxMana) continue;
             const d = Math.hypot(k.x - p.x, k.y - p.y);
             if (d < magnet && k.t > 0.35) { const a = Math.atan2(p.y - k.y, p.x - k.x); k.x += Math.cos(a) * 160 * dt; k.y += Math.sin(a) * 160 * dt; }
@@ -2056,8 +2193,8 @@
         G.shake = Math.max(0, G.shake - dt);
         if (!G.over) { updateThings(dt); if (plan.mode === "lobby") updateLobby(dt); if (plan.mode === "wilds") updateWilds(dt); }
     }
-    // a potion you walk over: drunk at once when you're missing a good part of your HP (or mana) — else it goes in your bag
-    const needsPotion = (kind) => { const p = G.player; return plan.mode === "wilds" && (kind === "potion" ? p.hp < p.maxHp * 0.65 : p.mana < p.maxMana * 0.5); };
+    // a potion you walk over: picked up only if you're missing some HP (or mana) — and drunk at once. Full: it stays there
+    const needsPotion = (kind) => { const p = G.player; return kind === "potion" ? p.hp < p.maxHp : p.mana < p.maxMana; };
     function collect(k) {
         const L = G.loot, p = G.player;
         sfx(k.kind === "gold" || k.kind === "token" ? "coin" : "pickup", 40);
@@ -2067,7 +2204,6 @@
         else if (k.kind === "heart") { L.hearts += k.amount; fxText(p.x, p.y - 20, `+${k.amount}💗`, "#ff8fbf"); }
         else if (k.kind === "token") { L.tokens += k.amount; fxText(p.x, p.y - 22, `+${k.amount}🪙`, "#ffd24a", true); toast(`🪙 +${k.amount} — a big one!`, 1100); }
         else if ((k.kind === "potion" || k.kind === "manaPotion") && needsPotion(k.kind)) { if (k.kind === "potion") heal(D.LOOT.potionHeal); else refill(D.LOOT.manaPotion); sfx("potion", 0); } // ❤️ hurt: drunk on the spot
-        else if (k.kind === "potion" || k.kind === "manaPotion") { const id = k.kind === "potion" ? "hpPot" : "mpPot"; if (gainItem(id)) fxText(p.x, p.y - 20, `+1 🧪 bag`, "#ffe2a8"); } // (into the bag — it drinks itself when you need it)
         else if (k.kind === "gear") { L.gear++; toast("🎁 Gear! Something to wear, for keeps", 1500); }
         else if (k.kind === "recipe") { fxText(p.x, p.y - 20, "📜", "#ffe2a8", true); learnRecipe(); }
         else if (k.kind === "mat") { if (gainItem(k.id)) fxText(p.x, p.y - 20, `+1 ${D.ITEMS[k.id].icon}`, "#ffe2a8"); }
@@ -2164,6 +2300,285 @@
     /* An emoji, drawn once at the size it shows on screen and kept: drawing colour emoji as text every
        frame was the slowest thing in the game on a phone (it's a picture after that — stamped, not drawn). */
     const emojiCache = new Map();
+    /* 🎨 The Keep's own pictures — drawn here, original art (no emoji: every phone draws those its own
+       way). What you find (the 21 materials), what drops (✨ 💗 🪙 🎁 📜), chests, the camp fire, the
+       tent; the people are dressed characters (character-core.js), the same as you. Each picture draws
+       into a 32 × 32 box (its middle at 16,16) and is kept as an image at the screen's size, like an
+       emoji was — emoji(ch) draws one of these when there is one, so nothing else had to change. */
+    const OUT = "rgba(24,16,30,.85)"; // (an outline, so each reads on any ground)
+    const A = {
+        poly(g, pts, fill, line) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (line !== false) { g.strokeStyle = line || OUT; g.lineWidth = 1.6; g.lineJoin = "round"; g.stroke(); } },
+        dot(g, x, y, r, fill, line) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line === true ? OUT : line; g.lineWidth = 1.6; g.stroke(); } },
+        oval(g, x, y, rx, ry, fill, line, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line === true ? OUT : line; g.lineWidth = 1.6; g.stroke(); } },
+        line(g, pts, color, w) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.strokeStyle = color; g.lineWidth = w || 1.6; g.lineCap = "round"; g.lineJoin = "round"; g.stroke(); },
+        star(g, cx, cy, R, r, n, fill, line) { const pts = []; for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r : R; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } A.poly(g, pts, fill, line); },
+        shine(g, x, y, r) { A.oval(g, x, y, r, r * 0.6, "rgba(255,255,255,.55)", false, -0.6); },
+        heartPath(g, cx, cy, s) { g.beginPath(); g.moveTo(cx, cy + s * 0.9); g.bezierCurveTo(cx - s * 1.5, cy - s * 0.1, cx - s * 0.9, cy - s * 1.2, cx, cy - s * 0.45); g.bezierCurveTo(cx + s * 0.9, cy - s * 1.2, cx + s * 1.5, cy - s * 0.1, cx, cy + s * 0.9); g.closePath(); }
+    };
+    const ART = {
+        // ---- what drops ----
+        stardust(g) { A.star(g, 16, 16, 12, 3.6, 4, "#bfe8ff", "#3a6fa8"); A.star(g, 16, 16, 6, 1.8, 4, "#ffffff", false); A.star(g, 25, 7, 4.5, 1.4, 4, "#e6f6ff", "#3a6fa8"); A.star(g, 7, 24, 3.2, 1, 4, "#e6f6ff", false); },
+        heart(g) { A.heartPath(g, 16, 17, 10); g.fillStyle = "#ff5fa2"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke(); A.heartPath(g, 16, 17, 6); g.fillStyle = "#ff8fc0"; g.fill(); A.shine(g, 11, 11, 2.6); },
+        token(g) { A.dot(g, 16, 17, 12, "#c9861a", true); A.dot(g, 16, 15.5, 12, "#ffd24a", true); A.dot(g, 16, 15.5, 8.5, null, "#c9861a"); A.star(g, 16, 15.8, 5.6, 2.4, 5, "#fff3b0", "#c9861a"); A.shine(g, 10.5, 9.5, 2.6); },
+        gift(g) { A.poly(g, [[6, 14], [26, 14], [26, 28], [6, 28]], "#e2475a"); A.poly(g, [[4, 10], [28, 10], [28, 15], [4, 15]], "#ff6b7d"); A.poly(g, [[14, 10], [18, 10], [18, 28], [14, 28]], "#ffd24a", false); A.line(g, [[16, 10], [16, 28]], OUT, 0.8);
+            A.oval(g, 12, 7.5, 4, 2.8, "#ffd24a", true, -0.5); A.oval(g, 20, 7.5, 4, 2.8, "#ffd24a", true, 0.5); A.dot(g, 16, 9, 2, "#f0b52e", true); },
+        scroll(g) { A.poly(g, [[8, 7], [24, 7], [24, 25], [8, 25]], "#f3e2b8"); A.oval(g, 8, 16, 2.6, 9.5, "#d8bf86", true); A.oval(g, 24, 16, 2.6, 9.5, "#d8bf86", true);
+            [11, 14.5, 18, 21.5].forEach((y, i) => A.line(g, [[11.5, y], [i === 3 ? 17 : 20.5, y]], "#a08458", 1.2)); A.dot(g, 20, 22, 2.2, "#c0392b", true); },
+        chest(g) { A.poly(g, [[4, 14], [28, 14], [28, 28], [4, 28]], "#9a6a34"); g.beginPath(); g.moveTo(4, 15); g.lineTo(4, 11); g.quadraticCurveTo(16, 2, 28, 11); g.lineTo(28, 15); g.closePath(); g.fillStyle = "#b9824a"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            [[8, "#6b6f7a"], [24, "#6b6f7a"]].forEach(([x, c]) => A.poly(g, [[x - 1.5, 7], [x + 1.5, 7], [x + 1.5, 28], [x - 1.5, 28]], c, false)); A.line(g, [[4, 15], [28, 15]], OUT, 1.4);
+            A.poly(g, [[13.5, 13], [18.5, 13], [18.5, 19], [13.5, 19]], "#ffd24a"); A.dot(g, 16, 15.6, 1, OUT); },
+        chestOpen(g) { A.poly(g, [[4, 15], [28, 15], [28, 28], [4, 28]], "#9a6a34"); A.poly(g, [[6, 15], [26, 15], [24, 19], [8, 19]], "#2a1a10", false);
+            A.poly(g, [[4, 15], [28, 15], [26, 5], [6, 5]], "#b9824a"); A.poly(g, [[7, 13], [25, 13], [23.5, 7], [8.5, 7]], "#5a3a1c", false);
+            [8, 24].forEach(x => A.poly(g, [[x - 1.5, 19], [x + 1.5, 19], [x + 1.5, 28], [x - 1.5, 28]], "#6b6f7a", false)); A.line(g, [[4, 15], [28, 15]], OUT, 1.4); },
+        moneybag(g) { g.beginPath(); g.moveTo(12, 10); g.quadraticCurveTo(3, 18, 6, 26); g.quadraticCurveTo(16, 31, 26, 26); g.quadraticCurveTo(29, 18, 20, 10); g.closePath(); g.fillStyle = "#c9a066"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            A.poly(g, [[11, 5], [21, 5], [19, 10], [13, 10]], "#c9a066"); A.line(g, [[11.5, 10], [20.5, 10]], "#7a4f2a", 2.2); A.dot(g, 16, 20, 5, "#ffd24a", "#a87a1a"); A.line(g, [[16, 17], [16, 23]], "#a87a1a", 1.3); },
+        flame(g) { g.beginPath(); g.moveTo(16, 3); g.bezierCurveTo(22, 10, 27, 15, 25, 22); g.bezierCurveTo(23.5, 28, 8.5, 28, 7, 22); g.bezierCurveTo(5.5, 16, 12, 13, 16, 3); g.fillStyle = "#ff5a2a"; g.fill(); g.strokeStyle = "rgba(120,20,0,.7)"; g.lineWidth = 1.4; g.stroke();
+            g.beginPath(); g.moveTo(16, 11); g.bezierCurveTo(20, 15, 22.5, 19, 21, 23); g.bezierCurveTo(19.5, 26.5, 12.5, 26.5, 11, 23); g.bezierCurveTo(10, 19, 13.5, 16, 16, 11); g.fillStyle = "#ffa23a"; g.fill();
+            g.beginPath(); g.moveTo(16, 17); g.bezierCurveTo(18.5, 19.5, 19, 22, 18, 24); g.bezierCurveTo(17, 25.5, 15, 25.5, 14, 24); g.bezierCurveTo(13, 22, 14, 20, 16, 17); g.fillStyle = "#ffe27a"; g.fill(); },
+        tent(g) { A.poly(g, [[16, 4], [30, 27], [2, 27]], "#d9b26a"); A.poly(g, [[16, 4], [30, 27], [22, 27]], "#b8924e", false); A.poly(g, [[16, 12], [21, 27], [11, 27]], "#3a2a1a"); A.line(g, [[16, 2], [16, 6]], "#6b4423", 1.8); A.line(g, [[2, 27], [30, 27]], OUT, 1.6); },
+        candle(g) { A.poly(g, [[12, 13], [20, 13], [20, 28], [12, 28]], "#f5eedc"); A.oval(g, 16, 13, 4, 1.4, "#e8dfc6", true); A.line(g, [[16, 13], [16, 10]], "#3a2a1a", 1); A.oval(g, 16, 7, 2.6, 4, "#ffb23a", false); A.oval(g, 16, 8, 1.3, 2.2, "#fff0a0", false); },
+        orb(g) { A.poly(g, [[9, 27], [23, 27], [20, 22], [12, 22]], "#7a4f2a"); A.dot(g, 16, 14, 10, "#9b5cff", true); A.dot(g, 16, 14, 6.5, "#c99bff", false); A.shine(g, 12, 9.5, 3); },
+        hammer(g) { A.poly(g, [[14.5, 12], [17.5, 12], [17.5, 30], [14.5, 30]], "#8a5a2b"); A.poly(g, [[5, 5], [27, 5], [27, 13], [5, 13]], "#9aa3ad"); A.poly(g, [[5, 5], [27, 5], [27, 7.5], [5, 7.5]], "#c9d2dc", false); },
+        // ---- what you find (the materials) ----
+        bone(g) { const end = (x, y) => { A.dot(g, x - 2.2, y, 3.2, "#efe9dc", true); A.dot(g, x + 2.2, y, 3.2, "#efe9dc", true); };
+            g.save(); g.translate(16, 16); g.rotate(-0.6); g.translate(-16, -16); end(5.5, 14); end(26.5, 14); A.poly(g, [[6, 11], [26, 11], [26, 17], [6, 17]], "#efe9dc"); A.poly(g, [[5, 11.7], [27, 11.7], [27, 16.3], [5, 16.3]], "#efe9dc", false); g.restore(); },
+        branch(g) { A.line(g, [[5, 26], [27, 7]], OUT, 5.6); A.line(g, [[5, 26], [27, 7]], "#8a5a2b", 3.6); A.line(g, [[15, 18], [12, 8]], OUT, 3.6); A.line(g, [[15, 18], [12, 8]], "#8a5a2b", 2);
+            A.line(g, [[22, 12], [28, 15]], OUT, 3.2); A.line(g, [[22, 12], [28, 15]], "#8a5a2b", 1.8); A.oval(g, 11, 7, 3.4, 2, "#5cb85c", true, -0.6); A.oval(g, 29, 16, 3, 1.8, "#5cb85c", true, 0.5);
+            A.line(g, [[8, 24], [24, 10]], "rgba(255,255,255,.25)", 0.9); },
+        feather(g) { g.save(); g.translate(16, 16); g.rotate(0.65); g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(7, -6, 5, 6); g.quadraticCurveTo(2, 11, 0, 12); g.quadraticCurveTo(-2, 11, -5, 6); g.quadraticCurveTo(-7, -6, 0, -14); g.closePath();
+            g.fillStyle = "#e0453a"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke(); A.line(g, [[0, -13], [0, 15]], "#ffd9c8", 1.2); [-7, -2, 3].forEach(y => { A.line(g, [[0, y], [4, y - 3]], "#ff8a7a", 0.9); A.line(g, [[0, y], [-4, y - 3]], "#ff8a7a", 0.9); }); g.restore(); },
+        rustyBlade(g) { g.save(); g.translate(16, 16); g.rotate(-0.75); A.poly(g, [[-12, -2.6], [8, -3], [12, 0], [8, 3], [-12, 2.6]], "#b07a4a"); A.line(g, [[-10, 0], [8, 0]], "#8a5a30", 1);
+            [[-6, -1.5, 1.4], [0, 1.2, 1.1], [5, -0.8, 1.2]].forEach(([x, y, r]) => A.dot(g, x, y, r, "#6a3a1a")); A.poly(g, [[-14, -4], [-12, -4], [-12, 4], [-14, 4]], "#5a4030", false); g.restore(); },
+        spearTip(g) { A.poly(g, [[16, 3], [24, 20], [16, 29], [8, 20]], "#c9d3e6"); A.line(g, [[16, 5], [16, 27]], "#8a96a8", 1.2); A.poly(g, [[13, 25], [19, 25], [18, 30], [14, 30]], "#7a4f2a"); },
+        leather(g) { A.poly(g, [[6, 8], [14, 5], [22, 7], [27, 12], [25, 22], [27, 27], [16, 28], [8, 26], [5, 18]], "#a8743c"); A.line(g, [[9, 10], [23, 25]], "#8a5a2b", 1);
+            [[10, 20], [20, 11], [18, 21]].forEach(([x, y]) => A.line(g, [[x - 2, y], [x + 2, y]], "#c9915a", 1)); },
+        venomSac(g) { A.oval(g, 16, 18, 10, 9.5, "#5ec44a", true); A.oval(g, 16, 19, 6.5, 6, "#8ae06a", false); A.poly(g, [[13, 9], [19, 9], [18, 5], [14, 5]], "#3a7a2a"); A.shine(g, 12, 14, 2.4);
+            A.dot(g, 20, 22, 1.4, "#3a8a2a"); A.dot(g, 13, 23, 1, "#3a8a2a"); },
+        cog(g) { const teeth = []; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? 9.5 : 13; teeth.push([16 + Math.cos(a) * r, 16 + Math.sin(a) * r]); }
+            A.poly(g, teeth, "#8d97a8"); A.dot(g, 16, 16, 6, "#b0bac9", true); A.dot(g, 16, 16, 2.6, "#4a5260", true); A.shine(g, 12, 11, 2); },
+        toadSkin(g) { g.beginPath(); g.moveTo(6, 10); g.quadraticCurveTo(16, 4, 26, 10); g.quadraticCurveTo(29, 19, 24, 26); g.quadraticCurveTo(16, 30, 8, 26); g.quadraticCurveTo(3, 19, 6, 10); g.closePath();
+            g.fillStyle = "#6f9f3f"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke(); [[11, 13, 2], [20, 12, 1.6], [15, 20, 2.2], [22, 22, 1.4], [9, 21, 1.3]].forEach(([x, y, r]) => A.dot(g, x, y, r, "#4f7a2a")); },
+        iceShard(g) { A.poly(g, [[16, 3], [23, 13], [20, 29], [12, 29], [9, 13]], "#9fe0ff", "#2a6a9a"); A.poly(g, [[16, 3], [23, 13], [16, 17], [9, 13]], "#dff6ff", false); A.line(g, [[16, 17], [16, 28]], "rgba(255,255,255,.6)", 1); },
+        flower(g) { A.line(g, [[16, 29], [16, 17]], "#3f7a2a", 1.8); A.oval(g, 12, 24, 3.6, 1.8, "#5cb85c", true, -0.5);
+            for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; A.oval(g, 16 + Math.cos(a) * 6, 12 + Math.sin(a) * 6, 4, 2.6, "#fff6a8", true, a); } A.dot(g, 16, 12, 3.6, "#f5a623", true); },
+        moss(g) { [[10, 22, 7, 5], [20, 20, 8, 6], [15, 14, 6, 5]].forEach(([x, y, rx, ry]) => A.oval(g, x, y, rx, ry, "#3f9a5a", true));
+            [[9, 20], [19, 17], [15, 12], [22, 23], [12, 25]].forEach(([x, y]) => A.dot(g, x, y, 1.4, "#b8ffd8")); A.oval(g, 16, 18, 13, 11, "rgba(120,255,190,.15)", false); },
+        cactus(g) { A.poly(g, [[13, 6], [19, 6], [20, 28], [12, 28]], "#5fae4a"); A.poly(g, [[7, 13], [11, 13], [11, 21], [13, 21], [13, 24], [7, 24]], "#5fae4a"); A.poly(g, [[25, 10], [21, 10], [21, 17], [19, 17], [19, 20], [25, 20]], "#5fae4a");
+            [[15, 10], [17, 15], [15, 20], [17, 24]].forEach(([x, y]) => A.line(g, [[x, y], [x + 1.5, y - 1.5]], "#f3f0c8", 0.8)); A.dot(g, 16, 5.5, 2.2, "#ff7aa8", true); },
+        snowbloom(g) { A.line(g, [[16, 29], [16, 18]], "#5a8aa8", 1.8);
+            for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2; A.oval(g, 16 + Math.cos(a) * 6.5, 13 + Math.sin(a) * 6.5, 4.4, 2.4, "#e6f6ff", "#5aa8d8", a); } A.dot(g, 16, 13, 3.4, "#9fe0ff", "#2a6a9a"); A.shine(g, 13.5, 11, 1.4); },
+        fang(g) { g.beginPath(); g.moveTo(9, 6); g.quadraticCurveTo(16, 4, 23, 6); g.quadraticCurveTo(22, 18, 13, 28); g.quadraticCurveTo(13, 16, 9, 6); g.closePath(); g.fillStyle = "#f6f1e4"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            A.poly(g, [[8, 4], [24, 4], [23, 8], [9, 8]], "#e88a9a"); A.line(g, [[18, 9], [15, 19]], "rgba(0,0,0,.15)", 1.4); },
+        silk(g) { const cx = 16, cy = 16; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; A.line(g, [[cx, cy], [cx + Math.cos(a) * 13, cy + Math.sin(a) * 13]], "#d8d8e8", 1.1); }
+            [4.5, 8.5, 12.5].forEach(r => { const pts = []; for (let i = 0; i <= 8; i++) { const a = i * Math.PI / 4; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } A.line(g, pts, "#eef0ff", 1.2); }); A.dot(g, cx, cy, 1.4, "#fff"); },
+        herb(g) { A.line(g, [[16, 29], [16, 12]], "#3f7a2a", 1.8); const leaf = (x, y, a, c) => { g.save(); g.translate(x, y); g.rotate(a); A.oval(g, 0, -6, 3.6, 7, c, true); A.line(g, [[0, -1], [0, -11]], "rgba(0,0,0,.2)", 0.8); g.restore(); };
+            leaf(16, 15, -0.9, "#5cb85c"); leaf(16, 15, 0.9, "#5cb85c"); leaf(16, 12, 0, "#7ed36a"); leaf(16, 24, -1.2, "#4aa84a"); },
+        shroom(g) { A.poly(g, [[13, 17], [19, 17], [20, 28], [12, 28]], "#f3e9d6"); g.beginPath(); g.moveTo(4, 19); g.quadraticCurveTo(5, 5, 16, 5); g.quadraticCurveTo(27, 5, 28, 19); g.closePath(); g.fillStyle = "#e0453a"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            [[10, 12, 2.2], [17, 9, 2], [22.5, 13.5, 2.3], [15, 15, 1.5]].forEach(([x, y, r]) => A.dot(g, x, y, r, "#fff")); },
+        axehead(g) { g.beginPath(); g.moveTo(10, 9); g.quadraticCurveTo(22, 2, 28, 7); g.quadraticCurveTo(23, 16, 28, 25); g.quadraticCurveTo(22, 30, 10, 23); g.closePath(); g.fillStyle = "#b9c2cc"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            A.poly(g, [[4, 12], [11, 12], [11, 20], [4, 20]], "#7d8794"); A.line(g, [[26, 8], [25, 16], [26, 24]], "#eef3f8", 1.4); },
+        iron(g) { const link = (x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 7, 4, 0, 0, Math.PI * 2); g.strokeStyle = OUT; g.lineWidth = 4.6; g.stroke(); g.strokeStyle = "#a7b0bc"; g.lineWidth = 2.6; g.stroke(); g.restore(); };
+            link(11, 20, -0.7); link(21, 12, -0.7); link(16, 16, 0.85); },
+        slime(g) { g.beginPath(); g.moveTo(5, 25); g.quadraticCurveTo(4, 12, 16, 8); g.quadraticCurveTo(28, 12, 27, 25); g.quadraticCurveTo(16, 29, 5, 25); g.closePath(); g.fillStyle = "rgba(118,214,96,.85)"; g.fill(); g.strokeStyle = "#2f6e24"; g.lineWidth = 1.6; g.stroke();
+            A.dot(g, 12, 19, 2.6, "rgba(220,255,200,.75)"); A.dot(g, 20, 21, 1.6, "rgba(220,255,200,.6)"); A.shine(g, 11, 13, 2.6); },
+        ore(g) { A.poly(g, [[5, 22], [8, 11], [16, 6], [25, 10], [28, 20], [21, 27], [10, 27]], "#7d7590"); A.poly(g, [[8, 11], [16, 6], [25, 10], [17, 13]], "#9a92ad", false);
+            [[12, 18, "#ffb04a"], [19, 21, "#ffd24a"], [21, 15, "#ffb04a"], [10, 23, "#ffd24a"]].forEach(([x, y, c]) => A.poly(g, [[x - 1.6, y], [x, y - 1.8], [x + 1.6, y], [x, y + 1.8]], c, false)); },
+        frost(g) { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.save(); g.translate(16, 16); g.rotate(a); A.line(g, [[0, 0], [0, -12]], "#2a6a9a", 3.6); A.line(g, [[0, 0], [0, -12]], "#bfefff", 2); A.line(g, [[0, -7], [-3, -10], [0, -7], [3, -10]], "#bfefff", 1.4); g.restore(); } A.dot(g, 16, 16, 2.4, "#fff", "#2a6a9a"); },
+        ember(g) { A.dot(g, 16, 17, 11, "rgba(255,120,40,.25)"); A.poly(g, [[6, 21], [9, 12], [17, 8], [25, 12], [27, 21], [19, 26], [11, 26]], "#3a1a14");
+            A.line(g, [[10, 14], [14, 18], [12, 23]], "#ff7a2f", 1.6); A.line(g, [[18, 11], [20, 17], [24, 19]], "#ffb04a", 1.4); A.line(g, [[15, 20], [19, 23]], "#ff7a2f", 1.2); },
+        queenSilk(g) { g.beginPath(); g.moveTo(5, 10); g.quadraticCurveTo(16, 4, 27, 10); g.quadraticCurveTo(24, 18, 27, 26); g.quadraticCurveTo(16, 30, 5, 26); g.quadraticCurveTo(8, 18, 5, 10); g.closePath(); g.fillStyle = "#8a4fc9"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            A.line(g, [[7, 14], [25, 14]], "#c99bff", 1.2); A.line(g, [[7, 21], [25, 21]], "#c99bff", 1.2); A.line(g, [[6.5, 17.5], [25.5, 17.5]], "#ffd24a", 1.8); A.shine(g, 11, 11, 2.2); },
+        sandCore(g) { A.dot(g, 16, 16, 12, "rgba(255,210,120,.25)"); A.dot(g, 16, 16, 9.5, "#d9a850", true); g.beginPath(); g.arc(16, 16, 6, 0.3, 4.2); g.strokeStyle = "#fff0c0"; g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.arc(16, 16, 3, 3.4, 7.2); g.stroke(); A.shine(g, 12, 11, 2.2); },
+        frostHeart(g) { A.heartPath(g, 16, 17, 10); g.fillStyle = "#5ab8e8"; g.fill(); g.strokeStyle = "#1f4f7a"; g.lineWidth = 1.6; g.stroke();
+            A.line(g, [[16, 9.5], [16, 26]], "rgba(255,255,255,.45)", 1); A.line(g, [[8, 12], [16, 17], [24, 12]], "rgba(255,255,255,.45)", 1); A.shine(g, 11, 12, 2.4); },
+        captainJaw(g) { g.beginPath(); g.moveTo(5, 10); g.quadraticCurveTo(6, 27, 16, 27); g.quadraticCurveTo(26, 27, 27, 10); g.lineTo(22, 10); g.quadraticCurveTo(21, 20, 16, 20); g.quadraticCurveTo(11, 20, 10, 10); g.closePath(); g.fillStyle = "#efe9dc"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            [11.5, 14.5, 17.5, 20.5].forEach(x => A.poly(g, [[x - 1.2, 19.5], [x + 1.2, 19.5], [x + 1.2, 16.5], [x - 1.2, 16.5]], "#fff", "rgba(0,0,0,.4)")); },
+        slag(g) { A.poly(g, [[4, 23], [7, 14], [13, 9], [20, 10], [27, 16], [26, 25], [16, 28]], "#4a4440"); [[11, 17, 2.4], [19, 15, 1.8], [17, 22, 2.2], [23, 20, 1.4]].forEach(([x, y, r]) => A.dot(g, x, y, r, "#35302c")); A.line(g, [[9, 13], [14, 11]], "#6a625a", 1.2); },
+        ironIngot(g) { A.poly(g, [[4, 23], [9, 13], [27, 13], [28, 23]], "#8d97a8"); A.poly(g, [[9, 13], [27, 13], [24, 9], [12, 9]], "#c9d3e6"); A.line(g, [[12, 18], [22, 18]], "#b0bac9", 1.2); },
+        silkThread(g) { A.poly(g, [[7, 5], [25, 5], [25, 9], [7, 9]], "#9a6a34"); A.poly(g, [[7, 23], [25, 23], [25, 27], [7, 27]], "#9a6a34"); A.poly(g, [[10, 9], [22, 9], [22, 23], [10, 23]], "#f2f0ff");
+            [12, 15, 18, 21].forEach(y => A.line(g, [[10.5, y], [21.5, y - 2]], "#c8c4e6", 0.9)); A.line(g, [[22, 17], [28, 22], [26, 28]], "#f2f0ff", 1.1); },
+        emberCore(g) { A.dot(g, 16, 16, 13, "rgba(255,90,40,.25)"); A.dot(g, 16, 16, 10, "#c8301a", true); A.dot(g, 16, 16, 6.5, "#ff7a2f"); A.dot(g, 16, 16, 3.2, "#ffe27a");
+            A.line(g, [[8, 12], [11, 15]], "#3a1410", 1.4); A.line(g, [[22, 20], [25, 22]], "#3a1410", 1.4); A.line(g, [[19, 8], [21, 11]], "#3a1410", 1.2); },
+        glacierGlass(g) { A.poly(g, [[16, 4], [28, 10], [16, 16], [4, 10]], "#dff6ff"); A.poly(g, [[4, 10], [16, 16], [16, 29], [4, 22]], "#8fd8ff"); A.poly(g, [[28, 10], [16, 16], [16, 29], [28, 22]], "#5ab8e8"); A.line(g, [[8, 12], [8, 18]], "rgba(255,255,255,.7)", 1.2); },
+        toxicGel(g) { g.beginPath(); g.moveTo(16, 4); g.bezierCurveTo(22, 12, 27, 16, 26, 22); g.bezierCurveTo(25, 28, 7, 28, 6, 22); g.bezierCurveTo(5, 16, 10, 12, 16, 4); g.closePath(); g.fillStyle = "#a8e63a"; g.fill(); g.strokeStyle = "#3e6a10"; g.lineWidth = 1.6; g.stroke();
+            A.dot(g, 12, 20, 2.4, "#6fae1e"); A.dot(g, 19, 23, 1.8, "#6fae1e"); A.dot(g, 19, 16, 1.4, "#6fae1e"); A.shine(g, 11.5, 15, 2.2); }
+    };
+    // emoji drawn as a picture (by what it shows), and the materials by their id
+    const ART_FOR = { "✨": "stardust", "💗": "heart", "🪙": "token", "🎁": "gift", "📜": "scroll", "🧰": "chest", "📭": "chestOpen", "💰": "moneybag", "🔥": "flame", "⛺": "tent", "🕯️": "candle", "🔮": "orb", "🔨": "hammer" };
+    const artCache = new Map();
+    function artSprite(name, px) {
+        const key = name + "|" + px;
+        let c = artCache.get(key);
+        if (!c) {
+            c = document.createElement("canvas");
+            const pad = Math.ceil(px * 0.15); c.width = c.height = px + pad * 2;
+            const g = c.getContext("2d"); g.translate(pad, pad); g.scale(px / 32, px / 32);
+            try { ART[name](g); } catch (e) { }
+            artCache.set(key, c);
+            if (artCache.size > 240) artCache.delete(artCache.keys().next().value);
+        }
+        return c;
+    }
+    // (a picture fills its box more than an emoji's letter does: drawn a little smaller, it's the same size on screen)
+    function drawArt(name, x, y, size, rot) {
+        const k = dpr * scale, px = Math.max(4, Math.round(size * 1.1 * k)), c = artSprite(name, px), half = c.width / 2 / k;
+        if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(c, -half, -half, half * 2, half * 2); ctx.restore(); }
+        else ctx.drawImage(c, x - half, y - half, half * 2, half * 2);
+    }
+    // a thing you find (its id): its picture, or its emoji while it hasn't one
+    const itemArt = (id, x, y, size) => (ART[id] ? drawArt(id, x, y, size) : emoji(D.ITEMS[id].icon, x, y, size));
+
+    /* 👥 the people of the Keep: dressed characters (the same drawing as you), each in its own clothes */
+    const NPC_LOOKS = {
+        wizard: { base: { body: "guy", skin: 2 }, wear: { hat: "ht_wizard", hair: "hr_silver", mouth: "xs_beard", top: "sh_robe", bottom: "pa_linen", shoes: "sw_sandals", held: "pouch" } },
+        elder: { base: { body: "guy", skin: 0 }, wear: { hair: "hr_silver", mouth: "xs_beard", glasses: "ledger", top: "ha_warlock", bottom: "pa_linen", shoes: "sw_sandals", held: "candle" } },
+        keeper: { base: { body: "guy", skin: 3 }, wear: { hat: "raffle", hair: "hr_crop", mouth: "mo_stache", top: "crate", bottom: "pa_leather", shoes: "boots" } },
+        farmer: { base: { body: "guy", skin: 2 }, wear: { hat: "cap", hair: "hr_crop", top: "sh_jerkin", bottom: "pa_linen", shoes: "muddy", held: "h_broom" } },
+        granny: { base: { body: "girl", skin: 1 }, wear: { hair: "hr_silver", glasses: "ledger", neck: "nk_scarf", top: "hs_sweater", bottom: "pa_linen", shoes: "sw_sandals" } },
+        kid: { base: { body: "guy", skin: 4 }, wear: { hat: "cap", hair: "hr_spiky", top: "sh_hoodie", shoes: "st_shoes", held: "a_pass" } },
+        elda: { base: { body: "girl", skin: 1 }, wear: { hair: "hr_waves", top: "ha_knight", bottom: "pa_chain", shoes: "boots", neck: "medal", held: "blade" } },
+        peddler: { base: { body: "guy", skin: 3 }, wear: { hat: "ht_beanie", hair: "hr_crop", mouth: "mo_grin", top: "sh_jerkin", bottom: "pa_leather", shoes: "boots", neck: "beads", held: "pouch" } },
+        collector: { base: { body: "girl", skin: 2 }, wear: { hat: "feather", hair: "hr_waves", glasses: "spyglass", top: "sh_royal", bottom: "pa_linen", shoes: "sw_sandals", held: "scroll" } },
+        tinker: { base: { body: "guy", skin: 1 }, wear: { hair: "hr_silver", glasses: "a_joystick", mouth: "mo_stache", top: "crate", bottom: "pa_chain", shoes: "muddy", held: "compass" } }
+    };
+    const NPC_FOR = { "🧙": "wizard", "👴": "elder", "🧔": "keeper", "🧑‍🌾": "farmer", "👵": "granny", "🧒": "kid", "💂‍♀️": "elda", "🧺": "peddler", "🧐": "collector", "🔧": "tinker" };
+    const npcImgs = {};
+    function npcImg(who) {
+        if (!npcImgs[who]) { const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(C.svg(NPC_LOOKS[who], { size: 96, noBg: true })); npcImgs[who] = im; }
+        return npcImgs[who];
+    }
+    // drawn where the emoji was (its middle at x,y): as tall as you (a child a bit less), feet on their shadow
+    function drawNpc(who, x, y, size) {
+        const im = npcImg(who);
+        if (!im.complete || !im.naturalWidth) return false;
+        const h = who === "kid" ? 25 : 31.2, w = h * 200 / 240, feet = y + size * 0.55;
+        ctx.drawImage(im, x - w / 2, feet - h, w, h);
+        return true;
+    }
+    /* 👹 the monsters and the bosses — drawn here, original art: each in a 48 × 48 box, feet on the
+       bottom (y 45), facing right; two steps of a walk (f = 0 / 1). Kept as images like the rest, and a
+       white copy for the flash when one's hit. Drawn by drawFoe (and drawBoss), facing whoever they face. */
+    const bones = "#efe9dc", bonesD = "#b9b2a0", steel = "#aeb8c6", steelD = "#6f7a88", wood = "#7a4f2a", leather = "#6b4423";
+    function skeleton(g, f, hat) {
+        const st = f ? 2 : -2;
+        A.line(g, [[21, 33], [20 + st, 44]], OUT, 4.2); A.line(g, [[21, 33], [20 + st, 44]], bones, 2.4);       // legs
+        A.line(g, [[27, 33], [28 - st, 44]], OUT, 4.2); A.line(g, [[27, 33], [28 - st, 44]], bones, 2.4);
+        A.oval(g, 20 + st, 45, 3, 1.4, bonesD, true); A.oval(g, 28 - st, 45, 3, 1.4, bonesD, true);
+        A.poly(g, [[18, 31], [30, 31], [28, 35], [20, 35]], bones);                                               // hips
+        A.line(g, [[24, 22], [24, 32]], OUT, 3.6); A.line(g, [[24, 22], [24, 32]], bones, 2);                    // spine
+        g.beginPath(); g.ellipse(24, 26, 7, 5.5, 0, 0, Math.PI * 2); g.fillStyle = "rgba(20,12,24,.55)"; g.fill(); // ribs
+        [23, 26, 29].forEach(y => { A.line(g, [[17.5, y], [30.5, y]], OUT, 2.8); A.line(g, [[17.5, y], [30.5, y]], bones, 1.4); });
+        A.dot(g, 24, 13, 7.5, bones, true); A.poly(g, [[19.5, 17], [28.5, 17], [27.5, 22], [20.5, 22]], bones);  // skull, jaw
+        A.dot(g, 21, 13, 2.2, "#1a1020"); A.dot(g, 27, 13, 2.2, "#1a1020"); A.dot(g, 21, 13, 0.9, "#ff4a4a"); A.dot(g, 27, 13, 0.9, "#ff4a4a");
+        A.poly(g, [[23.4, 15.5], [24.6, 15.5], [24, 17.5]], "#1a1020", false); [21.5, 23.5, 25.5].forEach(x => A.line(g, [[x, 19], [x, 21.5]], "rgba(0,0,0,.45)", 0.8));
+        if (hat) A.poly(g, [[16, 11], [32, 11], [30, 6], [24, 4], [18, 6]], "#6a5a48");                           // a rusty helm
+    }
+    const FOE_ART = {
+        imp(g, f) { const st = f ? 1.5 : -1.5;
+            A.poly(g, [[16, 22], [5, 14], [8, 26], [3, 30], [15, 29]], "#4a1a3a"); A.poly(g, [[32, 22], [43, 14], [40, 26], [45, 30], [33, 29]], "#4a1a3a"); // wings
+            A.line(g, [[30, 38], [38, 40], [40, 34]], "#a02a2a", 1.8); A.poly(g, [[40, 31], [42, 35], [38, 35]], "#a02a2a", false);       // tail
+            A.oval(g, 20 + st, 44, 3, 2, "#7a1a1a", true); A.oval(g, 28 - st, 44, 3, 2, "#7a1a1a", true);
+            A.oval(g, 24, 34, 9, 9.5, "#d8403a", true); A.oval(g, 24, 36, 5.5, 5.5, "#f07a5a", false);                                      // body
+            A.dot(g, 24, 20, 9, "#d8403a", true); A.poly(g, [[17, 15], [13, 6], [20, 12]], "#3a1010"); A.poly(g, [[31, 15], [35, 6], [28, 12]], "#3a1010"); // head, horns
+            A.oval(g, 20.5, 19, 2.4, 2.8, "#ffe27a", false); A.oval(g, 27.5, 19, 2.4, 2.8, "#ffe27a", false); A.dot(g, 21, 19.5, 1, "#1a0a0a"); A.dot(g, 28, 19.5, 1, "#1a0a0a");
+            A.line(g, [[20, 24], [22, 25.5], [24, 24.5], [26, 25.5], [28, 24]], "#3a1010", 1.2); },
+        boneWarrior(g, f) { skeleton(g, f, true);
+            A.line(g, [[31, 24], [35, 30]], OUT, 3.4); A.line(g, [[31, 24], [35, 30]], bones, 1.8);                                       // arm, sword
+            A.poly(g, [[34, 30], [36.5, 30], [38, 12], [36.5, 9], [34.5, 12]], "#c9d3e6"); A.poly(g, [[32, 29.5], [38.5, 29.5], [38.5, 31.5], [32, 31.5]], "#8a6a3a");
+            A.dot(g, 15, 29, 7, "#7a4f2a", true); A.dot(g, 15, 29, 4.5, null, steelD); A.dot(g, 15, 29, 1.6, steel); },                    // round shield
+        spearthrower(g, f) { skeleton(g, f, false);
+            A.line(g, [[18, 21], [40, 30]], "#4a3020", 2); A.line(g, [[31, 24], [35, 22]], OUT, 3.4); A.line(g, [[31, 24], [35, 22]], bones, 1.8); // strap, arm
+            A.line(g, [[35, 42], [35, 4]], OUT, 3); A.line(g, [[35, 42], [35, 4]], "#a07a4a", 1.6); A.poly(g, [[35, 0], [37.6, 6], [32.4, 6]], "#dfe7f0");       // spear
+            A.poly(g, [[16.5, 8], [31.5, 8], [30, 10.5], [18, 10.5]], "#c0392b", false); A.poly(g, [[30, 8], [34, 3], [32, 9]], "#ffd24a", false); },            // a headband and feather
+        axeThrower(g, f) { const st = f ? 2 : -2;
+            A.poly(g, [[19 + st, 36], [23 + st, 36], [23 + st, 44], [18 + st, 44]], leather); A.poly(g, [[25 - st, 36], [29 - st, 36], [30 - st, 44], [25 - st, 44]], leather); // legs
+            A.poly(g, [[15, 22], [33, 22], [31, 37], [17, 37]], "#8a5a2b"); A.poly(g, [[16, 31], [32, 31], [32, 33.5], [16, 33.5]], "#3a2618", false); A.dot(g, 24, 32.3, 1.4, "#c9a64a"); // tunic, belt
+            A.dot(g, 24, 15, 7.5, "#e0a878", true); A.poly(g, [[17.5, 16], [30.5, 16], [29, 25], [24, 27], [19, 25]], "#d0742a");               // head, beard
+            A.dot(g, 21.5, 14, 1.2, "#2a1a10"); A.dot(g, 26.5, 14, 1.2, "#2a1a10");
+            A.poly(g, [[16, 12], [32, 12], [30, 7], [18, 7]], steel); A.poly(g, [[16, 11], [11, 5], [17, 8]], "#efe9dc"); A.poly(g, [[32, 11], [37, 5], [31, 8]], "#efe9dc"); // horned helm
+            A.line(g, [[32, 24], [37, 18]], OUT, 3.6); A.line(g, [[32, 24], [37, 18]], "#e0a878", 2);                                       // arm up, the axe
+            A.line(g, [[37, 26], [38, 8]], wood, 2); g.beginPath(); g.moveTo(37.5, 9); g.quadraticCurveTo(45, 6, 46, 12); g.quadraticCurveTo(42, 15, 38, 15); g.closePath(); g.fillStyle = "#c9d2dc"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.4; g.stroke(); },
+        spider(g, f) { for (let i = 0; i < 4; i++) { const k = (i % 2 === f ? 2 : -1), y = 30 + i * 3;
+                A.line(g, [[18, 32], [10, y - 6 + k], [4, y + 4]], OUT, 3); A.line(g, [[18, 32], [10, y - 6 + k], [4, y + 4]], "#2a2433", 1.6);
+                A.line(g, [[30, 32], [38, y - 6 - k], [44, y + 4]], OUT, 3); A.line(g, [[30, 32], [38, y - 6 - k], [44, y + 4]], "#2a2433", 1.6); }
+            A.dot(g, 24, 26, 10, "#2a2433", true); A.dot(g, 24, 26, 6, "#ff7a2f", false); A.dot(g, 24, 26, 3, "#ffd24a", false);        // the bomb on its back
+            A.line(g, [[24, 16], [26, 11]], "#c9b48a", 1.2); A.dot(g, 26.5, 10, 1.6, "#ffe27a");
+            A.dot(g, 24, 37, 5.5, "#3a3046", true); [[21.5, 36], [26.5, 36], [23, 38.5], [25, 38.5]].forEach(([x, y]) => A.dot(g, x, y, 1, "#ff3b3b")); },
+        spiderling(g, f) { for (let i = 0; i < 3; i++) { const k = (i % 2 === f ? 1.5 : -1), y = 36 + i * 3;
+                A.line(g, [[20, 37], [13, y - 4 + k], [9, y + 3]], "#3a2a4a", 1.8); A.line(g, [[28, 37], [35, y - 4 - k], [39, y + 3]], "#3a2a4a", 1.8); }
+            A.dot(g, 24, 37, 6.5, "#5a3a7a", true); A.dot(g, 24, 31, 4, "#4a2a6a", true); A.dot(g, 22.6, 30.5, 0.9, "#ff5a7a"); A.dot(g, 25.4, 30.5, 0.9, "#ff5a7a"); },
+        ironGuard(g, f) { const st = f ? 2 : -2;
+            A.poly(g, [[18 + st, 34], [23 + st, 34], [23 + st, 44], [17 + st, 44]], steelD); A.poly(g, [[25 - st, 34], [30 - st, 34], [31 - st, 44], [25 - st, 44]], steelD);
+            A.poly(g, [[14, 20], [34, 20], [32, 36], [16, 36]], steel); A.line(g, [[24, 21], [24, 35]], steelD, 1.2); A.poly(g, [[14, 20], [34, 20], [34, 24], [14, 24]], "#c9d3e6", false);
+            A.oval(g, 14, 21, 4, 3, "#c9d3e6", true); A.oval(g, 34, 21, 4, 3, "#c9d3e6", true);                                            // pauldrons
+            A.poly(g, [[17, 7], [31, 7], [32, 19], [16, 19]], steel); A.poly(g, [[19, 12], [29, 12], [29, 14.5], [19, 14.5]], "#1a1424", false); // helm, visor
+            A.line(g, [[20, 13.2], [28, 13.2]], "#ffd24a", 1.2); A.poly(g, [[22, 7], [26, 7], [25, 1], [23, 1]], "#c0392b", false); },       // the glow behind it, a plume
+        toad(g, f) {
+            if (f) { A.poly(g, [[10, 36], [2, 44], [8, 44]], "#4a7a2a"); A.poly(g, [[38, 36], [46, 44], [40, 44]], "#4a7a2a"); }          // (leaping: legs out)
+            else { A.oval(g, 11, 41, 6, 3.5, "#4a7a2a", true); A.oval(g, 37, 41, 6, 3.5, "#4a7a2a", true); }
+            A.oval(g, 24, 33, 17, 11, "#5f8f3a", true); A.oval(g, 24, 37, 11, 6, "#c9df9a", false);                                       // body, belly
+            [[14, 28, 1.8], [30, 26, 1.4], [35, 32, 1.6], [19, 24, 1.2]].forEach(([x, y, r]) => A.dot(g, x, y, r, "#4a7a2a"));             // warts
+            A.dot(g, 16, 22, 5, "#5f8f3a", true); A.dot(g, 32, 22, 5, "#5f8f3a", true); A.dot(g, 16, 21.5, 3.2, "#f6f1c8"); A.dot(g, 32, 21.5, 3.2, "#f6f1c8");
+            A.oval(g, 16.5, 21.5, 1.2, 2.2, "#1a1424", false); A.oval(g, 32.5, 21.5, 1.2, 2.2, "#1a1424", false);
+            A.line(g, [[12, 31], [24, 34], [36, 31]], "#2e4a1a", 1.4); },
+        iceGuardian(g, f) { const fl = f ? -1 : 1;
+            A.oval(g, 24, 45, 9, 2.4, "rgba(120,200,255,.35)", false);                                                                       // it floats
+            A.poly(g, [[24, 6 + fl], [33, 20 + fl], [30, 36 + fl], [24, 40 + fl], [18, 36 + fl], [15, 20 + fl]], "#bfefff", "#2a6a9a");
+            A.poly(g, [[24, 6 + fl], [33, 20 + fl], [24, 24 + fl], [15, 20 + fl]], "#e6f9ff", false); A.dot(g, 24, 24 + fl, 4.5, "#3a86ff", "#1f4f9a"); A.dot(g, 24, 24 + fl, 2, "#dff3ff");
+            A.poly(g, [[8, 16 - fl], [12, 12 - fl], [13, 20 - fl]], "#bfefff", "#2a6a9a"); A.poly(g, [[40, 16 - fl], [36, 12 - fl], [35, 20 - fl]], "#bfefff", "#2a6a9a"); },
+        // ---- the bosses (the same box, drawn bigger) ----
+        rattlebones(g, f) { skeleton(g, f, false);
+            A.poly(g, [[15, 22], [33, 22], [35, 38], [13, 38]], "#8a2030"); A.poly(g, [[22, 22], [26, 22], [25, 37], [23, 37]], bones, false); // the captain's coat
+            A.poly(g, [[13, 38], [35, 38], [33, 35], [15, 35]], "#ffd24a", false);
+            A.poly(g, [[10, 10], [38, 10], [34, 3], [24, 6], [14, 3]], "#1a1424"); A.line(g, [[11, 9.5], [37, 9.5]], "#ffd24a", 1.2); A.dot(g, 24, 6.5, 1.6, bones); // tricorne
+            A.line(g, [[33, 26], [40, 22]], OUT, 3.4); A.line(g, [[33, 26], [40, 22]], bones, 1.8);
+            g.beginPath(); g.moveTo(40, 23); g.quadraticCurveTo(47, 12, 42, 4); g.quadraticCurveTo(43, 14, 38.5, 21); g.closePath(); g.fillStyle = "#dfe7f0"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.2; g.stroke(); },
+        ashira(g, f) { for (let i = 0; i < 4; i++) { const k = (i % 2 === f ? 2 : -1.5), y = 34 + i * 2.6;
+                A.line(g, [[17, 36], [8, y - 8 + k], [2, y + 4]], OUT, 3.2); A.line(g, [[17, 36], [8, y - 8 + k], [2, y + 4]], "#3a1f52", 1.8);
+                A.line(g, [[31, 36], [40, y - 8 - k], [46, y + 4]], OUT, 3.2); A.line(g, [[31, 36], [40, y - 8 - k], [46, y + 4]], "#3a1f52", 1.8); }
+            A.oval(g, 24, 37, 12, 8, "#4a2a6a", true); A.oval(g, 24, 37, 6, 3.6, "#8a4fc9", false);                                      // the spider below
+            A.poly(g, [[19, 31], [29, 31], [28, 20], [20, 20]], "#6a3a8e");                                                                // the queen above it
+            A.poly(g, [[17, 8], [31, 8], [33, 24], [15, 24]], "#1a1024", false);                                                         // her hair
+            A.dot(g, 24, 13, 6, "#d9b8e8", true); A.dot(g, 22, 13, 1, "#ff3b6a"); A.dot(g, 26, 13, 1, "#ff3b6a");
+            A.poly(g, [[18.5, 8], [20.5, 3], [22.5, 7], [24, 2], [25.5, 7], [27.5, 3], [29.5, 8]], "#ffd24a");                              // crown
+            A.line(g, [[20, 22], [14, 16]], "#d9b8e8", 1.6); A.line(g, [[28, 22], [34, 16]], "#d9b8e8", 1.6); },
+        kalidor(g, f) { const st = f ? 2 : -2;
+            A.poly(g, [[16 + st, 34], [23 + st, 34], [23 + st, 45], [15 + st, 45]], "#a8854a"); A.poly(g, [[25 - st, 34], [32 - st, 34], [33 - st, 45], [25 - st, 45]], "#a8854a");
+            A.poly(g, [[11, 18], [37, 18], [34, 36], [14, 36]], "#c8963a"); [[17, 24], [29, 28], [22, 32]].forEach(([x, y]) => A.line(g, [[x, y], [x + 4, y - 1]], "#8a6a2a", 1.2)); // a body of sand-stone
+            A.dot(g, 24, 13, 8, "#c8963a", true); A.poly(g, [[15, 11], [33, 11], [34, 15], [14, 15]], "#efe3c8"); A.poly(g, [[31, 13], [38, 20], [33, 15]], "#efe3c8"); // head-wrap
+            A.dot(g, 21, 17, 1.6, "#ffcf4a"); A.dot(g, 27, 17, 1.6, "#ffcf4a");
+            A.line(g, [[35, 22], [41, 32]], OUT, 4); A.line(g, [[35, 22], [41, 32]], "#c8963a", 2.4);
+            A.line(g, [[41, 40], [41, 8]], wood, 2.4); A.poly(g, [[34, 6], [48, 6], [48, 15], [34, 15]], "#9aa3ad"); },                     // the hammer
+        shaiKhold(g, f) { const w = f ? 1.5 : -1.5;
+            A.dot(g, 15, 38 + w * 0.5, 9, "#4a9ac8", true); A.dot(g, 31, 39 - w * 0.5, 8, "#5ab8e8", true); A.dot(g, 23, 32, 9.5, "#5ab8e8", true); // coils
+            [[13, 36], [31, 37], [22, 30]].forEach(([x, y]) => A.line(g, [[x - 3, y], [x + 3, y]], "#bfefff", 1.2));
+            A.line(g, [[23, 26], [24, 16]], OUT, 9.5); A.line(g, [[23, 26], [24, 16]], "#5ab8e8", 7.5);                                      // the neck
+            A.oval(g, 25, 12, 9, 7, "#5ab8e8", true); A.poly(g, [[18, 7], [15, 0], [21, 5]], "#e6f7ff"); A.poly(g, [[29, 6], [32, 0], [31, 7]], "#e6f7ff"); // head, horns
+            A.dot(g, 22, 11, 1.8, "#ffe27a"); A.dot(g, 28.5, 11, 1.8, "#ffe27a"); A.poly(g, [[29, 16], [31, 21], [33, 16]], "#fff"); A.poly(g, [[25, 17], [26.5, 21], [28, 17]], "#fff"); }
+    };
+    // how tall each is drawn (world px), where its feet stand
+    const FOE_H = { imp: 19, boneWarrior: 23, spearthrower: 23, axeThrower: 23, spider: 17, spiderling: 11, ironGuard: 26, toad: 22, iceGuardian: 25, rattlebones: 50, ashira: 54, kalidor: 54, shaiKhold: 54 };
+    const foeCache = new Map();
+    function foeSprite(type, px, frame, flash) {
+        const key = type + "|" + px + "|" + frame + "|" + (flash ? 1 : 0);
+        let c = foeCache.get(key);
+        if (!c) {
+            c = document.createElement("canvas"); c.width = c.height = px;
+            const g = c.getContext("2d"); g.scale(px / 48, px / 48);
+            try { FOE_ART[type](g, frame); } catch (e) { }
+            if (flash) { g.globalCompositeOperation = "source-atop"; g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(0, 0, 48, 48); }
+            foeCache.set(key, c);
+            if (foeCache.size > 160) foeCache.delete(foeCache.keys().next().value);
+        }
+        return c;
+    }
+    // a monster (or a boss) standing at x, feet at y; facing right (dir 1) or left (-1)
+    function drawFoe(type, x, y, h, dir, frame, flash) {
+        const k = dpr * scale, px = Math.max(8, Math.round(h * k)), c = foeSprite(type, px, frame, flash);
+        ctx.save(); ctx.translate(x, y); if (dir < 0) ctx.scale(-1, 1);
+        ctx.drawImage(c, -h / 2, -h * 45 / 48, h, h);
+        ctx.restore();
+    }
     function emojiSprite(ch, px) {
         const key = ch + "|" + px;
         let c = emojiCache.get(key);
@@ -2178,6 +2593,8 @@
         return c;
     }
     function emoji(ch, x, y, size, rot) {
+        const who = NPC_FOR[ch]; if (who && drawNpc(who, x, y, size)) return; // (a person: dressed, like you)
+        const art = ART_FOR[ch]; if (art) return drawArt(art, x, y, size, rot); // (a thing: drawn — see ART)
         const k = dpr * scale, px = Math.max(4, Math.round(size * k)), c = emojiSprite(ch, px), half = c.width / 2 / k;
         if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(c, -half, -half, half * 2, half * 2); ctx.restore(); }
         else ctx.drawImage(c, x - half, y - half, half * 2, half * 2);
@@ -2199,7 +2616,7 @@
         if (p.face < 0) ctx.scale(-1, 1);
         if (heroImg && heroImg.complete) ctx.drawImage(heroImg, -13, -16, 26, 31.2);
         ctx.restore();
-        drawHeld(p, bob);
+        drawHeld(p, bob); drawShieldWall(p);
         if (G.carrying) emoji(G.carrying.icon, p.x, p.y - 30 - bob, 9);
     }
     /* ⚔️ your weapon, in your hand: the grip is the middle of the character's right fist (138.5, 163 in
@@ -2208,6 +2625,7 @@
        · resting: a blade, a lance or a torch raised and forward; a bow, a staff, a sling held ready
        · a slash: an arc through where you aim, top to bottom on the side you face
        · a thrust: straight at it, out and back · anything that shoots: pointed at it while you fight */
+    function drawShieldWall(p) { if (!(G.shieldT > 0)) return; ctx.strokeStyle = `rgba(143,216,255,${0.45 + 0.3 * Math.sin(G.time * 10)})`; ctx.lineWidth = 2.5; circle(p.x, p.y - 6, 17, false); ctx.fillStyle = "rgba(143,216,255,.12)"; circle(p.x, p.y - 6, 17, true); }
     function drawHeld(p, bob) {
         const since = G.time - (p.lastAtk || -99), w = since < 0.7 && p.lastW ? p.lastW : W(), f = p.face < 0 ? -1 : 1;
         const hx = p.x + 5 * f, hy = p.y - 3 - bob;
@@ -2237,6 +2655,9 @@
                 line(-3, 0, 2, 0, woodD, 2.4); ctx.fillStyle = gold; ctx.fillRect(1.5, -3.2, 1.8, 6.4);
                 ctx.fillStyle = steel; ctx.beginPath(); ctx.moveTo(3.3, -1.5); ctx.lineTo(15, -1.2); ctx.lineTo(18, 0); ctx.lineTo(15, 1.2); ctx.lineTo(3.3, 1.5); ctx.closePath(); ctx.fill();
                 line(4, 0, 15.5, 0, steelD, 0.6); break;
+            case "daggers": // two short blades, the second a little behind the first
+                [[0, -2.2], [-1.5, 2.4]].forEach(([dx, dy]) => { line(dx - 2.5, dy, dx + 1.5, dy, woodD, 2); ctx.fillStyle = steelD; ctx.fillRect(dx + 1.2, dy - 1.8, 1.2, 3.6);
+                    ctx.fillStyle = steel; ctx.beginPath(); ctx.moveTo(dx + 2.4, dy - 1); ctx.lineTo(dx + 9.5, dy - 0.4); ctx.lineTo(dx + 11, dy); ctx.lineTo(dx + 9.5, dy + 0.4); ctx.lineTo(dx + 2.4, dy + 1); ctx.closePath(); ctx.fill(); }); break;
             case "lance": // a long shaft and a leaf-shaped head
                 line(-5, 0, 20, 0, wood, 1.8); ctx.fillStyle = gold; ctx.fillRect(19, -1.6, 1.6, 3.2);
                 ctx.fillStyle = steel; ctx.beginPath(); ctx.moveTo(20.5, -2.4); ctx.quadraticCurveTo(25, -2, 28, 0); ctx.quadraticCurveTo(25, 2, 20.5, 2.4); ctx.closePath(); ctx.fill(); break;
@@ -2290,6 +2711,21 @@
         if (e.spawnT > 0) { ctx.strokeStyle = `rgba(255,255,255,${0.3 + 0.5 * Math.sin(e.spawnT * 30) ** 2})`; ctx.lineWidth = 1.5; circle(e.x, e.y, e.r + 6 * e.spawnT, false); return; }
         shadow(e.x, e.y + e.r * 0.8, e.r);
         if (e.elite) { ctx.strokeStyle = `rgba(255,210,74,${0.5 + 0.3 * Math.sin(G.time * 6)})`; ctx.lineWidth = 2; circle(e.x, e.y, e.r + 5, false); }
+        if (FOE_ART[e.type]) { // 👹 its picture: facing you, a step as it walks, white for a moment when it's hit
+            const h = (FOE_H[e.type] || 20) * k, feet = e.y + e.r * 0.8 - z, top = feet - h;
+            const frame = e.type === "toad" ? (e.leapT > 0 ? 1 : 0) : (Math.floor(G.time * 6 + (e.x + e.y) * 0.02) & 1);
+            drawFoe(e.type, e.x, feet, h, Math.cos(e.facing || 0) < 0 ? -1 : 1, frame, e.flash > 0);
+            if (e.type === "spider" && e.fuse != null && Math.floor(e.fuse * 16) % 2) { ctx.fillStyle = "rgba(255,240,200,.9)"; circle(e.x, feet - h * 19 / 48, h * 7 / 48, true); } // its fuse, about to go
+            if (e.ai === "guard") { // its shield, turned to you: hits from the front do little
+                ctx.save(); ctx.translate(e.x, feet - h * 0.5); ctx.rotate(e.facing);
+                const sx = e.r * 0.9; ctx.beginPath(); ctx.moveTo(sx, -8); ctx.lineTo(sx + 4.5, -8); ctx.lineTo(sx + 4.5, 4); ctx.lineTo(sx + 2.2, 9); ctx.lineTo(sx, 4); ctx.closePath();
+                ctx.fillStyle = e.flash > 0 ? "#fff" : "#c9a64a"; ctx.fill(); ctx.strokeStyle = "rgba(24,16,30,.85)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+            }
+            if (e.aiming) { ctx.strokeStyle = "rgba(255,80,80,.8)"; ctx.lineWidth = 1; circle(e.x, feet - h * 0.45, h * 0.55, false); }
+            if (e.hp < e.maxHp) { const w = Math.max(e.r * 2.2, h * 0.7), kk = clamp(e.hp / e.maxHp, 0, 1); ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(e.x - w / 2, top - 4, w, 2.5); ctx.fillStyle = e.elite ? "#ffd24a" : "#ff5a6a"; ctx.fillRect(e.x - w / 2, top - 4, w * kk, 2.5); }
+            if (e.elite) { ctx.fillStyle = "#ffd24a"; ctx.font = "900 6px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("ELITE", e.x, top - 7); }
+            return;
+        }
         ctx.save(); ctx.translate(e.x, e.y - z); ctx.scale(k, k);
         const hurt = e.flash > 0, body = hurt ? "#fff" : e.color;
         const eyes = (y, c) => { ctx.fillStyle = c || "#1a1424"; circle(-R * 0.35, y, 1.3, true); circle(R * 0.35, y, 1.3, true); };
@@ -2321,39 +2757,10 @@
     function drawBoss(b) {
         const hurt = b.flash > 0;
         if (b.spawnT > 0) ctx.globalAlpha = Math.max(0, 1 - b.spawnT);
-        if (b.id === "shaiKhold") {
-            for (let i = b.trail.length - 1; i > 0; i -= 4) { const s = b.trail[i]; const k = 1 - i / 70; ctx.fillStyle = i % 8 ? "#4a9ac8" : "#8fd8ff"; circle(s.x, s.y, 11 * k + 4, true); }
-            shadow(b.x, b.y + 12, 16);
-            ctx.fillStyle = hurt ? "#fff" : "#5ab8e8"; circle(b.x, b.y, 16, true);
-            ctx.fillStyle = "#e6f7ff"; ctx.beginPath(); ctx.moveTo(b.x - 10, b.y - 10); ctx.lineTo(b.x - 4, b.y - 26); ctx.lineTo(b.x, b.y - 12); ctx.lineTo(b.x + 4, b.y - 26); ctx.lineTo(b.x + 10, b.y - 10); ctx.fill();
-            ctx.fillStyle = "#ffe27a"; circle(b.x - 6, b.y - 3, 3, true); circle(b.x + 6, b.y - 3, 3, true); ctx.fillStyle = "#1a1424"; ctx.fillRect(b.x - 6.5, b.y - 5, 1, 4); ctx.fillRect(b.x + 5.5, b.y - 5, 1, 4);
-            ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(b.x - 4, b.y + 6); ctx.lineTo(b.x - 2, b.y + 12); ctx.lineTo(b.x, b.y + 6); ctx.moveTo(b.x + 4, b.y + 6); ctx.lineTo(b.x + 2, b.y + 12); ctx.lineTo(b.x, b.y + 6); ctx.fill();
-        } else if (b.id === "rattlebones") {
-            shadow(b.x, b.y + 14, 18);
-            ctx.fillStyle = hurt ? "#fff" : "#6a6250"; rrect(b.x - 12, b.y - 2, 24, 18, 4); ctx.fill();
-            ctx.strokeStyle = hurt ? "#fff" : "#e8e2d0"; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(b.x - 9, b.y + 2 + i * 5); ctx.lineTo(b.x + 9, b.y + 2 + i * 5); ctx.stroke(); }
-            ctx.fillStyle = hurt ? "#fff" : "#e8e2d0"; circle(b.x, b.y - 10, 10, true);
-            ctx.fillStyle = "#2a1d3a"; circle(b.x - 4, b.y - 11, 2.6, true); circle(b.x + 4, b.y - 11, 2.6, true); ctx.fillStyle = "#ff3b3b"; circle(b.x - 4, b.y - 11, 1, true); circle(b.x + 4, b.y - 11, 1, true);
-            ctx.fillStyle = "#1a1424"; ctx.beginPath(); ctx.moveTo(b.x - 16, b.y - 17); ctx.lineTo(b.x, b.y - 30); ctx.lineTo(b.x + 16, b.y - 17); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#ffd24a"; ctx.fillRect(b.x - 12, b.y - 19, 24, 2); emoji("☠️", b.x, b.y - 23, 6);
-            ctx.fillStyle = "#c9d3e6"; ctx.save(); ctx.translate(b.x + 15, b.y); ctx.rotate(-0.6 + (b.state === "charge" ? 0.8 : 0)); ctx.fillRect(-1.5, -16, 3, 18); ctx.restore();
-        } else if (b.id === "ashira") {
-            shadow(b.x, b.y + 14, 22);
-            ctx.strokeStyle = hurt ? "#fff" : "#2a1a3a"; ctx.lineWidth = 3;
-            for (let i = 0; i < 4; i++) { const k = Math.sin(G.time * 6 + i) * 3; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(b.x - 22, b.y - 14 + i * 9, b.x - 32, b.y - 4 + i * 8 + k); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(b.x + 22, b.y - 14 + i * 9, b.x + 32, b.y - 4 + i * 8 - k); ctx.stroke(); }
-            ctx.fillStyle = hurt ? "#fff" : "#4a2a6a"; ctx.beginPath(); ctx.ellipse(b.x, b.y + 4, 15, 13, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = hurt ? "#fff" : "#6a3a8e"; circle(b.x, b.y - 10, 10, true);
-            ctx.fillStyle = "#ff3b5a"; [[-5, -12], [5, -12], [-2.5, -15], [2.5, -15], [-6, -8], [6, -8]].forEach(([dx, dy]) => circle(b.x + dx, b.y + dy, 1.6, true));
-            ctx.fillStyle = "#ffd24a"; ctx.beginPath(); ctx.moveTo(b.x - 8, b.y - 18); ctx.lineTo(b.x - 5, b.y - 25); ctx.lineTo(b.x - 2, b.y - 19); ctx.lineTo(b.x, b.y - 26); ctx.lineTo(b.x + 2, b.y - 19); ctx.lineTo(b.x + 5, b.y - 25); ctx.lineTo(b.x + 8, b.y - 18); ctx.fill();
-            ctx.fillStyle = "rgba(255,255,255,.18)"; circle(b.x - 4, b.y + 2, 4, true);
-            if (b.reflect > 0) { ctx.strokeStyle = `rgba(192,139,255,${0.5 + 0.4 * Math.sin(G.time * 12)})`; ctx.lineWidth = 2.5; circle(b.x, b.y, b.r + 10, false); }
-        } else {
-            shadow(b.x, b.y + 16, 20);
-            ctx.fillStyle = hurt ? "#fff" : "#c8963a"; ctx.beginPath(); ctx.ellipse(b.x, b.y + 4, 17, 15, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = hurt ? "#fff" : "#8a6a2a"; ctx.fillRect(b.x - 11, b.y - 20, 22, 14);
-            ctx.fillStyle = "#efe3c8"; ctx.beginPath(); ctx.moveTo(b.x - 11, b.y - 16); ctx.quadraticCurveTo(b.x - 22, b.y - 22, b.x - 20, b.y - 32); ctx.lineTo(b.x - 9, b.y - 20); ctx.moveTo(b.x + 11, b.y - 16); ctx.quadraticCurveTo(b.x + 22, b.y - 22, b.x + 20, b.y - 32); ctx.lineTo(b.x + 9, b.y - 20); ctx.fill();
-            ctx.fillStyle = "#ffcf4a"; ctx.fillRect(b.x - 7, b.y - 15, 4, 2); ctx.fillRect(b.x + 3, b.y - 15, 4, 2);
-            ctx.fillStyle = "#6b4423"; ctx.fillRect(b.x + 14, b.y - 6, 3, 18); ctx.fillStyle = "#9aa3ad"; ctx.fillRect(b.x + 10, b.y - 12, 11, 8);
-        }
+        if (b.id === "shaiKhold") for (let i = b.trail.length - 1; i > 0; i -= 4) { const s = b.trail[i]; const k = 1 - i / 70; ctx.fillStyle = i % 8 ? "#4a9ac8" : "#8fd8ff"; circle(s.x, s.y, 11 * k + 4, true); } // its body behind it
+        shadow(b.x, b.y + b.r * 0.85, b.r * 1.1);
+        drawFoe(b.id, b.x, b.y + b.r * 0.85, FOE_H[b.id] || 50, G.player.x < b.x ? -1 : 1, Math.floor(G.time * 4) & 1, hurt);
+        if (b.id === "ashira" && b.reflect > 0) { ctx.strokeStyle = `rgba(192,139,255,${0.5 + 0.4 * Math.sin(G.time * 12)})`; ctx.lineWidth = 2.5; circle(b.x, b.y - 4, b.r + 14, false); } // her reflect aura
         ctx.globalAlpha = 1;
     }
     function drawShot(s) {
@@ -2414,10 +2821,6 @@
             const g2 = ctx.createRadialGradient(x, y - 6, 1, x, y - 6, 12); g2.addColorStop(0, `rgba(255,220,120,${0.9 + 0.1 * Math.sin(T * 9)})`); g2.addColorStop(1, "rgba(255,90,40,.15)"); ctx.fillStyle = g2; rrect(x - 10, y - 13, 20, 14, 7); ctx.fill();
             ctx.fillStyle = "#4a4458"; ctx.fillRect(x - 5, y - 40, 10, 14); return;
         }
-        if (t.st === "storage") { // your chest
-            ctx.fillStyle = "#8b5a2b"; rrect(x - 16, y - 10, 32, 18, 3); ctx.fill(); ctx.fillStyle = "#a8743c"; rrect(x - 16, y - 14, 32, 7, 3); ctx.fill();
-            ctx.fillStyle = "#c9a64a"; ctx.fillRect(x - 16, y - 6, 32, 2); ctx.fillRect(x - 2, y - 8, 4, 6); return;
-        }
         if (t.st === "bed") { ctx.fillStyle = "#6b4423"; rrect(x - 14, y - 22, 28, 44, 3); ctx.fill(); ctx.fillStyle = "#e8eef8"; rrect(x - 11, y - 19, 22, 10, 3); ctx.fill(); ctx.fillStyle = "#5a7fd6"; rrect(x - 12, y - 6, 24, 25, 3); ctx.fill(); return; }
         if (t.st === "door") { ctx.fillStyle = "#6b4423"; ctx.fillRect(x - 12, y - 8, 24, 16); ctx.fillStyle = "#ffd24a"; circle(x + 7, y, 1.3, true); return; }
         if (t.st === "shop") { // a market stall, a shopkeeper behind the counter
@@ -2453,6 +2856,7 @@
         const bob = w.wait > 0 ? 0 : Math.abs(Math.sin(w.walk)) * 1.2;
         shadow(w.x, w.y + 6, 5);
         ctx.save(); ctx.translate(w.x, w.y - bob); if (w.face < 0) ctx.scale(-1, 1); emoji(w.icon, 0, 0, 12); ctx.restore();
+        if (w.trade && !(G.promptKey === "tr:" + w.trade)) drawLabel({ peddler: "🧺 Pip · sells", collector: "🧐 Mara · buys", tinker: "🔧 Tom · bundles" }[w.trade], w.x, w.y - 26 - bob);
         if (G.time - w.said < 3.5) {
             const text = w.says[w.line];
             ctx.font = "700 5px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -2480,7 +2884,7 @@
         if (t.kind === "node") {
             if (!t.grown) return; // picked: nothing left behind (it grows back in a minute)
             ctx.fillStyle = `rgba(200,255,160,${0.18 + 0.1 * Math.sin(G.time * 3 + t.x)})`; circle(t.x, t.y, 9, true);
-            emoji(D.ITEMS[t.res].icon, t.x, t.y - Math.abs(Math.sin(G.time * 2 + t.y)) * 1.5, 11); return;
+            itemArt(t.res, t.x, t.y - Math.abs(Math.sin(G.time * 2 + t.y)) * 1.5, 11); return;
         }
         if (t.kind === "exit") { // the gate home
             ctx.fillStyle = "#6b4423"; ctx.fillRect(t.x - 26, t.y - 26, 8, 32); ctx.fillRect(t.x + 18, t.y - 26, 8, 32); ctx.fillRect(t.x - 28, t.y - 30, 56, 6);
@@ -2513,6 +2917,12 @@
         if (t.kind === "flowers") { const c = ["#ff7aa8", "#ffd24a", "#c99bff", "#ffffff"]; for (let i = 0; i < 7; i++) { const a = i * 2.4 + t.seed, rr = 3 + (i % 3) * 3; ctx.fillStyle = c[(i + t.seed) % 4]; circle(t.x + Math.cos(a) * rr, t.y + Math.sin(a) * rr * 0.6, 1.4, true); } return; }
         if (t.kind === "yard") { ctx.strokeStyle = "#8b5a2b"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(t.x - 26, t.y + 14); ctx.lineTo(t.x - 26, t.y - 20); ctx.lineTo(t.x + 26, t.y - 20); ctx.lineTo(t.x + 26, t.y + 14); ctx.stroke(); ctx.fillStyle = "#6b4423"; [-26, 0, 26].forEach(dx => ctx.fillRect(t.x + dx - 1.5, t.y - 22, 3, 6)); [-26, 26].forEach(dx => ctx.fillRect(t.x + dx - 1.5, t.y - 4, 3, 6)); return; }
         if (t.kind === "guide") { shadow(t.x, t.y + 7, 6); emoji("🧙", t.x, t.y - 2, 14); if (!(G.promptKey && G.promptKey.startsWith("guide"))) emoji("💬", t.x + 9, t.y - 14 + Math.sin(G.time * 3) * 1.2, 7); return; }
+        if (t.kind === "fire" && t.benches) { // ❤️ where it heals: a green ring and a sign
+            const inside = Math.hypot(G.player.x - t.x, G.player.y - t.y) < HEAL_R;
+            ctx.fillStyle = `rgba(125,220,146,${inside ? 0.16 : 0.09})`; circle(t.x, t.y + 2, HEAL_R, true);
+            ctx.save(); ctx.setLineDash([6, 5]); ctx.lineDashOffset = -G.time * 8; ctx.strokeStyle = `rgba(125,220,146,${inside ? 0.95 : 0.7})`; ctx.lineWidth = 2; circle(t.x, t.y + 2, HEAL_R, false); ctx.restore();
+            drawLabel(inside ? "❤️ Healing…" : "❤️ Rest here — heals you", t.x, t.y + 2 + HEAL_R + 7, inside);
+        }
         if (t.kind === "fire") {
             if (t.benches) { ctx.fillStyle = "#6b4423"; rrect(t.x - 30, t.y - 1, 14, 6, 2); ctx.fill(); rrect(t.x + 16, t.y - 1, 14, 6, 2); ctx.fill(); ctx.fillStyle = "#7d7590"; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; circle(t.x + Math.cos(a) * 8, t.y + 4 + Math.sin(a) * 4, 2, true); } }
             emoji("🔥", t.x, t.y + Math.sin(G.time * 8) * 0.8, 14); ctx.fillStyle = `rgba(255,160,60,${0.12 + 0.05 * Math.sin(G.time * 6)})`; circle(t.x, t.y + 4, 26, true); if (!t.benches) emoji("⛺", t.x - 26, t.y - 6, 14); return;
@@ -2574,7 +2984,7 @@
         if (k.kind === "manaPotion") return bottle(k.x, k.y + bob, "#3a8bff");
         if (k.kind === "mana") { ctx.fillStyle = "#6ab8ff"; ctx.beginPath(); ctx.moveTo(k.x, k.y - 4 + bob); ctx.lineTo(k.x + 3, k.y + bob); ctx.lineTo(k.x, k.y + 4 + bob); ctx.lineTo(k.x - 3, k.y + bob); ctx.fill(); return; }
         if (k.kind === "gold") return shard(k.x, k.y + bob, 3.4);
-        if (k.kind === "mat") { ctx.fillStyle = "rgba(255,226,168,.18)"; circle(k.x, k.y + bob, 6, true); return emoji(D.ITEMS[k.id].icon, k.x, k.y + bob, 9); }
+        if (k.kind === "mat") { ctx.fillStyle = "rgba(255,226,168,.18)"; circle(k.x, k.y + bob, 6, true); return itemArt(k.id, k.x, k.y + bob, 9); }
         if (k.kind === "recipe") { ctx.fillStyle = "rgba(255,226,122,.22)"; circle(k.x, k.y + bob, 7, true); return emoji("📜", k.x, k.y + bob, 10); }
         const icon = { stardust: "✨", heart: "💗", token: "🪙", gear: "🎁" }[k.kind];
         emoji(icon, k.x, k.y + bob, k.kind === "token" ? 11 : 9);
@@ -2601,13 +3011,15 @@
         const p = G.player;
         hudSet("hpFill", "w", pct(p.hp, p.maxHp)); hudSet("hpText", "t", `${Math.ceil(p.hp)}/${p.maxHp}`);
         hudSet("mpFill", "w", pct(p.mana, p.maxMana)); hudSet("mpText", "t", `${Math.floor(p.mana)}/${p.maxMana}`);
-        const h = hero(); hudSet("xpFill", "w", h.lv >= D.HERO.cap ? "100%" : pct(h.xp, D.heroNext(h.lv))); hudSet("lvText", "t", `⭐ Lv ${h.lv}`);
-        hudSet("goldTxt", "t", String(G.loot.gold)); hudSet("sdTxt", "t", String(G.loot.stardust)); hudSet("hrTxt", "t", String(G.loot.hearts)); hudSet("tkTxt", "t", String(G.loot.tokens));
-        hudSet("hrBox", "h", !G.loot.hearts); hudSet("tkBox", "h", !G.loot.tokens); // (rare: shown once you find one — room for the 🎒 and ☰)
+        const h = hero(); hudSet("xpFill", "w", h.lv >= D.HERO.cap ? "100%" : pct(h.xp, D.heroNext(h.lv))); hudSet("lvText", "t", `⭐ Lv ${h.lv}${D.pointsLeft(alloc(), h.lv) ? " · " + D.pointsLeft(alloc(), h.lv) + " pts" : ""}`);
+        if ((hudFrame & 31) === 0) paintSkillHint();
+        hudSet("goldTxt", "t", String(G.loot.gold));
         const b = inv(), hpN = D.bagCount(b, "hpPot") + D.bagCount(b, "bigHp"), mpN = D.bagCount(b, "mpPot"), bt = [hpN ? `❤️×${hpN}` : "", mpN ? `🔷×${mpN}` : "", ...(plan.mode === "lobby" ? buffsReady() : G.buffs || []).map(k => BUFFS[k].icon)].filter(Boolean).join(" ");
         hudSet("bagTag", "t", "🎒 " + bt);
         hudSet("bagTag", "h", !bt);
         if (plan.mode === "lobby") hudSet("walletGold", "t", gold().toLocaleString("en-US"));
+        const ab = cls() && D.ABILITIES[D.CLASSES[cls()].ability];
+        hudSet("skillBtn", "h", !ab); if (ab) { hudSet("skillIc", "t", ab.icon); hudSet("skillCd", "t", G.skillCd > 0 ? String(Math.ceil(G.skillCd)) : ""); }
         const w = W(); hudSet("weaponTag", "t", `${w.icon} ${w.name}${w.mana ? ` · 🔷${w.mana}` : ""}`);
         if (G.boss) hudSet("bossFill", "w", pct(Math.max(0, G.boss.hp), G.boss.maxHp));
         // the minimap: 15 times a second is plenty
@@ -2676,6 +3088,7 @@
     }
     function resume() { $("pauseScreen").hidden = true; paused = frozenBy > 0; if (!paused) last = performance.now(); }
     $("pauseBtn").addEventListener("click", () => { if (!$("pauseScreen").hidden) resume(); else pause(); });
+    $("lvBar").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("skills"); });
     $("bagBtn").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("bag"); });
     // ⬅ back to Games (in the app) or Home: at once in the city; on a road it asks first — leaving gives up the trip (half its finds are lost), as ☰ → Give up does
     const goBack = () => { if (inApp) { try { window.parent.postMessage({ kih: "keepClose" }, location.origin); return; } catch (e) { } } location.href = "index.html"; };
@@ -2705,7 +3118,7 @@
         setTimeout(() => {
             running = false; cancelAnimationFrame(raf);
             const L = G.loot, mins = Math.floor(G.time / 60), secs = Math.floor(G.time % 60);
-            const tally = `<div class="tally"><span>✨ ${L.stardust} Stardust</span><span>💗 ${L.hearts} hearts</span><span>🪙 ${L.tokens} tokens</span><span>🔶 ${L.gold} shards → your pouch (${gold().toLocaleString("en-US")})</span>${L.gear ? `<span>🎁 ${L.gear} gear</span>` : ""}</div>`;
+            const tally = `<div class="tally"><span>🔶 ${L.gold} shards → your pouch (${gold().toLocaleString("en-US")})</span></div>`;
             const time = `${mins}:${String(secs).padStart(2, "0")} · ${G.kills} defeated`;
             let html, btns = [];
             const finds = (list) => list.length ? `<div class="tally">${list.map(([id, n]) => `<span>${iconOf(id, 18)} ${n} ${esc(D.ITEMS[id].name)}</span>`).join("")}</div>` : "";
@@ -2717,16 +3130,42 @@
             btns.push(["ghost", "🎒 Open your bag", () => { startLobby(road); openPanel("bag"); }]);
             btns.push(["ghost", `🏘️ Back to ${esc(STORY1.city)}`, () => startLobby(plan.road)]);
             $("endCard").innerHTML = html + tally + btns.map((b, i) => `<button type="button" class="${b[0] === "big" ? "big-btn" : "ghost-btn"}" data-b="${i}">${b[1]}</button>`).join("")
-                + `<p class="note">🧪 This is a demo — The Keep is still being built. What you pick up stays in the Keep for now — ✨ 💗 🪙 aren't added to your account yet (but each new rare or better thing for your 📖 collection is +${D.FIND_TOKENS} 🪙 in your account${me.signedIn ? "" : " once you sign in"}). Tell us what you think!</p>`;
+                + `<p class="note">🧪 This is a demo — The Keep is still being built. What you find stays in The Keep; 🏆 achievements will bring rewards to your account.</p>`;
             $("endCard").querySelectorAll("[data-b]").forEach(el => el.addEventListener("click", () => btns[+el.dataset.b][2]()));
             $("endScreen").hidden = false;
         }, won ? 600 : 900);
     }
 
-    makeHeroImg(); startLobby(); loadMe();
+    /* 📜 the prologue: the year, the kingdom — and who you are (a class: its stats, its weapon, its ability,
+       where your story starts). Shown once your account's loaded, the first time (save.cls). */
+    const PROLOGUE = ["Year 1042 AD. The Kingdom of Eldmere.", "The Warden who kept its roads safe is gone, and monsters creep closer to its towns every night.", "Who are you?"];
+    function showPrologue() {
+        if (cls() || !$("prologue").hidden) return;
+        const card = (id) => { const c = D.CLASSES[id], A = D.ABILITIES[c.ability], W = D.WEAPONS[c.weapon], b = c.base;
+            const st = (k) => { const i = D.STAT_INFO[k]; return `<span>${i.icon} ${b[k]}${i.unit || ""}</span>`; };
+            return `<div class="cls-card"><div class="cls-top"><span class="cls-ic">${c.icon}</span><span><b>${esc(c.name)}</b><small>${esc(c.tag)}</small></span></div>
+                <p>${esc(c.blurb)}</p><div class="cls-stats">${["hp", "mana", "def", "speed", "crit", "luck"].map(st).join("")}</div>
+                <ul><li>${W.icon} <b>${esc(W.name)}</b> — your weapon</li><li>${A.icon} <b>${esc(A.name)}</b> — ${esc(A.desc)}</li><li>🏠 You start: ${esc(c.home)}</li></ul>
+                <button type="button" class="big-btn" data-cls="${id}">Begin as ${/^[AEIOU]/.test(c.name) ? "an" : "a"} ${esc(c.name)}</button></div>`; };
+        $("prologue").innerHTML = `<div class="pro-card"><div class="pro-story">${PROLOGUE.map((l, i) => `<p style="animation-delay:${i * 0.9}s">${esc(l)}</p>`).join("")}</div>
+            <div class="cls-list">${D.CLASS_IDS.map(card).join("")}</div><p class="note">More classes (a merchant, a healer…) come later. 🧪 The Keep is a demo — it starts fresh in this version.</p></div>`;
+        $("prologue").hidden = false; document.body.classList.add("in-prologue"); freeze(true);
+    }
+    $("prologue").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-cls]"); if (!b) return;
+        save.cls = b.dataset.cls; save.alloc = {}; writeSave(save);
+        $("prologue").hidden = true; document.body.classList.remove("in-prologue"); freeze(false);
+        outfit && applyOutfit(outfit); refreshStats(true);
+        const c = D.CLASSES[save.cls];
+        banner(`${c.icon} ${c.name}`, `${c.home} — your story begins`);
+        sfx("level", 0);
+    });
+    const prologueWhenReady = () => { if (!me.loaded) return setTimeout(prologueWhenReady, 200); showPrologue(); };
+
+    makeHeroImg(); startLobby(); loadMe(); prologueWhenReady();
     // (for tests: look inside a run)
     window.KeepDebug = { get G() { return G; }, get stats() { return stats; }, get rooms() { return rooms; }, get floor() { return floorIdx; }, get layout() { return layout; }, get plan() { return plan; },
-        get save() { return save; }, inv, chest, gear, gainItem, openPanel, playRoad, spawnPack, story, roadOpen, get me() { return me; }, get outfit() { return outfit; }, roomPx, startLobby, openStation, D, isSolid: (x, y) => solidAt(x, y) };
+        get save() { return save; }, art: { names: Object.keys(ART), npcs: Object.keys(NPC_LOOKS), foes: Object.keys(FOE_ART), foe: (n, px, f) => foeSprite(n, px, f || 0, false), sprite: (n, px) => artSprite(n, px), npcImg, emojiOf: (n) => (Object.keys(ART_FOR).find(k => ART_FOR[k] === n) || (D.ITEMS[n] && D.ITEMS[n].icon)) }, inv, gear, gainItem, openPanel, playRoad, spawnPack, story, roadOpen, get me() { return me; }, get outfit() { return outfit; }, roomPx, startLobby, openStation, hurtPlayer, D, isSolid: (x, y) => solidAt(x, y) };
 })();
 </script>
 </body>
