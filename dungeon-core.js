@@ -154,8 +154,22 @@
         ashira: { name: "Ashira, the Spider Queen", icon: "🕷️", hp: 620, r: 18, speed: 26, theme: "swamp", attacks: ["webVolley", "summonSpiders", "poisonPuddles", "reflectAura"], color: "#4a2a6a" },
         shaiKhold: { name: "Shai-Khold, the Ice Snake", icon: "❄️", hp: 660, r: 18, speed: 30, theme: "ice", attacks: ["iceNeedles", "summonGuardians", "frostRing"], color: "#5ab8e8" },
         kalidor: { name: "Kalidor of the Sands", icon: "🏜️", hp: 700, r: 19, speed: 24, theme: "desert", attacks: ["sandTraps", "hammerThrow", "spearLines"], color: "#c8963a" },
-        rattlebones: { name: "Captain Rattlebones", icon: "💀", hp: 520, r: 17, speed: 30, theme: "outskirts", attacks: ["boneVolley", "summonBones", "charge"], color: "#e8e2d0" }
+        rattlebones: { name: "Captain Rattlebones", icon: "💀", hp: 520, r: 17, speed: 30, theme: "outskirts", attacks: ["boneVolley", "summonBones", "charge"], color: "#e8e2d0" },
+        /* 👑 (2026-12) each land's lesser (tier 1, by the town) and greater (tier 2, the middle) bosses — giant,
+           crowned kin of the land's own monsters (`art`: whose picture, `size`: how tall) */
+        impLord: { name: "Grubtooth the Imp Lord", icon: "😈", hp: 420, r: 15, speed: 46, attacks: ["emberRing", "summonImps", "charge"], color: "#e0453a", art: "imp", size: 40, tier: 1 },
+        clatter: { name: "Sergeant Clatter", icon: "🦴", hp: 520, r: 16, speed: 32, attacks: ["boneVolley", "summonBones", "charge"], color: "#e8e2d0", art: "boneWarrior", size: 48, tier: 2 },
+        toadKing: { name: "Old Wartjaw, the Toad King", icon: "🐸", hp: 480, r: 17, speed: 22, attacks: ["poisonPuddles", "charge", "emberRing"], color: "#5f8f3a", art: "toad", size: 44, tier: 1 },
+        broodMother: { name: "The Brood Mother", icon: "🕸️", hp: 560, r: 17, speed: 30, attacks: ["summonSpiders", "webVolley", "poisonPuddles"], color: "#2a2433", art: "spider", size: 44, tier: 2 },
+        harrak: { name: "Chieftain Harrak", icon: "🪓", hp: 520, r: 16, speed: 34, attacks: ["axeStorm", "charge", "sandTraps"], color: "#8a5a2b", art: "axeThrower", size: 46, tier: 1 },
+        colossus: { name: "The Iron Colossus", icon: "🛡️", hp: 640, r: 19, speed: 20, attacks: ["spearLines", "charge", "hammerThrow"], color: "#8d97a8", art: "ironGuard", size: 54, tier: 2 },
+        frostwarden: { name: "The Frostwarden", icon: "🧊", hp: 560, r: 16, speed: 26, attacks: ["iceNeedles", "frostRing", "summonGuardians"], color: "#8fd8ff", art: "iceGuardian", size: 46, tier: 1 },
+        frozenChampion: { name: "The Frozen Champion", icon: "🔱", hp: 640, r: 17, speed: 30, attacks: ["boneVolley", "spearLines", "frostRing", "charge"], color: "#d8d0b8", art: "spearthrower", size: 50, tier: 2 }
     };
+    /* 👑 how strong a boss is, by its tier (× its land's toughness): a lesser one, a greater one, the land's own
+       (Story 1's — much stronger than they were) */
+    const BOSS_POWER = { 1: { hp: 0.7, dm: 1.15 }, 2: { hp: 1.1, dm: 1.4 }, 3: { hp: 2, dm: 1.8 } };
+    const bossTier = (id) => (BOSSES[id] && BOSSES[id].tier) || 3;
     const BOSS_ORDER = ["rattlebones", "ashira", "kalidor", "shaiKhold"]; // (the story's order)
     const THEMES = {
         outskirts: { floor: "#4a5a36", floor2: "#435232", wall: "#2a2218", wallTop: "#7a6448", name: "The Fallen Outskirts" },
@@ -206,9 +220,9 @@
         if (r() < L.recipe * mult) out.push({ kind: "recipe" });
         return out;
     }
-    function rollBoss(r, luck) {
-        const B = LOOT.boss, mult = 1 + Math.max(0, luck || 0) / 100;
-        const out = [{ kind: "gold", amount: Math.round(between(r, B.gold[0], B.gold[1]) * mult) }]; // (a boss's hoard — and its own part, from rollMats)
+    function rollBoss(r, luck, tier) {
+        const B = LOOT.boss, mult = (1 + Math.max(0, luck || 0) / 100) * ({ 1: 0.6, 2: 0.85, 3: 1 }[tier] || 1);
+        const out = [{ kind: "gold", amount: Math.round(between(r, B.gold[0], B.gold[1]) * mult) }]; // (a boss's hoard — a lesser one's smaller — and its own part, from rollMats)
         out.push({ kind: "recipe" }); // 📜 a boss always has one
         return out;
     }
@@ -385,6 +399,56 @@
         explorerPack: { kind: "bag", icon: "🎒", name: "Explorer's Pack", rarity: "epic", slots: 10, desc: "Not needed any more — your bag has no limit. The shop will buy it." }
     };
     const GEAR_SLOTS = [{ id: "weapon", icon: "⚔️", name: "Weapon" }, { id: "armour", icon: "🛡️", name: "Armour" }, { id: "charm", icon: "💍", name: "Charm" }];
+    /* 📖 what each material is and what it's good for (2026-12: tap anything and it says what it does — found or not;
+       which two things make what stays a secret till you find its 📜 recipe) */
+    const MAT_DESC = {
+        bone: "Old, dry bone from the skeleton raiders. Sturdy enough to shape into clubs, plates and staff handles — the furnace's everyday stuff.",
+        fang: "A sharp little fang off an imp, with a bite of poison in it. Daggers, spiked clubs and lucky charms.",
+        branch: "A plain stick of wood from a broken crate. Humble, but it goes into more things than anything else: sticks, bows, spears, torches, wands…",
+        feather: "A light, leathery feather from an imp's wing. Bows, lances, cloaks and totems.",
+        rustyBlade: "A notched old blade off a bone warrior. Reforge it into a cleaver or a proper blade, or patch it into mail.",
+        spearTip: "An iron spear point the bone spearthrowers throw. Put it on a shaft for a spear — or a trident.",
+        leather: "Tough leather from an axe thrower's kit. Slings, straps, jerkins and belts.",
+        venomSac: "A swollen sac from an explosive spider — handle with care. It makes blades, staffs and rings venomous.",
+        cog: "A heavy iron cog from an iron guard's armour. Clockwork things: bombs, plate and charms.",
+        toadSkin: "Thick, slick skin of a giant toad. A tough coat — and charms fit for a toad king.",
+        iceShard: "A shard of living ice off an ice guardian; it never melts. Spear points and pendants.",
+        flower: "A wild flower from the farmlands. Brews into a soothing tea, and makes wands, crowns and pins.",
+        moss: "A soft green moss that glows in the dark of the Spider Woods. Brews into a mana draught, and goes into a glowing staff, a cloak and a locket.",
+        cactus: "Juicy cactus flesh from the dunes. Squeeze it for a drink, or use its spines for clubs and plate.",
+        snowbloom: "A rare white flower that only opens on the frost peaks. Elixirs, a bow, a mantle and a pin — all cold and bright.",
+        silk: "Strong spider silk. Bows, cloaks, chain shirts and thread — half the cloth in The Keep starts here.",
+        herb: "A common healing herb — the start of every health and mana potion, and pouches, wreaths and thread.",
+        shroom: "A mushroom that glows faintly. Mana potions, staffs and poison gel.",
+        axehead: "A spare head off an axe thrower's axe. Balance a pair and they fly true.",
+        iron: "Scrap iron off the iron guards. Smelt two into an ingot, or use it as it is in maces, plate and chain.",
+        slime: "Sticky toad slime. Strong potions, amulets, slings, poison gel — and bombs.",
+        ore: "Raw ore from the hills. Plate, rings, lances, axes and charms.",
+        frost: "A crystal of deep frost. Everything cold: bows, rings, wands, blades, glacier glass and the elixir of life.",
+        ember: "A coal that never goes out — imps drop one now and then. Fiery staffs, brands, mail, charms and bombs.",
+        queenSilk: "Silk spun by Ashira herself — shimmering and unbreakable. The finest bows, staffs and robes.",
+        sandCore: "The heart of Kalidor's sandstorm, still swirling. The mightiest maces and rockets.",
+        frostHeart: "The frozen heart of Shai-Khold. Legendary scepters, axes and charms.",
+        captainJaw: "Captain Rattlebones' own jawbone — it still grins. Legendary cutlasses, coats and crowns.",
+        slag: "What's left when two things that don't go together are fused. Worth almost nothing — sell it.",
+        ironIngot: "A bar of good iron, smelted from scrap. Swords, lances, maces, axes, rockets and bands.",
+        silkThread: "Spider silk spun fine with a herb. Vests, pouches, bracelets and belts.",
+        emberCore: "Two embers fused into one blazing core. Rockets, amulets, quills — and something legendary.",
+        glacierGlass: "Frost crystal fused clear as glass. Glacier staffs and frost guards.",
+        toxicGel: "Slime and mushroom fused into a glowing poison. Venom bows, charms and fangs."
+    };
+    const KIND_SAYS = { shot: "shoots", slash: "swings in an arc", thrust: "stabs far ahead", orb: "casts orbs that home in", lob: "throws bombs that burst", flame: "burns everything close", spin: "throws blades that cut through" };
+    // a line on what a thing is: a material's (MAT_DESC), a potion's or bag's own, and for gear what it is and how it fights
+    function itemDesc(id) {
+        const it = Object.prototype.hasOwnProperty.call(ITEMS, id) ? ITEMS[id] : null;
+        if (!it) return "";
+        if (it.kind === "mat") return MAT_DESC[id] || "";
+        if (it.kind !== "gear") return it.desc || "";
+        const W = it.weapon && WEAPONS[it.weapon], slot = GEAR_SLOTS.find(g => g.id === it.slot);
+        const what = it.slot === "weapon" ? (W ? `A weapon — you fight with it as ${W.icon} ${W.name}: it ${KIND_SAYS[W.kind] || "hits"}${W.pierce ? ", through more than one" : ""}.` : "A weapon.")
+            : it.slot === "armour" ? "Armour — worn over your clothes, in your 🛡️ armour slot." : "A charm — worn in your 💍 charm slot.";
+        return `${what} Worn in The Keep on top of your outfit; it grows as you use it (up to Lv ${levelCap(id)}).`;
+    }
     // 🔥 A + B → C (either way round), and the chance it works. A failure loses the materials and potions; gear drops a level (Lv 1 gear breaks)
     const RECIPES = [
         ["herb", "herb", "hpPot", 0.95], ["shroom", "herb", "mpPot", 0.95], ["hpPot", "slime", "bigHp", 0.7],
@@ -552,7 +616,7 @@
         const out = [];
         Object.entries(MAT_DROPS).forEach(([k, list]) => {
             if (!list.some(([m]) => m === id)) return;
-            if (BOSSES[k]) { const road = ROADS.find(r => REGIONS[r].boss === k); if (road) out.push({ how: "boss", who: BOSSES[k].name, road, zones: [] }); return; }
+            if (BOSSES[k]) { const road = ROADS.find(r => REGIONS[r].boss === k || REGIONS[r].lesser.includes(k)); if (road) out.push({ how: "boss", who: BOSSES[k].name, road, zones: [] }); return; }
             if (PROPS[k]) { out.push({ how: "prop", who: PROPS[k].name + "s", road: null, zones: [] }); return; }
             ROADS.forEach(r => { const zs = REGIONS[r].zones.filter(z => z.pool.includes(k)).map(z => z.name); if (zs.length) out.push({ how: "monster", who: ENEMIES[k].name, road: r, zones: zs }); });
         });
@@ -584,6 +648,111 @@
         const W = { common: 6, uncommon: 3, rare: 1 }, list = shopMats().filter(id => W[ITEMS[id].rarity]), total = list.reduce((a, id) => a + W[ITEMS[id].rarity], 0);
         return Array.from({ length: TRADE.bundle.n }, () => { let t = r() * total; for (const id of list) { t -= W[ITEMS[id].rarity]; if (t < 0) return id; } return list[list.length - 1]; });
     }
+    /* ================= 🏘️ the town (2026-12, stage 2): the tavern, the smithy, the market, the quest board ================= */
+    /* 🍺 the tavern: a night's sleep for TAVERN.rest 🔶 — HP and mana full, your progress saved (to your account,
+       signed in) and 🌙 well rested for your next trip (TAVERN.rested on top of your stats) */
+    const TAVERN = { rest: 10, rested: { hp: 20, mana: 20 } };
+    /* ⚒️ the smithy: anything you know the recipe for (but potions — that's the furnace's work), made for sure,
+       for a fee (SMITH.fee of what the thing sells for, at least SMITH.min) — the furnace is free, but a gamble */
+    const SMITH = { fee: 0.6, min: 8 };
+    const smithMakes = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id) && ITEMS[id].kind !== "potion" && RECIPES.some(r => r[2] === id);
+    const smithFee = (id) => Math.max(SMITH.min, Math.round(sellPrice(id) * SMITH.fee));
+    /* 🏪 the market: selling is a haggle. The trader opens below what it's worth (HAGGLE.open × the shop's price)
+       and would pay up to HAGGLE.top × — you don't see that. Ask for more: within reach, they meet you part-way
+       (HAGGLE.meet of the gap); too much, they scoff. Every round tires them (the 😠 gauge: HAGGLE.tire, and
+       more the greedier you are); full, they walk away — and won't buy that thing again today. Ask close enough
+       to their offer (HAGGLE.close of its worth) and it's a deal. Their mood for a thing is the same all day. */
+    const HAGGLE = { open: [0.8, 0.95], top: [1.15, 1.45], meet: 0.5, tire: 0.1, greed: 1, maxStep: 0.6, close: 0.03 };
+    function haggleStart(value, r) {
+        const v = Math.max(1, Math.floor(Number(value) || 0));
+        const open = HAGGLE.open[0] + r() * (HAGGLE.open[1] - HAGGLE.open[0]), top = HAGGLE.top[0] + r() * (HAGGLE.top[1] - HAGGLE.top[0]);
+        return { value: v, offer: Math.max(1, Math.floor(v * open)), top: Math.max(1, Math.floor(v * top)), gauge: 0, rounds: 0, deal: null, walked: false, said: "open" };
+    }
+    // you ask `ask` 🔶 — they take it, meet you part-way, scoff, or (out of patience) walk away
+    function haggleAsk(h, ask) {
+        if (!h || h.deal != null || h.walked) return h;
+        const a = Math.max(1, Math.floor(Number(ask) || 0)), out = { ...h, rounds: h.rounds + 1 };
+        const over = (a - h.offer) / h.value; // (how much more than they offer, of what it's worth)
+        if (a <= h.offer || a - h.offer <= Math.max(1, h.value * HAGGLE.close) && a <= h.top) return { ...out, deal: a, said: "deal" };
+        if (a > h.top) { out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + over * HAGGLE.greed); out.said = "scoff"; }
+        else {
+            out.offer = Math.min(a, h.offer + Math.max(1, Math.round((a - h.offer) * HAGGLE.meet)));
+            out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + over * HAGGLE.greed * 0.5); out.said = "counter";
+            if (out.offer >= a) return { ...out, gauge: Math.min(1, out.gauge), deal: a, said: "deal" };
+        }
+        if (out.gauge >= 1) return { ...out, gauge: 1, walked: true, said: "walk" };
+        return out;
+    }
+    // 🤝 take what they offer now
+    const haggleTake = (h) => (!h || h.deal != null || h.walked ? h : { ...h, deal: h.offer, said: "deal" });
+    // a trader's mood for a thing on a day (the same all day — no asking again for a better one)
+    const haggleFor = (id, n, lv, day) => haggleStart(sellPrice(id, lv) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market:" + day + ":" + id + ":" + (lv || 1)));
+    /* 📊 the market rate: what a thing's worth in Hearthmoor (MARKET.rate × what the shop used to pay). Gideon buys
+       below it and sells above it — haggling pulls him towards it. He sells for at least MARKET.buyLow × the shop's
+       price, more than anyone in town pays you for it (Mara's double too): no buying from him to sell on. Materials
+       come in lots of MARKET.lot. */
+    const MARKET = { rate: 1.6, buyOpen: [2.6, 2.9], buyLow: [2.1, 2.25], insult: 0.85, lot: 5, stock: { mat: 4, potion: 2, gear: 2 } };
+    const marketRate = (id, lv, n) => Math.max(1, Math.round(sellPrice(id, lv) * MARKET.rate)) * Math.max(1, Math.floor(n || 1));
+    // 🛒 buying from him: he asks above the rate; offer less and he comes down part-way (to his lowest, which you don't see) — the same 😠 patience
+    function haggleBuyStart(value, r) {
+        const v = Math.max(1, Math.floor(Number(value) || 0));
+        const open = MARKET.buyOpen[0] + r() * (MARKET.buyOpen[1] - MARKET.buyOpen[0]), low = MARKET.buyLow[0] + r() * (MARKET.buyLow[1] - MARKET.buyLow[0]);
+        return { buy: true, value: v, offer: Math.max(2, Math.ceil(v * open)), top: Math.max(2, Math.ceil(v * low)), gauge: 0, rounds: 0, deal: null, walked: false, said: "open" };
+    }
+    // you offer `bid` 🔶 — he takes it, comes down part-way, scoffs (far too low), or walks away
+    function haggleOffer(h, bid) {
+        if (!h || h.deal != null || h.walked) return h;
+        const b = Math.max(1, Math.floor(Number(bid) || 0)), out = { ...h, rounds: h.rounds + 1 };
+        const under = (h.offer - b) / h.value; // (how far under his price, of what it's worth)
+        if (b >= h.offer || h.offer - b <= Math.max(1, h.value * HAGGLE.close) && b >= h.top) return { ...out, deal: Math.min(b, h.offer), said: "deal" };
+        if (b < h.top * MARKET.insult) { out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + under * HAGGLE.greed * 0.5); out.said = "scoff"; } // (far too low: an insult)
+        else { // (he comes down part-way — never below his lowest)
+            out.offer = Math.max(b, h.top, h.offer - Math.max(1, Math.round((h.offer - b) * HAGGLE.meet)));
+            if (out.offer === h.offer) out.said = "lowest";
+            out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + under * HAGGLE.greed * 0.25); if (out.said !== "lowest") out.said = "counter";
+            if (out.offer <= b) return { ...out, gauge: Math.min(1, out.gauge), deal: b, said: "deal" };
+        }
+        if (out.gauge >= 1) return { ...out, gauge: 1, walked: true, said: "walk" };
+        return out;
+    }
+    const haggleBuyFor = (id, n, day) => haggleBuyStart(sellPrice(id) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market-buy:" + day + ":" + id));
+    // 🛒 what Gideon has for sale today (the same for everyone; each once a day): materials, potions, a little gear — no boss's treasures
+    function marketStock(day) {
+        const r = rng("kih-keep:market-stock:" + day);
+        const potions = Object.keys(ITEMS).filter(id => ITEMS[id].kind === "potion");
+        const gear = Object.keys(ITEMS).filter(id => isGear(id) && TIER[ITEMS[id].rarity] <= 3);
+        return [...pickN(r, shopMats(), MARKET.stock.mat), ...pickN(r, potions, MARKET.stock.potion), ...pickN(r, gear, MARKET.stock.gear)].map(id => { const n = ITEMS[id].kind === "mat" ? MARKET.lot : 1; return { id, n, rate: marketRate(id, 1, n) }; });
+    }
+    /* 📋 the quest board: new quests every BOARD.hours hours (Singapore time), only from the lands the story has
+       reached — 🗡️ hunt so many of a monster (counted as you beat them), or 📦 bring so many of a material (handed in
+       at the board). The higher your ⭐ level, the more you're offered (boardShows) and the more you can take on at
+       once (boardTakes). One you've taken stays till you finish it (or drop it) — only the rest are swapped. Paid in
+       🔶 and ⭐ XP. The same for everyone at the same time with the same lands reached. */
+    const BOARD = { hours: 4, shows: [3, 6], takes: [2, 4], xp: 20 };
+    const boardShows = (lv) => Math.min(BOARD.shows[1], BOARD.shows[0] + Math.floor((Math.max(1, lv || 1) - 1) / 5));
+    const boardTakes = (lv) => Math.min(BOARD.takes[1], BOARD.takes[0] + Math.floor((Math.max(1, lv || 1) - 1) / 10));
+    // which batch of quests it is at a moment (ms): the day and which BOARD.hours-hour stretch of it, in Singapore
+    const boardSlot = (ms) => { const t = new Date(ms + 8 * 3600e3); return t.toISOString().slice(0, 10) + "#" + Math.floor(t.getUTCHours() / BOARD.hours); };
+    const boardNext = (ms) => { const t = ms + 8 * 3600e3, span = BOARD.hours * 3600e3; return (Math.floor(t / span) + 1) * span - 8 * 3600e3; }; // (when the next batch comes)
+    function boardQuests(slot, open, count) {
+        const roads = ROADS.filter(rd => (open || []).includes(rd));
+        if (!roads.length) roads.push(ROADS[0]);
+        const n = Math.max(1, Math.min(BOARD.shows[1], Math.floor(count || BOARD.shows[0])));
+        const r = rng("kih-keep:board:" + slot + ":" + roads.join(","));
+        const foes = [], mats = [];
+        roads.forEach(rd => REGIONS[rd].zones.forEach(z => {
+            z.pool.forEach(f => { if (!foes.some(x => x.id === f)) foes.push({ id: f, road: rd }); (MAT_DROPS[f] || []).forEach(([m]) => { if (!mats.some(x => x.id === m) && TIER[ITEMS[m].rarity] <= 2) mats.push({ id: m, road: rd }); }); });
+            [z.node, z.node2].forEach(m => { if (m && !mats.some(x => x.id === m) && TIER[ITEMS[m].rarity] <= 3) mats.push({ id: m, road: rd }); });
+        }));
+        const kinds = Array.from({ length: n }, (_, i) => (i === 0 ? "hunt" : i === 1 ? "bring" : r() < 0.5 ? "hunt" : "bring")), used = new Set();
+        return kinds.map((kind, i) => {
+            const pool = kind === "hunt" ? foes : mats, list = pool.filter(x => !used.has(x.id)), x = list[Math.floor(r() * list.length)] || pool[Math.floor(r() * pool.length)];
+            used.add(x.id);
+            if (kind === "hunt") { const k = between(r, 5, 10), e = ENEMIES[x.id]; return { id: slot + ":" + i, kind, target: x.id, road: x.road, n: k, pay: Math.round(k * (3 + e.hp / 5) * REGIONS[x.road].mult) }; }
+            const rare = TIER[ITEMS[x.id].rarity] >= 3, k = rare ? between(r, 2, 3) : between(r, 3, 6);
+            return { id: slot + ":" + i, kind, target: x.id, road: x.road, n: k, pay: Math.round(k * sellPrice(x.id) * 2.5) + 10 };
+        });
+    }
     const SAVE_MAX = 300000; // (characters: a save bigger than this isn't kept on your account)
     // 💀 falling on a road: you keep DEATH_KEEP of what you found on that trip (rounded your way) — how many of `n` are lost
     const DEATH_KEEP = 0.5;
@@ -604,7 +773,12 @@
         imp: [["fang", 0.35], ["feather", 0.25], ["ember", 0.04]], boneWarrior: [["bone", 0.4], ["rustyBlade", 0.25]], spearthrower: [["bone", 0.4], ["spearTip", 0.25]], axeThrower: [["axehead", 0.3], ["leather", 0.3]],
         spider: [["silk", 0.35], ["venomSac", 0.2]], spiderling: [["silk", 0.2]], ironGuard: [["iron", 0.4], ["cog", 0.2]], toad: [["slime", 0.4], ["toadSkin", 0.25]], iceGuardian: [["frost", 0.3], ["iceShard", 0.2]],
         crate: [["branch", 0.6]], barrel: [["branch", 0.45]], // (🪵 the wood of a broken crate or barrel)
-        ashira: [["queenSilk", 1]], kalidor: [["sandCore", 1]], shaiKhold: [["frostHeart", 1]], rattlebones: [["captainJaw", 1]]
+        ashira: [["queenSilk", 1]], kalidor: [["sandCore", 1]], shaiKhold: [["frostHeart", 1]], rattlebones: [["captainJaw", 1]],
+        // (the lesser and greater bosses: a haul of their kin's parts — and a chance at the land's own treasure)
+        impLord: [["ember", 1], ["feather", 1], ["fang", 1], ["ember", 0.5]], clatter: [["bone", 1], ["rustyBlade", 1], ["spearTip", 1], ["captainJaw", 0.15]],
+        toadKing: [["toadSkin", 1], ["slime", 1], ["slime", 0.6]], broodMother: [["venomSac", 1], ["silk", 1], ["silk", 1], ["queenSilk", 0.15]],
+        harrak: [["axehead", 1], ["leather", 1], ["leather", 0.6]], colossus: [["cog", 1], ["iron", 1], ["iron", 1], ["sandCore", 0.15]],
+        frostwarden: [["iceShard", 1], ["frost", 1], ["frost", 0.5]], frozenChampion: [["spearTip", 1], ["iceShard", 1], ["snowbloom", 1], ["frostHeart", 0.15]]
     };
     function rollMats(type, r, luck) {
         const mult = 1 + Math.max(0, luck || 0) / 100;
@@ -668,26 +842,26 @@
        inside its walls): three zones (the gate's at the bottom; tougher further
        up), monsters in packs (an elite in the far zone), things to gather,
        crates and barrels, and the road's boss in its lair at the top. */
-    const WILDS = { w: 71, h: 53, pw: 68 * 16, ph: 50 * 16 };
+    const WILDS = { w: 103, h: 93, pw: 100 * 16, ph: 90 * 16 }; // (2026-12: bigger — room for three bosses each)
     const ROADS = ["south", "west", "east", "north"];
     const BANDS = [[0.62, 1], [0.3, 0.62], [0, 0.3]]; // (by the gate · the middle · the far end)
     const REGIONS = {
-        south: { name: "The Farmlands", icon: "🌾", dir: "South", boss: "rattlebones", mult: 1, foes: "Bone raiders and imps",
+        south: { name: "The Farmlands", icon: "🌾", dir: "South", boss: "rattlebones", lesser: ["impLord", "clatter"], mult: 1, foes: "Bone raiders and imps",
             zones: [{ name: "🌾 The wheat fields", pool: ["imp", "boneWarrior"], node: "herb", node2: "flower", colors: ["#8a9a3c", "#829236"] },
                 { name: "🍎 The old orchard", pool: ["boneWarrior", "spearthrower", "imp"], node: "herb", node2: "flower", colors: ["#5c8f40", "#56883b"] },
                 { name: "⛺ The raiders' camp", pool: ["boneWarrior", "spearthrower", "axeThrower"], node: "ore", node2: "flower", colors: ["#7f7350", "#796d4b"] }],
             obstacles: { tree: 12, rock: 6, pond: 1, wall: 4 } },
-        west: { name: "The Spider Woods", icon: "🕸️", dir: "West", boss: "ashira", mult: 1.5, foes: "Spiders, axe throwers and toads",
+        west: { name: "The Spider Woods", icon: "🕸️", dir: "West", boss: "ashira", lesser: ["toadKing", "broodMother"], mult: 1.5, foes: "Spiders, axe throwers and toads",
             zones: [{ name: "🌲 The woods' edge", pool: ["spider", "spiderling", "imp"], node: "shroom", node2: "moss", colors: ["#3f7a3a", "#3a7336"] },
                 { name: "🕸️ The webbed hollow", pool: ["spider", "axeThrower", "spiderling"], node: "shroom", node2: "moss", colors: ["#2f5a2c", "#2b5428"] },
                 { name: "🕷️ The nest", pool: ["spider", "toad", "axeThrower"], node: "herb", node2: "moss", colors: ["#2b3f2a", "#283a27"] }],
             obstacles: { tree: 34, rock: 4, pond: 2, wall: 0 } },
-        east: { name: "The Sunken Dunes", icon: "🏜️", dir: "East", boss: "kalidor", mult: 2, foes: "Axe throwers, iron guards and toads",
+        east: { name: "The Sunken Dunes", icon: "🏜️", dir: "East", boss: "kalidor", lesser: ["harrak", "colossus"], mult: 2, foes: "Axe throwers, iron guards and toads",
             zones: [{ name: "🏜️ The dunes", pool: ["axeThrower", "spearthrower", "toad"], node: "ore", node2: "cactus", colors: ["#c2a266", "#ba9b60"] },
                 { name: "🌵 The cactus flats", pool: ["ironGuard", "toad", "axeThrower"], node: "ore", node2: "cactus", colors: ["#b08d55", "#a88650"] },
                 { name: "🏛️ The sunken ruins", pool: ["ironGuard", "spearthrower", "boneWarrior"], node: "ore", node2: "cactus", colors: ["#8a7552", "#836f4e"] }],
             obstacles: { tree: 8, rock: 14, pond: 1, wall: 8 } },
-        north: { name: "The Frost Peaks", icon: "❄️", dir: "North", boss: "shaiKhold", mult: 2.6, foes: "Ice guardians and iron guards",
+        north: { name: "The Frost Peaks", icon: "❄️", dir: "North", boss: "shaiKhold", lesser: ["frostwarden", "frozenChampion"], mult: 2.6, foes: "Ice guardians and iron guards",
             zones: [{ name: "🌲 The pine slopes", pool: ["iceGuardian", "ironGuard", "spearthrower"], node: "frost", node2: "snowbloom", colors: ["#a9bfcf", "#a2b8c8"] },
                 { name: "🏔️ The ice fields", pool: ["iceGuardian", "ironGuard", "toad"], node: "frost", node2: "snowbloom", colors: ["#c9dbe8", "#c2d4e1"] },
                 { name: "🧊 The Frost King's hall", pool: ["iceGuardian", "ironGuard"], node: "ore", node2: "snowbloom", colors: ["#8fa8c4", "#88a1bd"] }],
@@ -698,27 +872,78 @@
         const R = REGIONS[road]; if (!R) return null;
         const r = rng("kih-keep:road:" + road), W = WILDS.pw, H = WILDS.ph;
         const gate = { x: W / 2, y: H - 20 }, camp = { x: W / 2 + 70, y: H - 70 }, lair = { x: W / 2, y: 120, r: 130 };
+        // 👑 its three lairs: the lesser boss's in the near zone, the greater one's in the middle, the land's own at the far end
+        const lairs = [{ ...lair, boss: R.boss, tier: 3 }, { x: W * (r() < 0.5 ? 0.28 : 0.72), y: H * 0.46, r: 110, boss: R.lesser[1], tier: 2 }, { x: W * (r() < 0.5 ? 0.25 : 0.75), y: H * 0.8, r: 100, boss: R.lesser[0], tier: 1 }];
         const obstacles = [], nodes = [], packs = [], props = [];
-        const clearOf = (x, y, rad) => Math.hypot(x - gate.x, y - gate.y) > 110 && Math.hypot(x - camp.x, y - camp.y) > 60 && Math.hypot(x - lair.x, y - lair.y) > lair.r + rad &&
+        const clearOf = (x, y, rad) => Math.hypot(x - gate.x, y - gate.y) > 110 && Math.hypot(x - camp.x, y - camp.y) > 60 && lairs.every(l => Math.hypot(x - l.x, y - l.y) > l.r + rad) &&
             obstacles.every(o => Math.hypot(x - o.x, y - o.y) > rad + (o.r || Math.max(o.w, o.h) / 2) + 26) && nodes.every(n => Math.hypot(x - n.x, y - n.y) > rad + 30) && props.every(o => Math.hypot(x - o.x, y - o.y) > rad + 24);
         const place = (band, rad) => { for (let i = 0; i < 60; i++) { const x = 40 + r() * (W - 80), y = BANDS[band][0] * H + 30 + r() * ((BANDS[band][1] - BANDS[band][0]) * H - 60); if (clearOf(x, y, rad)) return { x, y }; } return null; };
         const add = (n, mk) => { for (let i = 0; i < n; i++) { const o = mk(i % 3); if (o) obstacles.push(o); } };
-        const O = R.obstacles;
+        const O = Object.fromEntries(Object.entries(R.obstacles).map(([k, n]) => [k, Math.round(n * 1.9)])); // (a bigger land: more of everything)
         add(O.pond, () => { const p = place(1, 46); return p && { kind: "pond", ...p, w: 80 + Math.floor(r() * 20), h: 44 }; });
         add(O.wall, (b) => { const p = place(2 - (b % 2), 40); return p && { kind: "wall", ...p, w: r() < 0.5 ? 80 : 14, h: r() < 0.5 ? 14 : 70 }; });
         add(O.tree, (b) => { const p = place(b, 10); return p && { kind: "tree", ...p, r: 7 }; });
         add(O.rock, (b) => { const p = place(b, 10); return p && { kind: "rock", ...p, r: 9 }; });
-        [[0, 7], [1, 6], [2, 5]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p) nodes.push({ kind: R.zones[band].node, ...p }); } });
-        [[0, 3], [1, 3], [2, 3]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p) props.push({ kind: r() < 0.5 ? "crate" : "barrel", ...p }); } }); // (📦 crates and barrels to break)
-        [[0, 4], [1, 5], [2, 4]].forEach(([band, n]) => {
+        [[0, 12], [1, 11], [2, 9]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p) nodes.push({ kind: R.zones[band].node, ...p }); } });
+        [[0, 5], [1, 5], [2, 5]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p) props.push({ kind: r() < 0.5 ? "crate" : "barrel", ...p }); } }); // (📦 crates and barrels to break)
+        [[0, 7], [1, 8], [2, 7]].forEach(([band, n]) => {
             for (let i = 0; i < n; i++) { let p = null; for (let t = 0; t < 6 && (!p || Math.hypot(p.x - gate.x, p.y - gate.y) < 200); t++) p = place(band, 30); if (p && Math.hypot(p.x - gate.x, p.y - gate.y) < 200) p = null;
                 if (p) packs.push({ zone: band, ...p, types: Array.from({ length: between(r, 2, 3) }, () => pick(r, R.zones[band].pool)), mult: R.mult * (1 + band * 0.2) }); }
         });
         const elite = place(2, 30) || { x: W / 2 + 200, y: H * 0.2 };
         packs.push({ zone: 2, ...elite, types: [pick(r, R.zones[2].pool)], elite: true, mult: R.mult * 1.4 });
         // (and a second thing growing in each place — placed last, so the rest of the map is as it was)
-        [[0, 3], [1, 3], [2, 3]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p && R.zones[band].node2) nodes.push({ kind: R.zones[band].node2, ...p }); } });
-        return { road, gate, camp, lair, obstacles, nodes, props, packs };
+        [[0, 5], [1, 5], [2, 5]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p && R.zones[band].node2) nodes.push({ kind: R.zones[band].node2, ...p }); } });
+        return { road, gate, camp, lair, lairs, obstacles, nodes, props, packs };
+    }
+    /* 🌍 the open world (2026-12, stage 2): one map — Hearthmoor's walls in the middle, a meadow round them, and
+       the four lands around that: the 🌾 Farmlands south, the 🕸️ Spider Woods west, the 🏜️ Sunken Dunes east,
+       the ❄️ Frost Peaks north. Each land is its regionMap turned to face the town (its gate side in, its lair at
+       the far edge); the corners are cliffs. You walk anywhere from the start — "open, but dangerous": the
+       further lands are much tougher, and a boss only wakes once the one before it is beaten (roadOpen). */
+    const WORLD = (() => { const S = WILDS.ph, M = WILDS.pw; return { side: S, mid: M, pw: S * 2 + M, ph: S * 2 + M, town: 352 }; })();
+    // each land's block, and where a point of its own map (gate at the bottom) lands in the world (and back: its depth `ly`)
+    const LANDS = (() => {
+        const S = WORLD.side, M = WORLD.mid, W = WILDS.pw, H = WILDS.ph;
+        return {
+            north: { x0: S, y0: 0, w: M, h: S, turn: false, to: (x, y) => [S + x, y], ly: (x, y) => y },
+            south: { x0: S, y0: S + M, w: M, h: S, turn: false, to: (x, y) => [S + (W - x), S + M + (H - y)], ly: (x, y) => H - (y - S - M) },
+            west: { x0: 0, y0: S, w: S, h: M, turn: true, to: (x, y) => [y, S + (W - x)], ly: (x, y) => x },
+            east: { x0: S + M, y0: S, w: S, h: M, turn: true, to: (x, y) => [S + M + (H - y), S + x], ly: (x, y) => H - (x - S - M) }
+        };
+    })();
+    // which land (x, y) is in — null in the middle (the meadow and the town) and the corners
+    function landAt(x, y) {
+        for (const road of ROADS) { const L = LANDS[road]; if (x >= L.x0 && x < L.x0 + L.w && y >= L.y0 && y < L.y0 + L.h) return road; }
+        return null;
+    }
+    // how far out into its land a point is, as regionMap measures it (y: 0 at the far end … WILDS.ph by the town) — its zone
+    const landDepth = (road, x, y) => LANDS[road].ly(x, y);
+    const worldZoneAt = (x, y) => { const road = landAt(x, y); return road ? { road, zone: zoneAt(road, landDepth(road, x, y)) } : null; };
+    const inCorner = (x, y) => { const S = WORLD.side, M = WORLD.mid; return (x < S || x >= S + M) && (y < S || y >= S + M); };
+    function worldMap() {
+        const S = WORLD.side, M = WORLD.mid, c = { x: WORLD.pw / 2, y: WORLD.ph / 2 }, half = WORLD.town / 2;
+        const town = { ...c, half, gates: { north: { x: c.x, y: c.y - half - 18 }, south: { x: c.x, y: c.y + half + 18 }, west: { x: c.x - half - 18, y: c.y }, east: { x: c.x + half + 18, y: c.y } } };
+        const out = { town, lands: {}, obstacles: [], nodes: [], props: [], packs: [], camps: [], lairs: [] };
+        ROADS.forEach(road => {
+            const L = LANDS[road], m = regionMap(road);
+            const P = (p) => { const [x, y] = L.to(p.x, p.y); return { ...p, x, y, road }; };
+            m.obstacles.forEach(o => out.obstacles.push(L.turn && o.w ? { ...P(o), w: o.h, h: o.w } : P(o)));
+            m.nodes.forEach(n => out.nodes.push(P(n)));
+            m.props.forEach(o => out.props.push(P(o)));
+            m.packs.forEach(pk => out.packs.push(P(pk)));
+            out.camps.push(P(m.camp));
+            m.lairs.forEach(l => out.lairs.push({ ...P(l), boss: l.boss, tier: l.tier }));
+            out.lands[road] = { entry: P(m.gate) }; // (where the land meets the meadow)
+        });
+        return out;
+    }
+    // is (x, y) somewhere you can't stand? (the world's edge, a cliff in a corner, the town's walls, a tree or a rock…)
+    function worldBlocked(map, x, y, pad) {
+        const p = pad || 0, T = map.town;
+        if (x < 4 || y < 4 || x > WORLD.pw - 4 || y > WORLD.ph - 4 || inCorner(x, y)) return true;
+        if (Math.abs(x - T.x) < T.half + p && Math.abs(y - T.y) < T.half + p) return true;
+        return map.obstacles.some(o => o.r ? Math.hypot(x - o.x, y - o.y) < o.r + p : Math.abs(x - o.x) < o.w / 2 + p && Math.abs(y - o.y) < o.h / 2 + p);
     }
     /* 📜 the stories. Story 1, "The Missing Warden": the roads open one after
        another (roadOpen); each boss leaves a clue (STORY[0].beats[road].after);
@@ -751,8 +976,10 @@
         ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, whereFound, TRADE, BOSS_MATS, tradeBuy, tradePays, peddlerStock, collectorWants, rollBundle, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
         LEVELS, isGear, levelCap, xpToNext, gearEntry, gearAdd, addXp, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, levelBonus, fuseChance, afterFail, startLevel, recipeToLearn,
         WILDS, ROADS, BANDS, REGIONS, zoneAt, regionMap, blockedAt, STORY, roadOpen, nextRoad, SELL, sellPrice,
+        WORLD, LANDS, landAt, landDepth, worldZoneAt, inCorner, worldMap, worldBlocked,
         CLASSES, CLASS_IDS, ABILITIES, SKILL, SKILL_KEYS, skillPoints, cleanAlloc, pointsLeft,
+        MAT_DESC, itemDesc, TAVERN, SMITH, smithMakes, smithFee, HAGGLE, haggleStart, haggleAsk, haggleTake, haggleFor, MARKET, marketRate, haggleBuyStart, haggleOffer, haggleBuyFor, marketStock, BOARD, boardShows, boardTakes, boardSlot, boardNext, boardQuests,
         hashString, rng, TIER, BASE, STATS_BY_SLOT, CAPS, STAT_INFO, tierOf, WEAPONS, FIND_WEAPONS, HELD_WEAPON, weaponFor, statsOf,
-        ENEMIES, ELITE, PROPS, BOSSES, BOSS_ORDER, THEMES, GRID, LOOT, rollDrop, rollProp, rollBoss
+        ENEMIES, ELITE, PROPS, BOSSES, BOSS_ORDER, BOSS_POWER, bossTier, THEMES, GRID, LOOT, rollDrop, rollProp, rollBoss
     };
 });

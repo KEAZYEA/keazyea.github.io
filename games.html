@@ -36,6 +36,7 @@
         .games-tabs .tab-btn .tab-icon { font-size: 1.35rem; line-height: 1.2; }
         /* 🕹️ Play: The Keep on top, the quick games as cards under it */
         .keep-card { position: relative; display: block; width: 100%; margin: 0 0 12px; padding: 0; border: 1px solid rgba(255, 210, 74, 0.55); border-radius: 18px; overflow: hidden; cursor: pointer; text-align: left; color: #fff; font: inherit;
+        .keep-card.maint { filter: grayscale(.75); opacity: .8; } /* 🛠️ The Keep under maintenance */
             background: radial-gradient(circle at 85% 20%, rgba(255, 170, 60, 0.35), transparent 45%), linear-gradient(160deg, #3a2a6a, #1d1838 70%); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); }
         .keep-card:active { transform: scale(0.985); }
         .keep-card.wb-card { border-color: rgba(255, 90, 106, 0.55); background: radial-gradient(circle at 85% 20%, rgba(255, 90, 106, 0.32), transparent 45%), linear-gradient(160deg, #4a2040, #1d1838 70%); }
@@ -698,7 +699,7 @@
         };
         let keepUid = "guest";
         const KEEP_CLASS = Object.assign(Object.create(null), { mage: "🔮 Mage", knight: "🛡️ Knight", assassin: "🗡️ Assassin" }); // (the class you picked in The Keep)
-        // The Keep keeps your progress on this device for now (dungeon.html): Story 1's four roads, your shards, what you've found.
+        // The Keep keeps your progress on this device for now (dungeon.html): Story 1's four bosses, your shards, what you've found.
         function keepProgress() {
             let s = {};
             try { s = JSON.parse(localStorage.getItem("kih_keep_v2:" + keepUid)) || {}; } catch (e) { } // (dungeon.html's SAVE_KEY — v2: the class game)
@@ -711,7 +712,7 @@
             $("gameArea").innerHTML = `<button type="button" class="keep-card" id="keepCard">
                     <span class="keep-new">🧪 DEMO</span>
                     <div class="keep-top"><div class="keep-art">🏰</div><div><div class="keep-name">The Keep</div><div class="keep-sub">An open-world adventure, as your own character — 📜 Story 1: The Missing Warden · a demo, still being built</div></div></div>
-                    <div class="keep-stats">${k.cls ? `<span>${k.cls}</span>` : ""}<span>⭐ Lv ${k.lv}</span><span>🗺️ ${k.cleared === 4 ? "Story 1 done ✅" : `Roads cleared · ${k.cleared}/4`}</span><span>🔶 ${k.shards.toLocaleString("en-US")} shards</span><span>📖 ${k.found} found</span></div>
+                    <div class="keep-stats">${k.cls ? `<span>${k.cls}</span>` : ""}<span>⭐ Lv ${k.lv}</span><span>🗺️ ${k.cleared === 4 ? "Story 1 done ✅" : `👑 Bosses beaten · ${k.cleared}/4`}</span><span>🔶 ${k.shards.toLocaleString("en-US")} shards</span><span>📖 ${k.found} found</span></div>
                     <div class="keep-bar"><i style="width:${Math.round(k.cleared / 4 * 100)}%"></i></div>
                     <span class="keep-go">⚔️ ${k.cls ? "Keep going" : "Play"} · 📱 sideways</span></button>
                 <button type="button" class="keep-card wb-card" id="wbCard"><span class="keep-new">NEW</span>
@@ -723,6 +724,7 @@
                     return `<button type="button" class="arcade-card" data-game="${g}"><span class="ac-icon">${c.icon}</span><span class="ac-name">${esc(c.name)}</span><span class="ac-best">${b ? `Best: ${b}` : "Tap to play"}</span></button>`; }).join("")}</div>`;
             markBonusTab(); markRunTabs();
             prefetchGames();
+            markKeepMaint();
         }
         // the big games' files, fetched while you look at the cards — so tapping one opens it sooner
         let prefetched = false;
@@ -733,7 +735,24 @@
                 const l = document.createElement("link"); l.rel = "prefetch"; l.href = href; document.head.appendChild(l);
             });
         }
-        function openKeep() {
+        /* 🛠️ The Keep under maintenance (AppState.canPlayKeep — only the owner's account gets in): the card says so,
+           and tapping it says sorry instead of opening it */
+        async function keepAllowed() {
+            try { const A = await appStateReady(); if (A.waitForAuthReady) await A.waitForAuthReady(); return !A.canPlayKeep || A.canPlayKeep() === true; } catch (e) { return false; }
+        }
+        function markKeepMaint() {
+            keepAllowed().then(ok => {
+                const c = $("keepCard"); if (!c || ok) return;
+                c.classList.add("maint");
+                const tag = c.querySelector(".keep-new"); if (tag) tag.textContent = "🛠️ MAINTENANCE";
+                const go = c.querySelector(".keep-go"); if (go) go.textContent = "🛠️ Under maintenance — back soon";
+            });
+        }
+        async function openKeep() {
+            if (!(await keepAllowed())) {
+                if (window.KihDialog) KihDialog.alert({ icon: "🛠️", title: "Under maintenance", message: "Sorry — The Keep is under maintenance right now. It'll be back soon!" });
+                return;
+            }
             try { if (window.top !== window && typeof window.top.openKeepHome === "function") { window.top.openKeepHome(); return; } } catch (e) { }
             location.href = "dungeon.html"; // (Games on its own: just go there)
         }
