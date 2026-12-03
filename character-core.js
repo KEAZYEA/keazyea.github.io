@@ -61,7 +61,7 @@
         hr_spiky: { slot: "hair", look: "spiky" }, hr_twin: { slot: "hair", look: "twin" },
         // hats
         cap: { slot: "hat", look: "cap" }, crown: { slot: "hat", look: "crown" }, raffle: { slot: "hat", look: "tophat" }, clover: { slot: "hat", look: "hairpin" },
-        a_laurel: { slot: "hat", look: "laurel" }, feather: { slot: "hat", look: "plume" },
+        a_laurel: { slot: "hat", look: "laurel" }, feather: { slot: "hat", look: "plume" }, kp_warden: { slot: "neck", look: "warden" },
         h_king: { slot: "hat", look: "pumpkin" }, ha_witch: { slot: "hat", look: "witch" },
         // eyes
         st_eyes: { slot: "eyes", look: "starter" }, mark: { slot: "eyes", look: "hunter" }, star: { slot: "eyes", look: "starry" },
@@ -404,6 +404,7 @@
         // a red push-pin (📌) stuck in the top, on your left
         if (look === "pin") return `<path d="M86,143 L80,151" stroke="#9aa0a8" stroke-width="2" stroke-linecap="round"/>`
             + `<path d="M83,138 L91,146 L88,148 L81,141 Z" fill="#b5172f" ${ol(1.6)}/><circle cx="89" cy="136" r="6" fill="#e0245e" ${ol(1.8)}/><circle cx="87.5" cy="134.5" r="1.8" fill="#fff" opacity=".75"/>`;
+        if (look === "warden") return `<path d="M88,116 Q100,132 112,116" fill="none" stroke="#6b7280" stroke-width="2.4" stroke-dasharray="3 2"/><path d="M100,128 L111,132 L110,144 Q108,151 100,155 Q92,151 90,144 L89,132 Z" fill="#c9d3e6" ${ol(2.2)}/><path d="M100,131.5 L107.5,134.2 L106.8,143.4 Q105.4,148.4 100,151.2 Q94.6,148.4 93.2,143.4 L92.5,134.2 Z" fill="#3b5ba5"/><path d="M100,135 l1.7,3.6 3.9,.4 -2.9,2.6 .9,3.8 -3.6,-2.1 -3.6,2.1 .9,-3.8 -2.9,-2.6 3.9,-.4 z" fill="#ffd24a"/>`; // 🛡️ the Warden's Crest
         if (look === "medal") return `<path d="M90,120 L100,136 L110,120" fill="none" stroke="#c0392b" stroke-width="5"/><path d="M95,120 L100,130 L105,120" fill="none" stroke="#2f5fb3" stroke-width="3"/><circle cx="100" cy="142" r="8" fill="#f2c94c" ${ol(2.2)}/><path d="M100,137 l1.6,3.4 3.6,.4 -2.7,2.4 .8,3.6 -3.3,-1.9 -3.3,1.9 .8,-3.6 -2.7,-2.4 3.6,-.4 z" fill="#b8860b"/>`;
         if (look === "key") return chain("#d4a017") + `<circle cx="100" cy="134" r="5" fill="none" stroke="#d4a017" stroke-width="3"/><path d="M100,139 L100,152 M100,146 L105,146 M100,150 L104,150" stroke="#d4a017" stroke-width="3" stroke-linecap="round"/>`;
         if (look === "scarf") return path("M74,118 Q100,132 126,118 L128,126 Q100,142 72,126 Z", "#c0392b", 2.2) + path("M108,128 L116,128 L118,156 L108,156 Z", "#c0392b", 2)
@@ -774,6 +775,7 @@
     // ✨ extra detail on epic and legendary things (on top of the figure)
     const FX = {
         laurel: () => spark(62, 50, 5, 0) + spark(138, 50, 5, 0.6) + spark(100, 34, 4, 1.1),
+        warden: () => glow(100, 142, 11, "#ffd24a", 0.3) + spark(113, 132, 4, 0) + spark(87, 148, 3.4, 0.8), // 🛡️ the Warden's Crest shines
         pumpkin: () => `<path d="M70,74 L84,60 L92,78 Z M108,78 L116,60 L130,74 Z M70,96 L78,104 L86,96 L94,106 L100,98 L106,106 L114,96 L122,104 L130,96 Q120,118 100,118 Q80,118 70,96 Z" fill="#ffcf40" opacity=".5"${A("kc-a-pulse")}/>`,
         starry: () => glow(82, 88, 11, "#ffe066", 0.25) + glow(118, 88, 11, "#ffe066", 0.25) + spark(66, 76, 4, 0) + spark(134, 78, 4, 0.7) + spark(128, 100, 3, 1.3),
         coin: () => spark(105, 134, 4, 0) + `<circle cx="100" cy="139" r="11" fill="none" stroke="#ffe066" stroke-width="2" opacity=".5"${A("kc-a-pulse")}/>`,
@@ -806,7 +808,7 @@
     };
     // which look each worn thing's ✨ comes from (by slot, its look)
     const FX_FOR = { hat: { laurel: "laurel", pumpkin: "pumpkin", halo: "halo", crown: "crown", witch: "witch", viking: "viking", santa: "santaHat" },
-        eyes: { starry: "starry", dragon: "dragonEyes" }, glasses: { visor: "visor" }, neck: { coin: "coin", gem: "gem", nazar: "nazar" },
+        eyes: { starry: "starry", dragon: "dragonEyes" }, glasses: { visor: "visor" }, neck: { coin: "coin", gem: "gem", nazar: "nazar", warden: "warden" },
         top: { dragon: "dragon", royal: "royal", plate: "plate", warlock: "warlock", knight: "knight", sweater: "sweater", stargazer: "stargazer", santa: "santaSuit" }, bottom: { shadow: "shadow" },
         held: { sword: "sword", ticket: "ticket", trophy: "trophy", scroll: "scroll", staff: "staff" }, bg: { galaxy: "galaxy" } };
     function svg(outfit, opts) {
@@ -909,7 +911,7 @@
         eyes: { starter: "66.5 48.1 67 67", hunter: "66.5 44.9 72.5 72.5", starry: "58 44.4 84 84", sleepy: "66 32.1 85.2 85.2", fierce: "66.5 47.3 67 67", ice: "66 46.6 70 70", dragon: "66.5 49.5 67 67", starlit: "62 42.5 78.2 78.2" },
         glasses: { monocle: "90 71.5 58.5 58.5", reading: "53 41 94 94", shades: "52 40.8 96 96", visor: "54 42 92 92", aviator: "52 41.2 96 96", heartshades: "52 41.8 96 96", halfmoon: "53 44.5 94 94" },
         mouth: { starter: "89 94.3 22 22", heart: "88.3 92.2 23.5 23.5", lollipop: "89 86.5 42 42", grin: "84 92 32 32", fangs: "87 93 26 26", stache: "76.8 80 46.5 46.5", moon: "67 68.5 66 66", beard: "48.7 68.7 102.6 102.6" },
-        neck: { gem: "80 114 40 40", beads: "74.4 103.4 51.2 51.2", nazar: "80 114.5 40 40", pin: "73 126 29 29", medal: "81 116 38 38", key: "80 116.5 40 40", coin: "80 115.5 40 40", scarf: "68 107 64 64", fang: "80 116.5 40 40", locket: "80 114.1 40 40", comet: "74 109.8 46 46" },
+        neck: { gem: "80 114 40 40", beads: "74.4 103.4 51.2 51.2", nazar: "80 114.5 40 40", pin: "73 126 29 29", medal: "81 116 38 38", warden: "80 122 40 40", key: "80 116.5 40 40", coin: "80 115.5 40 40", scarf: "68 107 64 64", fang: "80 116.5 40 40", locket: "80 114.1 40 40", comet: "74 109.8 46 46" },
         top: { tee: "52 96.5 96 96", jerkin: "52 96.5 96 96", tabard: "52 107 96 96", robe: "48 107.5 104 104", plate: "52 96.5 96 96", dragon: "52 96.5 96 96", apron: "52 102 96 96", cape: "48 107 104 104", warlock: "46 108 108 108", knight: "52 95.5 96 96", hoodie: "52 93.5 96 96", royal: "48 110 104 104", sweater: "52 96.5 96 96", stargazer: "52 96.5 96 96", santa: "51 97.5 98 98" },
         bottom: { starter: "76 161 48 48", linen: "76 160 48 48", breeches: "76 161 48 48", chain: "76 161 48 48", shadow: "76 161 48 48", nebula: "76 161 48 48", santa: "76 161 48 48" },
         shoes: { sneakers: "71 176.8 58 58", muddy: "71 170.3 58 58", swift: "63 162.3 74 74", sandals: "72 179.1 56 56", wings: "54 152.5 92 92", moonboots: "71 170.3 58 58", santa: "71 167.5 58 58" },

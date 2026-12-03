@@ -828,6 +828,15 @@ body {
         .pf-hero-char { display: grid; place-items: center; width: 120px; height: 144px; border-radius: 18px; overflow: hidden; flex-shrink: 0;
             background: radial-gradient(circle at 50% 40%, #3a2f6e, #1c1c38); border: 2px solid var(--kih-accent); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
         .pf-hero-char svg { display: block; width: 100%; height: 100%; }
+        /* ✏️ Edit on your character (Profile): straight to the Wardrobe */
+        .pf-hero-char { position: relative; }
+        .pf-char-edit { position: absolute; right: 6px; top: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(20, 16, 44, 0.82); color: #fff; font: inherit; font-size: 0.74rem; font-weight: 900; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+        .pf-char-edit:active { transform: scale(0.95); }
+        /* 👆 a look picked on your profile, not saved yet */
+        .pf-look-pick { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; margin: -4px 0 12px; padding: 7px 10px; border-radius: 10px;
+            background: rgba(255, 107, 214, 0.12); color: #ff9be4; font-size: 0.78rem; font-weight: 800; text-align: center; }
+        .pf-look-pick button { padding: 6px 14px; border-radius: 999px; border: none; background: #ff6bd6; color: #2a0520; font: inherit; font-size: 0.8rem; font-weight: 900; cursor: pointer; }
         /* Profile → Character / Achievements: two cards, side by side at any width */
         .pf-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 20px; }
         .pf-signin { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 74, 0.55); background: linear-gradient(135deg, rgba(255, 210, 74, 0.12), rgba(138, 109, 255, 0.12)); }
@@ -3588,6 +3597,7 @@ window.closeLegalModal = closeLegalModal;
         }
         document.getElementById("profileBioInput").addEventListener("input", updateBioCount);
         async function loadProfileIntoPage() {
+            pfLook = null; // the look you wear, till you tap another
             let profile = await AppState.getProfile();
             document.getElementById("profileNameInput").classList.remove("input-valid", "input-invalid");
             document.getElementById("nameCheckMsg").classList.remove("show", "msg-valid", "msg-invalid");
@@ -3638,7 +3648,7 @@ window.closeLegalModal = closeLegalModal;
             if (!document.getElementById("page-profile").classList.contains("active")) return false;
             if (!document.getElementById("homeContentWrap").classList.contains("active")) return false;
             let current = getCurrentProfileFormValues();
-            return Object.keys(current).some(k => current[k] !== profileSnapshot[k]);
+            return pfLookPending() || Object.keys(current).some(k => current[k] !== profileSnapshot[k]);
         }
         // "Don't Save": put the form back as it was, so the edits are really gone.
         function discardProfileEdits() {
@@ -3660,6 +3670,31 @@ window.closeLegalModal = closeLegalModal;
         let charFocus = null, charFocusSeen = false, charWearNext = null;
         let charLook = null; // which of your looks you're dressing (null: the one you wear)
         let charRenaming = null; // ✏️ the look whose name you're typing
+        // 👆 Profile: the look you've tapped in "Your looks" (null: the one you wear) —
+        // 💾 Save profile makes it the one you wear
+        let pfLook = null;
+        function pfShownLook() {
+            const st = progressStatus, n = st ? charLooks().length : 0;
+            return pfLook != null && pfLook < n ? pfLook : st ? st.equipped || 0 : 0;
+        }
+        const pfLookPending = () => !!progressStatus && pfShownLook() !== (progressStatus.equipped || 0);
+        document.addEventListener("click", (e) => {
+            const t = e.target.closest("#pfHeroLooks [data-pf-look], #pfCharEdit");
+            if (!t || !progressStatus) return;
+            if (t.id === "pfCharEdit") {
+                // ✏️ straight to the Wardrobe, dressing the look you see here
+                const i = pfShownLook();
+                pfLook = null;
+                charLook = i;
+                charPreview = {};
+                charRenaming = null;
+                charSavedText = "";
+                window.switchProfileTab("char");
+                return;
+            }
+            pfLook = Number(t.dataset.pfLook);
+            renderProfileHero(null);
+        });
         // Tap an item or style (Items, Style, an achievement's reward) for
         // what it is: thing-details.js, told what you own.
         if (window.ThingDetails) ThingDetails.context = () => progressStatus ? { items: progressStatus.items || [], perks: progressStatus.perks || {}, vip: !!progressStatus.vip, outfit: charWorn() } : null;
@@ -3782,19 +3817,24 @@ window.closeLegalModal = closeLegalModal;
             const style = st ? st.style : null;
             // your character's head & shoulders in place of a picture
             const wrap = document.getElementById("pfHeroAvatarWrap");
-            const out = st ? charWorn() : null;
+            // big: the look you've picked below (not saved yet), else the one you wear
+            const shownLook = pfShownLook();
+            const out = !st ? null : shownLook === (st.equipped || 0) ? charWorn() : charLooks()[shownLook];
             let ch = document.getElementById("pfHeroChar");
             if (out) {
                 if (!ch) { ch = document.createElement("span"); ch.id = "pfHeroChar"; ch.className = "pf-hero-char"; wrap.appendChild(ch); }
-                ch.innerHTML = CC.svg(out, { size: 120, animate: true });
+                ch.innerHTML = CC.svg(out, { size: 120, animate: true })
+                    + `<button type="button" class="pf-char-edit" id="pfCharEdit" aria-label="Edit ${escText(CC.lookName(st.lookNames, shownLook))} in the Wardrobe">✏️ Edit</button>`;
             }
-            // your 3 looks, as others see them on your profile (tap one: it shows big)
+            // your 3 looks, as others see them on your profile: tap one to pick it,
+            // 💾 Save profile and it's the one you wear (your picture everywhere)
             const looksRow = document.getElementById("pfHeroLooks");
             if (looksRow) {
                 if (st && ch) {
-                    const mine = { outfits: charLooks(), equipped: st.equipped || 0, lookNames: st.lookNames };
-                    looksRow.innerHTML = allLooksHtml(mine, CC.svg, "Your looks");
-                    wireLooks(looksRow, ch, mine);
+                    const eq = st.equipped || 0, names = st.lookNames;
+                    looksRow.innerHTML = `<div class="vp-looks-title">Your looks <small>· tap one, then 💾 Save to wear it</small></div><div class="vp-looks">${charLooks().map((o, i) =>
+                        `<button type="button" class="vp-look${i === shownLook ? " on" : ""}" data-pf-look="${i}" aria-pressed="${i === shownLook}" aria-label="${escText(CC.lookName(names, i))}${i === eq ? " (wearing)" : ""}">${CC.svg(o, { size: 64 })}<small>${escText(CC.lookName(names, i))}${i === eq ? " ✓" : ""}</small></button>`).join("")}</div>`
+                        + (pfLookPending() ? `<div class="pf-look-pick" id="pfLookPick"><span>👆 ${escText(CC.lookName(names, shownLook))} picked — save to wear it</span><button type="button" id="pfLookSave" onclick="saveProfile()">💾 Save</button></div>` : "");
                 } else looksRow.innerHTML = "";
             }
             document.getElementById("pfHeroAvatar").style.display = out ? "none" : "";
@@ -4514,6 +4554,9 @@ window.closeLegalModal = closeLegalModal;
 
             const user = AppState.getCurrentUser();
             let btn = document.getElementById("saveProfileBtn");
+            if (btn && btn.disabled) return; // already saving (from 💾 Save under your looks too)
+            const pickSave = document.getElementById("pfLookSave");
+            if (pickSave) pickSave.disabled = true;
 
             try {
                 setButtonLoading(btn, true, "Saving...");
@@ -4549,12 +4592,24 @@ window.closeLegalModal = closeLegalModal;
                     currentLevel: updated.currentLevel || 0, currentPower: updated.currentPower || 0
                 };
                 profileSnapshot = getCurrentProfileFormValues(); // as the form now shows it (see loadProfileIntoPage)
+                // 👆 the look you picked: now the one you wear (your picture everywhere)
+                if (user && pfLookPending()) {
+                    const i = pfShownLook();
+                    if (charDraft) await charSave();
+                    charTookLooks(await AppState.equipLook(i));
+                    pfLook = null;
+                    renderProfileHero(null);
+                    renderCharacter();
+                    if (window.applyTopbarChar) applyTopbarChar({ outfit: charWorn() }); // the top bar too, at once
+                }
                                 await refreshTopbar();
                 goHome();
             } catch (e) {
                 showGenericErrorModal(e.message);
             } finally {
                 setButtonLoading(btn, false);
+                const ps = document.getElementById("pfLookSave");
+                if (ps) ps.disabled = false;
             }
         }
         /* ---------------- SETTINGS ---------------- */

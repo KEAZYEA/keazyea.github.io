@@ -277,6 +277,8 @@
         // achievement rewards (Mythic only)
         { id: "a_joystick", icon: "🥽", name: "Gamer Visor", rarity: "epic", perks: [{ kind: "gameTime", value: 1 }, { kind: "blurHints", value: 1 }] },
         { id: "a_laurel", icon: "🌿", name: "Champion's Laurel", rarity: "legendary", perks: [{ kind: "gameMult", value: 5 }] },
+        // 🏰 The Keep's one reward that leaves it: finish Story 1 (The Missing Warden) — api/progress.js keepStoryReward
+        { id: "kp_warden", icon: "🛡️", name: "Warden's Crest", rarity: "legendary", keep: "story1", perks: [{ kind: "loginStardust", value: 10 }] },
         { id: "a_pass", icon: "🎡", name: "Regular's Pass", rarity: "epic", perks: [{ kind: "weeklyTickets", value: 1 }, { kind: "loginBonus", value: 1 }] },
         { id: "a_charm", icon: "🧿", name: "Hunter's Charm", rarity: "epic", perks: [{ kind: "secretChance", value: 1 }, { kind: "stakeMult", value: 5 }] },
         // 🎃 Halloween 2026 (Trick or Treat, 31 Oct only) — limited
