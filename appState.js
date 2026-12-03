@@ -70,6 +70,10 @@ const storage = getStorage(app);
 const googleProvider = new GoogleAuthProvider();
 
 const ADMIN_UID = "Ts92RY0ipMYDRJa2s5toQfDYxtp1"; // your uid — only this account can use admin.html
+/* 🛠️ The Keep, closed for maintenance (2026-12): only your account (ADMIN_UID) can open it — everyone else
+   sees "Sorry — under maintenance". To open it to everyone again: KEEP_OPEN = true. (A notice in the page —
+   it keeps players out; the Keep pays out nothing real, so that's all it needs.) */
+const KEEP_OPEN = false;
 // Same Vercel API store.html calls. Only when the site is run on your own
 // computer (localhost) can it point somewhere else, to try a test deployment
 // of the API before it goes live: localStorage.setItem("kih_api_base", "<url>").
@@ -129,6 +133,8 @@ onAuthStateChanged(auth, (user) => {
 
 /* ---------------- AUTH ---------------- */
 
+// 🛠️ can this account play The Keep? (KEEP_OPEN, above — closed for maintenance: only ADMIN_UID's) — here, where the signed-in user is known
+function canPlayKeep() { const u = currentUser; return KEEP_OPEN || (!!u && u.uid === ADMIN_UID); }
 function waitForAuthReady() {
     return authReady;
 }
@@ -5954,7 +5960,7 @@ async function maybeRefreshAd(containerId) {
 
     return {
         // auth
-        signIn, signOut: signOutUser, getCurrentUser, onAuthChange, waitForAuthReady, getIdToken,
+        signIn, signOut: signOutUser, getCurrentUser, onAuthChange, waitForAuthReady, getIdToken, canPlayKeep,
         listPolls, votePoll, adminPolls,
         submitBugReport, myBugReports, adminBugReports, BUG_REPORT_MAX_IMAGES,
         uploadChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
