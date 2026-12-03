@@ -707,6 +707,22 @@ describe("in the app: hearts, named looks, friends' name effects, popups", () =>
             assert.match(page, /wireLooks\(row, (charEl|av), card\);/);
         }
     });
+    test("👆 your profile: tap one of your looks, 💾 Save profile wears it; ✏️ Edit opens the Wardrobe on it", () => {
+        // tapping picks it (big on your card), nothing saved yet
+        assert.match(index, /data-pf-look="\$\{i\}"/);
+        assert.match(index, /pfLook = Number\(t\.dataset\.pfLook\);\s*renderProfileHero\(null\);/);
+        assert.match(index, /const out = !st \? null : shownLook === \(st\.equipped \|\| 0\) \? charWorn\(\) : charLooks\(\)\[shownLook\];/);
+        // a picked look counts as an unsaved change; opening the page starts from the one you wear
+        assert.match(index, /return pfLookPending\(\) \|\| Object\.keys\(current\)\.some/);
+        assert.match(index, /async function loadProfileIntoPage\(\) \{\s*pfLook = null;/);
+        // Save profile (or 💾 Save right under your looks — once, however fast you tap): wear it
+        assert.match(index, /<button type="button" id="pfLookSave" onclick="saveProfile\(\)">💾 Save<\/button>/);
+        assert.match(index, /if \(btn && btn\.disabled\) return; \/\/ already saving/);
+        assert.match(index, /if \(user && pfLookPending\(\)\) \{\s*const i = pfShownLook\(\);\s*if \(charDraft\) await charSave\(\);\s*charTookLooks\(await AppState\.equipLook\(i\)\);/);
+        // ✏️ Edit: the Wardrobe, dressing the look you see
+        assert.match(index, /id="pfCharEdit"/);
+        assert.match(index, /if \(t\.id === "pfCharEdit"\) \{[\s\S]{0,200}charLook = i;[\s\S]{0,200}window\.switchProfileTab\("char"\);/);
+    });
     test("✏️ name a look in the Wardrobe; its name shows everywhere you see the look", () => {
         assert.match(index, /data-ch-rename="\$\{li\}" aria-label="Name this look">✏️ Name<\/button>/);
         assert.match(index, /<input type="text" id="chLookName" maxlength="\$\{CC\.LOOK_NAME_MAX\}"/);

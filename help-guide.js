@@ -29,8 +29,8 @@
        tiles: "bosses" — the answer also shows every boss as a picture to tap */
     const TOPICS = [
         // ----- you -----
-        { id: "profile", broad: true, title: "👤 Your profile", k: ["profile", "my profile", "my account", "account page", "my card", "my stats", "me page"],
-            a: "Tap <b>your character</b> at the top left of Home (or ☰ → Profile). It shows your card as others see it — your character, badges and 💗 hearts — and <b>✏️ Edit details</b> for your name, bio and game stats.",
+        { id: "profile", broad: true, title: "👤 Your profile", k: ["profile", "my profile", "my account", "account page", "my card", "my stats", "me page", "change look", "switch look", "equip look", "wear look", "default picture"],
+            a: "Tap <b>your character</b> at the top left of Home (or ☰ → Profile). It shows your card as others see it — your character, badges and 💗 hearts — and <b>✏️ Edit details</b> for your name, bio and game stats. Tap one of <b>Your looks</b> and <b>💾 Save profile</b> to wear it (your picture everywhere); <b>✏️ Edit</b> on your character opens the Wardrobe on that look.",
             go: { page: "profile" }, show: "#topbarAvatarWrap" },
         { id: "editProfile", title: "✏️ Change your name or details", k: ["change name", "edit name", "rename", "username", "name", "nickname", "bio", "edit profile", "trophies", "power", "clan name", "level", "server", "game stats", "change clan", "my clan name", "update profile"],
             a: "Open <b>Profile → ✏️ Edit details</b>. Change your in-game name, bio, server, level, trophies, power and clan there, then tap <b>Save profile</b>.",
