@@ -127,6 +127,7 @@ describe("questions people ask", () => {
             "compare bosses", "shai khold", "how strong is the ice snake"],
         tips: ["team comps", "strategy tips"],
         inbox: ["inbox", "where are my notifications", "did i get a gift"],
+        notifications: ["how do i turn on notifications", "turn off notifications", "chrome notifications", "alert me"],
         news: ["news", "polls"],
         settings: ["settings"],
         signIn: ["how do i log in", "sign out", "login with google"],

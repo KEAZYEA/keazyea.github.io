@@ -18,6 +18,7 @@
  */
 
 const { getFirebaseAdmin } = require("./_lib");
+const { sendPush } = require("./_push"); // 📣 and a Chrome notification, for whoever turned them on
 
 // The browser computes getWeekId() from each visitor's OWN local clock, so
 // clients in different timezones already disagree about the current week by
@@ -74,7 +75,12 @@ module.exports = async (req, res) => {
         "Tap below to spin and take part."
     });
 
-    res.status(200).json({ ok: true, posted: true, weekId });
+    // 📣 Chrome notifications too — only after the post went in (so a repeat run never pushes it twice);
+    // failing to push doesn't undo the post.
+    let push = null;
+    try { push = await sendPush(db, { title: "🎡 New Weekly Giveaway!", body: "This week's giveaway is now open — spin and take part.", url: "?open=inbox", tag: "weekly" }, Date.now()); }
+    catch (e) { console.warn("weekly-notify push:", e.message); }
+    res.status(200).json({ ok: true, posted: true, weekId, push });
   } catch (e) {
     // create() on an existing doc — this week was already announced, which is
     // the expected outcome for every run after the first one each week.
