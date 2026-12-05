@@ -80,7 +80,10 @@ function memoryFirestore() {
         data.set(p, o && o.merge ? { ...old, ...copy(val) } : copy(val));
     };
     function docRef(p) {
-        return { path: p, id: p.split("/").pop(), get: async () => snap(p), set: async (v, o) => write(p, v, o), update: async (v) => write(p, v, { merge: true }), collection: (c) => colRef(p + "/" + c) };
+        return { path: p, id: p.split("/").pop(), get: async () => snap(p), set: async (v, o) => write(p, v, o), update: async (v) => write(p, v, { merge: true }), collection: (c) => colRef(p + "/" + c),
+            delete: async () => { data.delete(p); },
+            // create(): like Firestore's — fails (code 6, ALREADY_EXISTS) if the document's there
+            create: async (v) => { if (data.has(p)) throw Object.assign(new Error("ALREADY_EXISTS"), { code: 6 }); write(p, v); } };
     }
     function colRef(c, filters = [], order = null, max = Infinity) {
         return {

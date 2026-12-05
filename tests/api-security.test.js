@@ -12,16 +12,17 @@ const { state, call } = require("./api-harness");
 const SIGNED_IN = [
     ["chat.js", "send"], ["polls.js", "vote"], ["progress.js", "status"], ["tokens.js", "complete"],
     ["token-packs.js", "createOrder"], ["games.js", "runStart"], ["cancel-subscription.js", undefined],
-    ["bug-reports.js", "submit"], ["bug-reports.js", "mine"]
+    ["bug-reports.js", "submit"], ["bug-reports.js", "mine"], ["push.js", "adminAnnounce"]
 ];
 const ADMIN_ONLY = [
     ["chat.js", ["adminSettings", "adminStatus"]],
     ["polls.js", ["adminCreate", "adminList", "adminEnd", "adminDelete", "adminRemoveAnswer"]],
     ["tokens.js", ["adminUserTokens", "adminAdjust", "adminSendGift", "adminPaySecretPrize", "adminGrantItems",
         "adminListGifts", "adminEndGift", "adminListAlerts", "adminResolveAlert"]],
-    ["bug-reports.js", ["adminList", "adminUpdate"]]
+    ["bug-reports.js", ["adminList", "adminUpdate"]],
+    ["push.js", ["adminAnnounce"]]
 ];
-const POST_ONLY = ["chat.js", "polls.js", "progress.js", "tokens.js", "token-packs.js", "games.js", "cancel-subscription.js", "paypal-webhook.js", "bug-reports.js"];
+const POST_ONLY = ["chat.js", "polls.js", "progress.js", "tokens.js", "token-packs.js", "games.js", "cancel-subscription.js", "paypal-webhook.js", "bug-reports.js", "push.js"];
 
 describe("only POST is accepted", () => {
     for (const route of POST_ONLY) {

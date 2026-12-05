@@ -1064,6 +1064,50 @@ async function signOutUser() {
         }
         return data;
     }
+    /* 📣 Chrome notifications for new giveaways and promo codes (api/push.js; sw.js shows them). Turned on in
+       ⚙️ Settings: the browser asks first, then this browser's push subscription is kept on the server (signed
+       in or not). Turned off: the subscription's dropped — here and there. */
+    async function callPushApi(action, payload = {}, signed) {
+        const body = { action, ...payload };
+        if (signed) { await waitForAuthReady(); if (currentUser) body.idToken = await getIdToken(); }
+        const res = await fetch(BACKEND_BASE + "/api/push", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) });
+        let data = null;
+        try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
+        if (!res.ok) { const err = new Error((data && data.error) || `Request failed (${res.status})`); err.status = res.status; throw err; }
+        return data;
+    }
+    const pushSupported = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    const keyBytes = (b64u) => { const s = atob(String(b64u).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(b64u).length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+    async function pushSubscription() { try { const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; } }
+    // "on" | "off" | "blocked" (the browser says no) | "unsupported"
+    async function pushState() {
+        if (!pushSupported()) return "unsupported";
+        if (Notification.permission === "denied") return "blocked";
+        return Notification.permission === "granted" && await pushSubscription() ? "on" : "off";
+    }
+    async function pushEnable() {
+        if (!pushSupported()) throw new Error("This browser can't show notifications.");
+        const { key } = await callPushApi("publicKey");
+        if (!key) throw new Error("Notifications aren't switched on for the site yet — try again soon.");
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") throw new Error(perm === "denied" ? "Notifications are blocked for this site — allow them in your browser's site settings, then try again." : "Notifications weren't allowed.");
+        const reg = await navigator.serviceWorker.register("sw.js");
+        await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+        await callPushApi("subscribe", { sub: sub.toJSON() }, true);
+        return "on";
+    }
+    async function pushDisable() {
+        const sub = await pushSubscription();
+        if (sub) { const endpoint = sub.endpoint; try { await sub.unsubscribe(); } catch (e) { } try { await callPushApi("unsubscribe", { endpoint }); } catch (e) { } }
+        return "off";
+    }
+    // (admin) a new promo code or Secret Giveaway just went in the inbox: tell everyone who turned notifications on
+    async function pushAnnounce(notifId) {
+        if (!notifId) return null;
+        try { return await callPushApi("adminAnnounce", { notifId }, true); } catch (e) { console.warn("Couldn't send the notification:", e.message); return null; }
+    }
     const gamesRunStart = (game, opts) => callGamesApi("runStart", { game, ...(opts && opts.daily ? { daily: true } : {}) }); // daily: 🎲 Today's Puzzle run
     const gamesRunAnswer = (runId, input) => callGamesApi("runAnswer", { runId, input });
     // 🃏 Memory: what one card of a ranked level is (peek: what the level came with).
@@ -4670,7 +4714,8 @@ async function sendAdminMessage(uid, title, body) {
             code: code.trim(),
             createdAt: Date.now()
         });
-        await addNotification("promo", "🎁 New Promo Code!", "A new code just dropped: " + code.trim(), docRef.id);
+        const notifId = await addNotification("promo", "🎁 New Promo Code!", "A new code just dropped: " + code.trim(), docRef.id);
+        await pushAnnounce(notifId); // 📣 a Chrome notification too, for whoever turned them on
         return docRef.id;
     }
 
@@ -5044,12 +5089,13 @@ async function sendAdminMessage(uid, title, body) {
         // stay for whoever you hand the password to.
         if (!needsPassword) {
             try {
-                await addNotification(
+                const notifId = await addNotification(
                     "secretGiveawayNew",
                     "🎁 New Secret Giveaway!",
                     `${cleanTitle}\n\n${secretGiveawayEligibilityText(iosCount, androidCount, allCount)}\n🔓 No password needed — tap below to enter.`,
                     docRef.id
                 );
+                await pushAnnounce(notifId); // 📣 a Chrome notification too, for whoever turned them on
             } catch (e) {
                 // The giveaway itself already exists and is live; failing to
                 // announce it shouldn't surface as "creation failed".
@@ -5969,7 +6015,7 @@ async function maybeRefreshAd(containerId) {
         uploadChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, gamesLeaderboard, warbandStart, warbandRound, warbandGet, gamesPing, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandGet, gamesPing, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items

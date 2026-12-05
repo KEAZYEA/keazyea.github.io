@@ -2483,6 +2483,14 @@ body {
 
                         <div class="settings-row">
     <div>
+        <div class="settings-label">📣 Notifications</div>
+        <div class="settings-sub" id="pushSub">A Chrome notification when there's a new giveaway or promo code you can take part in</div>
+    </div>
+    <button type="button" class="music-toggle" id="pushToggle" aria-pressed="false" onclick="togglePush()">Off</button>
+</div>
+
+                        <div class="settings-row">
+    <div>
         <div class="settings-label">🧭 App guide</div>
         <div class="settings-sub">Ask where anything is — it takes you there</div>
     </div>
@@ -7019,6 +7027,39 @@ window.closeInboxItemModal = closeInboxItemModal;
                 onQuestsPage ? null : () => goToPage("quests"));
         }
 
+        /* 📣 Chrome notifications for new giveaways and promo codes (⚙️ Settings → 📣 Notifications; AppState.pushEnable).
+           The browser asks first; turned off, nothing more comes. Blocked in the browser: it says how to allow them. */
+        const PUSH_SUB = "A Chrome notification when there's a new giveaway or promo code you can take part in";
+        async function paintPushToggle(msg) {
+            const b = document.getElementById("pushToggle"), sub = document.getElementById("pushSub");
+            if (!b || !window.AppState || !AppState.pushState) return;
+            const st = await AppState.pushState();
+            b.textContent = { on: "On", off: "Off", blocked: "Blocked", unsupported: "Not here" }[st];
+            b.setAttribute("aria-pressed", st === "on" ? "true" : "false");
+            b.disabled = st === "unsupported";
+            sub.textContent = msg || (st === "blocked" ? "Blocked in this browser — allow notifications for this site in its settings, then tap again"
+                : st === "unsupported" ? "This browser can't show notifications (on iPhone: add the site to your Home Screen first)" : PUSH_SUB);
+        }
+        let pushBusy = false;
+        window.togglePush = async function () {
+            if (pushBusy) return;
+            pushBusy = true;
+            const b = document.getElementById("pushToggle"); b.textContent = "…";
+            let msg = "";
+            try {
+                const st = await AppState.pushState();
+                if (st === "on") { await AppState.pushDisable(); msg = "Off — no more notifications"; }
+                else { await AppState.pushEnable(); msg = "On — you'll get a notification for new giveaways and promo codes"; }
+            } catch (e) { msg = e.message || "That didn't work — try again."; }
+            pushBusy = false;
+            paintPushToggle(msg);
+        };
+        document.addEventListener("DOMContentLoaded", () => {
+            paintPushToggle();
+            try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) { } // (the 1 on the installed app's icon: seen)
+            // opened from a notification (?open=inbox): straight to the 📬 Inbox, where it is
+            try { const q = new URLSearchParams(location.search); if (q.get("open") === "inbox") { history.replaceState(history.state, "", location.pathname); setTimeout(() => goToPage("inbox"), 300); } } catch (e) { }
+        });
         document.addEventListener("DOMContentLoaded", () => {
             AppState.startDailyQuestTracking();
             // waitForAuthReady covers a sign-in Firebase restored before this
