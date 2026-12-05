@@ -257,3 +257,20 @@ describe("🔎 Unitle: the units that still fit the clues (look-alike mages)", (
         assert.match(page, /<small>❤️ \$\{C\.shortNum\(u\.hpMax\)\} · ⚔️ \$\{C\.shortNum\(u\.atkMax\)\}<\/small>/);
     });
 });
+
+describe("📱 Games fit a phone — unit pictures cropped from the top, a run's bar on one line", () => {
+    const page = read("games.html");
+    test("a unit's picture (its name printed along the bottom) is cropped from the top — the name strip left out whole, never cut in half", () => {
+        [".opt-btn img", ".suggestions img", ".unitle-cell.name img", ".hilo-card img", ".mem-face img", ".run-over-unit img"].forEach(sel => {
+            const i = page.indexOf(sel + " {"); assert.ok(i >= 0, sel);
+            assert.match(page.slice(i, page.indexOf("}", i)), /object-position: top/, sel);
+        });
+    });
+    test("small phones (≤400 wide): a run's bar shrinks to one line; Today's Puzzle shows one tag (🎲 ×2), not two; the leaderboard's title row can wrap", () => {
+        const m = page.slice(page.indexOf("@media (max-width: 400px) {"), page.indexOf("@media (max-width: 400px) {") + 600);
+        assert.match(m, /\.run-score \{ font-size: 1\.1rem; padding: 3px 10px; \}/); assert.match(m, /\.run-tag \{ font-size: 0\.66rem; padding: 3px 7px; \}/);
+        assert.match(m, /\.lb-hero \{ flex-wrap: wrap; row-gap: 2px; \}/);
+        assert.match(page, /\$\{ui\.ranked && ui\.bonus && !ui\.daily \? `<span class="run-tag bonus"/, "no separate ⭐ ×2 on today's puzzle");
+        assert.match(page, /const tag = ui\.daily \? `<span class="run-tag ranked" title="Today's Puzzle: your score counts double on the leaderboard">🎲 \$\{ui\.ranked \? `×2 = /);
+    });
+});
