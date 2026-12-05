@@ -47,6 +47,11 @@
  *   keepLoad {}                -> 🏰 The Keep's progress kept on your account ({ save, t }, or save: null)
  *   keepSave { save }          -> keeps it there (the page merges it with the device's own first —
  *                                  dungeon-core.js mergeSaves), so a phone and a computer share one
+ *   keepAch { ids }            -> 🏆 The Keep's achievements (D.KEEP_ACH, tiered like the site's): each
+ *                                  tier reached and not yet paid — 🪙 ✨ 💗 or something to wear on your
+ *                                  account (and ⚔️ The Keep's gear, which the page puts in your bag) —
+ *                                  when your kept progress (keepSaves) reaches it (D.keepAchProgress), once
+ *   keepAchStatus {}           -> 🏆 how many tiers of each you've had paid ({ claimed: { id: tiers } })
  *   keepStoryReward { story }  -> 🏰 a story's reward on your account (Story 1: 🛡️ the Warden's Crest), once —
  *                                  when your kept progress (keepSaves) shows the story done
  *   keepFinds { ids }          -> 🏰 The Keep: D.FIND_TOKENS 🪙 for each of its rare-or-better
@@ -89,6 +94,7 @@
  *   chestOpens/{id}          a log of every chest opened
  *   keepSaves/{uid}          { json, t, size, updatedAt } — The Keep's progress (a JSON string: it pays nothing — the 🪙 for finds are keepFinds)
  *   keepFinds/{uid}          { ids: {itemId: at}, count, tokens } — The Keep's things already paid for
+ *   keepAch/{uid}            { claimed: {achId: tiers paid}, tiers } — The Keep's achievements already paid
  */
 
 const crypto = require("crypto");
@@ -154,7 +160,7 @@ async function backfill(db, uid, now) {
   const entries = await Promise.all(secrets.docs.map(g => g.ref.collection("entries").doc(uid).get()));
   entries.forEach((e, i) => { if (e.exists) ids.push([`secret_${secrets.docs[i].id}`, "secret", toMillis(e.data().enteredAt)]); });
   const rows = await Promise.all(weeks.docs.map(w => w.ref.collection("players").doc(uid).get()));
-  const pastPoints = rows.reduce((s, r) => s + (r.exists ? G.lbTotal({ pts: G.lbPts(r.data()) }) : 0), 0);
+  const pastPoints = rows.reduce((s, r) => s + (r.exists ? G.lbTotal(r.data()) : 0), 0);
 
   let batch = db.batch(), n = 0;
   for (const [id, kind, at] of ids) {
@@ -296,7 +302,7 @@ function writeInventory(tx, db, uid, items, extra, lbRef, lbSnap, now) {
   if (lbSnap && lbSnap.exists && (lbSnap.data().total || 0) > 0) {
     const pts = G.lbPts(lbSnap.data());
     const perk = P.gamePerkBonus(perks, pts, lbSnap.data().dbl);
-    tx.update(lbRef, { perk, total: G.lbTotal({ pts }) + perk });
+    tx.update(lbRef, { perk, total: G.lbTotal({ pts, daily: lbSnap.data().daily }) + perk });
   }
   return perks;
 }
@@ -1177,6 +1183,54 @@ async function keepStoryReward(db, uid, body, now) {
     return { ok: true, already: false, item: R.item, items: Object.keys(items), perks };
   });
 }
+/* 🏆 The Keep's achievements (D.KEEP_ACH) — the only way anything real leaves The Keep. Each pays its reward
+   (🪙 tokens, ✨ stardust, 💗 hearts, something to wear) once per account, ever (keepAch/{uid}.claimed), and
+   only when the progress kept on your account (keepSaves) shows it done (D.keepAchProgress) — so the most
+   anyone can earn is the list's rewards, once (D.keepAchTotal). 🪙 count as gifted, like the calendar's. */
+async function keepAch(db, uid, body, now) {
+  const asked = Array.isArray(body.ids) ? body.ids : [body.id];
+  if (asked.length > D.KEEP_ACH.length) throw new HttpError(400, "Too many at once.");
+  const ids = [...new Set(asked.filter(id => typeof id === "string" && D.KEEP_ACH_BY_ID[id]))];
+  if (!ids.length) throw new HttpError(400, "Which achievement?");
+  await assertNotBanned(db, uid);
+  const kept = await db.collection("keepSaves").doc(uid).get();
+  let save = null;
+  try { save = kept.exists ? JSON.parse(kept.data().json) : null; } catch (e) { save = null; }
+  const prog = D.keepAchProgress(save); // (tiers reached, from the progress kept on your account)
+  if (!ids.some(id => prog[id].tiers > 0)) throw new HttpError(400, "Not done yet — keep going.");
+  const achRef = db.collection("keepAch").doc(uid), walletRef = db.collection("tokenWallets").doc(uid);
+  const lbRef = db.collection("gameLeaderboards").doc(weekOf(now)).collection("players").doc(uid);
+  return db.runTransaction(async (tx) => {
+    const [a, inv, w, row] = await tx.getAll(achRef, invRef(db, uid), walletRef, lbRef);
+    const was = (a.exists && a.data().claimed) || {}, claimed = {};
+    D.KEEP_ACH.forEach(x => { const n = D.keepAchClaimedOf(was, x); if (n) claimed[x.id] = n; });
+    // each one: the tiers reached and not yet paid
+    const paid = ids.map(id => ({ id, from: claimed[id] || 0, to: prog[id].tiers })).filter(x => x.to > x.from);
+    if (!paid.length) return { ok: true, already: true, paid: [], claimed };
+    const t = { tokens: 0, stardust: 0, hearts: 0 }, got = [], gear = [];
+    const d = inv.exists ? inv.data() : {}, items = { ...(d.items || {}) };
+    paid.forEach(x => {
+      const R = D.keepAchRewards(D.KEEP_ACH_BY_ID[x.id], x.from, x.to);
+      Object.keys(t).forEach(k => { t[k] += R[k]; });
+      R.items.forEach(it => { if (!(it in items)) { items[it] = { at: now, from: "keep:" + x.id }; got.push(it); } });
+      gear.push(...R.gear); // (⚔️ The Keep's own gear: the page puts it in your bag — it stays in The Keep)
+      claimed[x.id] = x.to;
+    });
+    const extra = { stardust: Math.max(0, d.stardust || 0) + t.stardust, hearts: Math.max(0, d.hearts || 0) + t.hearts };
+    let balance = w.exists ? (w.data().balance || 0) : 0;
+    if (t.tokens) { balance += t.tokens; tx.set(walletRef, { balance, lifetimeGifted: FieldValue.increment(t.tokens), updatedAt: now }, { merge: true }); }
+    const perks = got.length ? writeInventory(tx, db, uid, items, extra, lbRef, row, now) : P.perksOf(Object.keys(items));
+    if (!got.length) tx.set(invRef(db, uid), { ...extra, updatedAt: now }, { merge: true });
+    tx.set(achRef, { claimed, tiers: Object.values(claimed).reduce((n, v) => n + v, 0), updatedAt: now });
+    return { ok: true, paid, prize: { ...t, items: got, gear }, balance, stardust: extra.stardust, hearts: extra.hearts, items: Object.keys(items), perks, claimed };
+  });
+}
+// how many tiers of each of The Keep's achievements you've had paid (your account's): { claimed: { id: tiers } }
+async function keepAchStatus(db, uid) {
+  const a = await db.collection("keepAch").doc(uid).get(), was = (a.exists && a.data().claimed) || {}, claimed = {};
+  D.KEEP_ACH.forEach(x => { const n = D.keepAchClaimedOf(was, x); if (n) claimed[x.id] = n; });
+  return { ok: true, claimed };
+}
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -1223,6 +1277,8 @@ module.exports = async (req, res) => {
       case "keepLoad": result = await keepLoad(db, uid); break;
       case "keepSave": result = await keepSave(db, uid, body, now); break;
       case "keepStoryReward": result = await keepStoryReward(db, uid, body, now); break;
+      case "keepAch": result = await keepAch(db, uid, body, now); break;
+      case "keepAchStatus": result = await keepAchStatus(db, uid); break;
       default: throw new HttpError(400, "Unknown action.");
     }
     res.status(200).json(result);

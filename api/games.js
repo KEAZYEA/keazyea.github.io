@@ -17,7 +17,13 @@
  *   ping                          -> nothing; wakes the server up (and checks the
  *                                    token) while the page loads, so the first
  *                                    real move doesn't wait for it
- *   runStart    { game }          -> a new run (sign-in needed): its first question
+ *   runStart    { game, daily }   -> a new run (sign-in needed): its first question.
+ *                                    daily: 🎲 Today's Puzzle — one run a day of the
+ *                                    day's game (G.dailyGameFor), the same for
+ *                                    everyone (its seed comes from a secret here,
+ *                                    so it can't be worked out in the browser);
+ *                                    asked again: the run if it's still going,
+ *                                    or { done, score, points } once it's over
  *   runAnswer   { runId, input }  -> one move: what happened, then the next
  *                                    question or the end of the run
  *   runPeek     { runId, deal, pairs, deadline, sig, card }
@@ -46,7 +52,9 @@
  *                                    signed-in caller; anyone else gets just the
  *                                    week's end, the prizes and the record scores
  *
- * Weekly score = your best run this week in each of the six games — a
+ * Weekly score = 🎲 each day's puzzle run (G.dailyRunPoints: its score, at
+ * most G.LB_CAP, doubled — kept in the row's `daily`, a day each) plus your
+ * best run this week in each of the six games — a
  * run's score is its points, of which the board counts at most G.LB_CAP (a
  * run goes on past it, for the all-time high score); a run started on the day its
  * game is Today's Puzzle (G.bonusGameFor) counts double — added up, so at
@@ -56,10 +64,14 @@
  * inside the same transaction.
  *
  * Data (server-only; the Firestore rules give clients no access):
- *   gameRuns/{runId}                          one run: owner, name, week, state
+ *   gameRuns/{runId}                          one run: owner, name, week, state (daily: its day, for 🎲 Today's Puzzle)
+ *   gameDailies/{uid}_{day}                   { runId, game, day } — that day's puzzle run (one a day)
  *   gameLeaderboards/{week}                   { finalizedAt, winners } once paid
  *   gameLeaderboards/{week}/players/{uid}     { name, best: {game: score}, pts: {game: board points},
- *                                             dbl: {game: true if those points were a doubled run}, total, updatedAt }
+ *                                             dbl: {game: true if those points were a doubled run},
+ *                                             daily: {day: 🎲 puzzle points}, total, updatedAt }
+ *   tokenWallets/{uid}/claims/{day}_dailyPuzzle  the day's +1 🪙 for finishing the puzzle run (as api/tokens.js
+ *                                             dailyPuzzle wrote it for the old fixed puzzle — one a day either way)
  *   warbandRuns/{runId}                       a Warband match: { uid, state (JSON: the whole
  *                                             match — its seed never leaves here), round, over, place }
  *   warbandPlayers/{uid}                      { active: runId, last: { runId, place, at } }
@@ -184,10 +196,10 @@ async function croppedPicture(imgPath, picture) {
 
 // What the browser gets for a run's current question (never its answer).
 // Memory: the level, and once it's started, what lets it ask for its cards.
-async function publicView(run, runId, uid) {
+async function publicView(run, runId, uid, daily) {
   const view = G.runView(loadUnits(), run);
   if (run.game === "memory" && !run.waiting) {
-    view.peek = { deal: view.deal, pairs: view.pairs, deadline: run.deadline, sig: memPeekSig(uid, runId, view.deal, view.pairs, run.deadline) };
+    view.peek = { deal: view.deal, pairs: view.pairs, deadline: run.deadline, sig: memPeekSig(uid, runId, view.deal, view.pairs, run.deadline, daily), ...(daily ? { daily } : {}) };
   }
   if (run.game === "blur") {
     view.image = await croppedPicture(view.img, view.picture);
@@ -206,21 +218,27 @@ const memHmac = (text) => {
   if (!memKey) memKey = crypto.createHash("sha256").update("kih-memory:" + (process.env.GAMES_SECRET || process.env.FIREBASE_PRIVATE_KEY || "")).digest();
   return crypto.createHmac("sha256", memKey).update(text).digest();
 };
-const memDeckFor = (runId, deal, pairs) => G.memDeck(loadUnits(), G.seededRandom(memHmac(`deck:${runId}:${deal}`).readUInt32BE(0)), pairs);
-const memRunDeckFor = (runId) => (run) => memDeckFor(runId, run.deal || 0, G.memLevelInfo(run.step + 1).pairs);
-const memPeekSig = (uid, runId, deal, pairs, deadline) => memHmac(`peek:${uid}:${runId}:${deal}:${pairs}:${deadline}`).toString("base64url");
+// (deckKey: the run's id — or, for 🎲 Today's Puzzle, its day, so everyone gets the same decks)
+const memDeckFor = (deckKey, deal, pairs) => G.memDeck(loadUnits(), G.seededRandom(memHmac(`deck:${deckKey}:${deal}`).readUInt32BE(0)), pairs);
+const memDeckKey = (runId, daily) => (daily ? `daily:${daily}` : runId);
+const memRunDeckFor = (deckKey) => (run) => memDeckFor(deckKey, run.deal || 0, G.memLevelInfo(run.step + 1).pairs);
+const memPeekSig = (uid, runId, deal, pairs, deadline, daily) => memHmac(`peek:${uid}:${runId}:${deal}:${pairs}:${deadline}${daily ? `:${daily}` : ""}`).toString("base64url");
+// 🎲 Today's Puzzle: the day's run seed — the same for everyone, from a secret only this server has
+const isDayKey = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+const dailySeed = (day) => memHmac(`daily-seed:${day}`).readUInt32BE(0) % (2 ** 31);
 
 // One card of a ranked Memory level (no database: everything is in the signed level).
 function runPeek(uid, body, now) {
   const { runId, deal, pairs, deadline, sig, card } = body;
+  const daily = isDayKey(body.daily) ? body.daily : undefined;
   const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
   if (typeof runId !== "string" || !/^[0-9a-f]{24}$/.test(runId) || !int(deal, 0, 1e6) || !int(pairs, 1, G.MEM_MAX_PAIRS)
     || !int(deadline, 0, 1e15) || typeof sig !== "string" || !int(card, 0, pairs * 2 - 1)) throw new HttpError(400, "Missing card.");
-  const want = Buffer.from(memPeekSig(uid, runId, deal, pairs, deadline));
+  const want = Buffer.from(memPeekSig(uid, runId, deal, pairs, deadline, daily));
   const got = Buffer.from(sig);
   if (got.length !== want.length || !crypto.timingSafeEqual(got, want)) throw new HttpError(403, "That card isn't from your game.");
   if (now > deadline + G.RUN_GRACE_MS) throw new HttpError(409, "Time's up for this level.");
-  const key = memDeckFor(runId, deal, pairs)[card];
+  const key = memDeckFor(memDeckKey(runId, daily), deal, pairs)[card];
   return { ok: true, card, key, img: G.unitByKey(loadUnits(), key).img };
 }
 
@@ -239,6 +257,9 @@ async function assertNotBanned(db, uid) {
 async function runStart(db, uid, body, now) {
   const game = body.game;
   if (!G.GAMES.includes(game)) throw new HttpError(400, "Unknown game.");
+  // 🎲 Today's Puzzle: the day's game, one run a day
+  const daily = body.daily === true ? dayKeyFor(now) : null;
+  if (daily && game !== G.dailyGameFor(daily)) throw new HttpError(400, "That isn't today's puzzle — reload Games.");
   const week = weekOf(now);
   // All at once rather than one after another: each is a trip to the database.
   // (Rescoring only changes totals, never the per-game bests read here.)
@@ -252,18 +273,41 @@ async function runStart(db, uid, body, now) {
   ]);
   // Items: more time per question, extra lives, more Blur hints.
   const rp = P.runPerks(inv.exists ? inv.data().perks : null);
-  const run = G.runNew(game, crypto.randomInt(2 ** 31), now, rp);
-  const runId = crypto.randomBytes(12).toString("hex");
   // ⭐ Today's Puzzle game counts double for runs started today (even one
   // that finishes after midnight).
   const bonusGame = G.bonusGameFor(dayKeyFor(now));
-  const bonus = bonusGame === game;
-  await db.collection("gameRuns").doc(runId).set({ uid, name, game, week, bonus, run, createdAt: now, updatedAt: now });
+  const bonus = bonusGame === game || !!daily;
   const best = lb.exists ? (lb.data().best || {})[game] || 0 : 0;
-  const pts = lb.exists ? G.lbPts(lb.data())[game] : 0;
   const rec = records[game];
   const record = rec ? { score: rec.score, name: rec.name, me: rec.uid === uid } : null;
-  return { ok: true, runId, game, week, bonus, bonusGame, score: 0, over: false, best, pts, record, deadline: run.deadline, now, extraMs: run.extraMs || 0, lives: run.lives || 0, view: await publicView(run, runId, uid) };
+  const reply = async (runId, doc) => ({ ok: true, runId, game, week: doc.week, bonus, bonusGame, ...(daily ? { daily } : {}), score: doc.run.score, over: false, best,
+    pts: daily ? Math.max(0, Math.floor(Number(((lb.exists && lb.data().daily) || {})[daily]) || 0)) : (lb.exists ? G.lbPts(lb.data())[game] : 0),
+    record, deadline: doc.run.deadline, now, extraMs: doc.run.extraMs || 0, lives: doc.run.lives || 0, view: await publicView(doc.run, runId, uid, daily || undefined) });
+  if (daily) {
+    // One a day: made with the day's record in one go, so two taps (or two devices) can't start two.
+    const dayRef = db.collection("gameDailies").doc(`${uid}_${daily}`);
+    const made = await db.runTransaction(async (tx) => {
+      const had = await tx.get(dayRef);
+      if (had.exists) return { had: had.data() };
+      const runId = crypto.randomBytes(12).toString("hex");
+      const doc = { uid, name, game, week, bonus: true, daily, run: G.runNew(game, dailySeed(daily), now, rp), createdAt: now, updatedAt: now };
+      tx.set(db.collection("gameRuns").doc(runId), doc);
+      tx.set(dayRef, { uid, runId, game, day: daily, createdAt: now });
+      return { runId, doc };
+    });
+    if (made.had) {
+      const prev = await db.collection("gameRuns").doc(made.had.runId).get();
+      const doc = prev.exists && prev.data().uid === uid ? prev.data() : null;
+      if (doc && !doc.run.over) return reply(made.had.runId, doc); // still going: carry on
+      const score = doc ? doc.run.score : 0;
+      return { ok: true, daily, game, done: true, score, points: G.dailyRunPoints(game, score) };
+    }
+    return reply(made.runId, made.doc);
+  }
+  const runId = crypto.randomBytes(12).toString("hex");
+  const doc = { uid, name, game, week, bonus, run: G.runNew(game, crypto.randomInt(2 ** 31), now, rp), createdAt: now, updatedAt: now };
+  await db.collection("gameRuns").doc(runId).set(doc);
+  return reply(runId, doc);
 }
 
 // Only the fields a move can have, with the right types.
@@ -299,7 +343,7 @@ async function runAnswer(db, uid, body, now) {
     const lbSnap = doc.week === thisWeek ? guessSnap : await tx.get(lbRef);
     let step;
     try {
-      step = G.runStep(loadUnits(), doc.run, input, now, G.RUN_GRACE_MS, doc.game === "memory" ? { deck: memRunDeckFor(runId) } : undefined);
+      step = G.runStep(loadUnits(), doc.run, input, now, G.RUN_GRACE_MS, doc.game === "memory" ? { deck: memRunDeckFor(memDeckKey(runId, doc.daily)) } : undefined);
     } catch (e) {
       throw new HttpError(400, e.message);
     }
@@ -309,13 +353,26 @@ async function runAnswer(db, uid, body, now) {
     const tenRef = db.collection("tokenWallets").doc(uid).collection("claims").doc(`${day}_gameTen`);
     const walletRef = db.collection("tokenWallets").doc(uid);
     const hitTen = perks.gameTen > 0 && doc.run.score < 10 && step.run.score >= 10;
-    const [tenSnap, walletSnap] = hitTen ? await tx.getAll(tenRef, walletRef) : [null, null];
+    // 🎲 Today's Puzzle run just ended: the day's +1 🪙 (Candle Lantern: more), once a day
+    const isDaily = isDayKey(doc.daily);
+    const dailyEnded = isDaily && step.run.over;
+    const claimRef = walletRef.collection("claims").doc(`${isDaily ? doc.daily : day}_dailyPuzzle`);
+    const wants = [...(hitTen ? [tenRef] : []), ...(dailyEnded ? [claimRef] : []), ...(hitTen || dailyEnded ? [walletRef] : [])];
+    const got = wants.length ? await tx.getAll(...wants) : [];
+    const snapOf = (ref) => got[wants.indexOf(ref)];
     tx.update(runRef, { run: step.run, updatedAt: now });
-    let tenPaid = 0;
-    if (hitTen && !tenSnap.exists) {
+    let tenPaid = 0, dailyPaid = 0;
+    if (hitTen && !snapOf(tenRef).exists) {
       tenPaid = Math.min(5, Math.floor(perks.gameTen));
       tx.set(tenRef, { questId: "gameTen", dayKey: day, status: "claimed", reward: tenPaid, completedAt: now, claimedAt: now });
-      tx.set(walletRef, { balance: (walletSnap.exists ? walletSnap.data().balance || 0 : 0) + tenPaid, lifetimeEarned: FieldValue.increment(tenPaid), updatedAt: now }, { merge: true });
+    }
+    if (dailyEnded && !snapOf(claimRef).exists) {
+      dailyPaid = 1 + Math.max(0, Math.floor(perks.puzzleBonus || 0));
+      tx.set(claimRef, { questId: "dailyPuzzle", dayKey: doc.daily, game: doc.game, score: step.run.score, status: "claimed", reward: dailyPaid, completedAt: now, claimedAt: now });
+    }
+    if (tenPaid || dailyPaid) {
+      const ws = snapOf(walletRef);
+      tx.set(walletRef, { balance: (ws.exists ? ws.data().balance || 0 : 0) + tenPaid + dailyPaid, lifetimeEarned: FieldValue.increment(tenPaid + dailyPaid), updatedAt: now }, { merge: true });
     }
     const row = lbSnap.exists ? lbSnap.data() : {};
     const best = { ...blankBest(), ...(row.best || {}) };
@@ -324,19 +381,26 @@ async function runAnswer(db, uid, body, now) {
     // A better score, or more points on the board (a doubled run can beat a
     // higher plain one) — either is saved.
     const runPts = G.lbRunPoints(doc.game, step.run.score, doc.bonus);
-    const betterScore = step.run.score > (best[doc.game] || 0);
-    const morePts = runPts > pts[doc.game];
+    // 🎲 the day's puzzle run: its points are the day's (kept apart from the games' best runs)
+    const daily = { ...(row.daily && typeof row.daily === "object" ? row.daily : {}) };
+    const dailyHad = isDaily ? Math.max(0, Math.floor(Number(daily[doc.daily]) || 0)) : 0;
+    if (isDaily && runPts > dailyHad) {
+      daily[doc.daily] = runPts;
+      tx.set(lbRef, { uid, name: doc.name, week: doc.week, daily, total: G.lbTotal({ ...row, daily }) + (row.perk || 0), updatedAt: now }, { merge: true });
+    }
+    const betterScore = !isDaily && step.run.score > (best[doc.game] || 0);
+    const morePts = !isDaily && runPts > pts[doc.game];
     if (betterScore) best[doc.game] = step.run.score;
     if (morePts) { pts[doc.game] = runPts; dbl[doc.game] = !!doc.bonus; }
     if (betterScore || morePts) {
       const perk = P.gamePerkBonus(perks, pts, dbl);
-      tx.set(lbRef, { uid, name: doc.name, week: doc.week, best, pts, dbl, perk, total: G.lbTotal({ pts }) + perk, updatedAt: now }, { merge: true });
+      tx.set(lbRef, { uid, name: doc.name, week: doc.week, best, pts, dbl, perk, total: G.lbTotal({ pts, daily: row.daily }) + perk, updatedAt: now }, { merge: true });
     }
     // Every point a run scores counts towards the Gamer achievement (as it's
     // scored, so a run left unfinished still counts what it got).
     const gained = runPts - G.lbRunPoints(doc.game, doc.run.score, doc.bonus);
     if (gained > 0) tx.set(db.collection("achievementStats").doc(uid), { gamePoints: FieldValue.increment(gained) }, { merge: true });
-    return { step, best: best[doc.game] || 0, pts: pts[doc.game], newBest: betterScore || morePts, game: doc.game, name: doc.name, scoreBefore: doc.run.score, tenPaid };
+    return { step, best: best[doc.game] || 0, pts: isDaily ? Math.max(runPts, dailyHad) : pts[doc.game], newBest: betterScore || morePts, game: doc.game, name: doc.name, scoreBefore: doc.run.score, tenPaid, dailyPaid, isDaily, dailyKey: isDaily ? doc.daily : undefined };
   });
   const { run } = result.step;
   // A new all-time high score? (Its own small transaction, and only when the
@@ -359,12 +423,14 @@ async function runAnswer(db, uid, body, now) {
     newBest: result.newBest,
     lives: run.lives || 0,
     ...(result.tenPaid ? { tenPaid: result.tenPaid } : {}),
+    ...(result.isDaily ? { daily: true } : {}),
+    ...(result.dailyPaid ? { dailyPaid: result.dailyPaid } : {}),
     deadline: run.deadline,
     now,
-    view: run.over ? null : await publicView(run, runId, uid),
+    view: run.over ? null : await publicView(run, runId, uid, result.dailyKey),
     // Once it's over the seed gives nothing away, and lets a friend replay
-    // the same run as a challenge.
-    seed: run.over ? run.seed : undefined
+    // the same run as a challenge. (Not the day's puzzle: it's everyone's for the rest of the day.)
+    seed: run.over && !result.isDaily ? run.seed : undefined
   };
 }
 
@@ -472,7 +538,7 @@ async function rescoreWeek(db, week) {
     const snap = await metaRef.collection("players").get();
     let batch = db.batch(), n = 0;
     for (const d of snap.docs) {
-      const pts = G.lbPts(d.data()), total = G.lbTotal({ pts }) + (d.data().perk || 0); // keeps item perks
+      const pts = G.lbPts(d.data()), total = G.lbTotal({ pts, daily: d.data().daily }) + (d.data().perk || 0); // keeps item perks and 🎲 puzzle points
       if (total !== d.data().total || !d.data().pts) { batch.update(d.ref, { pts, total }); if (++n % 400 === 0) { await batch.commit(); batch = db.batch(); } }
     }
     if (n % 400) await batch.commit();
@@ -510,7 +576,7 @@ async function leaderboard(db, uid, now) {
   const week = weekOf(now);
   // Names are only for signed-in players.
   const bonus = G.bonusGameFor(dayKeyFor(now)); // today's ⭐ double-points game
-  const base = { ok: true, week, bonus, endsAt: weekEndsAt(now), now, prizes: WEEKLY_PRIZES, cap: G.LB_CAP, gameMax: G.LB_GAME_MAX, max: G.LB_MAX };
+  const base = { ok: true, week, bonus, endsAt: weekEndsAt(now), now, prizes: WEEKLY_PRIZES, cap: G.LB_CAP, gameMax: G.LB_GAME_MAX, max: G.LB_WEEK_MAX, dailyMax: G.DAILY_LB_MAX };
   const recs = await allRecords(db, now).catch(() => ({}));
   if (!uid) {
     // the scores only — names are for signed-in players
@@ -532,16 +598,16 @@ async function leaderboard(db, uid, now) {
   const looks = await playerLooks(db, [...top.map(p => p.uid), ...lastWinners.map(w => w.uid), ...recUids], now);
   // ties share a place: 1 + how many have more points
   // (uid: so a tap on a player opens their profile — signed-in callers only, like the names)
-  const rows = top.map(p => ({ rank: 1 + top.filter(o => o.total > p.total).length, uid: p.uid, name: p.name, total: p.total, best: { ...blankBest(), ...p.best }, pts: G.lbPts(p), dbl: p.dbl || {}, perk: p.perk || 0,
+  const rows = top.map(p => ({ rank: 1 + top.filter(o => o.total > p.total).length, uid: p.uid, name: p.name, total: p.total, best: { ...blankBest(), ...p.best }, pts: G.lbPts(p), daily: G.lbDaily(p), dbl: p.dbl || {}, perk: p.perk || 0,
     nameFx: (looks[p.uid] || {}).fx || "", avatar: (looks[p.uid] || {}).avatar || "", border: (looks[p.uid] || {}).border || null, outfit: (looks[p.uid] || {}).outfit || null, me: p.uid === uid }));
   let me = null;
   if (meSnap && meSnap.exists && meSnap.data().total > 0) {
     const mine = meSnap.data();
     const listed = rows.find(r => r.me);
     const rank = listed ? listed.rank : 1 + (await players.where("total", ">", mine.total).count().get()).data().count;
-    me = { rank, total: mine.total, best: { ...blankBest(), ...mine.best }, pts: G.lbPts(mine), dbl: mine.dbl || {}, perk: mine.perk || 0 };
+    me = { rank, total: mine.total, best: { ...blankBest(), ...mine.best }, pts: G.lbPts(mine), daily: G.lbDaily(mine), dbl: mine.dbl || {}, perk: mine.perk || 0 };
   } else if (uid) {
-    me = { rank: null, total: 0, best: blankBest(), pts: blankPts(), dbl: {}, perk: 0 };
+    me = { rank: null, total: 0, best: blankBest(), pts: blankPts(), daily: 0, dbl: {}, perk: 0 };
   }
   const lastWeek = lastWinners.map(w => ({ rank: w.rank, uid: w.uid, name: w.name, total: w.total, prize: w.prize, avatar: (looks[w.uid] || {}).avatar || "", border: (looks[w.uid] || {}).border || null, outfit: (looks[w.uid] || {}).outfit || null }));
   // Each game's all-time high score: its holder's picture, border and name effect as they are now.

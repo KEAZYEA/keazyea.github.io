@@ -53,7 +53,7 @@ describe("the topics", () => {
         assert.match(social, /const SOCIAL_TAB_KEY = "kih_social_tab"/, "the key help-guide.js sets so Social opens on the tab");
         assert.deepEqual([...H.TABS.games].sort(), [...G.GAMES, "today", "play", "ranks"].sort());
         H.TABS.games.forEach(t => assert.ok(t === "play" || G.GAMES.includes(t) || read("games.html").includes(`switchTab('${t}')`), "games tab " + t));
-        assert.match(read("games.html"), /data-tab="play" onclick="switchTab\('play'\)"/, "🕹️ Play is a tab");
+        assert.match(read("games.html"), /data-tab="play" onclick="switchTab\('play'\)"/, "⚔️ Adventures (data-tab \"play\") is a tab");
         const games = read("games.html");
         assert.match(games, /params\.get\("game"\)/, "games.html?game= opens a tab");
         const promo = read("promo.html");

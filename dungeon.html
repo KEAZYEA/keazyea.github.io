@@ -44,7 +44,7 @@
         .tag.demo { color: #ffb8f0; border-color: rgba(255, 140, 220, 0.45); } /* 🧪 always on screen: it's a demo */
         .demo-note { margin: 6px 0 2px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 140, 220, 0.1); border: 1px solid rgba(255, 140, 220, 0.35); color: #ffd6f4; font-size: .78rem; text-align: left; }
         .tag.quest.done { color: #7ddc92; border-color: rgba(125, 220, 146, 0.5); }
-        #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 84px; height: 84px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); pointer-events: none; }
+        #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 84px; height: 84px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); cursor: pointer; } /* (tap: around you ⇄ the whole world) */
         /* 🏘️ Head home: once the road's boss is down (no long walk back to the gate) */
         #homeBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); height: 48px; padding: 0 20px; border-radius: 16px; border: 2px solid #ffd24a; background: linear-gradient(180deg, #5ccf6e, #2e9a4a); color: #fff; font-weight: 900; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); touch-action: manipulation; z-index: 6; white-space: nowrap; animation: homePulse 1.6s ease-in-out infinite; }
         @keyframes homePulse { 50% { box-shadow: 0 0 0 6px rgba(255, 210, 74, 0.25), 0 4px 14px rgba(0, 0, 0, 0.45); } }
@@ -175,6 +175,26 @@
         .maint[hidden], #maintGo[hidden] { display: none; }
         .maint-card { max-width: 380px; text-align: center; padding: 22px 18px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); }
         .maint-ic { font-size: 3rem; } .maint-card h1 { margin: 6px 0 8px; font-size: 1.3rem; } .maint-card p { color: var(--dim); margin: 0 0 14px; }
+        /* 🏆 achievements */
+        .ach-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 4px; }
+        .ach-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ffd24a, #7ddc92); }
+        .ach-n { font-size: .66rem; color: var(--dim); font-weight: 800; }
+        .item.ach.on { opacity: .7; }
+        /* 🏆 tiers: a pip for each (gold: claimed, green: ready) and what the next one gives */
+        .item.ach .tier { font-size: .7rem; color: var(--dim); font-weight: 800; margin-left: 4px; }
+        .pips { display: flex; gap: 3px; margin-top: 4px; } .pips i { flex: 1; max-width: 22px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
+        .pips i.ready { background: #7ddc92; } .pips i.paid { background: #ffd24a; }
+        .ach-next { display: block; font-size: .7rem; color: #ffe27a; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; }
+        .item.ach .info { min-width: 0; } .item.ach .buy { flex-shrink: 0; white-space: nowrap; }
+        body.frozen #homeBtn, body.menu-open #homeBtn { display: none; }
+        /* the place's name (a banner) never covers the ☰ menu, a panel or a window (2026-12: it hid the menu's words) */
+        body.frozen .toast[data-banner="1"], body.menu-open .toast[data-banner="1"] { display: none; }
+        /* 🏆 the achievements cup, beside ☰ — it glows (and says how many) when one's ready to claim */
+        #achBtn { position: relative; } #achBtn + #pauseBtn { margin-left: 6px; }
+        #achBtn.has-ach { box-shadow: 0 0 0 2px #ffd24a, 0 0 12px rgba(255, 210, 74, 0.6); animation: achGlow 1.8s ease-in-out infinite; }
+        @keyframes achGlow { 50% { box-shadow: 0 0 0 2px #ffd24a, 0 0 18px rgba(255, 210, 74, 0.9); } }
+        #achN { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #ff4f6a; color: #fff; font-size: .66rem; font-style: normal; font-weight: 900; line-height: 18px; text-align: center; }
+        #achN[hidden] { display: none; }
         .qh { font-size: .9rem; margin: 10px 2px 6px; text-align: left; }
         .hag-rate { margin: 0 0 8px; padding: 7px 10px; border-radius: 10px; background: rgba(125, 220, 146, 0.1); border: 1px solid rgba(125, 220, 146, 0.35); font-size: .8rem; font-weight: 700; text-align: center; }
         .hag { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-weight: 800; font-size: .85rem; }
@@ -267,6 +287,12 @@
         .recipe.tile .ing { font-size: .82rem; white-space: nowrap; }
         .recipe.tile .pc { position: absolute; top: 3px; right: 5px; font-size: .62rem; }
         .recipe.tile .have { font-size: .62rem; }
+        /* 🏪 the market as tiles: tap to sell or buy, ℹ️ for what it is */
+        .mtile-wrap { position: relative; display: flex; min-width: 0; } .mtile-wrap > .recipe.tile { width: 100%; }
+        .mtile .rate { font-size: .68rem; color: #ffe27a; font-weight: 800; white-space: nowrap; }
+        .mtile.off { opacity: .5; cursor: default; }
+        .mtile-i { position: absolute; top: 3px; left: 4px; font-size: .78rem; cursor: pointer; padding: 2px; }
+        .chips.mkinds small { opacity: .7; font-weight: 700; }
         .recipe.tile.ready { border-color: rgba(125, 220, 146, 0.55); background: rgba(125, 220, 146, 0.08); }
         .recipe { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: var(--ink); font: inherit; cursor: pointer; text-align: left; width: 100%; }
         .recipe .eq { flex: 1; min-width: 0; font-size: .82rem; } .recipe .eq b { font-size: .86rem; } .recipe .pc { font-size: .78rem; font-weight: 900; color: #ffd24a; white-space: nowrap; }
@@ -304,6 +330,10 @@
         .rar { font-size: .66rem; color: var(--dim); text-transform: capitalize; }
         .fx { display: block; font-size: .72rem; color: #9fe0a8; font-weight: 800; }
         .fx .minus { color: #ff9a9a; } .fx .same { color: var(--dim); font-weight: 600; }
+        /* ⚖️ gear against what you wear */
+        .cmp { margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); text-align: left; }
+        .cmp > b { display: block; font-size: .8rem; margin-bottom: 6px; } .cmp .wcmp { margin: 0 0 4px; }
+        .cmp .v { display: block; margin-top: 5px; font-size: .82rem; font-weight: 900; } .cmp .v.up { color: #7ddc92; } .cmp .v.down { color: #ff9a9a; } .cmp .v.same { color: var(--dim); }
         .item .buy { flex-shrink: 0; padding: 8px 10px; border-radius: 12px; border: none; font-weight: 900; font-size: .8rem; cursor: pointer; background: linear-gradient(135deg, #ffe27a, #ff9f43); color: #2a1200; white-space: nowrap; }
         .item .buy.ghost { background: rgba(255, 255, 255, 0.08); color: var(--ink); border: 1px solid var(--line); }
         .item .buy:disabled { opacity: .55; cursor: default; }
@@ -338,6 +368,7 @@
         </div>
         <div class="wallet" id="wallet"><span title="Your shards — the Keep's own money, from the roads and from selling, for the shop's supplies">🔶 <b id="walletGold">0</b></span><span title="Your Stardust (your account's)">✨ <b id="walletSd">–</b></span></div>
         <div class="loot" aria-label="What you've picked up"><span title="Shards (this trip)">🔶<b id="goldTxt">0</b></span></div>
+        <button type="button" class="hud-btn" id="achBtn" aria-label="Achievements" title="🏆 Achievements">🏆<i id="achN" hidden></i></button>
         <button type="button" class="hud-btn" id="pauseBtn" aria-label="Pause">⏸</button>
     </div>
     <div class="tags"><div class="tag demo" id="demoTag">🧪 Demo — still being built</div><div class="tag" id="floorTag"></div><div class="tag quest" id="questTag"></div><div class="tag" id="bagTag" hidden></div></div>
@@ -374,6 +405,10 @@
     const D = window.DungeonCore, C = window.CharacterCore, P = window.ProgressCore;
     const $ = (id) => document.getElementById(id);
     const cv = $("cv"), ctx = cv.getContext("2d"), mctx = $("mini").getContext("2d");
+    // 🗺️ the minimap shows MINI_SPAN of the world around you; tap it for the whole world (and back)
+    const MINI_SPAN = 1500;
+    let miniWhole = false;
+    $("mini").addEventListener("click", (e) => { e.stopPropagation(); miniWhole = !miniWhole; hudFrame = 0; });
     const TILE = 16, CELL_W = 24, CELL_H = 18, GRID = D.GRID;
     let MW = GRID * CELL_W, MH = GRID * CELL_H; // (the map's size in squares — 🌍 the open world's bigger: its layout says, mw × mh)
     const VOID = 0, FLOOR = 1, WALL = 2, DOOR = 3;
@@ -409,7 +444,82 @@
     }
     const SAVE_KEY = () => "kih_keep_v2:" + uid; // (v2, 2026-12: the class and skill-point game — everyone starts again)
     function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY())); return s && typeof s === "object" ? s : {}; } catch (e) { return {}; } }
-    function writeSave(s) { try { s.v = 2; s.t = Date.now(); localStorage.setItem(SAVE_KEY(), JSON.stringify(s)); } catch (e) { } cloudSoon(); }
+    function writeSave(s) { try { s.v = 2; s.t = Date.now(); localStorage.setItem(SAVE_KEY(), JSON.stringify(s)); } catch (e) { } cloudSoon(); achSoon(); }
+    /* 🏆 The Keep's achievements (D.KEEP_ACH — tiered, like the site's): what they count lives in your save
+       (save.stats — it only grows); each tier's reward goes on your account when you claim it — the server checks
+       the progress kept on your account reaches it, and pays each tier once (achClaimed: { id: tiers paid }).
+       ⚔️ A tier's Keep gear goes in your bag. A note when a tier's reached. */
+    const achStats = () => { if (!save.stats || typeof save.stats !== "object") save.stats = {}; const st = save.stats; ["bosses", "lands"].forEach(k => { if (!st[k] || typeof st[k] !== "object") st[k] = {}; }); return st; };
+    function bump(k) { const st = achStats(); st[k] = Math.max(0, Math.floor(Number(st[k]) || 0)) + 1; }
+    let achClaimed = {}, achBusy = false, achT = 0;
+    const claimedMap = (c) => (c && typeof c === "object" && !Array.isArray(c) ? c : {});
+    async function loadAchClaimed() { try { if (me.signedIn && window.AppState && window.AppState.keepAchStatus) { const r = await window.AppState.keepAchStatus(); achClaimed = claimedMap(r.claimed); paintAchDot(); } } catch (e) { } }
+    // the ones with tiers reached and not yet claimed: [{ a, from, to }]
+    const achReady = () => { const P = D.keepAchProgress(save); return D.KEEP_ACH.map(a => ({ a, from: D.keepAchClaimedOf(achClaimed, a), to: P[a.id].tiers })).filter(x => x.to > x.from); };
+    const achReadyTiers = () => achReady().reduce((n, x) => n + x.to - x.from, 0);
+    function paintAchDot() { const b = $("achBtn"), n = me.signedIn ? achReadyTiers() : 0; if (!b) return; b.classList.toggle("has-ach", n > 0); $("achN").hidden = !n; $("achN").textContent = n > 9 ? "9+" : String(n); }
+    // a moment after a change: anything newly done? (said once — save.achSeen)
+    function achSoon() { clearTimeout(achT); achT = setTimeout(() => {
+        if (!save.achSeen || typeof save.achSeen !== "object") save.achSeen = {};
+        const P = D.keepAchProgress(save), seenOf = (a) => Math.max(D.keepAchClaimedOf(achClaimed, a), Math.floor(Number(save.achSeen[a.id]) || 0));
+        const fresh = D.KEEP_ACH.filter(a => P[a.id].tiers > seenOf(a)); // (a tier newly reached — said once)
+        if (fresh.length) { fresh.forEach(a => { save.achSeen[a.id] = P[a.id].tiers; }); try { localStorage.setItem(SAVE_KEY(), JSON.stringify(save)); } catch (e) { }
+            if (panel === "ach" && !$("panelScreen").hidden) { renderPanel(); paintAchDot(); return; } // (you're looking at the list: it shows there)
+            sfx("level", 0); toast(`🏆 ${fresh.length === 1 ? esc(fresh[0].name) : fresh.length + " achievements"} — done!<br><small>Claim ${fresh.length === 1 ? "it" : "them"}: tap the 🏆 cup at the top</small>`, 2600); $("toast").dataset.banner = "1"; } // (a window opening clears it, like a place's name)
+        paintAchDot(); }, 500); }
+    // a reward as words (one tier's, or tiers added up by D.keepAchRewards)
+    const rewardText = (R) => [R.tokens ? `🪙 ${R.tokens}` : "", R.stardust ? `✨ ${R.stardust}` : "", R.hearts ? `💗 ${R.hearts}` : "",
+        ...(R.items || (R.item ? [R.item] : [])).map(x => (x === "kp_warden" ? "🛡️ the Warden's Crest" : "🎁 " + esc(x))),
+        ...(R.gear ? (Array.isArray(R.gear) ? R.gear : [R.gear]) : []).map(x => `${iconOf(x.id, 14)} ${esc(D.ITEMS[x.id].name)} Lv ${x.lv}`)].filter(Boolean).join(" · ");
+    function renderAch() {
+        const P = D.keepAchProgress(save), ready = achReady(), cap = D.keepAchTotal();
+        const rows = D.KEEP_ACH.map(a => {
+            const g = P[a.id], paid = D.keepAchClaimedOf(achClaimed, a), can = g.tiers > paid, all = paid >= a.targets.length; // (signed out: Claim asks you to sign in)
+            const prev = a.targets[g.tiers - 1] || 0, next = g.next, pct = next == null ? 100 : Math.round((g.have - prev) / (next - prev) * 100);
+            const pips = a.targets.map((t, i) => `<i class="${i < paid ? "paid" : i < g.tiers ? "ready" : ""}" title="${t.toLocaleString("en-US")}"></i>`).join("");
+            const nextR = a.rewards[Math.min(paid, a.rewards.length - 1)];
+            const line = all ? "✓ every tier claimed" : `${can ? "🎁 Ready" : "Next"} — ${rewardText(can ? D.keepAchRewards(a, paid, g.tiers) : a.rewards[g.tiers] || nextR)}`;
+            return `<div class="item ach${all ? " on" : ""}" data-ach="${a.id}"><div class="pic" style="font-size:1.5rem">${a.icon}</div><div class="info"><b>${esc(a.name)} <span class="tier">${Math.min(g.tiers, a.targets.length)}/${a.targets.length}</span></b><span class="desc">${esc(a.desc)}</span>
+                <div class="pips">${pips}</div><div class="ach-bar"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div><small class="ach-n">${next == null ? `${g.have.toLocaleString("en-US")} — the top` : `${g.have.toLocaleString("en-US")} / ${next.toLocaleString("en-US")}`}</small><span class="ach-next">${line}</span></div>
+                ${all ? `<button type="button" class="buy ghost" disabled>✓</button>` : can ? `<button type="button" class="buy" data-achclaim="${a.id}">🎁 Claim${g.tiers - paid > 1 ? ` ×${g.tiers - paid}` : ""}</button>` : `<button type="button" class="buy ghost" disabled>${Math.max(0, Math.min(99, pct))}%</button>`}</div>`;
+        }).join("");
+        const n = achReadyTiers();
+        $("panelCard").innerHTML = panelTop("🏆 Achievements")
+            + `<p class="sub" style="margin-top:0">Each one has tiers — every tier you reach pays: 🪙 tokens (and ✨ stardust, 💗 hearts or something to wear) on your account, and ⚔️ gear for your bag. ${me.signedIn ? "" : "🔑 Sign in to claim them."}</p>`
+            + (ready.length > 1 && me.signedIn ? `<button type="button" class="big-btn" data-achclaim="all" style="margin:0 0 10px">🎁 Claim all (${n} tier${n === 1 ? "" : "s"})</button>` : "")
+            + `<div class="items">${rows}</div>`
+            + `<p class="note">The server checks your progress kept on your account before it pays, and each tier pays once — all of them together: 🪙 ${cap.tokens} · ✨ ${cap.stardust.toLocaleString("en-US")} · 💗 ${cap.hearts}, the Warden's Crest and ${cap.gear.length} pieces of gear.</p>`;
+    }
+    async function claimAch(which) {
+        if (achBusy) return;
+        if (!me.signedIn) return openSheet(`<h2>🔑 Sign in to claim</h2><p class="sub">Achievement rewards go on your account — sign in, and your Keep progress comes with you.</p>`, [{ label: "Sign in", main: true, go: () => { closeSheet(); signIn(); } }, NOT_NOW]);
+        const ids = which === "all" ? achReady().map(x => x.a.id) : [which];
+        if (!ids.length) return;
+        achBusy = true;
+        try {
+            await window.AppState.keepSave(save); // (your latest progress first, so the server sees it's done)
+            const r = await window.AppState.keepAch(ids);
+            achClaimed = claimedMap(r.claimed);
+            const gearGot = (r.prize && Array.isArray(r.prize.gear) ? r.prize.gear : []).filter(x => x && D.ITEMS[x.id] && D.isGear(x.id));
+            gearGot.forEach(x => gainItem(x.id, 1, { lv: Math.max(1, Math.min(D.levelCap(x.id), Math.floor(x.lv) || 1)) })); // (⚔️ into your bag)
+            if (gearGot.length) writeSave(save);
+            if (typeof r.stardust === "number") me.stardust = r.stardust;
+            if (Array.isArray(r.items)) me.items = r.items;
+            $("walletSd").textContent = me.signedIn ? me.stardust.toLocaleString("en-US") : "–";
+            renderPanel(); paintAchDot();
+            if (r.paid && r.paid.length) {
+                const pr = r.prize || {}; sfx("win", 0);
+                const cards = r.paid.map((x, i) => { const a = D.KEEP_ACH_BY_ID[x.id]; return `<div class="rv" style="animation-delay:${0.1 + i * 0.3}s"><span class="rv-ic">${a.icon}</span><b>${esc(a.name)}</b><small>Tier ${x.to - x.from > 1 ? `${x.from + 1}–${x.to}` : x.to}: ${rewardText(D.keepAchRewards(a, x.from, x.to))}</small></div>`; }).join("");
+                openSheet(`<div class="sheet-hero"><span class="big rv-box">🏆</span><span><small>Achievements</small><b>You received ${[pr.tokens ? `🪙 ${pr.tokens}` : "", pr.stardust ? `✨ ${pr.stardust}` : "", pr.hearts ? `💗 ${pr.hearts}` : "", ...(pr.items || []).map(x => x === "kp_warden" ? "🛡️ the Warden's Crest" : "🎁"), ...gearGot.map(x => `${iconOf(x.id, 16)} ${esc(D.ITEMS[x.id].name)}`)].filter(Boolean).join(" · ") || "it"}!</b></span></div>
+                    <div class="reveal">${cards}</div><p class="sub" style="text-align:center">On your account${(pr.items || []).includes("kp_warden") ? " — wear the Crest in 🧍 Character (+10 ✨ with every daily login)" : ""}${gearGot.length ? ` · ⚔️ the gear's in your 🎒 bag` : ""}.</p>`, [{ label: "🎉 Wonderful", main: true, id: "achOk", go: () => closeSheet() }]);
+            }
+        } catch (e) {
+            // (a server from before achievements doesn't know the claim yet: say so plainly — your progress is kept)
+            const old = /unknown action/i.test(String(e && e.message));
+            openSheet(`<h2>${old ? "🛠️ Not open yet" : "Couldn't claim it yet"}</h2><p class="sub">${old ? "Claiming achievements opens with the next update of the site — your progress is kept, so everything you've reached will be here to claim then." : esc(e.message)}</p>`, [{ label: "OK", main: true, go: () => closeSheet() }]);
+        }
+        achBusy = false;
+    }
     /* ☁️ signed in, your progress is kept on your account too (AppState.keepSave): a few seconds after a
        change, and when you leave the page. Coming in, what's on your account is merged with what this
        device has (D.mergeSaves: the newer save, plus every road cleared, find and recipe from both) —
@@ -426,26 +536,6 @@
     const cloudNow = () => { if (cloudT) { clearTimeout(cloudT); cloudT = 0; cloudPush(); } };
     addEventListener("visibilitychange", () => { if (document.hidden) { if (typeof keepVit === "function" && G && !G.over) { bankTrip(); keepVit(); } cloudNow(); } }); // (❤️ how full you are, kept too)
     addEventListener("pagehide", cloudNow);
-    /* 🛡️ Story 1 done: the Warden's Crest — the one thing from The Keep that's yours outside it (your
-       account: wear it in 🧍 Character). Everything else you find, make or buy here stays here. Asked of the
-       server once your progress is on your account (it checks the story's done); once, ever (save.story.rewarded). */
-    let claiming = false;
-    async function claimStory1() {
-        if (!me.signedIn || claiming || !story().cleared.north || story().rewarded || !window.AppState || !window.AppState.keepStoryReward) return;
-        claiming = true;
-        try {
-            await window.AppState.keepSave(save); // (so the server sees the story's done)
-            const r = await window.AppState.keepStoryReward(1);
-            story().rewarded = true; writeSave(save);
-            if (r && !r.already) {
-                me.items = Array.isArray(r.items) ? r.items : me.items; sfx("win", 0);
-                openSheet(`<div class="sheet-hero"><span class="big">🛡️</span><span><small>📜 Story 1 complete — The Missing Warden</small><b>The Warden's Crest is yours</b></span></div>
-                    <p class="sub">Elda's own crest — <b>on your account</b>: wear it in 🧍 Character, and it shows on your profile. (+10 ✨ with every daily login.)</p>
-                    <p class="sub" style="font-size:.8rem">It's the one thing from The Keep that leaves it — everything else you find, make or buy here stays here.</p>`, [{ label: "🛡️ Wonderful", main: true, go: () => closeSheet() }]);
-            }
-        } catch (e) { console.warn("Couldn't give you the Warden's Crest yet:", e.message); } // (tried again next time)
-        finally { claiming = false; }
-    }
     async function cloudMerge(A) {
         try {
             const r = A && A.keepLoad ? await A.keepLoad() : null;
@@ -459,7 +549,7 @@
             }
         } catch (e) { console.warn("Couldn't load your progress from your account:", e.message); }
         cloudReady = true; cloudSoon(1500); // (and what this device had goes up)
-        setTimeout(claimStory1, 2500); // (Story 1 done before — here or on another device: its reward)
+        loadAchClaimed(); // (🏆 which achievements your account's had paid)
     }
     let save = loadSave();
     /* 🔶 shards — the Keep's own money (named so nobody takes them for the app's 🪙):
@@ -545,11 +635,11 @@
     const foundWeapon = () => (save.found && Object.prototype.hasOwnProperty.call(D.WEAPONS, save.found) && save.found !== stats.weapon ? save.found : null);
     const heldWeapon = () => foundWeapon() || stats.weapon;
     // your stats again (your gear went up a level, or you put something on) — the elixirs stay; HP and mana don't refill
-    // (2026-12: no free healing — 🍺 the tavern, potions, a level up, or a nap in your own bed)
+    // (2026-12: no free healing — 🍺 the tavern, potions or a level up)
     function refreshStats(weaponToo) {
         stats = withBuffs(baseStats(outfit, gear()), (G && G.buffs) || []);
         if (!G || !plan) return;
-        const p = G.player, home = plan.mode === "lobby" || plan.mode === "house";
+        const p = G.player, home = plan.mode === "lobby";
         Object.assign(p, { maxHp: stats.hp, hp: Math.min(p.hp, stats.hp), maxMana: stats.mana, mana: Math.min(p.mana, stats.mana) });
         if (weaponToo || home) G.weapon = heldWeapon();
     }
@@ -633,7 +723,7 @@
     /* ---------------- the world ---------------- */
     let plan, floorIdx, layout, tiles, rooms, theme, G; // G: everything in play
     function buildTiles(f) {
-        theme = f.theme === "lobby" || f.theme === "wilds" ? LOBBY_THEME : f.theme === "house" ? HOUSE_THEME : D.THEMES[f.theme] || D.THEMES.keep;
+        theme = f.theme === "lobby" || f.theme === "wilds" ? LOBBY_THEME : D.THEMES[f.theme] || D.THEMES.keep;
         MW = f.mw || GRID * CELL_W; MH = f.mh || GRID * CELL_H;
         tiles = new Uint8Array(MW * MH);
         const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < MW && y < MH) tiles[y * MW + x] = v; };
@@ -696,9 +786,9 @@
     }
 
     /* ---------------- where you are ----------------
-       🏘️ Hearthmoor (the city — "lobby"), 🏠 your house, or out on a road
+       🏘️ Hearthmoor (the city — "lobby") or out in the world
        ("wilds": one of D.REGIONS). Each is one open map. */
-    /* ❤️ how full your HP and mana are goes with you — town, house, the world (save.vit: each as a share of its
+    /* ❤️ how full your HP and mana are goes with you — town and the world (save.vit: each as a share of its
        most). Fallen: you wake in Hearthmoor patched up — VIT_AFTER_FALL of each. */
     const VIT_AFTER_FALL = 0.5;
     const vit = () => { const v = save.vit && typeof save.vit === "object" ? save.vit : {}; const f = (x) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 1); return { hp: Math.max(0.05, f(v.hp)), mana: f(v.mana) }; };
@@ -708,13 +798,13 @@
         plan = p;
         ["endScreen", "panelScreen", "pauseScreen", "sheet", "prompt", "homeBtn"].forEach(id => { $(id).hidden = true; });
         closeTalk();
-        const home = p.mode === "lobby" || p.mode === "house";
+        const home = p.mode === "lobby";
         document.body.classList.toggle("in-lobby", home);
         tune(home ? "keepTown" : "keepRoad");
         $("pauseBtn").textContent = home ? "☰" : "⏸";
         $("pauseBtn").setAttribute("aria-label", home ? "Menu" : "Pause");
         resize();
-        frozenBy = 0;
+        frozenBy = 0; document.body.classList.remove("frozen", "menu-open"); // (a new place: nothing open over it)
         // heading out takes your elixirs (they're used up); at home: just your gear
         const runBuffs = home ? [] : buffsReady();
         if (runBuffs.length) { save.buffs = {}; writeSave(save); }
@@ -728,23 +818,20 @@
     }
     // 🌍 the open world: one room as big as the world (D.WORLD), on a map that size
     const WILDS_LAYOUT = { rooms: [{ id: 0, x0: 1, y0: 1, type: "wilds", w: D.WORLD.pw / TILE + 3, h: D.WORLD.ph / TILE + 3 }], links: [], theme: "wilds", mult: 1, mw: D.WORLD.pw / TILE + 6, mh: D.WORLD.ph / TILE + 6 };
-    const HOUSE = { rooms: [{ id: 0, gx: 1, gy: 1, type: "house", w: 17, h: 13 }], links: [], theme: "house", mult: 1 };
-    const HOUSE_THEME = { floor: "#8a6440", floor2: "#83603d", wall: "#4a3020", wallTop: "#a07a50" };
-    const floorFor = () => (plan.mode === "lobby" ? LOBBY : plan.mode === "house" ? HOUSE : WILDS_LAYOUT);
+    const floorFor = () => (plan.mode === "lobby" ? LOBBY : WILDS_LAYOUT);
     function enterFloor() {
         floorIdx = 0;
         layout = floorFor();
         buildTiles(layout);
         Object.assign(G, { enemies: [], shots: [], hazards: [], pickups: [], things: [], lockedDoors: new Set(), boss: null, carrying: null, bossT: 0, solids: null, walkers: [], over2: [], pathTiles: null, wild: null, lairRoom: null });
         if (plan.mode === "lobby") return setupLobby();
-        if (plan.mode === "house") return setupHouse();
         return setupWilds();
     }
 
     /* ---------------- 🏘️ Hearthmoor, the city ----------------
        A square you walk around: four gates (the roads out — each opens once
        the one before it's cleared), 🛒 the shop (supplies), 🪞 the wardrobe,
-       🏠 your house (the furnace, the bed), 👴 Elder Bram (the story) — and
+       🔥 the furnace (fuse things — 2026-12: it was in your own house, now the town's), 👴 Elder Bram (the story) — and
        (2026-12, the town) 🍺 the tavern (sleep and save), ⚒️ the smithy (make
        what you choose), 🏪 the market (sell — haggle) and 📋 the quest board;
        ⛲ a fountain, a 🎯 dummy, townsfolk. Walk up to one: it asks. */
@@ -758,7 +845,7 @@
         { id: "east", road: "east", fx: 1, fy: 0.5, door: 0, dx: -30, top: 48 },
         { id: "shop", icon: "🛒", fx: 0.13, fy: 0.17, door: 22, top: 64 },
         { id: "wardrobe", icon: "🪞", fx: 0.87, fy: 0.17, door: 22, top: 66 },
-        { id: "house", icon: "🏠", fx: 0.13, fy: 0.8, door: 22, top: 62 },
+        { id: "furnace", icon: "🔥", fx: 0.13, fy: 0.8, door: 22, top: 66 },
         { id: "elder", icon: "👴", fx: 0.87, fy: 0.8, door: 22, top: 62 },
         { id: "tavern", icon: "🍺", fx: 0.33, fy: 0.17, door: 22, top: 66 },
         { id: "market", icon: "🏪", fx: 0.67, fy: 0.17, door: 22, top: 64 },
@@ -767,7 +854,7 @@
     ];
     const WALKERS = [
         { icon: "🧑‍🌾", fx: 0.32, fy: 0.72, says: ["The south road's crawling with bone raiders…", "Elda always knew what to do. We miss her."] },
-        { icon: "👵", fx: 0.7, fy: 0.3, says: ["Your house has a furnace, dear — fuse things in it!", "Tired, dear? Hilde at the tavern has a warm bed."] },
+        { icon: "👵", fx: 0.7, fy: 0.3, says: ["The town furnace fuses things, dear — try two together!", "Tired, dear? Hilde at the tavern has a warm bed."] },
         { icon: "🧒", fx: 0.35, fy: 0.32, says: ["Try your weapon on the dummy!", "I want to be a Warden like Elda one day!"] },
         // 🧺 the traders (what they trade stays in The Keep): walk up and they'll stop for you
         { icon: "🧺", trade: "peddler", name: "Pip the Peddler", fx: 0.42, fy: 0.62, says: ["Fresh stock every day!", "Wares, adventurer? Only shards!"] },
@@ -778,7 +865,7 @@
     function stationLabel(id) {
         const st = STATIONS.find(x => x.id === id);
         if (st && st.road) { const R = D.REGIONS[st.road]; return `${R.icon} ${R.dir} gate${story().cleared[st.road] ? " ✓" : ""}`; }
-        return { shop: "🛒 Shop", wardrobe: "🪞 Wardrobe", house: "🏠 Your house", elder: "👴 Elder Bram", furnace: "🔥 Furnace", bed: "🛏️ Bed", door: "🚪 Out", tavern: "🍺 Tavern", market: "🏪 Market", smith: "⚒️ Smithy", board: "📋 Quest board" }[id] || id;
+        return { shop: "🛒 Shop", wardrobe: "🪞 Wardrobe", elder: "👴 Elder Bram", furnace: "🔥 Furnace", tavern: "🍺 Tavern", market: "🏪 Market", smith: "⚒️ Smithy", board: "📋 Quest board" }[id] || id;
     }
     function setupLobby() {
         const r = rooms[0], at = (fx, fy) => roomSpot(r, fx, fy);
@@ -795,7 +882,7 @@
                 if (st.dx) { solid(c.x - 10, c.y - 34, c.x + 10, c.y - 20); solid(c.x - 10, c.y + 20, c.x + 10, c.y + 34); }
                 else { solid(c.x - 30, c.y - 12, c.x - 18, c.y + 12); solid(c.x + 18, c.y - 12, c.x + 30, c.y + 12); }
             } else {
-                const B = { shop: [-36, -46, 36, 8], wardrobe: [-34, -50, 34, 8], house: [-34, -48, 34, 8], elder: [-34, -48, 34, 8], tavern: [-36, -50, 36, 8], market: [-36, -46, 36, 8], smith: [-34, -46, 34, 8], board: [-16, -30, 16, 4] }[st.id];
+                const B = { shop: [-36, -46, 36, 8], wardrobe: [-34, -50, 34, 8], furnace: [-34, -48, 34, 8], elder: [-34, -48, 34, 8], tavern: [-36, -50, 36, 8], market: [-36, -46, 36, 8], smith: [-34, -46, 34, 8], board: [-16, -30, 16, 4] }[st.id];
                 solid(c.x + B[0], c.y + B[1], c.x + B[2], c.y + B[3]);
             }
         });
@@ -863,25 +950,6 @@
     }
     function playRoad(road) { startRun({ mode: "wilds", road, title: D.REGIONS[road].name }); }
     function startLobby(from) { startRun({ mode: "lobby", title: STORY1.city, from: from || null }); }
-
-    /* ---------------- 🏠 your house: the furnace, a bed ---------------- */
-    function setupHouse() {
-        const r = rooms[0], at = (fx, fy) => roomSpot(r, fx, fy);
-        theme = HOUSE_THEME;
-        G.seen = new Set([0]); G.solids = []; G.over2 = []; G.walkers = [];
-        const solid = (x0, y0, x1, y1) => G.solids.push({ x0, y0, x1, y1 });
-        [["furnace", 0.18, 0.12, 22, [-18, -26, 18, 8]], ["bed", 0.84, 0.72, 0, [-14, -20, 14, 20], -24], ["door", 0.5, 1, -22, null]].forEach(([id, fx, fy, door, B, dx]) => {
-            const c = at(fx, fy); G.things.push({ kind: "station", st: id, bx: c.x, by: c.y, x: c.x + (dx || 0), y: c.y + door, top: id === "door" ? 30 : 40 });
-            if (B) solid(c.x + B[0], c.y + B[1], c.x + B[2], c.y + B[3]);
-        });
-        const rug = at(0.48, 0.5); G.things.push({ kind: "rug", x: rug.x, y: rug.y });
-        const tbl = at(0.3, 0.62); G.things.push({ kind: "table", x: tbl.x, y: tbl.y }); solid(tbl.x - 12, tbl.y - 6, tbl.x + 12, tbl.y + 6);
-        const p0 = at(0.5, 0.82); Object.assign(G.player, { x: p0.x, y: p0.y });
-        $("floorTag").textContent = "🏠 Your house";
-        $("questTag").textContent = "🔥 the furnace fuses · 🛏️ rest";
-        $("questTag").classList.remove("done");
-        $("bossBar").hidden = true;
-    }
 
     function segDist(px, py, ax, ay, bx, by) {
         const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, k = L ? clamp(((px - ax) * dx + (py - ay) * dy) / L, 0, 1) : 0;
@@ -976,6 +1044,7 @@
     function updateWildsTags(force) {
         const wz = D.worldZoneAt(G.player.x - G.wild.ox, G.player.y - G.wild.oy), b = inv();
         G.wild.road = wz ? wz.road : null;
+        if (wz && !achStats().lands[wz.road]) { achStats().lands[wz.road] = 1; writeSave(save); } // (🏆 a land you've set foot in)
         const name = wz ? `${D.REGIONS[wz.road].icon} ${D.REGIONS[wz.road].name} · ${wz.zone.name}` : `🌼 The meadows by ${STORY1.city}`;
         if (force || name !== G.wild.zone) { G.wild.zone = name; $("floorTag").textContent = name; }
         const q = G.boss ? `👑 ${G.boss.name}` : `🎒 ${b.items.length} · 🏘️ any town gate takes you home`;
@@ -1023,28 +1092,23 @@
     function freeze(on) {
         if (!G) return;
         frozenBy = Math.max(0, frozenBy + (on ? 1 : -1));
+        document.body.classList.toggle("frozen", frozenBy > 0); // (🏘️ Head home hides while a window's open)
         if (on) $("prompt").hidden = true;
         paused = frozenBy > 0 || !$("pauseScreen").hidden;
         if (!paused) last = performance.now();
         input.attack = input.dash = input.use = false;
     }
-    const NAP = 0.5; // (your own bed: a nap gives back this share of your HP and mana)
     function openStation(id) {
         const st = STATIONS.find(x => x.id === id);
         if (st && st.road) return joinRoad(st.road);
         if (id === "shop") return openPanel("shop");
         if (id === "wardrobe") return openPanel("wardrobe");
-        if (id === "house") return startRun({ mode: "house", title: "Your house" });
         if (id === "elder") return talkElder();
         if (id === "tavern") return openTavern();
         if (id === "smith") return openPanel("smith");
         if (id === "market") return openPanel("market");
         if (id === "board") return openBoard();
         if (id === "furnace") return openPanel("fusion");
-        if (id === "bed") { // 🛏️ a nap: half back (a proper night — full, saved, well rested — is 🍺 the tavern's)
-            const p = G.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * NAP); p.mana = Math.min(p.maxMana, p.mana + p.maxMana * NAP); fxRing(p.x, p.y, 20, "#c99bff", 0.6);
-            return toast(`🛏️ A nap — half your HP and mana back<br><small>A proper night's sleep: 🍺 the tavern</small>`, 1800); }
-        if (id === "door") return startLobby("house");
     }
 
     /* ---------------- a sheet: set out on a road, buy, a question ---------------- */
@@ -1122,10 +1186,10 @@
     function openGuide() {
         openSheet(`<div class="sheet-hero"><span class="big">🧭</span><span><small>The guide</small><b>Welcome to ${esc(STORY1.city)}!</b></span></div>
             <ul><li>👴 <b>Elder Bram</b> (bottom right): the story — where to go next</li><li>🚪 <b>The four gates</b> open onto one big world: the 🌾 Farmlands south, the 🕸️ Spider Woods west, the 🏜️ Sunken Dunes east, the ❄️ Frost Peaks north — go anywhere, but the further lands are much tougher, and each boss sleeps till the one before it's beaten. Walk back in through any gate (or ☰ → 🏘️ Head home when nothing's after you) to keep what you found — fall, and you keep half</li>
-                <li>🏠 <b>Your house</b> (bottom left): 🔥 the furnace fuses two things (it shows the chance first; a miss costs only one of them, and makes the next try likelier), 🛏️ the bed heals · 🎒 your bag holds everything you find — no limit · <b>B</b> opens it</li>
+                <li>🔥 <b>The furnace</b> (bottom left): fuses two things (it shows the chance first; a miss costs only one of them, and makes the next try likelier) · 🎒 your bag holds everything you find — no limit · <b>B</b> opens it</li>
                 <li>🛒 <b>The shop</b>: 🧪 potions and elixirs for 🔶 shards (the Keep's own money); things to wear for ✨</li>
                 <li>🏪 <b>The market</b>: sell what you find and buy his wares — each shows its 📊 market rate; take Gideon's price or haggle (push too hard and he won't deal in it today) · ⚒️ <b>The smithy</b>: Brann makes anything you know the recipe for, for sure, for 🔶</li>
-                <li>🍺 <b>The tavern</b>: sleep (🔶 ${D.TAVERN.rest}) — HP and mana full, your progress saved, 🌙 well rested for your next trip · 📋 <b>The quest board</b>: paid hunts and fetching — new ones every 4 hours, more as you level; take a few at a time</li><li>🪞 <b>The wardrobe</b>: what you wear is your gear</li><li>❤️ <b>Healing</b>: your HP and mana stay as they are from place to place — 🍺 sleep at the tavern (full), drink a potion, level up, or nap in your own bed (half) · ⛲ they say a coin in the fountain brings luck… · 🎯 try your weapon on the dummy</li></ul>
+                <li>🍺 <b>The tavern</b>: sleep (🔶 ${D.TAVERN.rest}) — HP and mana full, your progress saved, 🌙 well rested for your next trip · 📋 <b>The quest board</b>: paid hunts and fetching — new ones every 4 hours, more as you level; take a few at a time</li><li>🪞 <b>The wardrobe</b>: what you wear is your gear</li><li>❤️ <b>Healing</b>: your HP and mana stay as they are from place to place — 🍺 sleep at the tavern (full), drink a potion or level up · ⛲ they say a coin in the fountain brings luck… · 🎯 try your weapon on the dummy</li></ul>
             <h2 style="font-size:1rem">🎮 Controls</h2>${CONTROLS}`, [{ label: "👍 Got it", main: true, go: () => closeSheet() }]);
     }
 
@@ -1208,7 +1272,7 @@
     }
     // the level on the HUD glows while you've points to spend (tap it)
     function paintSkillHint() { const el = $("lvText"); if (el) el.parentElement.classList.toggle("has-points", D.pointsLeft(alloc(), hero().lv) > 0); }
-    function renderPanel() { if (panel === "skills") return renderSkills(); if (panel === "smith") return renderSmith(); if (panel === "market") return renderMarket(); if (panel === "shop") renderShop(); else if (panel === "wardrobe") renderWardrobe(); else if (panel === "bag") renderBag(); else if (panel === "fusion") renderFusion(); else if (panel === "codex") renderCodex(); }
+    function renderPanel() { if (panel === "skills") return renderSkills(); if (panel === "ach") return renderAch(); if (panel === "smith") return renderSmith(); if (panel === "market") return renderMarket(); if (panel === "shop") renderShop(); else if (panel === "wardrobe") renderWardrobe(); else if (panel === "bag") renderBag(); else if (panel === "fusion") renderFusion(); else if (panel === "codex") renderCodex(); }
     const lvTag = (x) => (x && x.lv && D.isGear(x.id) ? `<span class="lv">Lv${x.lv}</span>` : "");
     const panelTop = (title) => `<div class="panel-top"><button type="button" class="back" data-p="close" aria-label="Close">←</button><h1>${title}</h1><span class="sd">🔶 ${fmtN(gold())}</span><span class="sd">✨ ${me.signedIn ? fmtN(me.stardust) : "–"}</span></div>`;
     const signInNote = () => me.signedIn ? "" : `<p class="note" style="margin-top:0">🔑 Sign in to shop and dress up — your ✨ and things are on your account. <button type="button" class="chip" data-p="signin">Sign in</button></p>`;
@@ -1321,10 +1385,11 @@
         }).join("");
         $("panelCard").innerHTML = panelTop(`🎒 Bag · ${b.items.length}`)
             + foundRow()
+            + `<button type="button" class="ghost-btn" data-p="ach" style="margin:0 0 6px">🏆 Achievements${me.signedIn && achReadyTiers() ? ` — ${achReadyTiers()} to claim` : ""}</button>`
             + `<button type="button" class="ghost-btn" data-p="skills" style="margin:0 0 10px">⭐ Skills${D.pointsLeft(alloc(), hero().lv) ? ` — ${D.pointsLeft(alloc(), hero().lv)} points to spend` : ""}</button>`
             + `<div class="gear-row">${D.GEAR_SLOTS.map(sl => { const e = g[sl.id]; return `<button type="button" class="gslot${e ? " full" : ""}" ${e ? `data-gs="${sl.id}"` : `data-p="nogear" data-sl="${sl.id}"`}>${lvTag(e)}<span class="ic">${e ? D.ITEMS[e.id].icon : sl.icon}</span><small>${e ? esc(D.ITEMS[e.id].name) : `${sl.name}: none`}</small></button>`; }).join("")}</div>`
             + `<div class="bag-grid">${cells}</div>`
-            + `<p class="note">Tap anything to see it. Monsters drop materials, and more grow along the roads — fuse them in 🔥 the furnace at your house. The Store's things aren't in here: you wear those at 🪞 the wardrobe.</p>`;
+            + `<p class="note">Tap anything to see it. Monsters drop materials, and more grow along the roads — fuse them in 🔥 the town furnace. The Store's things aren't in here: you wear those at 🪞 the wardrobe.</p>`;
     }
     // ⚔️ the weapon you found, at the top of your bag — and ✋ back to your own
     function foundRow() {
@@ -1374,8 +1439,7 @@
             lines.push(`<li>⬆️ <b>Lv ${e.lv}</b> of ${cap}${e.lv < cap ? `<div class="xpbar"><i style="width:${Math.round(e.xp / need * 100)}%"></i></div><small>${e.xp} / ${need} XP — it grows from what you beat while you wear it; each level +6% to its stats</small>` : " · ✨ max level"}</li>`);
             if (it.weapon) lines.push(`<li>⚔️ Your weapon becomes: ${D.WEAPONS[it.weapon].icon} <b>${esc(D.WEAPONS[it.weapon].name)}</b>${!worn && foundWeapon() ? ` <small>(you'd put down the ${esc(D.WEAPONS[foundWeapon()].name)} you found)</small>` : ""}</li>`);
             lines.push(statLines(D.gearAdd(id, e.lv)));
-            const cur = g[it.slot];
-            if (!worn) { const now = stats, then = withBuffs(baseStats(outfit, { ...g, [it.slot]: e }), (G && G.buffs) || []); lines.push(`<li><span class="fx">${cur ? `In place of your ${esc(D.ITEMS[cur.id].name)} (Lv ${cur.lv}): ` : ""}${diffHtml(now, then)}</span></li>`); }
+            if (!worn) lines.push(`<li>${gearCompare(e)}</li>`);
         }
         if (it.kind === "mat" && !rec) lines.push(`<li>📍 <b>Where to find it</b>${whereHtml(id)}</li>`);
         // ⚗️ how it's made: yours to see once you know its 📜 recipe (or have made one)
@@ -1393,6 +1457,34 @@
         openSheet(`<div class="icard"><span class="big">${iconOf(id, 56)}</span><span><b>${esc(it.name)}</b><small>${RAR(it.rarity)} · ${it.kind === "mat" ? "material" : it.kind === "gear" ? D.GEAR_SLOTS.find(x => x.id === it.slot).name.toLowerCase() : it.kind === "bag" ? "bag" : "potion"}${e ? ` · Lv ${e.lv}` : ""}${worn ? " · wearing" : have && !inBag ? ` · you have ${have}` : ""}</small></span></div><ul class="lines">${lines.join("")}</ul>`, btns);
     }
     // (`x`: the piece in your bag — or an id: the last one of those in it, say just made)
+    /* ⚖️ a piece of gear against what you wear in its slot: what you'd gain and lose — and, all in, better or not
+       (gearScore: the same sum ✨ Wear my best uses) */
+    // (+1 better, −1 weaker, 0 about the same — within 2% all in)
+    function gearVs(e) {
+        const it = D.ITEMS[e.id], g = gear(), buffs = (G && G.buffs) || [];
+        const now = withBuffs(baseStats(outfit, g), buffs), then = withBuffs(baseStats(outfit, { ...g, [it.slot]: D.gearEntry(e) }), buffs);
+        const d = gearScore(then) - gearScore(now), rel = d / Math.max(1, gearScore(now));
+        return { now, then, cur: g[it.slot], better: Math.abs(rel) < 0.02 ? 0 : d > 0 ? 1 : -1 };
+    }
+    // ⚖️ side by side, like a weapon you pick up: "Yours now" and "New", the same rows in each — the new one's
+    // numbers green where they're better, red where they're worse (and a weapon's hits, if either is one)
+    function gearCompare(e) {
+        const it = D.ITEMS[e.id], slot = D.GEAR_SLOTS.find(x => x.id === it.slot), { cur, better } = gearVs(e);
+        const add = (x) => (x ? D.gearAdd(x.id, x.lv) : {}), a = add(cur), b = add(e);
+        const keys = STAT_KEYS.filter(k => a[k] || b[k]);
+        const wOf = (x) => (x && D.ITEMS[x.id].weapon ? D.WEAPONS[D.ITEMS[x.id].weapon] : null);
+        const wa = wOf(cur) || (it.weapon && cls() ? D.WEAPONS[D.CLASSES[cls()].weapon] : null), wb = wOf(e); // (no weapon on: your class's own)
+        const rows = keys.map(k => { const i = D.STAT_INFO[k]; return [`${i.icon} ${i.name}`, a[k] || 0, b[k] || 0, i.unit || ""]; });
+        if (wa || wb) rows.unshift(["💥 A second", wa ? Math.round(wa.dmg * wa.rate) : 0, wb ? Math.round(wb.dmg * wb.rate) : 0, ""]);
+        const card = (x, w, label, mine, isNew) => {
+            const head = x ? `<span class="big">${iconOf(x.id, 30)}</span><b>${esc(D.ITEMS[x.id].name)}</b><span class="wk">Lv ${x.lv}${w ? ` · ${w.icon} ${esc(w.name)}` : ""}</span>`
+                : `<span class="big">${slot ? slot.icon : "❔"}</span><b>${w ? `${esc(w.name)} (your own)` : "Nothing on"}</b><span class="wk">${slot ? esc(slot.name) : ""} slot empty</span>`;
+            return `<div class="wcard${isNew ? " new" : ""}"><small>${label}</small>${head}<dl>${rows.map(([n, va, vb, u]) => { const v = mine ? va : vb, cl = isNew && va !== vb ? (vb > va ? "up" : "down") : "";
+                return `<dt>${n}</dt><dd class="${cl}">${v ? `${n.startsWith("💥") ? "" : "+"}${v}${u}` : "—"}</dd>`; }).join("")}</dl></div>`;
+        };
+        const verdict = better === 0 ? `<span class="v same">≈ About the same overall</span>` : better > 0 ? `<span class="v up">👍 Better overall — worth wearing</span>` : `<span class="v down">👎 Weaker overall than what you have on</span>`;
+        return `<div class="cmp"><b>⚖️ Against what you wear</b><div class="wcmp">${card(cur, wa, "Yours now", true, false)}${card(e, wb, "New", false, true)}</div>${verdict}</div>`;
+    }
     function equipItem(x) {
         const b = inv(), g = gear(), e = typeof x === "string" ? b.items.filter(y => y.id === x).pop() : x, i = b.items.indexOf(e);
         if (!e || i < 0 || !D.isGear(e.id)) return;
@@ -1453,7 +1545,7 @@
         const extra = rec ? [fLvs().some(l => l > 1) ? "levels" : "", fails ? `${fails} miss${fails === 1 ? "" : "es"}` : ""].filter(Boolean) : [];
         const extraTxt = rec && chance > Math.round(rec[3] * 100) ? ` <span style="color:#ffe27a">(+${chance - Math.round(rec[3] * 100)}% for the ${extra.join(" and ")})</span>` : "";
         const mine = D.RECIPES.filter(r => known(r[2])).sort((p, q) => canMake(q) - canMake(p));
-        $("panelCard").innerHTML = panelTop("🔥 Your furnace")
+        $("panelCard").innerHTML = panelTop("🔥 The furnace")
             + `<div class="warn-box">⚠️ <b>Fusing can fail</b> — the chance always shows first. A failure costs only <b>one</b> of the two (the one worth less; gear drops a level instead), and every miss adds <b>+${Math.round(D.FUSE_PITY * 100)}%</b> to that recipe's next try — it can't fail forever. Levelled gear helps too.</div>`
             + (both ? "" : `<p class="fuse-how">👇 Tap a ➕ to put something in — or tap one of your 📜 recipes below</p>`)
             + `<div class="fuse-row${fuseFlash ? " flash" : ""}">${slot(fuseA, "a")}<span class="op">+</span>${slot(fuseB, "b")}<span class="op">=</span>
@@ -1497,7 +1589,7 @@
         const rec = D.recipeFor(fId(fuseA), fId(fuseB)), kn = rec && known(rec[2]);
         if (!rec) return; // (two that don't go together: nothing to fuse)
         const ch = Math.round(D.fuseChance(rec, D.levelBonus(...fLvs()), failsOf(rec)) * 100);
-        openSheet(`<div class="sheet-hero"><span class="big">⚠️</span><span><small>🔥 Your furnace</small><b>${ch}% it works</b></span></div>
+        openSheet(`<div class="sheet-hero"><span class="big">⚠️</span><span><small>🔥 The furnace</small><b>${ch}% it works</b></span></div>
             <p class="sub">${kn ? `If it works: ${iconOf(rec[2], 18)} <b>${esc(D.ITEMS[rec[2]].name)}</b>.` : "You don't know this mix yet — what comes out is a surprise."}${ch < 100 ? ` Miss, and its next try is +${Math.round(D.FUSE_PITY * 100)}%.` : ""}</p>
             <p class="sub" style="text-align:left;margin-bottom:2px"><b>If it fails:</b></p><ul class="lines">${failLines()}</ul>`,
             [{ label: "🔥 Fuse", main: true, id: "fuseSure", go: () => { closeSheet(); doFuse(); } }, NOT_NOW]);
@@ -1521,14 +1613,19 @@
         if (rec) { if (res.ok && !res.junk) delete fuseFails()[rec[2]]; else fuseFails()[rec[2]] = failsOf(rec) + 1; } // (a miss makes the next try likelier)
         const fate = after.map(([e, back]) => `<li>${iconOf(e.id, 16)} ${esc(D.ITEMS[e.id].name)}${D.isGear(e.id) ? ` (Lv ${e.lv})` : ""} — ${back === "kept" ? "<b>came back</b> ✓" : back ? `<b>down to Lv ${back.lv}</b>` : D.isGear(e.id) ? "<b>broke</b> 💥" : "gone"}</li>`).join("");
         const newLv = res.ok && !res.junk && D.isGear(res.out) ? D.startLevel(res.out, lvs) : 1;
+        if (res.ok && !res.junk) bump("made"); // (🏆 something made)
         if (res.ok) gainItem(res.out, 1, { lv: newLv }); else writeSave(save);
         sfx(res.ok && !res.junk ? "match" : "wrong", 0);
         renderFusion();
         if (res.junk) openSheet(`<div class="icard"><span class="big">🪨</span><span><b>Slag…</b><small>The ${esc(D.ITEMS[ea.id].name)} and the ${esc(D.ITEMS[ec.id].name)} don't go together</small></span></div><ul class="lines">${fate}</ul><p class="sub">A lump of 🪨 slag is all that's left — the shop will give you a shard for it.</p>`, [{ label: "Oh well", main: true, id: "fuseOk", go: () => closeSheet() }]);
-        else if (res.ok) openSheet(`<div class="icard"><span class="big">${iconOf(res.out, 56)}</span><span><b>✨ It worked!</b><small>${RAR(D.ITEMS[res.out].rarity)} · ${esc(D.ITEMS[res.out].name)}${D.isGear(res.out) ? ` · Lv ${newLv}` : ""}</small></span></div><p class="sub">${D.ITEMS[res.out].kind === "bag" ? esc(D.ITEMS[res.out].desc) : `It's in your bag${wasKnown ? "" : " — and now you know the recipe 📜"}.`}</p>`,
-            [...(D.ITEMS[res.out].kind === "gear" ? [{ label: "Equip it", main: true, id: "equipNewGo", go: () => equipItem(res.out) }] : []), { label: "Nice!", main: D.ITEMS[res.out].kind !== "gear", id: "fuseOk", go: () => closeSheet() }]);
+        else if (res.ok) {
+            // ⚖️ new gear: how it compares with what you wear — then equip it, or keep it in the bag (the better choice first)
+            const made = D.ITEMS[res.out].kind === "gear" ? { id: res.out, lv: newLv } : null, vs = made ? gearVs(made).better : 0;
+            openSheet(`<div class="icard"><span class="big">${iconOf(res.out, 56)}</span><span><b>✨ It worked!</b><small>${RAR(D.ITEMS[res.out].rarity)} · ${esc(D.ITEMS[res.out].name)}${D.isGear(res.out) ? ` · Lv ${newLv}` : ""}</small></span></div><p class="sub">${D.ITEMS[res.out].kind === "bag" ? esc(D.ITEMS[res.out].desc) : `It's in your bag${wasKnown ? "" : " — and now you know the recipe 📜"}.`}</p>${made ? gearCompare(made) : ""}`,
+                [...(made ? [{ label: "Equip it", main: vs >= 0, id: "equipNewGo", go: () => equipItem(res.out) }] : []), { label: made ? "Keep it in my bag" : "Nice!", main: !made || vs < 0, id: "fuseOk", go: () => closeSheet() }]);
+        }
         else openSheet(`<div class="icard"><span class="big">💨</span><span><b>It fizzled…</b><small>${Math.round(res.chance * 100)}% wasn't enough this time${wasKnown ? "" : " — something was there, though"}</small></span></div><ul class="lines">${fate}</ul><p class="sub">Next try with this recipe: <b>${Math.round(D.fuseChance(rec, 0, failsOf(rec)) * 100)}%</b> or better (+${Math.round(D.FUSE_PITY * 100)}% for the miss).</p>`, [{ label: "Oh well", main: true, id: "fuseOk", go: () => closeSheet() }]);
-        if (G && plan.mode === "house") { const al = G.things.find(t => t.st === "furnace"); if (al) { fxRing(al.bx, al.by - 6, 22, res.ok && !res.junk ? "#ffd24a" : "#9a9a9a", 0.7); fxPuff(al.bx, al.by - 14, res.ok && !res.junk ? "#c99bff" : "#888", 14); } }
+        if (G && plan.mode === "lobby") { const al = G.things.find(t => t.st === "furnace"); if (al) { fxRing(al.bx, al.by - 6, 22, res.ok && !res.junk ? "#ffd24a" : "#9a9a9a", 0.7); fxPuff(al.bx, al.by - 14, res.ok && !res.junk ? "#c99bff" : "#888", 14); } }
     }
     // 📖 the collection: everything there is — what you've had ✓, the rest in shadow — and how to make it
     let codexTab = "gear";
@@ -1644,7 +1741,7 @@
         if (b.dataset.gs) { const e = gear()[b.dataset.gs]; return e && itemSheet(e.id, true, e); }
         if (b.dataset.p === "codex") return openPanel("codex");
         if (b.dataset.p === "fusion") return openPanel("fusion");
-        if (b.dataset.p === "nogear") return toast("Fuse gear in 🔥 the furnace at your house, then equip it from your bag", 1600);
+        if (b.dataset.p === "nogear") return toast("Fuse gear in 🔥 the town furnace, then equip it from your bag", 1600);
         if (b.dataset.p === "putaway") return askPutAway();
         if (b.dataset.p === "skills") return openPanel("skills");
         if (b.dataset.p === "respec") return respec();
@@ -1660,9 +1757,12 @@
         if (b.dataset.tab) { shopTab = b.dataset.tab; renderShop(); return; }
         if (b.dataset.buy) return askBuy(b.dataset.buy);
         if (b.dataset.sup) return askSupply(b.dataset.sup);
+        if (b.dataset.achclaim) return claimAch(b.dataset.achclaim);
+        if (b.dataset.p === "ach") return openPanel("ach");
         if (b.dataset.msell) return sellPick(b.dataset.msell);
         if (b.dataset.mbuy) return buyPick(b.dataset.mbuy);
         if (b.dataset.mtab) { marketTab = b.dataset.mtab; return renderMarket(); }
+        if (b.dataset.mkind) { marketKind = b.dataset.mkind; return renderMarket(); }
         if (b.dataset.smith) return askSmith(+b.dataset.smith);
         if (b.dataset.slot) { wardOpen = wardOpen === b.dataset.slot ? null : b.dataset.slot; renderWardrobe(); return; }
         if (b.dataset.put) return putOn(b.dataset.put, b.dataset.id || null);
@@ -1801,6 +1901,7 @@
         fxPuff(e.x, e.y, e.color, 10);
         G.kills++;
         if (!e.boss) questKill(e.type); // (📋 a hunt you've taken)
+        bump("kills"); // (🏆)
         const xp = e.boss ? D.LEVELS.xp.boss : e.elite ? D.LEVELS.xp.elite : D.LEVELS.xp.enemy;
         gearXp(xp); heroGain(xp); // ⬆️ what you wear grows, and ⭐ so do you
         if (e.boss) return bossDown(e);
@@ -1928,12 +2029,13 @@
         G.shake = 0.6;
         fxRing(b.x, b.y, 80, "#ffd24a", 0.8);
         G.boss = null; G.lairDone = true; if (b.lair) b.lair.done = true;
+        achStats().bosses[b.id] = (achStats().bosses[b.id] || 0) + 1; writeSave(save); // (🏆 a boss beaten)
         if (b.tier !== 3) return banner(`${b.icon} ${b.name} is down!`, "Grab the loot — the land's own boss waits further out");
         const road = b.road, first = !story().cleared[road];
         story().cleared[road] = true; writeSave(save);
         banner(`${b.icon} ${b.name} is down!`, "Grab the loot — then 🏘️ Head home");
         // 📜 the story moves on (the first time)
-        if (first) setTimeout(() => { if (G && !G.over) storyTalk(STORY1.beats[road].after, road === "north" ? () => { storyTalk(STORY1.end); setTimeout(claimStory1, 2500); } : null); }, 1300);
+        if (first) setTimeout(() => { if (G && !G.over) storyTalk(STORY1.beats[road].after, road === "north" ? () => storyTalk(STORY1.end) : null); }, 1300); // (🛡️ the Warden's Crest: 🏆 an achievement now)
     }
     function bossThink(b, dt) {
         const p = G.player, room = b.lairRoom || rooms.find(r => r.id === b.room);
@@ -2032,7 +2134,7 @@
     }
     function promptFor(t) {
         if (t.kind === "station" && t.road) { const R = D.REGIONS[t.road]; return `${R.icon} The ${R.dir.toLowerCase()} gate — head out?`; }
-        if (t.kind === "station") return { shop: "🛒 Shop — go in?", wardrobe: "🪞 Wardrobe — change your gear?", house: "🏠 Your house — go in?", elder: "👴 Elder Bram — talk?", furnace: "🔥 The furnace — fuse things?", bed: "🛏️ A nap? (half your HP and mana back)", door: "🚪 Back out to the city?",
+        if (t.kind === "station") return { shop: "🛒 Shop — go in?", wardrobe: "🪞 Wardrobe — change your gear?", elder: "👴 Elder Bram — talk?", furnace: "🔥 The furnace — fuse things?", 
             tavern: "🍺 The Sleeping Fox — go in?", market: "🏪 The market — sell something?", smith: "⚒️ The smithy — make something?", board: "📋 The quest board — any work?" }[t.st];
         if (t.kind === "merchant") return "🧙 The merchant — see his wares?";
         if (t.kind === "trader") return { peddler: "🧺 Pip the Peddler — see today's wares?", collector: "🧐 Mara the Collector — what's she after?", tinker: "🔧 Old Tom — a mystery bundle?" }[t.trade];
@@ -2280,7 +2382,7 @@
         const i = +el.dataset.qclaim, q = B.active[i];
         if (!q || questHave(q) < q.n) return openBoard();
         if (q.kind === "bring" && !D.bagTake(inv(), q.target, q.n)) return openBoard();
-        B.active.splice(i, 1); if (q.id.startsWith(B.slot)) B.done.push(q.id); save.gold = gold() + q.pay; writeSave(save);
+        B.active.splice(i, 1); if (q.id.startsWith(B.slot)) B.done.push(q.id); save.gold = gold() + q.pay; bump("quests"); writeSave(save);
         hudSet("walletGold", "t", gold().toLocaleString("en-US")); sfx("coin", 0);
         openBoard(`✅ ${questText(q)} — done! 🔶 +${q.pay}`);
         heroGain(D.BOARD.xp);
@@ -2302,23 +2404,30 @@
        not that thing again today (save.market.no). Each of today's things for sale: once (save.market.bought). */
     function marketDay() { const day = sgtDay(); if (!save.market || save.market.day !== day || !save.market.no) save.market = { day, no: {}, bought: {} }; if (!save.market.bought) save.market.bought = {}; return save.market; }
     const marketKey = (id, lv) => id + ":" + (D.isGear(id) ? lv || 1 : 1);
-    let marketTab = "sell";
+    let marketTab = "sell", marketKind = "all"; // (the sell list's filter: all, or one kind of thing)
+    const MARKET_KINDS = [["all", "All"], ["mat", "🧪 Materials"], ["gear", "⚔️ Gear"], ["potion", "🧴 Potions"], ["bag", "🎒 Bags"]];
+    // a thing as a small tile: tap it to sell (or buy); ℹ️ says what it is
+    const marketTile = (id, attr, top, sub, off) => `<div class="mtile-wrap"><button type="button" class="recipe tile mtile${off ? " off" : ""}" ${attr}${off ? " disabled" : ""}><span class="pic2">${iconOf(id, 30)}</span><b class="nm">${esc(D.ITEMS[id].name)}</b><span class="have">${top}</span><span class="rate">${sub}</span></button><span class="mtile-i" data-iinfo="${id}" title="What it is">ℹ️</span></div>`;
     function renderMarket() {
         const b = inv(), M = marketDay(), day = sgtDay();
         const tabs = `<div class="chips"><button type="button" class="chip${marketTab === "sell" ? " on" : ""}" data-mtab="sell">💰 Sell to him</button><button type="button" class="chip${marketTab === "buy" ? " on" : ""}" data-mtab="buy">🛒 Buy from him</button></div>`;
         let body;
         if (marketTab === "buy") {
-            const row = (x) => { const it = D.ITEMS[x.id], no = !!M.no["buy:" + x.id], got = !!M.bought[x.id];
-                return `<div class="item"><div class="pic" style="font-size:1.6rem" data-iinfo="${x.id}">${iconOf(x.id, 34)}</div><div class="info" data-iinfo="${x.id}"><b>${x.n > 1 ? x.n + " × " : ""}${esc(it.name)} ${RAR(it.rarity)}</b><span class="desc">📊 market rate 🔶 ${x.rate}${got ? " · ✓ bought today" : no ? " · 😠 he won't sell it to you today" : ""}</span></div>
-                    <button type="button" class="buy${no || got ? " ghost" : ""}" data-mbuy="${x.id}"${no || got ? " disabled" : ""}>${got ? "Sold ✓" : no ? "Not today" : "💬 Buy…"}</button></div>`; };
-            body = `<p class="sub" style="margin-top:0">🧔 Today's wares — he asks above the market rate. Haggle him down (not too far!), or take his price. One of each a day.</p><div class="items">${D.marketStock(day).map(row).join("")}</div>`;
+            const tile = (x) => { const no = !!M.no["buy:" + x.id], got = !!M.bought[x.id];
+                return marketTile(x.id, `data-mbuy="${x.id}"`, `${x.n > 1 ? `× ${x.n} · ` : ""}${RAR(D.ITEMS[x.id].rarity)}`, got ? "✓ bought today" : no ? "😠 not today" : `📊 🔶 ${x.rate}`, no || got); };
+            body = `<p class="sub" style="margin-top:0">🧔 Today's wares — tap one to buy. He asks above the market rate: haggle him down (not too far!), or take his price. One of each a day.</p><div class="recipe-list mlist">${D.marketStock(day).map(tile).join("")}</div>`;
         } else {
             const gearList = b.items.map((x, i) => [x, i]).filter(([x]) => D.isGear(x.id)).map(([x, i]) => ({ id: x.id, n: 1, lv: x.lv, key: "#" + i }));
             const stacks = [...new Set(b.items.filter(x => !D.isGear(x.id)).map(x => x.id))].map(id => ({ id, n: D.bagCount(b, id), lv: 1, key: id }));
-            const row = (x) => { const it = D.ITEMS[x.id], no = !!M.no[marketKey(x.id, x.lv)];
-                return `<div class="item"><div class="pic" style="font-size:1.6rem" data-iinfo="${x.id}">${iconOf(x.id, 34)}</div><div class="info" data-iinfo="${x.id}"><b>${esc(it.name)} <span class="rar">· ${D.isGear(x.id) ? `Lv ${x.lv}` : `you have ${x.n}`}</span></b><span class="desc">📊 market rate 🔶 ${D.marketRate(x.id, x.lv)}${D.isGear(x.id) ? "" : " each"}${no ? " · 😠 he won't buy it today" : ""}</span></div>
-                    <button type="button" class="buy${no ? " ghost" : ""}" data-msell="${esc(x.key)}"${no ? " disabled" : ""}>${no ? "Not today" : "💬 Sell…"}</button></div>`; };
-            body = `<p class="sub" style="margin-top:0">🧔 Pick something from your bag — he pays below the market rate. Haggle him up, or take his offer.</p><div class="items">${[...gearList, ...stacks].map(row).join("") || `<p class="sub">Your bag's empty — bring back what you find out in the world.</p>`}</div>`;
+            const kindOf = (x) => (D.isGear(x.id) ? "gear" : D.ITEMS[x.id].kind);
+            const all = [...gearList, ...stacks].sort((p, q) => D.marketRate(q.id, q.lv) - D.marketRate(p.id, p.lv)); // (worth most first)
+            const counts = {}; all.forEach(x => { counts[kindOf(x)] = (counts[kindOf(x)] || 0) + 1; });
+            if (marketKind !== "all" && !counts[marketKind]) marketKind = "all";
+            const shown = all.filter(x => marketKind === "all" || kindOf(x) === marketKind);
+            const filter = `<div class="chips mkinds">${MARKET_KINDS.filter(([k]) => k === "all" || counts[k]).map(([k, label]) => `<button type="button" class="chip${marketKind === k ? " on" : ""}" data-mkind="${k}">${label} <small>${k === "all" ? all.length : counts[k]}</small></button>`).join("")}</div>`;
+            const tile = (x) => { const no = !!M.no[marketKey(x.id, x.lv)];
+                return marketTile(x.id, `data-msell="${esc(x.key)}"`, D.isGear(x.id) ? `Lv ${x.lv}` : `× ${x.n}`, no ? "😠 not today" : `📊 🔶 ${D.marketRate(x.id, x.lv)}${D.isGear(x.id) ? "" : " each"}`, no); };
+            body = `<p class="sub" style="margin-top:0">🧔 Tap something from your bag to sell it — he pays below the market rate. Haggle him up, or take his offer. Worth most first.</p>${all.length ? filter : ""}<div class="recipe-list mlist">${shown.map(tile).join("") || `<p class="sub">Your bag's empty — bring back what you find out in the world.</p>`}</div>`;
         }
         $("panelCard").innerHTML = panelTop("🏪 Market") + tabs + body
             + `<p class="note">📊 The market rate is what a thing's worth in Hearthmoor. Gideon buys below it and sells above it — haggle and he meets you part-way, but every round tries his patience (😠); push too hard and he won't deal in that thing again today. (The Store's things are yours to wear — they're never sold here.)</p>`;
@@ -2335,17 +2444,22 @@
     }
     function startHaggle(x) {
         if (marketDay().no[marketKey(x.id, x.lv)]) return;
-        deal = { ...x, buy: false, h: D.haggleFor(x.id, x.n, x.lv, sgtDay()), ask: null };
+        deal = { ...x, buy: false, h: D.haggleFor(x.id, x.n, x.lv, sgtDay(), stats.luck), ask: null }; // (🍀 your luck: he's easier)
         showHaggle();
     }
     // 🛒 buying one of today's wares
     function buyPick(id) {
         const x = D.marketStock(sgtDay()).find(y => y.id === id), M = marketDay();
         if (!x || M.bought[id] || M.no["buy:" + id]) return;
-        deal = { buy: true, id, n: x.n, lv: 1, h: D.haggleBuyFor(id, x.n, sgtDay()), ask: null };
+        deal = { buy: true, id, n: x.n, lv: 1, h: D.haggleBuyFor(id, x.n, sgtDay(), stats.luck), ask: null };
         showHaggle();
     }
     const hagStep = (h) => Math.max(1, Math.round(h.value * 0.02));
+    // 🍀 what your luck does for a deal (D.HAGGLE_LUCK: at the most luck, he pays/asks that much better and tires that much slower)
+    function luckLine() {
+        const L = D.luckShare(stats.luck);
+        return `<p class="sub hag-luck" style="text-align:center;margin:0">${L > 0 ? `🍀 Your luck (${Math.round(stats.luck)}%): he's in a better mood — up to <b>+${Math.round(D.HAGGLE_LUCK.top * L * 100)}%</b> when you sell, <b>−${Math.round(D.HAGGLE_LUCK.buy * L * 100)}%</b> when you buy, <b>${Math.round(D.HAGGLE_LUCK.calm * L * 100)}%</b> more patient` : "🍀 Luck makes him easier to deal with — put ⭐ skill points into Luck, or wear something lucky"}</p>`;
+    }
     function showHaggle() {
         const d = deal; if (!d) return;
         const h = d.h, it = D.ITEMS[d.id], what = `${d.n > 1 ? d.n + " × " : ""}${it.name}${D.isGear(d.id) && !d.buy ? ` (Lv ${d.lv})` : ""}`, rate = D.marketRate(d.id, d.lv, d.n);
@@ -2366,7 +2480,7 @@
             <div class="hag-rate" id="hagRate">📊 Market rate: <b>🔶 ${rate}</b> · he ${d.buy ? "asks" : "offers"} 🔶 ${h.offer} · you ${d.buy ? "offer" : "ask"} 🔶 ${ask} (${cmp} the rate)</div>
             <div class="hag"><span>${mood} His patience</span><div class="hag-bar" id="hagBar" data-left="${Math.round((1 - h.gauge) * 100)}"><i style="width:${Math.round((1 - h.gauge) * 100)}%"></i></div></div>
             <div class="hag-ask"><button type="button" class="chip" data-hstep="${-5 * s}">−${5 * s}</button><button type="button" class="chip" data-hstep="${-s}">−${s}</button><b id="hagAsk">🔶 ${ask}</b><button type="button" class="chip" data-hstep="${s}">+${s}</button><button type="button" class="chip" data-hstep="${5 * s}">+${5 * s}</button></div>
-            <p class="sub" style="text-align:center;margin-top:0">Pick what to ${d.buy ? "offer" : "ask"}, then 💬 — or 🤝 take his price.${d.buy ? ` You have 🔶 ${fmtN(gold())}.` : ""}</p>`,
+            <p class="sub" style="text-align:center;margin-top:0">Pick what to ${d.buy ? "offer" : "ask"}, then 💬 — or 🤝 take his price.${d.buy ? ` You have 🔶 ${fmtN(gold())}.` : ""}</p>${luckLine()}`,
             [{ label: d.buy ? `🤝 Pay 🔶 ${h.offer}` : `🤝 Take 🔶 ${h.offer}`, main: true, id: "hagTake", disabled: d.buy && gold() < h.offer, go: () => { deal.h = D.haggleTake(deal.h); showHaggle(); } },
                 { label: d.buy ? `💬 Offer 🔶 ${ask}` : `💬 Ask for 🔶 ${ask}`, id: "hagAskGo", disabled: d.buy && gold() < ask, go: () => { deal.h = d.buy ? D.haggleOffer(deal.h, deal.ask) : D.haggleAsk(deal.h, deal.ask); deal.ask = null; sfx("match", 0); showHaggle(); } },
                 { label: "Leave it", id: "hagLeave", go: () => { deal = null; closeSheet(); } }]);
@@ -2375,7 +2489,7 @@
         const d = deal, b = inv(); deal = null;
         const ok = d.entry ? (() => { const i = b.items.indexOf(d.entry); if (i < 0) return false; b.items.splice(i, 1); return true; })() : D.bagTake(b, d.id, d.n);
         if (!ok) { closeSheet(); return renderPanel(); }
-        save.gold = gold() + d.h.deal; writeSave(save);
+        save.gold = gold() + d.h.deal; bump("deals"); writeSave(save);
         hudSet("walletGold", "t", gold().toLocaleString("en-US")); sfx("coin", 0);
         const rate = D.marketRate(d.id, d.lv, d.n);
         openSheet(`<div class="sheet-hero" style="--c1:#3a6a3a;--c2:#102010"><span class="big">🤝</span><span><small>🏪 Gideon</small><b>"Pleasure doing business."</b></span></div>
@@ -2387,7 +2501,7 @@
         if (gold() < d.h.deal || marketDay().bought[d.id]) { closeSheet(); return renderPanel(); }
         const got = gainItem(d.id, d.n, D.isGear(d.id) ? { lv: 1 } : undefined);
         if (!got) { closeSheet(); return renderPanel(); }
-        save.gold = gold() - d.h.deal; marketDay().bought[d.id] = true; writeSave(save);
+        save.gold = gold() - d.h.deal; marketDay().bought[d.id] = true; bump("deals"); writeSave(save);
         hudSet("walletGold", "t", gold().toLocaleString("en-US")); sfx("coin", 0);
         openSheet(`<div class="sheet-hero" style="--c1:#3a6a3a;--c2:#102010"><span class="big">🤝</span><span><small>🏪 Gideon</small><b>"Pleasure doing business."</b></span></div>
             <p class="sub">Bought ${d.n > 1 ? d.n + " × " : ""}${esc(D.ITEMS[d.id].name)} for <b>🔶 ${d.h.deal}</b> (📊 market rate 🔶 ${D.marketRate(d.id, 1, d.n)}) — it's in your 🎒 bag.</p>`,
@@ -2403,7 +2517,7 @@
                 <span class="desc">${iconOf(r[0], 14)} ${esc(D.ITEMS[r[0]].name)} + ${iconOf(r[1], 14)} ${esc(D.ITEMS[r[1]].name)}${ok ? " · ✓ you have them" : ""}</span></div>
                 <button type="button" class="buy${ok ? "" : " ghost"}" data-smith="${i}"${ok && gold() >= fee ? "" : " disabled"}>⚒️ 🔶 ${fee}</button></div>`;
         }).join("");
-        $("panelCard").innerHTML = panelTop("⚒️ Smithy") + `<p class="sub" style="margin-top:0">🔨 Brann makes anything you know the recipe for — it never fails, unlike the furnace. You bring what goes in, he takes a fee. (Potions: the furnace at your house.)</p>`
+        $("panelCard").innerHTML = panelTop("⚒️ Smithy") + `<p class="sub" style="margin-top:0">🔨 Brann makes anything you know the recipe for — it never fails, unlike the furnace. You bring what goes in, he takes a fee. (Potions: 🔥 the town furnace.)</p>`
             + `<div class="items">${rows || `<p class="sub">You don't know any recipes he can make yet — 📜 recipes drop on the roads, and whatever you've made or found counts.</p>`}</div>`
             + `<p class="note">Gear that goes in: your highest-level piece; what comes out starts at half its level. The furnace is free, but a gamble — Brann is sure, for 🔶.</p>`;
     }
@@ -2425,7 +2539,7 @@
         [a, c].forEach(e => { if (typeof e === "object") b.items.splice(b.items.indexOf(e), 1); });
         const mats = [a, c].filter(e => typeof e === "string");
         if (mats.length && !(mats.length === 2 && mats[0] === mats[1] ? D.bagTake(b, mats[0], 2) : mats.every(m => D.bagTake(b, m, 1)))) return closeSheet();
-        save.gold = gold() - fee;
+        save.gold = gold() - fee; bump("made");
         gainItem(r[2], 1, D.isGear(r[2]) ? { lv: D.startLevel(r[2], lvs) } : undefined);
         writeSave(save); hudSet("walletGold", "t", gold().toLocaleString("en-US")); sfx("level", 0);
         closeSheet(); renderPanel();
@@ -2635,8 +2749,6 @@
                 if (road === "north") { g.fillStyle = "rgba(255,255,255,.55)"; if (h % 3 === 0) g.fillRect(X + h % 13, Y + (h >> 4) % 12, 1.5, 1.5); }
                 else if (road === "east") { g.fillStyle = "rgba(90,60,20,.22)"; if (h % 2 === 0) g.fillRect(X + h % 12, Y + (h >> 5) % 12, 3, 1); }
                 else { g.fillStyle = "rgba(10,40,10,.4)"; g.fillRect(X + h % 13, Y + (h >> 4) % 12, 1, 3); g.fillRect(X + (h >> 8) % 13, Y + (h >> 12) % 12, 1, 3); if (road === "south" && z === 0 && h % 11 === 0) { g.fillStyle = "#e8d070"; g.fillRect(X + 5, Y + 4, 1, 5); g.fillRect(X + 9, Y + 6, 1, 5); } }
-            } else if (plan.mode === "house" && t === FLOOR) { // your house: floorboards
-                g.fillStyle = y % 2 ? theme.floor : theme.floor2; g.fillRect(X, Y, TILE, TILE); g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(X, Y + TILE - 1, TILE, 1); g.fillRect(X + ((x + y * 3) % 4) * 4, Y, 1, TILE);
             } else if (G.pathTiles && t === FLOOR) { // the lobby: grass, stone paths
                 const stone = G.pathTiles.has(y * MW + x), h = (x * 73856093 ^ y * 19349663) >>> 0;
                 g.fillStyle = stone ? ((x + y) % 2 ? theme.path : theme.path2) : (x + y) % 2 ? theme.floor : theme.floor2; g.fillRect(X, Y, TILE, TILE);
@@ -3217,13 +3329,17 @@
             emoji(open ? R.icon : "🔒", x, y, 11);
             return;
         }
-        if (t.st === "house") { // your house: a cottage with a chimney
-            ctx.fillStyle = "#c9b48a"; ctx.fillRect(x - 30, y - 30, 60, 38);
-            ctx.fillStyle = "#a0402c"; ctx.beginPath(); ctx.moveTo(x - 36, y - 28); ctx.lineTo(x, y - 54); ctx.lineTo(x + 36, y - 28); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = "#6b6585"; ctx.fillRect(x + 14, y - 52, 8, 14); ctx.fillStyle = `rgba(220,220,230,${0.4 + 0.2 * Math.sin(T * 2)})`; circle(x + 18, y - 58 - (T * 6) % 8, 3, true);
-            ctx.fillStyle = "#6b4423"; ctx.fillRect(x - 7, y - 14, 14, 22); ctx.fillStyle = "#ffd24a"; circle(x + 4, y - 3, 1.2, true);
-            ctx.fillStyle = "#8fd8ff"; ctx.fillRect(x - 24, y - 20, 10, 9); ctx.fillRect(x + 14, y - 20, 10, 9);
-            sign("YOUR HOUSE", x, y - 62); return;
+        if (t.st === "furnace") { // 🔥 the town furnace: a squat stone forge-hall, its great mouth glowing, sparks up the chimney
+            ctx.fillStyle = "#6e6878"; ctx.fillRect(x - 30, y - 32, 60, 40);
+            ctx.fillStyle = "#5a5466"; for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) ctx.fillRect(x - 30 + c * 12 + (r % 2) * 6, y - 30 + r * 10, 10, 1);
+            ctx.fillStyle = "#3c3648"; ctx.beginPath(); ctx.moveTo(x - 36, y - 30); ctx.lineTo(x - 20, y - 46); ctx.lineTo(x + 20, y - 46); ctx.lineTo(x + 36, y - 30); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#4a4458"; ctx.fillRect(x + 20, y - 58, 9, 22); ctx.fillStyle = "#8a82a0"; ctx.fillRect(x + 18, y - 60, 13, 3);
+            for (let i = 0; i < 3; i++) { const k = (T * 0.8 + i / 3) % 1; ctx.fillStyle = `rgba(255,${Math.round(150 + 80 * (1 - k))},60,${(1 - k).toFixed(2)})`; circle(x + 24 + Math.sin(T * 3 + i * 2) * 4 * k, y - 62 - k * 18, 1.4, true); }
+            ctx.fillStyle = "#2a2238"; ctx.beginPath(); ctx.arc(x, y - 8, 13, Math.PI, 0); ctx.lineTo(x + 13, y + 8); ctx.lineTo(x - 13, y + 8); ctx.closePath(); ctx.fill();
+            const g2 = ctx.createRadialGradient(x, y - 2, 1, x, y - 2, 14); g2.addColorStop(0, `rgba(255,220,120,${0.85 + 0.15 * Math.sin(T * 9)})`); g2.addColorStop(1, "rgba(255,90,40,.1)"); ctx.fillStyle = g2;
+            ctx.beginPath(); ctx.arc(x, y - 6, 10, Math.PI, 0); ctx.lineTo(x + 10, y + 6); ctx.lineTo(x - 10, y + 6); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#8a82a0"; ctx.fillRect(x - 16, y + 6, 32, 3);
+            sign("FURNACE", x, y - 52); return;
         }
         if (t.st === "elder") { // the town hall, the Elder at its door
             ctx.fillStyle = "#7d7590"; ctx.fillRect(x - 32, y - 34, 64, 42);
@@ -3233,14 +3349,6 @@
             emoji("👴", x, y - 6, 14); if (D.nextRoad(story().cleared) || !story().seen.intro) emoji("❗", x + 10, y - 22 + Math.sin(T * 4) * 1.5, 8);
             sign("TOWN HALL", x, y - 60); return;
         }
-        if (t.st === "furnace") { // your furnace: fuse things
-            ctx.fillStyle = "#5d5470"; rrect(x - 18, y - 26, 36, 32, 4); ctx.fill();
-            ctx.fillStyle = "#2a2238"; rrect(x - 11, y - 14, 22, 16, 8); ctx.fill();
-            const g2 = ctx.createRadialGradient(x, y - 6, 1, x, y - 6, 12); g2.addColorStop(0, `rgba(255,220,120,${0.9 + 0.1 * Math.sin(T * 9)})`); g2.addColorStop(1, "rgba(255,90,40,.15)"); ctx.fillStyle = g2; rrect(x - 10, y - 13, 20, 14, 7); ctx.fill();
-            ctx.fillStyle = "#4a4458"; ctx.fillRect(x - 5, y - 40, 10, 14); return;
-        }
-        if (t.st === "bed") { ctx.fillStyle = "#6b4423"; rrect(x - 14, y - 22, 28, 44, 3); ctx.fill(); ctx.fillStyle = "#e8eef8"; rrect(x - 11, y - 19, 22, 10, 3); ctx.fill(); ctx.fillStyle = "#5a7fd6"; rrect(x - 12, y - 6, 24, 25, 3); ctx.fill(); return; }
-        if (t.st === "door") { ctx.fillStyle = "#6b4423"; ctx.fillRect(x - 12, y - 8, 24, 16); ctx.fillStyle = "#ffd24a"; circle(x + 7, y, 1.3, true); return; }
         if (t.st === "tavern") { // 🍺 the Sleeping Fox: timber and plaster, warm windows, a sign that swings
             ctx.fillStyle = "#e8d8b0"; ctx.fillRect(x - 32, y - 34, 64, 42);
             ctx.fillStyle = "#6b4423"; [-32, -13, 10, 29].forEach(dx => ctx.fillRect(x + dx, y - 34, 3, 42)); ctx.fillRect(x - 32, y - 34, 64, 3); ctx.fillRect(x - 32, y - 15, 64, 2);
@@ -3510,23 +3618,28 @@
         if ((hudFrame++ & 3) !== 0) return;
         const m = mctx;
         m.clearRect(0, 0, 168, 168);
-        if (G.wild) { // 🌍 the whole world: each land's zones, the meadow, the town, the lairs, the camps, what's grown, you
-            const k = 160 / D.WORLD.pw, mx = (x) => 4 + (x - G.wild.ox) * k, my = (y) => 4 + (y - G.wild.oy) * k, S = D.WORLD.side, Mm = D.WORLD.mid, H = D.WILDS.ph;
+        if (G.wild) { // 🌍 around you (MINI_SPAN of the world — tap the map for all of it): each land's zones, the meadow, the town, the lairs, the camps, what's grown, you
+            const span = miniWhole ? D.WORLD.pw : MINI_SPAN, k = 160 / span, px = G.player.x - G.wild.ox, py = G.player.y - G.wild.oy;
+            const vx = Math.max(0, Math.min(D.WORLD.pw - span, px - span / 2)), vy = Math.max(0, Math.min(D.WORLD.ph - span, py - span / 2)); // (the view: you in the middle, kept inside the world)
+            const mx = (x) => 4 + (x - G.wild.ox - vx) * k, my = (y) => 4 + (y - G.wild.oy - vy) * k, S = D.WORLD.side, Mm = D.WORLD.mid, H = D.WILDS.ph;
+            m.save(); m.beginPath(); m.rect(4, 4, 160, 160); m.clip(); // (nothing past the map's edge)
             m.fillStyle = "#2b2838"; m.fillRect(4, 4, 160, 160);
-            m.fillStyle = LOBBY_THEME.floor; m.fillRect(4 + S * k, 4 + S * k, Mm * k, Mm * k);
+            m.fillStyle = LOBBY_THEME.floor; m.fillRect(4 + (S - vx) * k, 4 + (S - vy) * k, Mm * k, Mm * k);
             D.ROADS.forEach(road => { const L = D.LANDS[road], Z = D.REGIONS[road].zones;
                 D.BANDS.forEach(([a, b2], zi) => { // (a band of depth a…b2 of the land, as a rectangle in the world)
                     const d0 = a * H, d1 = b2 * H, r = road === "north" ? [L.x0, d0, L.w, d1 - d0] : road === "south" ? [L.x0, S + Mm + H - d1, L.w, d1 - d0] : road === "west" ? [d0, L.y0, d1 - d0, L.h] : [S + Mm + H - d1, L.y0, d1 - d0, L.h];
-                    m.fillStyle = Z[zi].colors[0]; m.fillRect(4 + r[0] * k, 4 + r[1] * k, r[2] * k + 0.5, r[3] * k + 0.5); }); });
+                    m.fillStyle = Z[zi].colors[0]; m.fillRect(4 + (r[0] - vx) * k, 4 + (r[1] - vy) * k, r[2] * k + 0.5, r[3] * k + 0.5); }); });
             const tw = G.things.find(t => t.kind === "town"); if (tw) { m.fillStyle = "#6b6585"; m.fillRect(mx(tw.x - tw.half), my(tw.y - tw.half), tw.half * 2 * k, tw.half * 2 * k); }
             m.fillStyle = "rgba(90,150,220,.9)"; G.things.forEach(t => { if (t.kind === "pond") m.fillRect(mx(t.x - t.w / 2), my(t.y - t.h / 2), t.w * k, t.h * k); });
             m.fillStyle = "#c9ffb0"; G.wild.nodes.forEach(n => { if (n.grown) m.fillRect(mx(n.x) - 1, my(n.y) - 1, 2, 2); });
-            m.fillStyle = "#ff6b7a"; G.enemies.forEach(e => { if (e.angry && !e.dead) m.fillRect(mx(e.x) - 1.5, my(e.y) - 1.5, 3, 3); });
+            m.fillStyle = "#ff6b7a"; G.enemies.forEach(e => { if (!e.prop && !e.dead && (e.angry || !miniWhole)) m.fillRect(mx(e.x) - 1.5, my(e.y) - 1.5, 3, 3); }); // (zoomed in: every monster near you)
             m.textAlign = "center"; m.textBaseline = "middle";
             m.font = "10px sans-serif"; G.things.forEach(t => { if (t.kind === "fire") m.fillText("🔥", mx(t.x), my(t.y)); });
             m.font = "13px sans-serif"; (G.lairs || []).forEach(lr => m.fillText(lr.done ? "✅" : D.bossTier(lr.boss) !== 3 || roadOpen(lr.road) ? D.BOSSES[lr.boss].icon : "💤", mx(lr.x), my(lr.y)));
             if (tw) { m.font = "14px sans-serif"; m.fillText("🏘️", mx(tw.x), my(tw.y)); }
             m.fillStyle = "#ffd24a"; m.strokeStyle = "#2a1200"; m.lineWidth = 1.5; m.beginPath(); m.arc(mx(G.player.x), my(G.player.y), 4, 0, Math.PI * 2); m.fill(); m.stroke();
+            m.restore();
+            m.font = "11px sans-serif"; m.textAlign = "right"; m.textBaseline = "bottom"; m.fillStyle = "rgba(255,255,255,.75)"; m.fillText(miniWhole ? "🌍" : "🔍", 164, 166);
             return;
         }
     }
@@ -3551,18 +3664,20 @@
     const CONTROLS = `<div class="controls">
             <span class="k">🕹️</span><span><b>Move</b> — drag anywhere on the left<small>keyboard: WASD or the arrows</small></span>
             <span class="k">⚔️</span><span><b>Attack</b> — hold the red button; it aims for you<small>keyboard: Space or J</small></span>
-            <span class="k">💨</span><span><b>Dash</b> — the blue button; slips through attacks<small>keyboard: Shift or K</small></span>
+            <span class="k">💨</span><span><b>Sprint</b> — hold the blue button to run (a tap dashes through attacks)<small>keyboard: Shift or K</small></span>
+            <span class="k">✨</span><span><b>Ability</b> — your class's own (the purple button)<small>keyboard: Q</small></span>
             <span class="k">✋</span><span><b>Use</b> — walk up to a door, the shop, someone or a weapon: it asks <b>✅ Yes / ✖ No</b> — tap one, or ⚔️<small>keyboard: ← → to choose, Space or Enter to pick</small></span>
             <span class="k">🎒</span><span><b>Bag</b> — the 🎒 button: what you've found, your gear<small>keyboard: B</small></span>
-            <span class="k">⏸</span><span><b>Pause</b> — this button<small>keyboard: Esc</small></span>
+            <span class="k">🏆</span><span><b>Achievements</b> — the cup at the top: real rewards for your account<small>it glows when one's ready</small></span>
+            <span class="k">☰</span><span><b>Menu / pause</b> — the button at the top right<small>keyboard: Esc</small></span>
         </div>
         <details class="how"><summary>👕 Your gear, 🔷 mana and the rest</summary>
             <b>Your outfit is your loadout</b>: boots = speed, top = HP, bottom = defense, hat = crit, necklace = luck, hair &amp; glasses = mana, what you hold = your weapon, your pet fights beside you. Rarer = stronger — dress up at 🪞 the wardrobe.<br>
-            🔷 <b>Mana</b>: strong weapons cost mana a hit — pick up 🔷 and blue potions; run dry and you fall back on your own weapon (or the sling). ⚔️ A weapon you find or buy from the merchant is yours — it comes home with you; 🎒 your bag puts it away. 🔥 Sit by the camp fire at a road's gate to heal; 🛏️ your bed at home heals you to full. 📦 Break crates and barrels for loot.</details>`;
+            🔷 <b>Mana</b>: strong weapons cost mana a hit — pick up 🔷 and blue potions; run dry and you fall back on your own weapon (or the sling). ⚔️ A weapon you find or buy from the merchant is yours — it comes home with you; 🎒 your bag puts it away. ❤️ Your HP and mana stay as they are from place to place — 🍺 sleep at the tavern (full), drink a potion or level up. 📦 Break crates and barrels for loot.</details>`;
     function pause() {
         if (!running || G.over) return;
-        const lobby = plan.mode === "lobby" || plan.mode === "house", w = W();
-        const btns = [["big", "▶ Keep going", () => resume()]];
+        const lobby = plan.mode === "lobby", w = W();
+        const btns = [["big", "▶ Keep going", () => resume()]]; // (🏆 achievements: the cup beside ☰)
         if (plan.mode === "wilds" && homeOk()) btns.push(["ghost", "🏘️ Head home (keep everything you found)", () => { $("pauseScreen").hidden = true; paused = frozenBy > 0; endRun(true); }]);
         btns.push(["ghost", inApp ? "← Back to Games" : "⬅ Home", () => leaveKeep()]); // (leaving keeps everything you have — only falling costs half)
         $("pauseCard").innerHTML = `<h1>${lobby ? `☰ ${esc(STORY1.city)}` : "⏸ Paused"}</h1>
@@ -3572,14 +3687,16 @@
             <h2 style="margin:4px 0 0;font-size:1rem;text-align:left">🎮 Controls</h2>${CONTROLS}`
             + btns.map((b, i) => `<button type="button" class="${b[0] === "big" ? "big-btn" : "ghost-btn"}" data-pb="${i}">${b[1]}</button>`).join("");
         $("pauseCard").querySelectorAll("[data-pb]").forEach(el => el.addEventListener("click", () => btns[+el.dataset.pb][2]()));
-        $("pauseScreen").hidden = false;
+        dropBanner();
+        $("pauseScreen").hidden = false; document.body.classList.add("menu-open");
         $("prompt").hidden = true;
         paused = true;
     }
-    function resume() { $("pauseScreen").hidden = true; paused = frozenBy > 0; if (!paused) last = performance.now(); }
+    function resume() { $("pauseScreen").hidden = true; document.body.classList.remove("menu-open"); paused = frozenBy > 0; if (!paused) last = performance.now(); }
     $("pauseBtn").addEventListener("click", () => { if (!$("pauseScreen").hidden) resume(); else pause(); });
     $("lvBar").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("skills"); });
     $("bagBtn").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("bag"); });
+    $("achBtn").addEventListener("click", () => { if (running && !G.over) { if (!$("pauseScreen").hidden) resume(); openPanel("ach"); } }); // 🏆 the cup: your achievements
     /* ⬅ leaving The Keep (☰ → Back to Games, or Home): everything you have goes with you — what's in your bag is
        already kept, the shards from this trip go in your pouch, and how full your HP and mana are. (Only falling
        costs you half of a trip's finds.) */
@@ -3674,7 +3791,7 @@
     $("maintGo").textContent = inApp ? "← Back to Games" : "⬅ Home";
     makeHeroImg(); startLobby(); loadMe(); prologueWhenReady(); keepGate();
     // (for tests: look inside a run)
-    window.KeepDebug = { get G() { return G; }, get stats() { return stats; }, get rooms() { return rooms; }, get floor() { return floorIdx; }, get layout() { return layout; }, get plan() { return plan; },
+    window.KeepDebug = { get G() { return G; }, get stats() { return stats; }, get scale() { return scale; }, get rooms() { return rooms; }, get floor() { return floorIdx; }, get layout() { return layout; }, get plan() { return plan; },
         get save() { return save; }, art: { names: Object.keys(ART), npcs: Object.keys(NPC_LOOKS), foes: Object.keys(FOE_ART), foe: (n, px, f) => foeSprite(n, px, f || 0, false), sprite: (n, px) => artSprite(n, px), npcImg, emojiOf: (n) => (Object.keys(ART_FOR).find(k => ART_FOR[k] === n) || (D.ITEMS[n] && D.ITEMS[n].icon)) }, inv, gear, gainItem, openPanel, playRoad, spawnPack, story, roadOpen, get me() { return me; }, get outfit() { return outfit; }, roomPx, startLobby, openStation, hurtPlayer, killEnemy, spawnEnemy, board, boardOffers, D, isSolid: (x, y) => solidAt(x, y) };
 })();
 </script>

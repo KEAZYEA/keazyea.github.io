@@ -604,6 +604,9 @@
         const so = plainObj(older.story), sn = plainObj(newer.story);
         out.story = { ...sn, cleared: both(so.cleared, sn.cleared), seen: both(so.seen, sn.seen) };
         if (so.rewarded || sn.rewarded) out.story.rewarded = true; // (🛡️ Story 1's reward: given — on either device)
+        // 🏆 what achievements count only grows: the higher of each count, every boss beaten and land seen on either device
+        const to = plainObj(older.stats), tn = plainObj(newer.stats), num = (v) => Math.max(0, Math.floor(Number(v) || 0));
+        if (Object.keys(to).length || Object.keys(tn).length) out.stats = { ...tn, ...Object.fromEntries(["kills", "made", "quests", "deals"].map(k => [k, Math.max(num(to[k]), num(tn[k]))])), bosses: both(to.bosses, tn.bosses), lands: both(to.lands, tn.lands) };
         const ho = plainObj(older.hero), hn = plainObj(newer.hero), lv = (h) => (Number(h.lv) || 0) * 1e6 + (Number(h.xp) || 0);
         if (lv(ho) > lv(hn)) out.hero = { ...ho };
         out.t = Math.max(ta, tb);
@@ -663,21 +666,28 @@
        more the greedier you are); full, they walk away — and won't buy that thing again today. Ask close enough
        to their offer (HAGGLE.close of its worth) and it's a deal. Their mood for a thing is the same all day. */
     const HAGGLE = { open: [0.8, 0.95], top: [1.15, 1.45], meet: 0.5, tire: 0.1, greed: 1, maxStep: 0.6, close: 0.03 };
-    function haggleStart(value, r) {
-        const v = Math.max(1, Math.floor(Number(value) || 0));
-        const open = HAGGLE.open[0] + r() * (HAGGLE.open[1] - HAGGLE.open[0]), top = HAGGLE.top[0] + r() * (HAGGLE.top[1] - HAGGLE.top[0]);
-        return { value: v, offer: Math.max(1, Math.floor(v * open)), top: Math.max(1, Math.floor(v * top)), gauge: 0, rounds: 0, deal: null, walked: false, said: "open" };
+    /* 🍀 Luck makes a trader easier (2026-12): at your most luck (CAPS.luck) he opens HAGGLE_LUCK.open higher, would pay
+       up to HAGGLE_LUCK.top more, tires HAGGLE_LUCK.calm slower — and sells HAGGLE_LUCK.buy cheaper (never below
+       what Mara pays, so still nothing to buy from him to sell on). The same each day for the same luck. */
+    const HAGGLE_LUCK = { open: 0.08, top: 0.15, calm: 0.35, buy: 0.04 };
+    const luckShare = (luck) => Math.max(0, Math.min(1, (Number(luck) || 0) / CAPS.luck));
+    function haggleStart(value, r, luck) {
+        const v = Math.max(1, Math.floor(Number(value) || 0)), L = luckShare(luck);
+        const top = (HAGGLE.top[0] + r() * (HAGGLE.top[1] - HAGGLE.top[0])) * (1 + HAGGLE_LUCK.top * L);
+        const open = Math.min(top - 0.05, (HAGGLE.open[0] + r() * (HAGGLE.open[1] - HAGGLE.open[0])) * (1 + HAGGLE_LUCK.open * L));
+        return { value: v, offer: Math.max(1, Math.floor(v * open)), top: Math.max(1, Math.floor(v * top)), gauge: 0, rounds: 0, deal: null, walked: false, said: "open", calm: 1 - HAGGLE_LUCK.calm * L };
     }
+    const calmOf = (h) => (Number.isFinite(h.calm) ? Math.max(0.5, Math.min(1, h.calm)) : 1);
     // you ask `ask` 🔶 — they take it, meet you part-way, scoff, or (out of patience) walk away
     function haggleAsk(h, ask) {
         if (!h || h.deal != null || h.walked) return h;
         const a = Math.max(1, Math.floor(Number(ask) || 0)), out = { ...h, rounds: h.rounds + 1 };
         const over = (a - h.offer) / h.value; // (how much more than they offer, of what it's worth)
         if (a <= h.offer || a - h.offer <= Math.max(1, h.value * HAGGLE.close) && a <= h.top) return { ...out, deal: a, said: "deal" };
-        if (a > h.top) { out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + over * HAGGLE.greed); out.said = "scoff"; }
+        if (a > h.top) { out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + over * HAGGLE.greed) * calmOf(h); out.said = "scoff"; }
         else {
             out.offer = Math.min(a, h.offer + Math.max(1, Math.round((a - h.offer) * HAGGLE.meet)));
-            out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + over * HAGGLE.greed * 0.5); out.said = "counter";
+            out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + over * HAGGLE.greed * 0.5) * calmOf(h); out.said = "counter";
             if (out.offer >= a) return { ...out, gauge: Math.min(1, out.gauge), deal: a, said: "deal" };
         }
         if (out.gauge >= 1) return { ...out, gauge: 1, walked: true, said: "walk" };
@@ -686,7 +696,7 @@
     // 🤝 take what they offer now
     const haggleTake = (h) => (!h || h.deal != null || h.walked ? h : { ...h, deal: h.offer, said: "deal" });
     // a trader's mood for a thing on a day (the same all day — no asking again for a better one)
-    const haggleFor = (id, n, lv, day) => haggleStart(sellPrice(id, lv) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market:" + day + ":" + id + ":" + (lv || 1)));
+    const haggleFor = (id, n, lv, day, luck) => haggleStart(sellPrice(id, lv) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market:" + day + ":" + id + ":" + (lv || 1)), luck);
     /* 📊 the market rate: what a thing's worth in Hearthmoor (MARKET.rate × what the shop used to pay). Gideon buys
        below it and sells above it — haggling pulls him towards it. He sells for at least MARKET.buyLow × the shop's
        price, more than anyone in town pays you for it (Mara's double too): no buying from him to sell on. Materials
@@ -694,10 +704,10 @@
     const MARKET = { rate: 1.6, buyOpen: [2.6, 2.9], buyLow: [2.1, 2.25], insult: 0.85, lot: 5, stock: { mat: 4, potion: 2, gear: 2 } };
     const marketRate = (id, lv, n) => Math.max(1, Math.round(sellPrice(id, lv) * MARKET.rate)) * Math.max(1, Math.floor(n || 1));
     // 🛒 buying from him: he asks above the rate; offer less and he comes down part-way (to his lowest, which you don't see) — the same 😠 patience
-    function haggleBuyStart(value, r) {
-        const v = Math.max(1, Math.floor(Number(value) || 0));
-        const open = MARKET.buyOpen[0] + r() * (MARKET.buyOpen[1] - MARKET.buyOpen[0]), low = MARKET.buyLow[0] + r() * (MARKET.buyLow[1] - MARKET.buyLow[0]);
-        return { buy: true, value: v, offer: Math.max(2, Math.ceil(v * open)), top: Math.max(2, Math.ceil(v * low)), gauge: 0, rounds: 0, deal: null, walked: false, said: "open" };
+    function haggleBuyStart(value, r, luck) {
+        const v = Math.max(1, Math.floor(Number(value) || 0)), L = luckShare(luck), off = 1 - HAGGLE_LUCK.buy * L;
+        const open = (MARKET.buyOpen[0] + r() * (MARKET.buyOpen[1] - MARKET.buyOpen[0])) * off, low = (MARKET.buyLow[0] + r() * (MARKET.buyLow[1] - MARKET.buyLow[0])) * off;
+        return { buy: true, value: v, offer: Math.max(2, Math.ceil(v * open)), top: Math.max(2, Math.ceil(v * low)), gauge: 0, rounds: 0, deal: null, walked: false, said: "open", calm: 1 - HAGGLE_LUCK.calm * L };
     }
     // you offer `bid` 🔶 — he takes it, comes down part-way, scoffs (far too low), or walks away
     function haggleOffer(h, bid) {
@@ -705,17 +715,17 @@
         const b = Math.max(1, Math.floor(Number(bid) || 0)), out = { ...h, rounds: h.rounds + 1 };
         const under = (h.offer - b) / h.value; // (how far under his price, of what it's worth)
         if (b >= h.offer || h.offer - b <= Math.max(1, h.value * HAGGLE.close) && b >= h.top) return { ...out, deal: Math.min(b, h.offer), said: "deal" };
-        if (b < h.top * MARKET.insult) { out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + under * HAGGLE.greed * 0.5); out.said = "scoff"; } // (far too low: an insult)
+        if (b < h.top * MARKET.insult) { out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + under * HAGGLE.greed * 0.5) * calmOf(h); out.said = "scoff"; } // (far too low: an insult)
         else { // (he comes down part-way — never below his lowest)
             out.offer = Math.max(b, h.top, h.offer - Math.max(1, Math.round((h.offer - b) * HAGGLE.meet)));
             if (out.offer === h.offer) out.said = "lowest";
-            out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + under * HAGGLE.greed * 0.25); if (out.said !== "lowest") out.said = "counter";
+            out.gauge = h.gauge + Math.min(HAGGLE.maxStep, HAGGLE.tire + under * HAGGLE.greed * 0.25) * calmOf(h); if (out.said !== "lowest") out.said = "counter";
             if (out.offer <= b) return { ...out, gauge: Math.min(1, out.gauge), deal: b, said: "deal" };
         }
         if (out.gauge >= 1) return { ...out, gauge: 1, walked: true, said: "walk" };
         return out;
     }
-    const haggleBuyFor = (id, n, day) => haggleBuyStart(sellPrice(id) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market-buy:" + day + ":" + id));
+    const haggleBuyFor = (id, n, day, luck) => haggleBuyStart(sellPrice(id) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market-buy:" + day + ":" + id), luck);
     // 🛒 what Gideon has for sale today (the same for everyone; each once a day): materials, potions, a little gear — no boss's treasures
     function marketStock(day) {
         const r = rng("kih-keep:market-stock:" + day);
@@ -753,6 +763,70 @@
             return { id: slot + ":" + i, kind, target: x.id, road: x.road, n: k, pay: Math.round(k * sellPrice(x.id) * 2.5) + 10 };
         });
     }
+    /* 🏆 The Keep's achievements (2026-12, stage 4) — the only way anything real leaves The Keep: each pays its
+       reward to your account (🪙 tokens, ✨ stardust, 💗 hearts, or something to wear) once, ever. The server pays
+       only when the progress kept on your account (keepSaves) shows it done (keepAchProgress), so the most there is
+       to earn is this list. `stat`: what it counts (keepAchStats), `need`: how many. */
+    /* 🏆 The Keep's achievements — tiered, like the site's own (2026-12): one row for each thing counted, several
+       targets along it, and each tier pays as you reach it (the site's 🪙 1 · 2 · 3 · 5 · 8 · 12) — some tiers ✨ or 💗
+       too, or ⚔️ a piece of The Keep's gear (into your 🎒 bag, at its level: `gear`). Claimed tier by tier, once each. */
+    const g = (id, lv) => ({ id, lv });
+    const KEEP_ACH = [
+        { id: "kills", icon: "🗡️", name: "Monster Hunter", desc: "Beat monsters", stat: "kills", targets: [10, 50, 100, 250, 500, 1000],
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("ironSword", 4) }, { tokens: 5 }, { tokens: 8, stardust: 100 }, { tokens: 12, stardust: 200, gear: g("flameSword", 8) }] },
+        { id: "bosses", icon: "👑", name: "Boss Slayer", desc: "Beat different bosses (12 in all)", stat: "bosses", targets: [1, 3, 6, 9, 12],
+            rewards: [{ tokens: 3 }, { tokens: 5 }, { tokens: 8, gear: g("knightMail", 5) }, { tokens: 12 }, { tokens: 20, stardust: 300, hearts: 10, gear: g("heartOfSeasons", 10) }] },
+        { id: "story1", icon: "🛡️", name: "The Missing Warden", desc: "Finish Story 1 — bring Elda home", stat: "story1", targets: [1],
+            rewards: [{ item: "kp_warden", tokens: 30 }] },
+        { id: "lv", icon: "⭐", name: "Getting Stronger", desc: "Reach a higher level", stat: "lv", targets: [5, 10, 15, 20, 25, 30],
+            rewards: [{ tokens: 1 }, { tokens: 2, gear: g("emberCharm", 4) }, { tokens: 3 }, { tokens: 5, gear: g("frostGuard", 8) }, { tokens: 8 }, { tokens: 12, stardust: 200, hearts: 5, gear: g("webweaverStaff", 12) }] },
+        { id: "found", icon: "📖", name: "Collector", desc: "Find or make different things", stat: "found", targets: [10, 25, 50, 75, 100, 150],
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("featherCloak", 5) }, { tokens: 5 }, { tokens: 8, stardust: 150 }, { tokens: 12, gear: g("starCharm", 10) }] },
+        { id: "made", icon: "⚗️", name: "Maker", desc: "Make things — in the furnace or at the smithy", stat: "made", targets: [1, 5, 10, 25, 50, 100],
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, gear: g("emberStaff", 6) }, { tokens: 8 }, { tokens: 12, stardust: 250 }] },
+        { id: "quests", icon: "📋", name: "For Hire", desc: "Finish quests from the board", stat: "quests", targets: [1, 5, 10, 25, 50, 100],
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("sunAmulet", 5) }, { tokens: 5 }, { tokens: 8 }, { tokens: 12, stardust: 250 }] },
+        { id: "lands", icon: "🌍", name: "Explorer", desc: "Set foot in the four lands", stat: "lands", targets: [1, 2, 3, 4],
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, gear: g("venomBow", 6) }] },
+        { id: "deals", icon: "🤝", name: "Haggler", desc: "Strike deals with Gideon at the market", stat: "deals", targets: [1, 5, 10, 25, 50, 100],
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, stardust: 100 }, { tokens: 8, gear: g("raiderCoat", 8) }, { tokens: 12 }] }
+    ];
+    const KEEP_ACH_BY_ID = Object.assign(Object.create(null), Object.fromEntries(KEEP_ACH.map(a => [a.id, a])));
+    // how far a save's got on each thing achievements count — from what only grows (a cheat would have to edit the save, and still meets the cap)
+    function keepAchStats(save) {
+        const S = plainObj(save), st = plainObj(S.stats), n = (v) => Math.max(0, Math.min(1e7, Math.floor(Number(v) || 0)));
+        const story = plainObj(S.story), cleared = plainObj(story.cleared);
+        return {
+            kills: n(st.kills), made: n(st.made), quests: n(st.quests), deals: n(st.deals),
+            bosses: Object.keys(plainObj(st.bosses)).filter(id => Object.prototype.hasOwnProperty.call(BOSSES, id)).length,
+            lands: Object.keys(plainObj(st.lands)).filter(r => ROADS.includes(r)).length,
+            story1: cleared.north === true ? 1 : 0,
+            lv: heroEntry(S.hero).lv,
+            found: Object.keys(plainObj(S.seen)).filter(id => Object.prototype.hasOwnProperty.call(ITEMS, id)).length
+        };
+    }
+    // how many tiers a count reaches
+    const keepAchTiers = (a, have) => a.targets.filter(t => (have || 0) >= t).length;
+    // tiers claimed, from what the server keeps ({ id: tiers }) — a number, 0 … all of them (anything else: 0)
+    const keepAchClaimedOf = (claimed, a) => { const v = plainObj(claimed)[a.id]; return Number.isFinite(v) ? Math.max(0, Math.min(a.targets.length, Math.floor(v))) : v === true ? a.targets.length : 0; };
+    // each achievement: { have, tiers (reached), of (how many tiers), next (the next target, or null) }
+    function keepAchProgress(save) {
+        const st = keepAchStats(save);
+        return Object.fromEntries(KEEP_ACH.map(a => { const have = st[a.stat] || 0, tiers = keepAchTiers(a, have); return [a.id, { have, tiers, of: a.targets.length, next: a.targets[tiers] ?? null }]; }));
+    }
+    // what tiers from+1 … to pay, added up ({ tokens, stardust, hearts, items: [account item ids], gear: [{ id, lv }] })
+    function keepAchRewards(a, from, to) {
+        const out = { tokens: 0, stardust: 0, hearts: 0, items: [], gear: [] };
+        for (let i = Math.max(0, from); i < Math.min(to, a.rewards.length); i++) {
+            const R = a.rewards[i];
+            ["tokens", "stardust", "hearts"].forEach(k => { out[k] += Math.max(0, Math.floor(R[k] || 0)); });
+            if (R.item) out.items.push(R.item);
+            if (R.gear) out.gear.push({ ...R.gear });
+        }
+        return out;
+    }
+    // the most there is to earn, all of it (the cap)
+    const keepAchTotal = () => KEEP_ACH.reduce((t, a) => { const r = keepAchRewards(a, 0, a.targets.length); ["tokens", "stardust", "hearts"].forEach(k => { t[k] += r[k]; }); t.items.push(...r.items); t.gear.push(...r.gear); return t; }, { tokens: 0, stardust: 0, hearts: 0, items: [], gear: [] });
     const SAVE_MAX = 300000; // (characters: a save bigger than this isn't kept on your account)
     // 💀 falling on a road: you keep DEATH_KEEP of what you found on that trip (rounded your way) — how many of `n` are lost
     const DEATH_KEEP = 0.5;
@@ -920,6 +994,8 @@
     // how far out into its land a point is, as regionMap measures it (y: 0 at the far end … WILDS.ph by the town) — its zone
     const landDepth = (road, x, y) => LANDS[road].ly(x, y);
     const worldZoneAt = (x, y) => { const road = landAt(x, y); return road ? { road, zone: zoneAt(road, landDepth(road, x, y)) } : null; };
+    // 🌼 the meadow's packs: how far out from the town's gate (0…1 of the way to the land) and how far to the side (−1…1)
+    const MEADOW = { gap: 170, mult: 0.75, toward: 0.35, at: [[0.12, -0.3], [0.5, 0.45], [0.85, -0.2]] }; // (the first in sight a few steps out of the gate)
     const inCorner = (x, y) => { const S = WORLD.side, M = WORLD.mid; return (x < S || x >= S + M) && (y < S || y >= S + M); };
     function worldMap() {
         const S = WORLD.side, M = WORLD.mid, c = { x: WORLD.pw / 2, y: WORLD.ph / 2 }, half = WORLD.town / 2;
@@ -935,6 +1011,20 @@
             out.camps.push(P(m.camp));
             m.lairs.forEach(l => out.lairs.push({ ...P(l), boss: l.boss, tier: l.tier }));
             out.lands[road] = { entry: P(m.gate) }; // (where the land meets the meadow)
+        });
+        /* 🌼 the meadow round the town (2026-12: it was all grass — "just green grass" out of a gate): MEADOW.packs
+           small packs on each side, of that land's nearest monsters but gentler (MEADOW.mult, and only MEADOW.toward of the
+           land's own toughness — the meadow's for everyone, even by the north gate), off to the side of the
+           way out and none close to the town's gate */
+        ROADS.forEach(road => {
+            const R = REGIONS[road], r = rng("kih-keep:meadow:" + road), g = town.gates[road];
+            const out1 = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] }[road], side = [out1[1], out1[0]];
+            const room = M / 2 - half - 18; // (from the town's gate to the land's edge)
+            MEADOW.at.forEach(([along, across], i) => {
+                const d = MEADOW.gap + along * (room - MEADOW.gap - 60), w = across * (M / 2 - 60) * (0.85 + r() * 0.15);
+                out.packs.push({ zone: 0, road, meadow: true, x: g.x + out1[0] * d + side[0] * w, y: g.y + out1[1] * d + side[1] * w,
+                    types: Array.from({ length: i === 1 ? 2 : 1 + Math.floor(r() * 2) }, () => pick(r, R.zones[0].pool)), mult: (1 + (R.mult - 1) * MEADOW.toward) * MEADOW.mult });
+            });
         });
         return out;
     }
@@ -952,7 +1042,7 @@
         id: 1, title: "The Missing Warden", city: "Hearthmoor", roads: ROADS,
         intro: [["👴", "Elder Bram", "Thank the stars you've come. Our Warden — Elda, who kept Hearthmoor safe — vanished the night the four roads fell."],
             ["👴", "Elder Bram", "Monsters hold every road out of the city now. Folk say the bone raiders on the south road took her cloak. Start there."],
-            ["👴", "Elder Bram", "The house by the square is yours — its furnace fuses what you find, and the chest keeps what your bag can't. Go carefully."]],
+            ["👴", "Elder Bram", "The town furnace, in the square's corner, fuses what you find — and Hilde's tavern has a bed when you're worn out. Go carefully."]],
         beats: {
             south: { goal: "🌾 Take the south road — Captain Rattlebones holds the Farmlands",
                 after: [["🧥", "Elda's cloak", "Torn, but it's hers. A map is stitched into the lining — a path into the Spider Woods, west of the city."]] },
@@ -976,9 +1066,9 @@
         ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, whereFound, TRADE, BOSS_MATS, tradeBuy, tradePays, peddlerStock, collectorWants, rollBundle, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
         LEVELS, isGear, levelCap, xpToNext, gearEntry, gearAdd, addXp, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, levelBonus, fuseChance, afterFail, startLevel, recipeToLearn,
         WILDS, ROADS, BANDS, REGIONS, zoneAt, regionMap, blockedAt, STORY, roadOpen, nextRoad, SELL, sellPrice,
-        WORLD, LANDS, landAt, landDepth, worldZoneAt, inCorner, worldMap, worldBlocked,
+        WORLD, LANDS, landAt, landDepth, worldZoneAt, inCorner, worldMap, worldBlocked, MEADOW,
         CLASSES, CLASS_IDS, ABILITIES, SKILL, SKILL_KEYS, skillPoints, cleanAlloc, pointsLeft,
-        MAT_DESC, itemDesc, TAVERN, SMITH, smithMakes, smithFee, HAGGLE, haggleStart, haggleAsk, haggleTake, haggleFor, MARKET, marketRate, haggleBuyStart, haggleOffer, haggleBuyFor, marketStock, BOARD, boardShows, boardTakes, boardSlot, boardNext, boardQuests,
+        KEEP_ACH, KEEP_ACH_BY_ID, keepAchStats, keepAchTiers, keepAchClaimedOf, keepAchProgress, keepAchRewards, keepAchTotal, MAT_DESC, itemDesc, TAVERN, SMITH, smithMakes, smithFee, HAGGLE, HAGGLE_LUCK, luckShare, haggleStart, haggleAsk, haggleTake, haggleFor, MARKET, marketRate, haggleBuyStart, haggleOffer, haggleBuyFor, marketStock, BOARD, boardShows, boardTakes, boardSlot, boardNext, boardQuests,
         hashString, rng, TIER, BASE, STATS_BY_SLOT, CAPS, STAT_INFO, tierOf, WEAPONS, FIND_WEAPONS, HELD_WEAPON, weaponFor, statsOf,
         ENEMIES, ELITE, PROPS, BOSSES, BOSS_ORDER, BOSS_POWER, bossTier, THEMES, GRID, LOOT, rollDrop, rollProp, rollBoss
     };

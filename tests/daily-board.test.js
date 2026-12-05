@@ -1,0 +1,259 @@
+/* 🎲 Today's Puzzle on the weekly Games leaderboard (2026-12): the day's
+   puzzle is ONE endless run a day of the day's game — the same for everyone,
+   played on the server like a ranked run (api/games.js runStart { daily }) —
+   scored like any run, doubled (it's the ⭐ game): up to 40 a day, kept in the
+   row's `daily`, so playing just the puzzle each day scores well and the runs
+   count on top. +1 🪙 when it ends. And 🔎 Unitle's "still fits" list
+   (look-alike mages). On an in-memory database. Run:  npm test */
+const { test, describe, beforeEach } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const path = require("path");
+const { state, memoryFirestore, call } = require("./api-harness");
+const G = require("../games-core.js");
+const { loadUnits } = require("../api/_units");
+
+const UNITS = loadUnits();
+const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+
+describe("🎲 the puzzle's points (games-core.js)", () => {
+    test("a puzzle run scores like any run, doubled: its score up to the cap, ×2 — so up to a game's best", () => {
+        assert.equal(G.DAILY_LB_MAX, G.LB_GAME_MAX);
+        assert.equal(G.dailyRunPoints("hilo", 3), 6);
+        assert.equal(G.dailyRunPoints("trivia", 0), 0);
+        assert.equal(G.dailyRunPoints("unitle", 57), 2 * G.LB_CAP, "past the cap: the cap, doubled");
+        assert.equal(G.dailyRunPoints("memory", 7), G.lbRunPoints("memory", 7, true));
+        assert.equal(G.DAILY_LB, undefined, "no separate puzzle scoring (the fixed puzzle's 3/10 is gone)");
+    });
+    test("the week's puzzle points: a day each, cut to the most a day can score, at most 7 days, junk ignored", () => {
+        assert.equal(G.lbDaily({ daily: { "2026-12-07": 40, "2026-12-08": 999, "2026-12-09": -5, nope: 30, "2026-12-10": "12" } }), 40 + 40 + 0 + 12);
+        const lots = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`2026-12-${String(10 + i).padStart(2, "0")}`, 40]));
+        assert.equal(G.lbDaily({ daily: lots }), 7 * 40);
+        assert.equal(G.lbDaily({}), 0); assert.equal(G.lbDaily(null), 0);
+        assert.equal(G.lbTotal({ pts: { unitle: 20, hilo: 40 }, daily: { "2026-12-07": 26 } }), 86, "the runs and the puzzle together");
+        assert.equal(G.lbTotal({ pts: { unitle: 20 } }), 20, "a row without puzzle points is as before");
+        assert.equal(G.LB_WEEK_MAX, G.LB_MAX + 7 * G.DAILY_LB_MAX);
+        assert.ok(7 * G.DAILY_LB_MAX >= G.LB_MAX, "the puzzle alone, every day, can score as much as every game's best run");
+    });
+    test("every place that sets a row's total keeps the puzzle points in it (a run, a rescore, item perks)", () => {
+        const games = read("api/games.js"), progress = read("api/progress.js");
+        assert.match(games, /best, pts, dbl, perk, total: G\.lbTotal\(\{ pts, daily: row\.daily \}\) \+ perk,/, "a run");
+        assert.match(games, /total = G\.lbTotal\(\{ pts, daily: d\.data\(\)\.daily \}\) \+ \(d\.data\(\)\.perk \|\| 0\);/, "the rescore");
+        assert.match(progress, /tx\.update\(lbRef, \{ perk, total: G\.lbTotal\(\{ pts, daily: lbSnap\.data\(\)\.daily \}\) \+ perk \}\);/, "item perks");
+        assert.doesNotMatch(games + progress, /G\.lbTotal\(\{ pts \}\)/, "none that drops them");
+        assert.match(games, /max: G\.LB_WEEK_MAX, dailyMax: G\.DAILY_LB_MAX \}/);
+        assert.match(games, /pts: G\.lbPts\(p\), daily: G\.lbDaily\(p\),/);
+        assert.doesNotMatch(read("api/tokens.js"), /gameLeaderboards/, "the old fixed puzzle's claim (old pages) only pays its token");
+    });
+});
+
+describe("🎲 Today's Puzzle: one run a day, the same for everyone, on the board (api/games.js runStart { daily })", () => {
+    let db;
+    const realNow = Date.now;
+    // 2026-12-10 (a Thursday, the week of 2026-12-07) and 2026-12-14 are Hi-Lo days; 2026-12-12 is Memory's
+    const at = (day, h = 4) => { Date.now = () => Date.parse(`${day}T${String(h).padStart(2, "0")}:00:00Z`); }; // noon in Singapore
+    const startDaily = (game = "hilo", token = "player-token") => call("games.js", { token, body: { action: "runStart", game, daily: true } });
+    const answer = (runId, input, token = "player-token") => call("games.js", { token, body: { action: "runAnswer", runId, input } });
+    const right = (v) => ({ pick: G.hiloWinner(UNITS, v) });
+    const wrongOf = (v) => ({ pick: G.hiloWinner(UNITS, v) === v.a ? v.b : v.a });
+    const row = (week, uid = "player1") => db._data.get(`gameLeaderboards/${week}/players/${uid}`);
+    const wallet = () => db._data.get("tokenWallets/player1") || {};
+    // n right, then a miss: the run's over
+    async function play(n, token) {
+        const s = await startDaily("hilo", token);
+        assert.equal(s.status, 200, JSON.stringify(s.body));
+        let v = s.body.view, last;
+        for (let i = 0; i < n; i++) { last = await answer(s.body.runId, right(v), token); assert.equal(last.status, 200, JSON.stringify(last.body)); v = last.body.view; }
+        last = await answer(s.body.runId, wrongOf(v), token);
+        assert.equal(last.status, 200, JSON.stringify(last.body));
+        return { start: s.body, end: last.body };
+    }
+    beforeEach(() => {
+        db = memoryFirestore();
+        db._data.set("publicProfiles/player1", { name: "Ezra" });
+        db._data.set("tokenWallets/player1", { balance: 10 });
+        for (const w of ["2026-11-30", "2026-12-07", "2026-12-14"]) db._data.set(`gameLeaderboards/${w}`, { scoring: 3 });
+        state.db = db;
+    });
+
+    test("only today's game", async () => {
+        at("2026-12-10");
+        try {
+            assert.equal(G.dailyGameFor("2026-12-10"), "hilo");
+            const r = await startDaily("trivia");
+            assert.equal(r.status, 400);
+        } finally { Date.now = realNow; }
+    });
+    test("it keeps going till you miss — 3 right: 🏆 +6 on the day (×2), +1 🪙 when it ends; the games' best runs untouched", async () => {
+        at("2026-12-10");
+        db._data.set("gameLeaderboards/2026-12-07/players/player1", { uid: "player1", name: "Ezra", week: "2026-12-07", pts: { trivia: 20 }, perk: 3, total: 23 });
+        try {
+            const { start, end } = await play(3);
+            assert.equal(start.bonus, true); assert.equal(start.daily, "2026-12-10");
+            assert.equal(end.over, true); assert.equal(end.score, 3);
+            assert.equal(end.pts, 6, "the day's puzzle points");
+            assert.equal(end.dailyPaid, 1);
+            assert.equal(end.seed, undefined, "the day's seed isn't given away (it's everyone's run all day)");
+            const w = row("2026-12-07");
+            assert.deepEqual(w.daily, { "2026-12-10": 6 });
+            assert.equal(w.total, 20 + 6 + 3, "runs + puzzle + item perks");
+            assert.equal((w.pts || {}).hilo || 0, 0, "not counted as a Hi-Lo run as well");
+            assert.equal(wallet().balance, 11);
+            const claim = db._data.get("tokenWallets/player1/claims/2026-12-10_dailyPuzzle");
+            assert.equal(claim.questId, "dailyPuzzle"); assert.equal(claim.reward, 1); assert.equal(claim.dayKey, "2026-12-10"); assert.equal(claim.score, 3);
+        } finally { Date.now = realNow; }
+    });
+    test("one a day: asked again mid-run, the same run carries on; once it's over, just how it went — never a second one", async () => {
+        at("2026-12-10");
+        try {
+            const a = await startDaily();
+            const b = await startDaily();
+            assert.equal(b.body.runId, a.body.runId, "the same run");
+            assert.deepEqual(b.body.view, a.body.view);
+            await answer(a.body.runId, wrongOf(a.body.view));
+            const c = await startDaily();
+            assert.equal(c.status, 200);
+            assert.deepEqual([c.body.done, c.body.score, c.body.points, c.body.runId], [true, 0, 0, undefined]);
+            assert.equal([...db._data.keys()].filter(k => /^gameRuns\//.test(k)).length, 1, "no second run made");
+            at("2026-12-14"); // a new day, a new puzzle
+            const d = await startDaily();
+            assert.ok(d.body.runId && d.body.runId !== a.body.runId && !d.body.done);
+        } finally { Date.now = realNow; }
+    });
+    test("the same for everyone (a secret seed, not one the page could work out)", async () => {
+        at("2026-12-10");
+        try {
+            const mine = await startDaily("hilo", "player-token");
+            const theirs = await startDaily("hilo", "admin-token");
+            assert.deepEqual(theirs.body.view, mine.body.view);
+            const seedA = db._data.get(`gameRuns/${mine.body.runId}`).run.seed, seedB = db._data.get(`gameRuns/${theirs.body.runId}`).run.seed;
+            assert.equal(seedA, seedB);
+            assert.notEqual(seedA, G.hashString("2026-12-10") % (2 ** 31));
+        } finally { Date.now = realNow; }
+    });
+    test("🏮 Candle Lantern: more 🪙; already had the day's 🪙 (an old page's fixed puzzle): the points still count, no second 🪙", async () => {
+        at("2026-12-10");
+        db._data.set("inventories/player1", { perks: { puzzleBonus: 1 } });
+        try {
+            const { end } = await play(1);
+            assert.equal(end.dailyPaid, 2); assert.equal(wallet().balance, 12);
+        } finally { Date.now = realNow; }
+        db = memoryFirestore(); state.db = db;
+        db._data.set("tokenWallets/player1", { balance: 10 });
+        db._data.set("tokenWallets/player1/claims/2026-12-10_dailyPuzzle", { questId: "dailyPuzzle", dayKey: "2026-12-10", status: "claimed", reward: 1 });
+        at("2026-12-10");
+        try {
+            const { end } = await play(2);
+            assert.equal(end.dailyPaid, undefined); assert.equal(wallet().balance, 10);
+            assert.equal(row("2026-12-07").daily["2026-12-10"], 4);
+        } finally { Date.now = realNow; }
+    });
+    test("🃏 Memory's puzzle: the same decks for everyone, asked for card by card with the day signed in", async () => {
+        at("2026-12-12");
+        try {
+            assert.equal(G.dailyGameFor("2026-12-12"), "memory");
+            const peekAll = async (token) => {
+                const s = await startDaily("memory", token);
+                assert.equal(s.status, 200, JSON.stringify(s.body));
+                const go = await answer(s.body.runId, { start: true }, token);
+                const p = go.body.view.peek;
+                assert.equal(p.daily, "2026-12-12");
+                const keys = [];
+                for (let i = 0; i < 4; i++) {
+                    const r = await call("games.js", { token, body: { action: "runPeek", runId: s.body.runId, ...p, card: i } });
+                    assert.equal(r.status, 200, JSON.stringify(r.body)); keys.push(r.body.key);
+                }
+                const { daily, ...noDay } = p;
+                const forged = await call("games.js", { token, body: { action: "runPeek", runId: s.body.runId, ...noDay, card: 0 } });
+                assert.equal(forged.status, 403, "the day is part of what's signed");
+                const done = await answer(s.body.runId, { cards: keys }, token);
+                assert.equal(done.body.score, 1, "the deck it dealt is the deck it checks");
+                return keys.join();
+            };
+            assert.equal(await peekAll("player-token"), await peekAll("admin-token"));
+        } finally { Date.now = realNow; }
+    });
+});
+
+describe("🎲 the Games page shows it", () => {
+    const page = read("games.html");
+    test("🎲 Today's tab: spin, ▶ Play — one run of the day's game (the server's daily run), then how it went; no fixed 3/10 puzzle", () => {
+        const today = page.slice(page.indexOf("function startToday() {"), page.indexOf("function renderRoulette()"));
+        assert.match(today, /if \(dailyRun && dailyRun\.daily === day && !\(dailyRun\.over && dailyRun\.seenOver\)\) \{ showRun\(dailyRun\); return; \}/, "a run going (or just over, not seen yet): back to it");
+        assert.match(today, /if \(daily\.result\) \{ renderDailyDone\(\); return; \}\s*renderDailyReady\(\);/, "played: how it went; not yet: ▶ Play");
+        assert.doesNotMatch(today, /startGame\(/, "not the old fixed puzzle");
+        assert.match(page, /function startDailyRun\(\) \{ if \(tab === "today" && daily && !daily\.result\) startRun\(daily\.game, \{ daily: true \}\); \}/);
+        assert.match(page, /resp = await AS\.gamesRunStart\(id, day \? \{ daily: true \} : undefined\);/);
+        assert.match(page, /if \(day && resp && resp\.done\) \{/, "played already (another device): how it went");
+        assert.match(page, /if \(day && resp\.daily !== day\) throw new Error\("server out of date"\);/, "an older server's ordinary run isn't passed off as the puzzle");
+        assert.match(page, /if \(day\) dailyRun = ui; else runs\.set\(id, ui\);/, "kept apart from the game's own runs (🎮 More games)");
+        assert.match(read("appState.js"), /const gamesRunStart = \(game, opts\) => callGamesApi\("runStart", \{ game, \.\.\.\(opts && opts\.daily \? \{ daily: true \} : \{\}\) \}\);/);
+        assert.match(read("appState.js"), /sig: peek\.sig, \.\.\.\(peek\.daily \? \{ daily: peek\.daily \} : \{\}\), card \}\);/, "🃏 Memory's cards: the day goes with the ask");
+    });
+    test("🎲 its end: the points it put on the board and the 🪙, no 'Play again'; leaving it ends it (one a day); kept for the tab", () => {
+        const over = page.slice(page.indexOf("function dailyOverHtml(ui, fb) {"), page.indexOf("// 👑 The game's all-time high score"));
+        assert.match(over, /🏆 <b>\+\$\{r \? r\.points : C\.dailyRunPoints\(ui\.game, ui\.score\)\}<\/b> on this week's leaderboard/);
+        assert.doesNotMatch(over, /Play again|Challenge a friend/, "one a day — and its seed is everyone's all day");
+        assert.match(page, /if \(ui\.daily\) return dailyOverHtml\(ui, fb\);/);
+        assert.match(page, /noteDailyResult\(ui, resp\);/); assert.match(page, /ui\.abandoned = true;\s*noteDailyResult\(ui, null\);/);
+        assert.match(page, /Today's puzzle ends now, at <b>\$\{esc\(what\)\}<\/b> — it's one run a day\./);
+        assert.match(page, /JSON\.stringify\(\{ sig: daily\.sig, spun: daily\.spun, play: daily\.play, reward: daily\.reward, balance: daily\.balance, result: daily\.result \}\)/, "a reload still shows how it went");
+        assert.match(page, /const dailyDone = \(\) => !!\(daily && daily\.day === dayKey\(\) && daily\.result\);/, "the tab's ✅");
+    });
+    test("🏆 Ranks shows a 🎲 chip, and the rules say the puzzle counts (one run, ×2)", () => {
+        assert.match(page, /<span class="daily" title="🎲 Today's Puzzle points this week">🎲 <b>\$\{dly\}<\/b><\/span>/);
+        assert.match(page, /<li>🎲 <b>Today's Puzzle counts:<\/b> one run a day of the day's game, the same for everyone — it keeps going till you miss/);
+        assert.doesNotMatch(page, /not friends' challenges or 🎲 Today's Puzzle|DAILY_LB\.|lbLine/, "the old rules are gone");
+        assert.match(page, /finish 🎲 Today's Puzzle or a run in any game to get on it/);
+    });
+    test("⚔️ Adventures holds the big games; the quick games are under 🎲 Today's Puzzle", () => {
+        assert.match(page, /<span class="tab-icon">⚔️<\/span><span class="tab-label">Adventures<\/span>/);
+        assert.doesNotMatch(page, /arcade|🕹️|Quick games/, "no quick-game cards");
+        assert.match(page, /const lit = C\.GAMES\.includes\(id\) \? "today" : id;/, "a quick game lights 🎲 Today");
+        assert.match(page, /onclick="switchTab\('today'\)">← Today's Puzzle<\/button>/);
+        assert.match(page, /document\.querySelector\('\.games-tabs \[data-tab="today"\]'\)\.classList\.toggle\("run-live", any\);/, "a run going: the dot's on 🎲 Today");
+        assert.doesNotMatch(read("help-guide.js"), /🕹️ Play/);
+    });
+    test("🎮 the six quick games sit under 🎲 Today's Puzzle (only there), ×2 on today's, a dot on one with a run going", () => {
+        assert.match(page, /<div id="gameArea">[^\n]*\n\s*<div id="moreGames" hidden><\/div>/);
+        const fn = page.slice(page.indexOf("function paintMoreGames() {"), page.indexOf("$(\"moreGames\").addEventListener"));
+        assert.match(fn, /box\.hidden = tab !== "today";/, "only on 🎲 Today");
+        assert.match(fn, /\$\{C\.GAMES\.map\(g =>/, "every quick game");
+        assert.match(fn, /class="qg-card\$\{g === bonus \? " bonus" : ""\}" data-game="\$\{g\}"/);
+        assert.match(page, /else startRun\(tab\);\s*paintMoreGames\(\);/, "painted (or hidden) with every tab");
+        assert.match(page, /const c = e\.target\.closest\("\.qg-card\[data-game\]"\);\s*if \(c\) switchTab\(c\.dataset\.game\);/, "tap one: it opens");
+        assert.match(page, /const card = document\.querySelector\(`\.qg-card\[data-game="\$\{g\}"\]`\);\s*if \(card\) card\.classList\.toggle\("run-live", live\);/);
+        const play = page.slice(page.indexOf("function renderPlay() {"), page.indexOf("function prefetchGames"));
+        assert.doesNotMatch(play, /qg-|C\.GAMES/, "not on ⚔️ Adventures");
+    });
+    test("🛠️ the Keep card's maintenance look is its own rule (not inside .keep-card's)", () => {
+        assert.match(page, /\.keep-card \{[^}]*box-shadow: 0 8px 22px rgba\(0, 0, 0, 0\.35\); \}\s*\.keep-card\.maint \{ filter: grayscale\(\.75\); opacity: \.8; \}/);
+    });
+});
+
+describe("🔎 Unitle: the units that still fit the clues (look-alike mages)", () => {
+    test("the answer always still fits, whatever was guessed — and a guess narrows the look-alikes down", () => {
+        let most = 0;
+        for (const t of UNITS) for (const g of UNITS) {
+            if (g === t) continue;
+            const fits = G.unitleFits(UNITS, [{ key: g.key, cells: G.unitleCells(g, t) }]);
+            assert.ok(fits.includes(t), `${g.key} → ${t.key}`);
+            assert.ok(!fits.includes(g), "not one already guessed");
+            const want = G.unitleCells(g, t).map(c => c[0] + (c[2] || ""));
+            fits.forEach(u => assert.deepEqual(G.unitleCells(g, u).map(c => c[0] + (c[2] || "")), want, `${u.key}: every colour and arrow as shown`));
+            most = Math.max(most, fits.length);
+        }
+        assert.ok(most < UNITS.length / 3, `never more than a third left after one guess (${most})`);
+        const by = (s) => UNITS.find(u => u.name.startsWith(s));
+        const fits = G.unitleFits(UNITS, [{ key: by("Ophelia").key, cells: G.unitleCells(by("Ophelia"), by("Keyra")) }]).map(u => u.name);
+        assert.ok(fits.length <= 5 && fits.includes(by("Keyra").name), fits.join(", "));
+        assert.deepEqual(G.unitleFits(UNITS, []).length, UNITS.length, "no guesses yet: everyone");
+    });
+    test("the page lists them (each with its HP and attack) under the guess box — daily, free play and runs", () => {
+        const page = read("games.html");
+        assert.match(page, /const fits = C\.unitleFits\(UNITS, rows\);/);
+        assert.match(page, /\$\{fitsHtml\(g\.guesses\.map\(k => \(\{ key: k, cells: C\.unitleCells\(unitByKey\(k\), t\) \}\)\), "makeUnitleGuess", "renderUnitle\(\)"\)\}/);
+        assert.match(page, /\$\{ui\.reveal \? "" : fitsHtml\(rows, "runUnitlePick", "renderRun\(\)"\)\}/);
+        assert.match(page, /<small>❤️ \$\{C\.shortNum\(u\.hpMax\)\} · ⚔️ \$\{C\.shortNum\(u\.atkMax\)\}<\/small>/);
+    });
+});
