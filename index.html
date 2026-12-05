@@ -516,6 +516,9 @@ body {
             border-bottom: 1px solid var(--kih-border);
         }
 
+        .settings-row[hidden] { display: none; }
+        .uid-info { min-width: 0; flex: 1; }
+        .uid-code { display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); font-size: .78rem; word-break: break-all; user-select: all; -webkit-user-select: all; }
         .settings-row:last-child {
             border-bottom: none;
         }
@@ -2443,6 +2446,17 @@ body {
                             </div>
                             <button class="btn-settings-action" id="googleSignInBtn" onclick="toggleGoogleSignIn()">Sign
                                 in</button>
+                        </div>
+
+                        <!-- 🆔 your user ID (2026-12-06): signed in, you have an account — and its ID, to send support if
+                             something's wrong with it (admin looks it up by ID). Only shown to you, on your own Settings. -->
+                        <div class="settings-row" id="uidRow" hidden>
+                            <div class="uid-info">
+                                <div class="settings-label">🆔 Your user ID</div>
+                                <div class="settings-sub">Something wrong with your account? Send this to support — only you can see it here</div>
+                                <code class="uid-code" id="uidText"></code>
+                            </div>
+                            <button class="btn-settings-action" id="uidCopyBtn" onclick="copyMyUid()">Copy</button>
                         </div>
 
                         <!-- <div class="settings-row">
@@ -4597,9 +4611,21 @@ window.closeLegalModal = closeLegalModal;
         ? "Signed in as " + user.email
         : "Not signed in — sign in to save progress & earn tokens";
     document.getElementById("googleSignInBtn").textContent = user ? "Sign out" : "Sign in";
+    // 🆔 your user ID: only while you're signed in (signed out there's no account — and no ID)
+    document.getElementById("uidRow").hidden = !user;
+    document.getElementById("uidText").textContent = user ? user.uid : "";
 
             let vipActive = profile.vipExpiresAt && profile.vipExpiresAt > Date.now();
 let vipStatusEl = document.getElementById("vipStatusText"); if (vipStatusEl) vipStatusEl.textContent = AppState.isVipActive(profile) ? "Active ✓" : "Inactive";
+        }
+
+        // 🆔 copy your user ID (the clipboard — or, where that's not allowed, the ID selected so you can copy it yourself)
+        async function copyMyUid() {
+            const user = AppState.getCurrentUser(), btn = document.getElementById("uidCopyBtn"), el = document.getElementById("uidText");
+            if (!user) return;
+            const done = (ok) => { btn.textContent = ok ? "Copied ✓" : "Selected — copy it"; setTimeout(() => { btn.textContent = "Copy"; }, 1800); };
+            try { await navigator.clipboard.writeText(user.uid); done(true); }
+            catch (e) { const r = document.createRange(); r.selectNodeContents(el); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); let ok = false; try { ok = document.execCommand("copy"); } catch (e2) { } done(ok); }
         }
 
                 /* ---------------- 🐞 Report a bug ---------------- */
