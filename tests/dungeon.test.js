@@ -538,10 +538,10 @@ describe("🏰 the page", () => {
         assert.match(page, /<p class="demo-note">🧪 <b>This is a demo<\/b> — The Keep is still being built/, "…and the ☰ menu says so");
         assert.match(page, /🧪 This is a demo — The Keep is still being built\. What you find stays in The Keep; 🏆 achievements will bring rewards to your account\./);
     });
-    test("🏘️ it opens in Hearthmoor: four gates, the shop, the wardrobe, your house, the Elder, the tavern, the market, the smithy, the quest board — each asks ✅ Yes / No", () => {
+    test("🏘️ it opens in Hearthmoor: four gates, the shop, the wardrobe, 🔥 the furnace, the Elder, the tavern, the market, the smithy, the quest board — each asks ✅ Yes / No", () => {
         assert.match(page, /makeHeroImg\(\); startLobby\(\); loadMe\(\);/);
         const st = between("const STATIONS = [", "];");
-        assert.deepEqual([...st.matchAll(/\{ id: "(\w+)", (?:road: "(\w+)"|icon)/g)].map(m => m[1]), ["north", "south", "west", "east", "shop", "wardrobe", "house", "elder", "tavern", "market", "smith", "board"]);
+        assert.deepEqual([...st.matchAll(/\{ id: "(\w+)", (?:road: "(\w+)"|icon)/g)].map(m => m[1]), ["north", "south", "west", "east", "shop", "wardrobe", "furnace", "elder", "tavern", "market", "smith", "board"]);
         [...st.matchAll(/\{ id: "(\w+)", road: "(\w+)"/g)].forEach(m => assert.equal(m[1], m[2], "a gate leads to its own road"));
         assert.match(page, /<button type="button" class="sel" id="promptYes" data-v="yes">✅ Yes<\/button><button type="button" id="promptNo" data-v="no">✖ No<\/button><\/div><small><kbd>←<\/kbd> <kbd>→<\/kbd> choose · <kbd>Space<\/kbd> picks · or tap ⚔️<\/small>/);
         assert.match(page, /if \(\["ArrowLeft", "ArrowRight", "KeyA", "KeyD"\]\.includes\(code\)\) \{ if \(!e\.repeat\) setSel\(G\.promptSel === "no" \? "yes" : "no"\);/, "← → switch Yes / No");
@@ -575,17 +575,19 @@ describe("🏰 the page", () => {
         assert.match(page, /if \(d > lair\.r \+ BOSS_LEASH - 70 && G\.time - \(G\.leashT \|\| -9\) > 3\) \{ G\.leashT = G\.time; toast\(`🚧 Leaving the boss's ring/);
         const down = between("function bossDown(b) {", "function bossThink");
         assert.match(down, /const road = b\.road, first = !story\(\)\.cleared\[road\];\s*story\(\)\.cleared\[road\] = true; writeSave\(save\);/);
-        assert.match(down, /if \(first\) setTimeout\(\(\) => \{ if \(G && !G\.over\) storyTalk\(STORY1\.beats\[road\]\.after, road === "north" \? \(\) => \{ storyTalk\(STORY1\.end\); setTimeout\(claimStory1, 2500\); \} : null\); \}, 1300\);/, "the clue — and after the north road, the end (and 🛡️ its reward)");
+        assert.match(down, /if \(first\) setTimeout\(\(\) => \{ if \(G && !G\.over\) storyTalk\(STORY1\.beats\[road\]\.after, road === "north" \? \(\) => storyTalk\(STORY1\.end\) : null\); \}, 1300\);/, "the clue — and after the north road, the end (🛡️ its reward: an achievement)");
     });
-    test("🏠 your house: the furnace fuses, the bed gives a nap (half back), the door goes back out — no chest (what was in it is in your bag)", () => {
+    test("🔥 the furnace is the town's now (2026-12: no house, no bed — 🍺 the tavern is where you rest) — no chest (what was in it is in your bag)", () => {
         const os = between("function openStation(id) {", "\n    }\n");
-        assert.match(os, /if \(id === "house"\) return startRun\(\{ mode: "house"/);
         assert.match(os, /if \(id === "furnace"\) return openPanel\("fusion"\);/);
+        assert.doesNotMatch(page, /"house"|setupHouse|HOUSE_THEME|const NAP|id === "bed"|id === "door"/, "the house, its bed and its door are gone");
+        assert.match(page, /\{ id: "furnace", icon: "🔥", fx: 0\.13, fy: 0\.8, door: 22, top: 66 \},/, "where the house stood");
+        assert.match(page, /furnace: \[-34, -48, 34, 8\]/, "a building you walk round");
+        assert.match(page, /if \(t\.st === "furnace"\) \{ \/\/ 🔥 the town furnace: a squat stone forge-hall[\s\S]*?sign\("FURNACE", x, y - 52\); return;/, "drawn: a forge-hall with its sign");
+        assert.match(page, /if \(G && plan\.mode === "lobby"\) \{ const al = G\.things\.find\(t => t\.st === "furnace"\);/, "a fusion flares the furnace in town");
+        assert.doesNotMatch(page + read("help-guide.js") + read("dungeon-core.js"), /furnace at your house|nap in your|your bed at home|The house by the square is yours/, "nothing still sends you home");
         assert.doesNotMatch(page, /"storage"|function chest\(|renderStorage/, "the chest's gone");
         assert.match(page, /if \(save\.chest && Array\.isArray\(save\.chest\.items\)\) D\.cleanBag\(save\.chest, D\.CHEST\.slots\)\.items\.forEach\(x => D\.bagAdd\(save\.inv, x\.id, x\.n, D\.isGear\(x\.id\) \? x : undefined\)\);\s*delete save\.chest;/, "what was in it: into your bag");
-        assert.match(os, /if \(id === "bed"\) \{ \/\/ 🛏️ a nap: half back[^\n]*\n\s*const p = G\.player; p\.hp = Math\.min\(p\.maxHp, p\.hp \+ p\.maxHp \* NAP\); p\.mana = Math\.min\(p\.maxMana, p\.mana \+ p\.maxMana \* NAP\);/);
-        assert.match(page, /const NAP = 0\.5;/);
-        assert.match(os, /if \(id === "door"\) return startLobby\("house"\);/);
         assert.match(page, /const cells = Array\.from\(\{ length: Math\.max\(15, Math\.ceil\(\(b\.items\.length \+ 1\) \/ 5\) \* 5\) \}/, "🎒 the bag draws what's in it and a row to spare (not 100,000 boxes)");
     });
     test("🛒 the shop and 🪞 the wardrobe are your account's: the Store's prices, bought and worn through the server", () => {
@@ -652,7 +654,7 @@ describe("🏰 the page", () => {
         assert.match(page, /else if \(k\.kind === "recipe"\) \{ [^}]*learnRecipe\(\); \}/);
         assert.match(page, /const id = D\.recipeToLearn\(Object\.fromEntries\(D\.RECIPES\.map\(r => \[r\[2\], known\(r\[2\]\)\]\)\), rnd\);/);
         assert.match(page, /function potFor\(k\) \{ const b = inv\(\); return Object\.keys\(D\.ITEMS\)\.filter\(id => D\.ITEMS\[id\]\.kind === "potion" && D\.ITEMS\[id\]\[k\] && D\.bagCount\(b, id\)\)/);
-        assert.match(page, /stats = withBuffs\(baseStats\(outfit, gear\(\)\), \(G && G\.buffs\) \|\| \[\]\);\s*if \(!G \|\| !plan\) return;\s*const p = G\.player, home = plan\.mode === "lobby" \|\| plan\.mode === "house";/, "a level-up mid-run keeps your elixirs (and your HP as it is)");
+        assert.match(page, /stats = withBuffs\(baseStats\(outfit, gear\(\)\), \(G && G\.buffs\) \|\| \[\]\);\s*if \(!G \|\| !plan\) return;\s*const p = G\.player, home = plan\.mode === "lobby";/, "a level-up mid-run keeps your elixirs (and your HP as it is)");
         assert.match(page, /const intro = \(\) => \{ if \(!me\.loaded \|\| !cls\(\)\) return setTimeout\(intro, 200\); if \(!story\(\)\.seen\.intro && /, "the intro waits for your account and your class (or it's remembered in the guest's save)");
         // 🪙 for a new find is gone (2026-12): rewards for your account come from achievements only
         assert.ok(!/payFinds|keepFinds|FIND_TOKENS|coined\(\)/.test(page), "nothing in The Keep pays out per find");
@@ -664,7 +666,7 @@ describe("🏰 the page", () => {
         assert.match(page, /<i id="xpFill"><\/i><\/div><span id="lvText"><\/span>/);
         assert.match(page, /hudSet\("lvText", "t", `⭐ Lv \$\{h\.lv\}\$\{D\.pointsLeft\(alloc\(\), h\.lv\) \? " · " \+ D\.pointsLeft\(alloc\(\), h\.lv\) \+ " pts" : ""\}`\);/, "⭐ Lv 5 · 12 pts — points waiting");
         assert.match(page, /<div class="hero-lv" id="heroLv" data-p="skills">⭐ Lv \$\{hero\(\)\.lv\}/);
-        assert.match(page, /if \(weaponToo \|\| home\) G\.weapon = heldWeapon\(\);/, "gear put on (or taken off) in the city or house is in your hand at once (or the weapon you found)");
+        assert.match(page, /if \(weaponToo \|\| home\) G\.weapon = heldWeapon\(\);/, "gear put on (or taken off) in the city is in your hand at once (or the weapon you found)");
     });
     test("🪞 the wardrobe sells the Store's things too: sorted by any stat, filtered, ✨ your best overall or for one stat", () => {
         assert.match(page, /const buy = C\.WEARABLE\.filter\(id => \{ const w = C\.wearOf\(id\); return w && w\.slot === sl && !ownsIt\(id\) && P\.buyPrice\(id\) && C\.thingOf\(id\); \}\);/);
@@ -714,7 +716,7 @@ describe("🏰 the page", () => {
         assert.match(page, /const heldWeapon = \(\) => foundWeapon\(\) \|\| stats\.weapon;/);
         assert.match(page, /weapon: heldWeapon\(\), buffs: runBuffs,/, "every trip starts with it in your hands");
         assert.match(page, /save\.found = G\.weapon === stats\.weapon \? null : G\.weapon; writeSave\(save\);/, "equipping one saves it");
-        assert.match(page, /\+ foundRow\(\)\s*\+ `<button type="button" class="ghost-btn" data-p="skills"[^\n]*\n\s*\+ `<div class="gear-row">/, "your bag shows it (and ⭐ Skills under it)");
+        assert.match(page, /\+ foundRow\(\)\s*\+ `<button type="button" class="ghost-btn" data-p="ach"[^\n]*\n\s*\+ `<button type="button" class="ghost-btn" data-p="skills"[^\n]*\n\s*\+ `<div class="gear-row">/, "your bag shows it (and 🏆 Achievements, ⭐ Skills under it)");
         assert.match(page, /if \(b\.dataset\.p === "putaway"\) return askPutAway\(\);/);
         assert.match(between("function askPutAway() {", "const statLines"), /go: \(\) => \{ save\.found = null; writeSave\(save\); if \(G\) G\.weapon = stats\.weapon;/);
     });
@@ -764,7 +766,7 @@ describe("🏰 the page", () => {
         assert.match(page, /p\.lastAtk = G\.time; p\.lastW = w;/, "what it fired with (out of mana: your own)");
     });
     test("☁️ signed in, your progress is on your account: merged in when you arrive, sent up after a change and when you leave", () => {
-        assert.match(page, /function writeSave\(s\) \{ try \{ s\.v = 2; s\.t = Date\.now\(\); localStorage\.setItem\(SAVE_KEY\(\), JSON\.stringify\(s\)\); \} catch \(e\) \{ \} cloudSoon\(\); \}/);
+        assert.match(page, /function writeSave\(s\) \{ try \{ s\.v = 2; s\.t = Date\.now\(\); localStorage\.setItem\(SAVE_KEY\(\), JSON\.stringify\(s\)\); \} catch \(e\) \{ \} cloudSoon\(\); achSoon\(\); \}/);
         assert.match(page, /function cloudSoon\(ms\) \{ if \(!me\.signedIn \|\| !cloudReady\) return;/, "a guest's stays on the device; nothing goes up before your account's has come in");
         const m = between("async function cloudMerge(A) {", "\n    }\n");
         assert.match(m, /save = D\.mergeSaves\(save, r\.save\);/);
@@ -824,22 +826,21 @@ describe("🏰 the page", () => {
         assert.doesNotMatch(page, /HEAL_R|Rest here — heals you|its water heals/, "❤️ no free healing: not at the camps, not at the fountain");
     });
     test("🧺 three traders walk Hearthmoor — what you trade with them stays in The Keep (your bag)", () => {
-        ["peddler", "collector", "tinker"].forEach(t => assert.match(page, new RegExp(`trade: "${t}"`), t));
+        assert.deepEqual(D.TOWNSFOLK.filter(w => w.trade).map(w => w.trade), ["peddler", "collector", "tinker"]);
+        assert.match(page, /const WALKERS = D\.TOWNSFOLK;/);
         assert.match(page, /if \(w\.trade && Math\.hypot\(p\.x - w\.x, p\.y - w\.y\) < 30\) w\.wait = Math\.max\(w\.wait, 0\.6\);/, "they stop for you");
         assert.match(page, /if \(t\.kind === "trader"\) return openTrader\(t\.trade\);/);
         const ta = between("function tradeAct(el) {", "\n    }\n");
         assert.match(ta, /if \(!gainItem\(x\.id, 1, D\.isGear\(x\.id\) \? \{ lv: 1 \} : undefined\)\) return; save\.gold = gold\(\) - x\.price; trades\(\)\.bought\[x\.id\] = true;/, "into the bag, paid in shards, once a day");
         assert.doesNotMatch(ta, /AppState/, "never your account");
     });
-    test("🛡️ Story 1 done: the Warden's Crest on your account — the one thing from The Keep that leaves it", () => {
-        assert.match(page, /storyTalk\(STORY1\.end\); setTimeout\(claimStory1, 2500\);/);
-        const c = between("async function claimStory1() {", "async function cloudMerge");
-        assert.match(c, /if \(!me\.signedIn \|\| claiming \|\| !story\(\)\.cleared\.north \|\| story\(\)\.rewarded/);
-        assert.match(c, /await window\.AppState\.keepSave\(save\);[^\n]*\n\s*const r = await window\.AppState\.keepStoryReward\(1\);/, "its progress first, so the server can see it's done");
-        assert.match(page, /setTimeout\(claimStory1, 2500\); \/\/ \(Story 1 done before/);
+    test("🛡️ Story 1 done: the Warden's Crest is an 🏆 achievement now (claimed like the rest — not given on its own)", () => {
+        assert.doesNotMatch(page, /claimStory1|keepStoryReward/, "no separate claim");
+        assert.deepEqual(D.KEEP_ACH_BY_ID.story1.targets, [1]);
+        assert.deepEqual(D.KEEP_ACH_BY_ID.story1.rewards, [{ item: "kp_warden", tokens: 30 }]);
     });
-    test("⏸ shows the controls", () => {
-        ["<b>Move</b>", "<b>Attack</b>", "<b>Dash</b>", "<b>Use</b>", "<b>Bag</b>", "<b>Pause</b>", "WASD", "Space or J", "Shift or K", "← → to choose, Space or Enter to pick", "Esc"].forEach(t => assert.ok(page.includes(t), t));
+    test("☰ shows the controls (as they are now: 💨 Sprint, ✨ your ability, 🏆 the cup, ☰ the menu)", () => {
+        ["<b>Move</b>", "<b>Attack</b>", "<b>Sprint</b>", "<b>Ability</b>", "<b>Use</b>", "<b>Bag</b>", "<b>Achievements</b>", "<b>Menu / pause</b>", "WASD", "Space or J", "Shift or K", "← → to choose, Space or Enter to pick", "Esc"].forEach(t => assert.ok(page.includes(t), t));
         assert.match(page, /🎮 Controls<\/h2>\$\{CONTROLS\}/);
     });
     test("phones: a joystick, ⚔️ that aims for you, 💨 dash, ✋ use; keyboard too", () => {
@@ -990,8 +991,8 @@ describe("🏘️ the town (stage 2): 🍺 the tavern, ⚒️ the smithy, 🏪 t
         assert.ok(make.indexOf("save.gold = gold() - fee;") > make.indexOf("D.bagTake(b,") && make.indexOf("gainItem(r[2]") > make.indexOf("save.gold = gold() - fee;"), "what goes in comes out of the bag, then the fee, then what he made");
         assert.match(page, /if \(h\.walked\) \{\s*marketDay\(\)\.no\[d\.buy \? "buy:" \+ d\.id : marketKey\(d\.id, d\.lv\)\] = true; writeSave\(save\);/, "he walked: not that thing again today (selling or buying)");
         assert.match(page, /function startHaggle\(x\) \{\s*if \(marketDay\(\)\.no\[marketKey\(x\.id, x\.lv\)\]\) return;/);
-        assert.match(page, /deal = \{ \.\.\.x, buy: false, h: D\.haggleFor\(x\.id, x\.n, x\.lv, sgtDay\(\)\), ask: null \};/, "his mood: the day's");
-        assert.match(page, /deal = \{ buy: true, id, n: x\.n, lv: 1, h: D\.haggleBuyFor\(id, x\.n, sgtDay\(\)\), ask: null \};/, "…buying too");
+        assert.match(page, /deal = \{ \.\.\.x, buy: false, h: D\.haggleFor\(x\.id, x\.n, x\.lv, sgtDay\(\), stats\.luck\), ask: null \};/, "his mood: the day's (and 🍀 your luck)");
+        assert.match(page, /deal = \{ buy: true, id, n: x\.n, lv: 1, h: D\.haggleBuyFor\(id, x\.n, sgtDay\(\), stats\.luck\), ask: null \};/, "…buying too");
     });
     test("📋 the page: a hunt counts what you beat once you've taken it (not a boss), up to what's asked; a claim pays once; a fetch takes from your bag", () => {
         assert.match(page, /if \(!e\.boss\) questKill\(e\.type\);/);
@@ -1034,7 +1035,7 @@ describe("🌍 the open world (stage 2): one map — the town in the middle, the
         const one = (road) => D.regionMap(road);
         for (const road of D.ROADS) {
             const m = one(road);
-            assert.equal(M.packs.filter(p => p.road === road).length, m.packs.length);
+            assert.equal(M.packs.filter(p => p.road === road && !p.meadow).length, m.packs.length);
             assert.equal(M.nodes.filter(p => p.road === road).length, m.nodes.length);
             assert.equal(M.obstacles.filter(p => p.road === road).length, m.obstacles.length);
             assert.equal(M.props.filter(p => p.road === road).length, m.props.length, `${road}: its crates and barrels`);
@@ -1077,7 +1078,7 @@ describe("📖 every thing says what it does · ❤️ no free healing · ⌨️
         if (W) assert.ok(D.itemDesc("ironSword").includes(W.name), "a weapon: what it fights as");
         assert.equal(D.itemDesc("nope"), ""); assert.equal(D.itemDesc("__proto__"), "");
     });
-    test("❤️ your HP and mana go with you — town, house, the world; fallen, you wake half; nothing tops you up but the tavern, potions, a level up or a nap", () => {
+    test("❤️ your HP and mana go with you — town and the world; fallen, you wake half; nothing tops you up but the tavern, potions or a level up", () => {
         assert.match(page, /const VIT_AFTER_FALL = 0\.5;/);
         assert.match(page, /function keepVit\(\) \{[^\n]*save\.vit = G\.over && p\.hp <= 0 \? \{ hp: VIT_AFTER_FALL, mana: VIT_AFTER_FALL \} : \{ hp: p\.hp \/ p\.maxHp, mana: p\.mana \/ Math\.max\(1, p\.maxMana\) \};/);
         assert.match(page, /function startRun\(p\) \{\s*keepVit\(\);/);
@@ -1123,7 +1124,7 @@ describe("🏪 the market both ways · 📋 the board through the day · 📜 re
         a.forEach(x => { assert.ok(D.ITEMS[x.id] && !D.BOSS_MATS.includes(x.id) && !D.ITEMS[x.id].junk, x.id); assert.equal(x.n, D.ITEMS[x.id].kind === "mat" ? D.MARKET.lot : 1); assert.equal(x.rate, D.marketRate(x.id, 1, x.n)); });
         assert.deepEqual(D.haggleBuyFor("bone", 5, "2026-12-03"), D.haggleBuyFor("bone", 5, "2026-12-03"));
         assert.match(page, /if \(gold\(\) < d\.h\.deal \|\| marketDay\(\)\.bought\[d\.id\]\) \{ closeSheet\(\); return renderPanel\(\); \}/, "paid only if you can, once a day");
-        assert.match(page, /save\.gold = gold\(\) - d\.h\.deal; marketDay\(\)\.bought\[d\.id\] = true; writeSave\(save\);/);
+        assert.match(page, /save\.gold = gold\(\) - d\.h\.deal; marketDay\(\)\.bought\[d\.id\] = true; bump\("deals"\); writeSave\(save\);/);
         assert.match(page, /<div class="hag-rate" id="hagRate">📊 Market rate: <b>🔶 \$\{rate\}<\/b>/, "📊 the haggle shows the market rate");
         assert.match(page, /data-mtab="sell">💰 Sell to him<\/button><button type="button" class="chip\$\{marketTab === "buy" \? " on" : ""\}" data-mtab="buy">🛒 Buy from him<\/button>/);
     });
@@ -1190,5 +1191,221 @@ describe("📱 a phone held sideways · ⬅ leaving keeps everything · 🛠️ 
         assert.match(page, /\.maint \{ position: fixed; inset: 0; z-index: 9000;/, "over everything");
         assert.match(games, /async function openKeep\(\) \{\s*if \(!\(await keepAllowed\(\)\)\) \{/, "Games: tapping it says sorry");
         assert.match(games, /return !A\.canPlayKeep \|\| A\.canPlayKeep\(\) === true; \} catch \(e\) \{ return false; \}/);
+    });
+});
+
+describe("🏆 The Keep's achievements (stage 4): the only way anything real leaves it — checked by the server, once each", () => {
+    const page = read("dungeon.html");
+    const between = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i >= 0 && j > i, `${a} … ${b}`); return page.slice(i, j); };
+    test("the list: tiered like the site's — one row for each thing counted (no repeats), targets going up, every tier a reward, a small fixed cap", () => {
+        assert.equal(new Set(D.KEEP_ACH.map(a => a.id)).size, D.KEEP_ACH.length);
+        assert.equal(new Set(D.KEEP_ACH.map(a => a.stat)).size, D.KEEP_ACH.length, "one row for each thing counted — no repeats (kills100 + kills1000 was two)");
+        assert.equal(new Set(D.KEEP_ACH.map(a => a.name)).size, D.KEEP_ACH.length, "no two with the same name");
+        const stats = D.keepAchStats({});
+        D.KEEP_ACH.forEach(a => {
+            assert.ok(a.stat in stats, `${a.id}: counts ${a.stat}`);
+            assert.equal(a.rewards.length, a.targets.length, `${a.id}: a reward for every tier`);
+            a.targets.forEach((t, i) => assert.ok(Number.isInteger(t) && t >= 1 && (i === 0 || t > a.targets[i - 1]), `${a.id}: targets go up`));
+            a.rewards.forEach((R, i) => {
+                assert.ok(R.tokens > 0, `${a.id} tier ${i + 1}: 🪙`);
+                Object.keys(R).forEach(k => assert.ok(["tokens", "stardust", "hearts", "item", "gear"].includes(k), `${a.id}: ${k}`));
+                if (R.gear) { assert.ok(D.ITEMS[R.gear.id] && D.isGear(R.gear.id), `${a.id}: real gear (${R.gear.id})`); assert.ok(R.gear.lv >= 1 && R.gear.lv <= D.levelCap(R.gear.id), `${a.id}: a level it can be`); }
+                if (i) assert.ok(R.tokens >= a.rewards[i - 1].tokens, `${a.id}: more as you go`);
+            });
+        });
+        assert.deepEqual(D.KEEP_ACH_BY_ID.kills.targets.slice(0, 3), [10, 50, 100], "e.g. beat 10 monsters, then 50, then 100…");
+        assert.deepEqual(D.KEEP_ACH_BY_ID.kills.rewards.slice(0, 3).map(r => r.tokens), [1, 2, 3], "…🪙 1, 2, 3 — like the site's");
+        const cap = D.keepAchTotal();
+        assert.deepEqual([cap.tokens, cap.stardust, cap.hearts, cap.items], [275, 1550, 15, ["kp_warden"]], "the most anyone can ever earn from The Keep");
+        assert.ok(cap.gear.length >= 8, "⚔️ gear in a good few tiers");
+        assert.equal(D.KEEP_ACH_BY_ID.bosses.targets.at(-1), Object.keys(D.BOSSES).length, "the last boss tier: every boss");
+        assert.ok(D.KEEP_ACH_BY_ID.found.targets.at(-1) <= Object.keys(D.ITEMS).length, "every 'found' tier can be done");
+        assert.ok(D.KEEP_ACH_BY_ID.lv.targets.at(-1) <= D.HERO.cap); assert.ok(D.KEEP_ACH_BY_ID.lands.targets.at(-1) === D.ROADS.length);
+    });
+    test("progress: tiers reached from what the save shows — junk ignored; rewards between tiers add up; claimed tiers read safely", () => {
+        const s = { stats: { kills: 150, bosses: { impLord: 2, rattlebones: 1, nope: 5, __proto__: 1 }, lands: { south: 1, west: 1, moon: 1 }, made: "12", quests: -3, deals: 1e99 }, story: { cleared: { north: true } }, hero: { lv: 99 }, seen: { bone: 1, nope: 1 } };
+        const st = D.keepAchStats(s);
+        assert.deepEqual([st.kills, st.bosses, st.lands, st.made, st.quests, st.story1, st.lv, st.found], [150, 2, 2, 12, 0, 1, D.HERO.cap, 1]);
+        assert.ok(st.deals <= 1e7, "a silly number is cut down");
+        const P = D.keepAchProgress(s);
+        assert.deepEqual(P.kills, { have: 150, tiers: 3, of: 6, next: 250 });
+        assert.deepEqual([P.bosses.tiers, P.story1.tiers, P.lv.tiers, P.lv.next], [1, 1, 6, null], "the top: no next");
+        assert.deepEqual(D.keepAchProgress(null).kills, { have: 0, tiers: 0, of: 6, next: 10 }, "nothing kept: nothing reached");
+        const k = D.KEEP_ACH_BY_ID.kills;
+        assert.deepEqual(D.keepAchRewards(k, 0, 3), { tokens: 6, stardust: 0, hearts: 0, items: [], gear: [{ id: "ironSword", lv: 4 }] });
+        assert.deepEqual(D.keepAchRewards(k, 3, 3), { tokens: 0, stardust: 0, hearts: 0, items: [], gear: [] }, "nothing new: nothing");
+        assert.deepEqual([D.keepAchClaimedOf({ kills: 2 }, k), D.keepAchClaimedOf({ kills: 99 }, k), D.keepAchClaimedOf({ kills: "3" }, k), D.keepAchClaimedOf(null, k), D.keepAchClaimedOf({ kills: 1.7e12 }, k)], [2, 6, 0, 0, 6]);
+    });
+    test("two devices: what achievements count only grows — the higher of each, every boss and land from both", () => {
+        const m = D.mergeSaves({ t: 1, stats: { kills: 50, made: 9, bosses: { impLord: 1 }, lands: { south: 1 } } }, { t: 2, stats: { kills: 20, quests: 3, bosses: { clatter: 1 }, lands: { west: 1 } } });
+        assert.deepEqual([m.stats.kills, m.stats.made, m.stats.quests], [50, 9, 3]);
+        assert.deepEqual(Object.keys(m.stats.bosses).sort(), ["clatter", "impLord"]); assert.deepEqual(Object.keys(m.stats.lands).sort(), ["south", "west"]);
+    });
+    test("the page: counts as it happens, ☰ and the bag open 🏆, claiming sends your progress first, a note when one's ready", () => {
+        assert.match(page, /if \(!e\.boss\) questKill\(e\.type\);[^\n]*\n\s*bump\("kills"\);/);
+        assert.match(page, /achStats\(\)\.bosses\[b\.id\] = \(achStats\(\)\.bosses\[b\.id\] \|\| 0\) \+ 1; writeSave\(save\);/);
+        assert.match(page, /if \(wz && !achStats\(\)\.lands\[wz\.road\]\) \{ achStats\(\)\.lands\[wz\.road\] = 1; writeSave\(save\); \}/);
+        assert.match(page, /if \(res\.ok && !res\.junk\) bump\("made"\);/); assert.match(page, /save\.gold = gold\(\) - fee; bump\("made"\);/);
+        assert.match(page, /save\.gold = gold\(\) \+ q\.pay; bump\("quests"\);/); assert.match(page, /save\.gold = gold\(\) \+ d\.h\.deal; bump\("deals"\);/);
+        const c = page.slice(page.indexOf("async function claimAch(which) {"), page.indexOf("function renderPanel()"));
+        assert.match(c, /await window\.AppState\.keepSave\(save\);[^\n]*\n\s*const r = await window\.AppState\.keepAch\(ids\);/, "your progress first, so the server sees it's done");
+        assert.match(c, /if \(!me\.signedIn\) return openSheet\(`<h2>🔑 Sign in to claim<\/h2>/);
+        assert.match(page, /<button type="button" class="hud-btn" id="achBtn" aria-label="Achievements" title="🏆 Achievements">🏆<i id="achN" hidden><\/i><\/button>\s*<button type="button" class="hud-btn" id="pauseBtn"/, "🏆 a cup on the screen, beside ☰ (2026-12: not in the ☰ menu)");
+        assert.match(page, /\$\("achBtn"\)\.addEventListener\("click", \(\) => \{ if \(running && !G\.over\) \{ if \(!\$\("pauseScreen"\)\.hidden\) resume\(\); openPanel\("ach"\); \} \}\);/);
+        assert.match(page, /function paintAchDot\(\) \{ const b = \$\("achBtn"\), n = me\.signedIn \? achReadyTiers\(\) : 0;/, "it glows, with how many tiers are ready");
+        assert.match(page, /const achReady = \(\) => \{ const P = D\.keepAchProgress\(save\); return D\.KEEP_ACH\.map\(a => \(\{ a, from: D\.keepAchClaimedOf\(achClaimed, a\), to: P\[a\.id\]\.tiers \}\)\)\.filter\(x => x\.to > x\.from\); \};/);
+        assert.match(page, /const fresh = D\.KEEP_ACH\.filter\(a => P\[a\.id\]\.tiers > seenOf\(a\)\);/, "a note for each tier newly reached (once)");
+        const ra = between("function renderAch() {", "async function claimAch(which) {");
+        assert.match(ra, /const pips = a\.targets\.map\(\(t, i\) => `<i class="\$\{i < paid \? "paid" : i < g\.tiers \? "ready" : ""\}"/, "a pip for every tier");
+        assert.match(ra, /data-achclaim="\$\{a\.id\}">🎁 Claim\$\{g\.tiers - paid > 1 \? ` ×\$\{g\.tiers - paid\}` : ""\}<\/button>/);
+        const cl = between("async function claimAch(which) {", "function renderPanel()");
+        assert.match(cl, /const old = \/unknown action\/i\.test\(String\(e && e\.message\)\);/, "a server from before achievements: said plainly, not 'Unknown action'");
+        assert.match(cl, /Claiming achievements opens with the next update of the site — your progress is kept/);
+        assert.match(cl, /gearGot\.forEach\(x => gainItem\(x\.id, 1, \{ lv: Math\.max\(1, Math\.min\(D\.levelCap\(x\.id\), Math\.floor\(x\.lv\) \|\| 1\)\) \}\)\);/, "⚔️ the gear into your bag");
+        assert.doesNotMatch(page.slice(page.indexOf("function pause() {"), page.indexOf("function pause() {") + 1500), /🏆 Achievements/, "not in the ☰ menu");
+        assert.match(page, /toast\(`🏆 \$\{fresh\.length === 1 \? esc\(fresh\[0\]\.name\) : fresh\.length \+ " achievements"\} — done!/);
+        assert.match(page, /if \(panel === "ach" && !\$\("panelScreen"\)\.hidden\) \{ renderPanel\(\); paintAchDot\(\); return; \}/, "the list open: it shows there, no note over it");
+        assert.match(page, /tap the 🏆 cup at the top<\/small>`, 2600\); \$\("toast"\)\.dataset\.banner = "1"; \}/, "it says where (the 🏆 cup) — and a window opening clears the note");
+        assert.match(page, /body\.frozen #homeBtn, body\.menu-open #homeBtn \{ display: none; \}/, "🏘️ Head home doesn't sit on top of a window or the menu");
+        assert.match(page, /document\.body\.classList\.toggle\("frozen", frozenBy > 0\);/);
+        assert.match(page, /frozenBy = 0; document\.body\.classList\.remove\("frozen", "menu-open"\);/, "a new place: nothing left marked open");
+    });
+});
+
+describe("🌼 the meadow has monsters · 🍀 luck makes Gideon easier · 🏪 the sell list as tiles, filtered · 🗺️ the map around you", () => {
+    const page = read("dungeon.html"), M = D.worldMap();
+    const between = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i >= 0 && j > i, `${a} … ${b}`); return page.slice(i, j); };
+    test("🌼 a few gentle packs in the meadow on every side — off the way out, none by a town gate, nothing in a wall", () => {
+        const md = M.packs.filter(p => p.meadow);
+        for (const road of D.ROADS) {
+            const mine = md.filter(p => p.road === road), g = M.town.gates[road];
+            assert.equal(mine.length, D.MEADOW.at.length, road);
+            mine.forEach(p => {
+                assert.equal(D.landAt(p.x, p.y), null, `${road}: in the meadow, not the land`);
+                assert.ok(!D.worldBlocked(M, p.x, p.y, 20), `${road}: somewhere you can get to`);
+                assert.ok(Math.hypot(p.x - g.x, p.y - g.y) >= D.MEADOW.gap, `${road}: not on top of the town's gate`);
+                assert.ok(p.types.length >= 1 && p.types.every(t => D.REGIONS[road].zones[0].pool.includes(t)), `${road}: that land's nearest monsters`);
+                assert.ok(p.mult < D.REGIONS[road].mult || D.REGIONS[road].mult <= 1, `${road}: gentler than the land itself`);
+                assert.ok(p.mult <= 1.2, `${road}: gentle enough by the town (even the north): ${p.mult}`);
+            });
+            const out = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] }[road];
+            assert.ok(mine.every(p => (p.x - g.x) * out[0] + (p.y - g.y) * out[1] > 0), `${road}: out past its own gate`);
+        }
+        assert.match(page, /M\.packs\.forEach\(\(pk, i\) => \{ const p = W2\(pk\.x, pk\.y\); G\.wild\.packs\.push/, "the page spawns every pack the world has (the meadow's too)");
+    });
+    test("🍀 luck: he opens higher, would pay more and tires slower when you sell — sells cheaper when you buy — never past Mara's", () => {
+        const day = "2026-12-10", ids = ["bone", "herb", "ironSword", "hpPot"].filter(id => D.ITEMS[id]);
+        assert.ok(ids.length >= 3);
+        ids.forEach(id => {
+            const n = D.ITEMS[id].kind === "mat" ? 5 : 1, lv = 3;
+            const a = D.haggleFor(id, n, lv, day, 0), b = D.haggleFor(id, n, lv, day, 60);
+            assert.ok(b.top >= a.top && b.offer >= a.offer, `${id}: more for you`);
+            assert.ok(b.offer < b.top, `${id}: still a haggle (he opens below his best)`);
+            assert.deepEqual(D.haggleFor(id, n, lv, day, 30), D.haggleFor(id, n, lv, day, 30), "the same each day for the same luck");
+            const ask = a.offer + Math.round(a.value * 0.2), tiredA = D.haggleAsk(a, ask).gauge, tiredB = D.haggleAsk({ ...b, offer: a.offer, top: a.top }, ask).gauge;
+            assert.ok(tiredB < tiredA, `${id}: he tires slower`);
+            const x = D.haggleBuyFor(id, n, day, 0), y = D.haggleBuyFor(id, n, day, 999);
+            assert.ok(y.offer <= x.offer && y.top <= x.top, `${id}: cheaper to buy`);
+            if (x.value >= 50) assert.ok(y.offer < x.offer && y.top < x.top, `${id}: cheaper to buy — really (${x.offer}/${x.top} → ${y.offer}/${y.top})`);
+            assert.ok(y.top > D.sellPrice(id) * n * 2, `${id}: even at the most luck, never as low as Mara pays (nothing to buy and sell on)`);
+        });
+        assert.deepEqual(D.haggleFor("bone", 5, 1, day), D.haggleFor("bone", 5, 1, day, 0), "no luck: as before");
+        assert.ok(ids.some(id => D.haggleBuyFor(id, 1, day, 0).value >= 50), "(one worth enough to see it)");
+        assert.equal(D.luckShare(1e9), 1); assert.equal(D.luckShare(-5), 0);
+        assert.match(page, /function luckLine\(\) \{/); assert.match(page, /\$\{luckLine\(\)\}`,/, "the haggle says what your luck does");
+    });
+    test("🏪 the sell list: tiles, several to a row, worth most first, with a filter by kind (only kinds you have); tap to sell, ℹ️ for what it is", () => {
+        const mk = between("function renderMarket() {", "\n    let deal = null;");
+        assert.match(mk, /<div class="recipe-list mlist">\$\{shown\.map\(tile\)\.join\(""\)/, "tiles, several to a row");
+        assert.match(mk, /\.sort\(\(p, q\) => D\.marketRate\(q\.id, q\.lv\) - D\.marketRate\(p\.id, p\.lv\)\)/, "worth most first");
+        assert.match(mk, /MARKET_KINDS\.filter\(\(\[k\]\) => k === "all" \|\| counts\[k\]\)/, "a chip for each kind you have");
+        assert.match(mk, /const shown = all\.filter\(x => marketKind === "all" \|\| kindOf\(x\) === marketKind\);/);
+        assert.match(page, /if \(b\.dataset\.mkind\) \{ marketKind = b\.dataset\.mkind; return renderMarket\(\); \}/);
+        assert.match(page, /<span class="mtile-i" data-iinfo="\$\{id\}" title="What it is">ℹ️<\/span>/);
+        assert.match(page, /const info = e\.target\.closest\("\[data-iinfo\]:not\(button\)"\);/, "ℹ️ (not a button) opens what it is, before the tile's sell");
+    });
+    test("🗺️ the minimap: the world around you (MINI_SPAN), you in the middle, kept inside the world — tap it for all of it", () => {
+        assert.match(page, /const MINI_SPAN = 1500;/);
+        assert.match(page, /const span = miniWhole \? D\.WORLD\.pw : MINI_SPAN, k = 160 \/ span/);
+        assert.match(page, /const vx = Math\.max\(0, Math\.min\(D\.WORLD\.pw - span, px - span \/ 2\)\)/);
+        assert.match(page, /\$\("mini"\)\.addEventListener\("click", \(e\) => \{ e\.stopPropagation\(\); miniWhole = !miniWhole;/);
+        assert.match(page, /m\.save\(\); m\.beginPath\(\); m\.rect\(4, 4, 160, 160\); m\.clip\(\);/);
+        assert.doesNotMatch(page, /#mini \{[^}]*pointer-events: none/, "it can be tapped");
+    });
+});
+
+describe("🏆 the cup on the screen · ⚖️ new gear against what you wear · the place's name never covers a menu", () => {
+    const page = read("dungeon.html");
+    const between = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i >= 0 && j > i, `${a} … ${b}`); return page.slice(i, j); };
+    test("⚖️ forged gear: how it compares (what you'd gain and lose, better or not, all in) — the better choice is the main button", () => {
+        const cmp = between("function gearVs(e) {", "function equipItem(x) {");
+        assert.match(cmp, /const d = gearScore\(then\) - gearScore\(now\), rel = d \/ Math\.max\(1, gearScore\(now\)\);/, "all in: the same sum ✨ Wear my best uses");
+        assert.match(cmp, /better: Math\.abs\(rel\) < 0\.02 \? 0 : d > 0 \? 1 : -1/);
+        assert.match(cmp, /<div class="wcmp">\$\{card\(cur, wa, "Yours now", true, false\)\}\$\{card\(e, wb, "New", false, true\)\}<\/div>\$\{verdict\}/, "side by side, like a weapon you pick up");
+        assert.match(cmp, /cl = isNew && va !== vb \? \(vb > va \? "up" : "down"\) : ""/, "the new one's numbers: green better, red worse");
+        assert.match(cmp, /const keys = STAT_KEYS\.filter\(k => a\[k\] \|\| b\[k\]\);/, "the same rows in each");
+        assert.match(page, /const made = D\.ITEMS\[res\.out\]\.kind === "gear" \? \{ id: res\.out, lv: newLv \} : null, vs = made \? gearVs\(made\)\.better : 0;/);
+        assert.match(page, /\$\{made \? gearCompare\(made\) : ""\}`,/, "on the forge's result");
+        assert.match(page, /\{ label: "Equip it", main: vs >= 0, id: "equipNewGo"/); assert.match(page, /\{ label: made \? "Keep it in my bag" : "Nice!", main: !made \|\| vs < 0, id: "fuseOk"/);
+        assert.match(page, /if \(!worn\) lines\.push\(`<li>\$\{gearCompare\(e\)\}<\/li>`\);/, "and on gear in your bag");
+    });
+    test("the place's name (a banner) never sits over the ☰ menu, a panel or a window", () => {
+        assert.match(page, /body\.frozen \.toast\[data-banner="1"\], body\.menu-open \.toast\[data-banner="1"\] \{ display: none; \}/);
+        assert.match(page, /dropBanner\(\);\s*\$\("pauseScreen"\)\.hidden = false;/);
+    });
+});
+
+describe("🧑 townsfolk keep to their own patch · 🐾 each land's own monsters · 🛡️ a guard at every gate, a scout at every camp · 🪨 things about", () => {
+    const page = read("dungeon.html"), M = D.worldMap();
+    const between = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i >= 0 && j > i, `${a} … ${b}`); return page.slice(i, j); };
+    test("🧑 every townsperson (Elda too) strolls in a patch of their own — no two patches touch, so they never stand on each other", () => {
+        const all = [...D.TOWNSFOLK, D.ELDA_AT].map(D.townRoam);
+        for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+            const a = all[i], b = all[j], gap = Math.max(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1);
+            assert.ok(gap >= D.TOWN_GAP, `patches ${i} and ${j} apart (${gap.toFixed(3)})`);
+        }
+        all.forEach(b => assert.ok(b.x0 > 0.05 && b.x1 < 0.95 && b.y0 > 0.05 && b.y1 < 0.95, "inside the square"));
+        assert.match(page, /box: D\.townRoam\(w\)/); assert.match(page, /box: D\.townRoam\(D\.ELDA_AT\)/);
+        assert.match(page, /const B = w\.box \|\| \{ x0: 0\.15, x1: 0\.85, y0: 0\.2, y1: 0\.9 \}, t = roomSpot\(r, B\.x0 \+ rnd\(\) \* \(B\.x1 - B\.x0\), B\.y0 \+ rnd\(\) \* \(B\.y1 - B\.y0\)\);/, "they only walk to somewhere in their own patch");
+    });
+    test("🐾 each land has monsters of its own (not seen anywhere else), each drawn, with things to drop and a place on the map", () => {
+        const NEW = { south: ["fieldRat", "scarecrow"], west: ["wolf", "shroom"], east: ["scorpion", "sandWraith"], north: ["yeti", "frostBat"] };
+        Object.entries(NEW).forEach(([road, types]) => types.forEach(k => {
+            assert.ok(D.ENEMIES[k], k);
+            const lands = D.ROADS.filter(r => D.REGIONS[r].zones.some(z => z.pool.includes(k)));
+            assert.deepEqual(lands, [road], `${k}: only in ${road}`);
+            assert.ok(D.MAT_DROPS[k] && D.MAT_DROPS[k].every(([m]) => D.ITEMS[m] && D.ITEMS[m].kind === "mat"), `${k}: drops materials`);
+            assert.ok(page.includes(`\n        ${k}(g, f) {`), `${k}: its own picture`);
+            assert.match(page, new RegExp(`const FOE_H = \\{[^}]*\\b${k}: \\d+`), `${k}: a height`);
+            assert.ok(D.whereFound(D.MAT_DROPS[k][0][0]).some(w => w.who === D.ENEMIES[k].name), `${k}: its drop's card says where`);
+        }));
+        D.ROADS.forEach(r => assert.ok(D.REGIONS[r].zones[0].pool.some(k => NEW[r].includes(k)), `${r}: one of its own by the gate (and in the meadow)`));
+        assert.ok(M.packs.some(pk => pk.types.some(t => NEW.south.includes(t))) && M.packs.some(pk => pk.types.some(t => NEW.north.includes(t))), "they're out there");
+    });
+    test("🛡️ a guard just outside every town gate and a scout at every land's camp — where you can stand, and talking to them tells you the land", () => {
+        D.ROADS.forEach(road => {
+            const g = M.folk.filter(f => f.road === road), guard = g.find(f => f.role === "guard"), scout = g.find(f => f.role === "scout");
+            assert.ok(guard && scout, road);
+            const gate = M.town.gates[road]; assert.ok(Math.hypot(guard.x - gate.x, guard.y - gate.y) < 70, `${road}: the guard by the gate`);
+            assert.ok(!D.worldBlocked(M, guard.x, guard.y, 6) && !D.worldBlocked(M, scout.x, scout.y, 6), `${road}: you can walk up to them`);
+            assert.ok(D.GATE_FOLK[road].tip.length > 20 && guard.says.length >= 2 && scout.says.length >= 2);
+        });
+        assert.match(page, /M\.folk\.forEach\(f => \{ const p = W2\(f\.x, f\.y\); G\.things\.push\(\{ \.\.\.f, kind: "folk"/);
+        assert.match(page, /if \(t\.kind === "folk"\) \{ if \(d < 26\) near = t;/);
+        assert.match(page, /if \(t\.kind === "folk"\) return talkFolk\(t\);/);
+        const tf = between("function talkFolk(t) {", "\n    }\n");
+        assert.match(tf, /R\.zones\.map\(z =>/, "each place's monsters"); assert.match(tf, /l\.done \? "✅ beaten" : D\.bossTier\(l\.boss\) !== 3 \|\| roadOpen\(l\.road\) \? "👑 awake" : "💤 asleep"/, "its bosses");
+        assert.match(tf, /💡 \$\{esc\(F\.tip\)\}/);
+    });
+    test("🪨 each land has its own things about (just for the look — none in your way)", () => {
+        D.ROADS.forEach(road => {
+            const mine = M.decor.filter(o => o.road === road);
+            assert.ok(mine.length >= 20, `${road}: ${mine.length}`);
+            assert.ok(mine.every(o => D.LAND_DECOR[road].kinds.includes(o.kind)), `${road}: its own kinds`);
+            assert.ok(new Set(mine.map(o => o.kind)).size === 3, `${road}: all three kinds`);
+        });
+        D.ROADS.forEach(road => D.LAND_DECOR[road].kinds.forEach(k => assert.match(page, new RegExp(`case "${k}": `), `${k} is drawn`)));
+        assert.ok(page.slice(page.indexOf("function drawThing(t) {"), page.indexOf("function drawThing(t) {") + 400).includes('if (t.kind === "decor") return drawDecor(t);'), "the world draws them");
+        assert.doesNotMatch(page.slice(page.indexOf("function worldBlocked"), page.indexOf("function worldBlocked") + 400), /decor/, "not solid");
     });
 });

@@ -26,7 +26,7 @@
         .games-tabs { background: rgba(24, 24, 44, 0.95); border-radius: 14px; padding: 6px; }
         body { padding: 0 12px 40px; box-sizing: border-box; }
         h1 { font-size: 2.2rem; margin: 18px 0 6px; }
-        /* Three tabs: 🎲 Today's Puzzle · 🕹️ Play (every game, as cards) · 🏆 Ranks
+        /* Three tabs: 🎲 Today's Puzzle (and 🎮 the six quick games under it) · ⚔️ Adventures (the big games) · 🏆 Ranks
            — icon over a short label. */
         .games-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
         .games-tabs .tab-btn {
@@ -34,11 +34,26 @@
             padding: 8px 4px; font-size: 0.86rem; line-height: 1.15; min-width: 0; margin: 0;
         }
         .games-tabs .tab-btn .tab-icon { font-size: 1.35rem; line-height: 1.2; }
-        /* 🕹️ Play: The Keep on top, the quick games as cards under it */
+        /* ⚔️ Adventures: the big games as cards — The Keep, Warband (2026-12: the quick games are under 🎲 Today's Puzzle) */
         .keep-card { position: relative; display: block; width: 100%; margin: 0 0 12px; padding: 0; border: 1px solid rgba(255, 210, 74, 0.55); border-radius: 18px; overflow: hidden; cursor: pointer; text-align: left; color: #fff; font: inherit;
-        .keep-card.maint { filter: grayscale(.75); opacity: .8; } /* 🛠️ The Keep under maintenance */
             background: radial-gradient(circle at 85% 20%, rgba(255, 170, 60, 0.35), transparent 45%), linear-gradient(160deg, #3a2a6a, #1d1838 70%); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); }
+        .keep-card.maint { filter: grayscale(.75); opacity: .8; } /* 🛠️ The Keep under maintenance */
         .keep-card:active { transform: scale(0.985); }
+        /* 🎮 More games: the six quick games, under 🎲 Today's Puzzle */
+        #moreGames { margin-top: 16px; }
+        .qg-title { margin: 4px 2px 8px; font-size: 0.82rem; font-weight: 800; color: #b9b2dc; letter-spacing: 0.04em; }
+        .qg-title small { display: block; font-weight: 600; letter-spacing: 0; color: #8f88b8; font-size: 0.74rem; margin-top: 2px; }
+        .qg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .qg-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 12px 4px 10px; border-radius: 16px; cursor: pointer; color: #fff; font: inherit;
+            border: 1px solid rgba(140, 160, 255, 0.18); background: linear-gradient(180deg, #2f2f56, #25254a); }
+        .qg-card:active { transform: scale(0.96); }
+        .qg-card .qg-icon { font-size: 1.8rem; line-height: 1.2; }
+        .qg-card .qg-name { font-weight: 800; font-size: 0.86rem; }
+        .qg-card .qg-best { font-size: 0.68rem; color: #b9b2dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .qg-card.bonus { border-color: rgba(255, 215, 94, 0.7); }
+        .qg-card.bonus::before { content: "×2"; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 0 7px; border-radius: 999px;
+            background: linear-gradient(90deg, #f7c325, #ff8a50); color: #1a1a2e; font-size: 0.64rem; font-weight: 900; line-height: 1.5; }
+        .qg-card.run-live::after { content: ""; position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #ff8a50; box-shadow: 0 0 6px rgba(255, 138, 80, 0.8); animation: livePulse 1.6s ease-in-out infinite; }
         .keep-card.wb-card { border-color: rgba(255, 90, 106, 0.55); background: radial-gradient(circle at 85% 20%, rgba(255, 90, 106, 0.32), transparent 45%), linear-gradient(160deg, #4a2040, #1d1838 70%); }
         .keep-top { display: flex; align-items: center; gap: 12px; padding: 14px 14px 8px; }
         .keep-art { flex-shrink: 0; width: 58px; height: 58px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
@@ -50,18 +65,6 @@
         .keep-bar { height: 6px; margin: 0 14px 12px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
         .keep-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffe27a, #ff9f43); }
         .keep-go { display: block; margin: 0 14px 14px; padding: 11px; border-radius: 14px; text-align: center; font-weight: 900; font-size: 1.02rem; color: #2a1200; background: linear-gradient(135deg, #ffe27a, #ff9f43); box-shadow: 0 4px 0 #c26a1a; }
-        .arcade-title { margin: 4px 2px 8px; font-size: 0.82rem; font-weight: 800; color: #b9b2dc; letter-spacing: 0.04em; text-transform: uppercase; }
-        .arcade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-        .arcade-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 12px 4px 10px; border-radius: 16px; cursor: pointer; color: #fff; font: inherit;
-            border: 1px solid rgba(140, 160, 255, 0.18); background: linear-gradient(180deg, #2f2f56, #25254a); }
-        .arcade-card:active { transform: scale(0.96); }
-        .arcade-card .ac-icon { font-size: 1.8rem; line-height: 1.2; }
-        .arcade-card .ac-name { font-weight: 800; font-size: 0.86rem; }
-        .arcade-card .ac-best { font-size: 0.68rem; color: #b9b2dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-        .arcade-card.bonus { border-color: rgba(255, 215, 94, 0.7); }
-        .arcade-card.bonus::before { content: "×2"; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 0 7px; border-radius: 999px;
-            background: linear-gradient(90deg, #f7c325, #ff8a50); color: #1a1a2e; font-size: 0.64rem; font-weight: 900; line-height: 1.5; }
-        .arcade-card.run-live::after { content: ""; position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #ff8a50; box-shadow: 0 0 6px rgba(255, 138, 80, 0.8); animation: livePulse 1.6s ease-in-out infinite; }
         /* in a game: ← back to all of them */
         .game-head { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
         .game-head[hidden] { display: none; }
@@ -90,7 +93,7 @@
             border-radius: 10px; border: 1px solid #3a3a66; background: #2a2a4a; color: white; font-family: inherit;
             font-size: 1rem; cursor: pointer;
         }
-        .opt-btn img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+        .opt-btn img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; object-position: top; flex-shrink: 0; }
         .opt-btn .opt-extra { margin-left: auto; font-size: 0.85rem; color: #c8c8e0; white-space: nowrap; }
         .opt-btn:disabled { cursor: default; }
         .opt-btn.correct { border-color: #2e7d32; background: rgba(46, 125, 50, 0.3); }
@@ -163,7 +166,12 @@
             display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid #3a3a66;
             background: #23233f; color: white; font-family: inherit; font-size: 0.95rem; cursor: pointer; text-align: left;
         }
-        .suggestions img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; }
+        .suggestions img { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; object-position: top; }
+        /* 🔎 Unitle: the units that still fit the clues */
+        .fits-btn { display: block; width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 10px; border: 1px dashed #5a5a9a; background: rgba(90, 90, 170, 0.14); color: #d8d8f0; font: inherit; font-size: 0.88rem; cursor: pointer; text-align: left; }
+        .fits-btn b { color: #ffd75e; }
+        .suggestions.fits { max-height: 260px; overflow-y: auto; }
+        .suggestions.fits small { margin-left: auto; color: #9a9ab0; font-size: 0.72rem; white-space: nowrap; }
 
         /* Unitle */
         /* The unit's name sits on its own line above its row, so long hero
@@ -179,7 +187,7 @@
             overflow-wrap: normal; word-break: normal; min-width: 0;
         }
         .unitle-cell.name { background: #2a2a4a; padding: 3px; }
-        .unitle-cell.name img { width: 100%; max-width: 36px; aspect-ratio: 1; border-radius: 5px; object-fit: cover; }
+        .unitle-cell.name img { width: 100%; max-width: 36px; aspect-ratio: 1; border-radius: 5px; object-fit: cover; object-position: top; }
         .unitle-cell.hit { background: #2e7d32; }
         .unitle-cell.miss { background: #8e2424; }
         .unitle-cell.near { background: #8a6d12; }
@@ -191,7 +199,7 @@
             flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px;
             border-radius: 12px; border: 2px solid #3a3a66; background: #2a2a4a; color: white; font-family: inherit; cursor: pointer;
         }
-        .hilo-card img { width: 100%; max-width: 120px; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+        .hilo-card img { width: 100%; max-width: 120px; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 10px; } /* (a unit's picture has its name printed along the bottom — cropped from the top, it's left out whole, not cut in half; the name's written underneath) */
         .hilo-card .hilo-name { font-weight: 800; font-size: 0.95rem; text-align: center; }
         .hilo-card .hilo-val { font-size: 1.15rem; font-weight: 800; color: #ffd75e; min-height: 1.3em; margin-top: auto; }
         .hilo-card.correct { border-color: #2e7d32; background: rgba(46, 125, 50, 0.28); }
@@ -231,7 +239,7 @@
         .friend-row button.sent { background: #2e7d32; }
         .friend-empty { text-align: center; color: #9a9ab0; font-size: 0.92rem; padding: 14px 4px; line-height: 1.5; }
         /* Endless runs */
-        .run-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .run-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; } /* (wraps: a run's tags never run off a phone) */
         .run-score {
             font-size: 1.35rem; font-weight: 900; padding: 4px 12px; border-radius: 999px;
             background: linear-gradient(90deg, #ff6b35, #f7c325); color: #1a1a2e; box-shadow: 0 0 14px rgba(255, 140, 50, 0.45);
@@ -317,6 +325,7 @@
         @keyframes runToastIn { from { opacity: 0; transform: translate(-50%, 14px); } }
         .run-banner.life { background: rgba(255, 77, 109, 0.16); border-color: rgba(255, 77, 109, 0.5); color: #ffb3c1; }
         .lb-perk { flex-shrink: 0; font-size: 0.74rem; font-weight: 800; color: #7ddc92; padding: 2px 6px; border-radius: 999px; background: rgba(95, 211, 138, 0.14); }
+        .lb-chips span.daily { background: rgba(120, 160, 255, 0.18); box-shadow: inset 0 0 0 1px rgba(140, 175, 255, 0.6); }
         .lb-chips span.perk { background: rgba(95, 211, 138, 0.16); box-shadow: inset 0 0 0 1px rgba(95, 211, 138, 0.55); }
         .lb-prize-tag { flex-shrink: 0; font-size: 0.74rem; font-weight: 800; color: #1a1a2e; background: #ffd75e; padding: 2px 7px; border-radius: 999px; }
 
@@ -485,6 +494,12 @@
         .lb-how ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.5; }
         .lb-chips span b { color: #ffd75e; }
         @media (max-width: 380px) { .unitle-cell { font-size: 0.58rem; } .games-tabs .tab-btn { font-size: 0.78rem; letter-spacing: -0.01em; } }
+        /* 📱 small phones: a run's bar on one line (score, best, tags), the leaderboard's title on one line */
+        @media (max-width: 400px) {
+            .run-bar { gap: 6px; } .run-score { font-size: 1.1rem; padding: 3px 10px; } .run-best { font-size: 0.74rem; }
+            .run-tag { font-size: 0.66rem; padding: 3px 7px; }
+            .lb-hero { flex-wrap: wrap; row-gap: 2px; } .lb-hero-title { font-size: 1rem; white-space: nowrap; } .lb-ends { font-size: 0.74rem; white-space: nowrap; }
+        }
     </style>
 </head>
 
@@ -492,13 +507,14 @@
     <h1>Games</h1>
     <div class="tabs games-tabs">
         <button class="tab-btn active" data-tab="today" onclick="switchTab('today')"><span class="tab-icon">🎲</span><span class="tab-label">Today's Puzzle</span><span class="tab-badge" id="todayBadge" style="display:none;">1</span></button>
-        <button class="tab-btn" data-tab="play" onclick="switchTab('play')"><span class="tab-icon">🕹️</span><span class="tab-label">Play</span></button>
+        <button class="tab-btn" data-tab="play" onclick="switchTab('play')"><span class="tab-icon">⚔️</span><span class="tab-label">Adventures</span></button>
         <button class="tab-btn" data-tab="ranks" onclick="switchTab('ranks')"><span class="tab-icon">🏆</span><span class="tab-label">Ranks</span></button>
     </div>
     <div class="games-wrap">
-        <div class="game-head" id="gameHead" hidden><button type="button" class="back-chip" onclick="switchTab('play')">← All games</button><b id="gameHeadName"></b></div>
+        <div class="game-head" id="gameHead" hidden><button type="button" class="back-chip" onclick="switchTab('today')">← Today's Puzzle</button><b id="gameHeadName"></b></div>
         <p class="game-intro" id="gameIntro"></p>
         <div id="gameArea"><p class="dim" style="text-align:center;">Loading…</p></div>
+        <div id="moreGames" hidden></div>
     </div>
 
     <div class="leave-modal" id="leaveModal" role="dialog" aria-modal="true" aria-labelledby="leaveTitle">
@@ -558,7 +574,8 @@
         let ALIASES = null;
         let tab = "today";
         let game = null;   // the game on screen
-        let daily = null;  // today's puzzle: { day, sig, puzzle, game, spun, play, reward, balance }
+        let daily = null;  // today's puzzle: { day, sig, puzzle, game, spun, play, reward, balance, result }
+        let dailyRun = null; // 🎲 today's puzzle run (a run's ui, with .daily = its day)
         let rewardUi = { state: "working" };
 
         /* ---------------- helpers ---------------- */
@@ -616,11 +633,14 @@
             try { s = JSON.parse(localStorage.getItem(DAILY_PREFIX + day) || "null"); } catch (e) { }
             if (!s || s.sig !== sig) s = {};
             const play = s.play && C.dailyResult(UNITS, day, s.play) ? s.play : null;
-            return { day, sig, puzzle, game: puzzle.game, spun: !!s.spun, play, reward: s.reward || null, balance: s.balance };
+            // 🎲 how today's run went: { score, points (on the board), paid (🪙) }
+            const n = (x) => Math.max(0, Math.floor(Number(x) || 0));
+            const result = s.result && typeof s.result === "object" ? { score: n(s.result.score), points: n(s.result.points), paid: n(s.result.paid), ranked: !!s.result.ranked } : null;
+            return { day, sig, puzzle, game: puzzle.game, spun: !!s.spun, play, reward: s.reward || null, balance: s.balance, result };
         }
         function saveDailyState() {
             try {
-                localStorage.setItem(DAILY_PREFIX + daily.day, JSON.stringify({ sig: daily.sig, spun: daily.spun, play: daily.play, reward: daily.reward, balance: daily.balance }));
+                localStorage.setItem(DAILY_PREFIX + daily.day, JSON.stringify({ sig: daily.sig, spun: daily.spun, play: daily.play, reward: daily.reward, balance: daily.balance, result: daily.result }));
             } catch (e) { /* storage blocked */ }
         }
         function clearOldDailies() {
@@ -634,8 +654,9 @@
         const dailyResult = () => (daily && daily.play ? C.dailyResult(UNITS, daily.day, daily.play) : null);
         const dailyFinished = () => { const r = dailyResult(); return !!(r && r.finished); };
 
+        const dailyDone = () => !!(daily && daily.day === dayKey() && daily.result);
         function markTabs() {
-            const done = daily && daily.day === dayKey() && dailyFinished();
+            const done = dailyDone();
             const label = document.querySelector('.games-tabs [data-tab="today"] .tab-label');
             label.textContent = done ? "Today's Puzzle ✅" : "Today's Puzzle";
             $("todayBadge").style.display = done ? "none" : "block";
@@ -644,7 +665,7 @@
         /* ---------------- switching ---------------- */
         function showTab(id) {
             tab = id;
-            const lit = C.GAMES.includes(id) ? "play" : id; // a game is one of 🕹️ Play's
+            const lit = C.GAMES.includes(id) ? "today" : id; // a quick game is one of 🎲 Today's Puzzle's
             document.querySelectorAll(".games-tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === lit));
             const g = GAME_CARDS[id];
             $("gameHead").hidden = !g;
@@ -685,14 +706,36 @@
             else if (tab === "ranks") renderRanks();
             else if (tab === "play") renderPlay();
             else startRun(tab);
+            paintMoreGames();
             window.scrollTo(0, 0);
             loadLeaderboard();
         }
         function setIntro(html) { $("gameIntro").innerHTML = html; }
 
-        /* ---------------- 🕹️ Play: every game, as cards ----------------
-           🏰 The Keep (its own page, opened full screen over the app) on top
-           with your progress; the quick games under it. */
+        /* 🎮 More games: the six quick games, under 🎲 Today's Puzzle (2026-12 — the
+           ⚔️ Adventures tab holds the big games). Each plays endless runs; your best
+           run each week counts on 🏆 Ranks — ×2 on today's puzzle game. */
+        function paintMoreGames() {
+            const box = $("moreGames");
+            if (!box) return;
+            box.hidden = tab !== "today";
+            if (box.hidden) return;
+            const bonus = bonusGame();
+            box.innerHTML = `<div class="qg-title">🎮 MORE GAMES<small>Endless runs — your best each week counts on 🏆 Ranks${bonus ? ` (×2 in ${C.GAME_TITLES[bonus]} today)` : ""}</small></div>
+                <div class="qg">${C.GAMES.map(g => { const c = GAME_CARDS[g] || { icon: "🎮", name: g }, b = localBest(g);
+                    return `<button type="button" class="qg-card${g === bonus ? " bonus" : ""}" data-game="${g}"${g === bonus ? ` title="⭐ Today's Puzzle game — double leaderboard points today"` : ""}><span class="qg-icon">${c.icon}</span><span class="qg-name">${esc(c.name)}</span><span class="qg-best">${b ? `Best: ${b}` : "Tap to play"}</span></button>`; }).join("")}</div>`;
+            markRunTabs();
+        }
+        $("moreGames").addEventListener("click", (e) => {
+            const c = e.target.closest(".qg-card[data-game]");
+            if (c) switchTab(c.dataset.game);
+        });
+        setInterval(() => { if (tab === "today") paintMoreGames(); }, 60000); // today's ×2 moves on at midnight
+
+        /* ---------------- ⚔️ Adventures: the big games, as cards ----------------
+           🏰 The Keep (its own page, opened full screen over the app) with your
+           progress, and ⚔️ Warband. The quick games are under 🎲 Today's Puzzle
+           (🎮 More games — paintMoreGames). */
         const GAME_CARDS = {
             unitle: { icon: "🎯", name: "Unitle" }, hilo: { icon: "⬆️", name: "Hi-Lo" }, trivia: { icon: "🧠", name: "Trivia" },
             guess: { icon: "🪢", name: "Hangman" }, blur: { icon: "🔍", name: "Blur" }, memory: { icon: "🃏", name: "Memory" }
@@ -718,11 +761,8 @@
                 <button type="button" class="keep-card wb-card" id="wbCard"><span class="keep-new">NEW</span>
                     <div class="keep-top"><div class="keep-art">⚔️</div><div><div class="keep-name">Warband</div><div class="keep-sub">Buy troops and heroes, merge three into a stronger one, build team bonuses — outlast 7 rivals</div></div></div>
                     <div class="keep-stats"><span>👥 You vs 7</span><span>✨ 3 of a kind → ★2</span><span>🛡️ Team bonuses</span></div>
-                    <span class="keep-go">⚔️ Play</span></button>
-                <div class="arcade-title">Quick games</div>
-                <div class="arcade">${C.GAMES.map(g => { const c = GAME_CARDS[g] || { icon: "🎮", name: g }, b = localBest(g);
-                    return `<button type="button" class="arcade-card" data-game="${g}"><span class="ac-icon">${c.icon}</span><span class="ac-name">${esc(c.name)}</span><span class="ac-best">${b ? `Best: ${b}` : "Tap to play"}</span></button>`; }).join("")}</div>`;
-            markBonusTab(); markRunTabs();
+                    <span class="keep-go">⚔️ Play</span></button>`;
+            markRunTabs();
             prefetchGames();
             markKeepMaint();
         }
@@ -764,8 +804,6 @@
             if (tab !== "play") return;
             if (e.target.closest("#keepCard")) { openKeep(); return; }
             if (e.target.closest("#wbCard")) { openWarband(); return; }
-            const c = e.target.closest(".arcade-card[data-game]");
-            if (c) switchTab(c.dataset.game);
         });
         appStateReady().then(AS => {
             const set = () => { const u = AS.getCurrentUser && AS.getCurrentUser(); keepUid = u ? u.uid : "guest"; if (tab === "play") renderPlay(); };
@@ -893,8 +931,42 @@
             if (!daily || daily.day !== day) { daily = loadDailyState(day); rewardUi = { state: "working" }; }
             markTabs();
             if (!daily.spun) { renderRoulette(); return; }
-            setIntro(INTROS[daily.game].daily);
-            startGame(daily.game, true);
+            if (dailyRun && dailyRun.daily === day && !(dailyRun.over && dailyRun.seenOver)) { showRun(dailyRun); return; } // going (or just over, not seen yet)
+            if (daily.result) { renderDailyDone(); return; }
+            renderDailyReady();
+        }
+        /* 🎲 Today's Puzzle (2026-12): ONE endless run a day of the day's game —
+           the same for everyone (the server deals it from a secret), going on
+           till you miss like the other runs. Its score, doubled (up to
+           C.DAILY_LB_MAX), goes on 🏆 Ranks; +1 🪙 when it ends. */
+        const DAILY_HOW = () => `One run, the same for everyone — keep going till you miss. Your score ×2 goes on 🏆 Ranks (up to <b>${C.DAILY_LB_MAX}</b>), and <b>+1 🪙</b> when it ends.`;
+        function renderDailyReady() {
+            const g = daily.game;
+            setIntro(INTROS[g].free);
+            $("gameArea").innerHTML = `<div class="game-card daily-ready">
+                <div class="rl-title">Today it's ${C.GAME_ICONS[g]} <b>${esc(C.GAME_TITLES[g])}</b>!</div>
+                <p class="dim" style="text-align:center; margin:8px 0 14px;">${DAILY_HOW()}</p>
+                <div class="game-actions"><button class="btn-primary" id="dailyGo" onclick="startDailyRun()">▶ Play today's puzzle</button></div>
+            </div>`;
+        }
+        function renderDailyDone() {
+            const r = daily.result, g = daily.game;
+            setIntro(`Today's puzzle: ${C.GAME_ICONS[g]} ${esc(C.GAME_TITLES[g])}. One run a day — a new one after the daily reset.`);
+            $("gameArea").innerHTML = `<div class="game-card daily-done">
+                <div class="result-big" style="font-size:1.5rem;">✅ Today's puzzle: <b>${r.score}</b></div>
+                <div class="result-note">${r.ranked ? `🏆 <b>+${r.points}</b> on this week's leaderboard${r.paid ? ` · 🪙 +${r.paid}` : ""}` : "Not on the leaderboard (signed out)"}</div>
+                <p class="dim" style="text-align:center; font-size:0.88rem; margin:8px 0 0;">A new puzzle after the daily reset — 🎮 more games below.</p>
+                ${r.ranked ? `<button class="lb-link" onclick="switchTab('ranks')">🏆 See where you rank</button>` : ""}
+            </div>`;
+        }
+        function startDailyRun() { if (tab === "today" && daily && !daily.result) startRun(daily.game, { daily: true }); }
+        // A run's over (or left): today's puzzle is done — kept, so the tab shows how it went.
+        function noteDailyResult(ui, resp) {
+            if (!ui.daily || !daily || daily.day !== ui.daily) return;
+            const pts = resp && typeof resp.pts === "number" ? resp.pts : C.dailyRunPoints(ui.game, ui.score);
+            daily.result = { score: ui.score, points: ui.ranked ? pts : 0, paid: (resp && resp.dailyPaid) || 0, ranked: !!ui.ranked };
+            saveDailyState();
+            markTabs();
         }
 
         // The grid shows the games in the same order as the tabs (unitle,
@@ -903,7 +975,7 @@
         const RL_GRID = ["unitle", "hilo", "trivia", "guess", "blur", "memory"];
         const RL_ORDER = ["unitle", "hilo", "trivia", "memory", "blur", "guess"];
         function renderRoulette() {
-            setIntro(`One game a day, the same for everyone. Finish it to earn <b>+1 🪙</b> — however you score.`);
+            setIntro(`One game a day, the same for everyone — one run, ×2 on 🏆 Ranks (up to <b>${C.DAILY_LB_MAX}</b>), and <b>+1 🪙</b> when it ends.`);
             $("gameArea").innerHTML = `<div class="game-card">
                 <div class="rl-title" id="rlTitle">Which game is it today?</div>
                 <div class="roulette">${RL_GRID.map(g => `<div class="rl-tile" data-g="${g}"><span class="rl-icon">${C.GAME_ICONS[g]}</span>${esc(C.GAME_TITLES[g])}</div>`).join("")}</div>
@@ -929,7 +1001,7 @@
                 setTimeout(() => {
                     Object.entries(tiles).forEach(([k, t]) => { t.classList.remove("lit"); t.classList.add(k === target ? "landed" : "faded"); });
                     $("rlTitle").innerHTML = `Today it's ${C.GAME_ICONS[target]} <b>${esc(C.GAME_TITLES[target])}</b>!`;
-                    $("rlActions").innerHTML = `<button class="btn-primary" onclick="playToday()">▶ Play</button>`;
+                    $("rlActions").innerHTML = `<p class="dim" style="text-align:center; margin:0 0 10px;">${DAILY_HOW()}</p><button class="btn-primary" id="dailyGo" onclick="startDailyRun()">▶ Play</button>`;
                     daily.spun = true;
                     saveDailyState();
                 }, 350);
@@ -939,7 +1011,7 @@
 
         // The strip above today's game.
         function dailyBar() {
-            return `<div class="daily-bar"><span>${C.GAME_ICONS[daily.game]} ${esc(C.GAME_TITLES[daily.game])}</span><span class="coin">${daily.reward ? "✅ +1 🪙" : "+1 🪙 on finish"}</span></div>`;
+            return `<div class="daily-bar"><span>${C.GAME_ICONS[daily.game]} ${esc(C.GAME_TITLES[daily.game])}</span><span class="coin">${coinText()}</span></div>`;
         }
 
         // Called after every move in today's puzzle.
@@ -951,6 +1023,8 @@
 
         /* ---------------- +1 🪙 for finishing ---------------- */
         let collecting = false;
+        // 🎲 Finishing pays +1 🪙 and puts points on the week's 🏆 leaderboard.
+        const coinText = () => (daily && daily.reward ? "✅ +1 🪙" : "+1 🪙 on finish");
         function rewardHtml() {
             if (!daily) return "";
             const next = `New puzzle after the daily reset.`;
@@ -965,7 +1039,7 @@
             const box = $("dailyReward");
             if (box) box.innerHTML = rewardHtml();
             const coin = document.querySelector(".daily-bar .coin");
-            if (coin && daily) coin.textContent = daily.reward ? "✅ +1 🪙" : "+1 🪙 on finish";
+            if (coin && daily) coin.textContent = coinText();
         }
         async function collectToken() {
             if (!daily || daily.reward || collecting || !dailyFinished()) return;
@@ -1343,7 +1417,8 @@
                             oninput="showSuggestions(this.value)" onkeydown="if(event.key==='Enter') submitUnitle();">
                         <button class="btn-primary" style="padding:0 16px; font-weight:700;" onclick="submitUnitle()">Guess</button>
                     </div>
-                    <div class="suggestions" id="unitleSuggestions"></div>`;
+                    <div class="suggestions" id="unitleSuggestions"></div>
+                    ${fitsHtml(g.guesses.map(k => ({ key: k, cells: C.unitleCells(unitByKey(k), t) })), "makeUnitleGuess", "renderUnitle()")}`;
             }
             $("gameArea").innerHTML = `${g.daily ? dailyBar() : ""}${challengeBar(g)}<div class="game-card">
                 <div class="game-progress"><span>Guess ${Math.min(g.guesses.length + (done ? 0 : 1), C.UNITLE_TRIES)} of ${C.UNITLE_TRIES}</span><span>${g.daily ? "Today's unit" : "Free play"}</span></div>
@@ -1354,6 +1429,17 @@
             </div>`;
         }
 
+        /* 🔎 Mages (and others) can look alike on the clues: this lists the units
+           that still fit every clue so far (C.unitleFits — only what's on the
+           board), each with its HP and attack, so the choice comes down to a
+           few. Tap one to guess it. */
+        let fitsOpen = false;
+        function fitsHtml(rows, pick, redraw) {
+            if (!rows.length) return "";
+            const fits = C.unitleFits(UNITS, rows);
+            const list = fitsOpen && fits.length ? `<div class="suggestions fits">${fits.map(u => `<button type="button" onclick="${pick}('${u.key}')"><img src="${esc(thumb(u.img))}" alt="" loading="lazy" ${THUMB_FALLBACK}>${esc(u.name)}<small>❤️ ${C.shortNum(u.hpMax)} · ⚔️ ${C.shortNum(u.atkMax)}</small></button>`).join("")}</div>` : "";
+            return `<button type="button" class="fits-btn" id="fitsBtn" onclick="fitsOpen = !fitsOpen; ${redraw};">🔎 <b>${fits.length}</b> ${fits.length === 1 ? "unit still fits" : "units still fit"} the clues — ${fitsOpen ? "hide them" : "show them"}</button>${list}`;
+        }
         // Up to 6 names containing what's typed (not ones already guessed).
         function showSuggestions(text) {
             const box = $("unitleSuggestions");
@@ -1559,7 +1645,7 @@
         // keeps going (the server's does anyway), and coming back picks it up
         // where you left it instead of starting a new one.
         const runs = new Map(); // game -> its run (a Map: a game name can never reach anything an object inherits)
-        const liveRun = (ui) => runs.get(ui.game) === ui; // not replaced by a newer run
+        const liveRun = (ui) => (ui.daily ? dailyRun === ui : runs.get(ui.game) === ui); // not replaced by a newer run
         const paintRun = (ui, keepFocus) => { if (runUi === ui) renderRun(keepFocus); };
         const newSeed = () => Math.floor(Math.random() * 2 ** 31);
         const runIsStreak = (g) => g === "trivia" || g === "hilo";
@@ -1567,17 +1653,8 @@
         const localBestKey = (g) => "kih_games_run_best_" + g;
         function localBest(g) { try { return parseInt(localStorage.getItem(localBestKey(g)) || "0", 10) || 0; } catch (e) { return 0; } }
         // ⭐ Today's double-points game: whichever game is Today's Puzzle
-        // (Singapore day, like the server). Its tab wears a "×2".
+        // (Singapore day, like the server).
         const bonusGame = () => C.bonusGameFor(dayKey());
-        function markBonusTab() {
-            const g = bonusGame();
-            document.querySelectorAll(".arcade-card").forEach(b => {
-                const on = b.dataset.game === g;
-                b.classList.toggle("bonus", on);
-                b.title = on ? "⭐ Today's Puzzle game — double leaderboard points today" : "";
-            });
-        }
-        setInterval(markBonusTab, 60000); // it moves on at midnight
         function saveLocalBest(g, n) { try { if (n > localBest(g)) localStorage.setItem(localBestKey(g), String(n)); } catch (e) { } }
 
         // Taking the run off screen (another tab, today's puzzle). It isn't
@@ -1593,16 +1670,17 @@
             renderRun();
             runTimer = setInterval(tickRun, 250);
         }
-        // A small dot on the tab of each game with a run still going.
+        // A small dot on 🎲 Today's Puzzle's tab (and the game's card under it) while a run's still going.
         function markRunTabs() {
             let any = false;
             C.GAMES.forEach(g => {
-                const btn = document.querySelector(`.arcade-card[data-game="${g}"]`);
                 const r = runs.get(g), live = !!(r && !r.over && !r.starting);
                 any = any || live;
-                if (btn) btn.classList.toggle("run-live", live);
+                const card = document.querySelector(`.qg-card[data-game="${g}"]`);
+                if (card) card.classList.toggle("run-live", live);
             });
-            document.querySelector('.games-tabs [data-tab="play"]').classList.toggle("run-live", any);
+            any = any || !!(dailyRun && !dailyRun.over && !dailyRun.starting);
+            document.querySelector('.games-tabs [data-tab="today"]').classList.toggle("run-live", any); // (the quick games are Today's Puzzle's)
         }
         function runViewFits(id, view) {
             if (!view || typeof view !== "object") return false;
@@ -1623,10 +1701,11 @@
         // again; { seed, challenge } to replay a friend's run (never ranked).
         async function startRun(id, opts = {}) {
             if (!C.GAMES.includes(id)) return;
-            const kept = runs.get(id);
+            const day = opts.daily ? dayKey() : null; // 🎲 today's puzzle run (kept apart from the game's own runs)
+            const kept = day ? null : runs.get(id);
             if (kept && !opts.fresh && !opts.challenge && !(kept.over && kept.seenOver)) { showRun(kept); return; }
-            const ui = { game: id, starting: true, ranked: false, challenge: opts.challenge || null, score: 0, best: 0, over: false, view: null, feedback: null, typed: "", msg: "", note: "", busy: false, holding: false, unitNo: 1 };
-            runs.set(id, ui);
+            const ui = { game: id, starting: true, ranked: false, challenge: opts.challenge || null, score: 0, best: 0, over: false, view: null, feedback: null, typed: "", msg: "", note: "", busy: false, holding: false, unitNo: 1, ...(day ? { daily: day } : {}) };
+            if (day) dailyRun = ui; else runs.set(id, ui);
             markRunTabs();
             showRun(ui);
             let resp = null;
@@ -1635,7 +1714,15 @@
                 if (!liveRun(ui)) return;
                 if (AS) {
                     try {
-                        resp = await AS.gamesRunStart(id);
+                        resp = await AS.gamesRunStart(id, day ? { daily: true } : undefined);
+                        if (day && resp && resp.done) { // played already today (on another device, or before a reload)
+                            if (!liveRun(ui)) return;
+                            dailyRun = null;
+                            daily.result = { score: resp.score || 0, points: resp.points || 0, paid: 0, ranked: true };
+                            saveDailyState(); markTabs(); markRunTabs();
+                            if (tab === "today") { hideRun(); renderDailyDone(); }
+                            return;
+                        }
                         // A server still on older rules sends a puzzle this page can't
                         // draw (e.g. the old picture guess) — play it here instead.
                         if (!runViewFits(id, resp && resp.view)) throw new Error("server out of date");
@@ -1643,6 +1730,7 @@
                         ui.runId = resp.runId;
                         // the server decides (its clock, near midnight) — and an older one never doubles
                         ui.bonus = resp.bonus === true;
+                        if (day && resp.daily !== day) throw new Error("server out of date"); // (an older server: not today's puzzle)
                         ui.extraMs = resp.extraMs || 0; // items: more time per question
                         ui.lives = resp.lives || 0;     // items: wrong answers forgiven
                     } catch (e) {
@@ -1655,7 +1743,7 @@
                 }
             }
             if (!resp) {
-                ui.local = C.runNew(id, opts.seed != null ? opts.seed : newSeed(), Date.now());
+                ui.local = C.runNew(id, opts.seed != null ? opts.seed : day ? C.hashString(`kih-daily-run:${day}`) % (2 ** 31) : newSeed(), Date.now());
                 resp = { score: 0, over: false, deadline: ui.local.deadline, now: Date.now(), view: C.runView(UNITS, ui.local), best: ui.challenge ? 0 : localBest(id) };
             }
             ui.bestBefore = resp.best || 0;
@@ -1666,6 +1754,7 @@
             applyRunResp(ui, resp, true);
         }
         function runIntro(ui) {
+            if (ui.daily) return `${INTROS[ui.game].free}<small>🎲 Today's Puzzle — ${ui.ranked || ui.starting ? DAILY_HOW() : ui.note === "signin" ? "sign in to put it on the leaderboard and get +1 🪙." : esc(ui.note)}</small>`;
             const note = ui.starting ? "" : ui.challenge ? (ui.game === "memory" ? "⚔️ A friend's challenge — the same levels and clock they had. Not ranked." : "⚔️ A friend's challenge — the same run they played. Not ranked.")
                 : ui.ranked && ui.bonus ? `⭐ Today's Puzzle game — runs you start today count <b>double</b> on the leaderboard (${C.LB_CAP} points = ${C.LB_GAME_MAX}).`
                 : ui.ranked ? `🏆 Ranked — your best run this week counts on the weekly leaderboard: your score is your points (up to ${C.LB_CAP}). Keep going past it for the 👑 all-time record.`
@@ -1689,6 +1778,8 @@
             if (ui.ranked && ui.runId && window.AppState) window.AppState.gamesRunAnswer(ui.runId, null).catch(() => { });
             ui.over = true;
             ui.abandoned = true;
+            noteDailyResult(ui, null);
+            if (dailyRun === ui) dailyRun = null;
             if (runs.get(ui.game) === ui) runs.delete(ui.game);
             if (runUi === ui) hideRun();
             if (ui.ranked) lbLoadedAt = 0;
@@ -1696,7 +1787,9 @@
         }
         function askLeaveRun(ui) {
             const what = runScoreLabel(ui.game, ui.score);
-            document.getElementById("leaveText").innerHTML = ui.ranked
+            document.getElementById("leaveText").innerHTML = ui.daily
+                ? `Today's puzzle ends now, at <b>${esc(what)}</b> — it's one run a day.`
+                : ui.ranked
                 ? `Your run ends now, at <b>${esc(what)}</b>. Your best this week still counts on the leaderboard.`
                 : `Your run ends now, at <b>${esc(what)}</b>.`;
             const modal = $("leaveModal");
@@ -1818,8 +1911,10 @@
             ui.feedback = fb;
             if (ui.over) {
                 // ranked: a better score, or more points on the board (a doubled run can do that with a lower score)
-                ui.newBest = ui.ranked ? !!resp.newBest || (ui.score > ui.bestBefore && ui.score > 0) || ui.pts > ui.ptsBefore : !ui.challenge && ui.score > ui.bestBefore;
-                if (!ui.ranked && !ui.challenge) saveLocalBest(ui.game, ui.score);
+                ui.newBest = ui.daily ? false : ui.ranked ? !!resp.newBest || (ui.score > ui.bestBefore && ui.score > 0) || ui.pts > ui.ptsBefore : !ui.challenge && ui.score > ui.bestBefore;
+                if (!ui.ranked && !ui.challenge && !ui.daily) saveLocalBest(ui.game, ui.score);
+                noteDailyResult(ui, resp);
+                if (resp.dailyPaid) showRunToast(`🎲 Today's puzzle done: +${resp.dailyPaid} 🪙`);
                 if (ui.game === "unitle") ui.reveal = { rows: fb.solved ? fb.guesses : [...ui.view.guesses.map(g => g.key), ...(fb.lastGuess ? [fb.lastGuess] : [])], answer: fb.answer };
                 if (ui.game === "guess" || ui.game === "blur") ui.reveal = { answer: fb.answer };
                 paintRun(ui);
@@ -1898,10 +1993,10 @@
             setIntro(runIntro(ui));
             if (ui.starting) { $("gameArea").innerHTML = `<div class="game-card"><p class="dim" style="text-align:center;">Starting…</p></div>`; return; }
             if (ui.over) ui.seenOver = true;
-            const tag = ui.challenge ? `<span class="run-tag challenge">⚔️ Challenge</span>`
+            const tag = ui.daily ? `<span class="run-tag ranked" title="Today's Puzzle: your score counts double on the leaderboard">🎲 ${ui.ranked ? `×2 = ${Math.min(ui.score, C.LB_CAP) * 2}` : "Today"}</span>` : ui.challenge ? `<span class="run-tag challenge">⚔️ Challenge</span>`
                 : ui.ranked ? `<span class="run-tag ranked">🏆 Ranked</span>` : `<span class="run-tag">Unranked</span>`;
             const head = `${ui.challenge ? `<div class="challenge-bar">⚔️ Your friend's score: <b>${esc(challengeLabel(ui.challenge))}</b> — beat it!</div>` : ""}
-                <div class="run-bar"><span class="run-score${ui.gained ? " bump" : ""}">🔥 ${ui.score}${ui.score < C.LB_CAP ? `<small>/${C.LB_CAP}</small>` : ""}</span><span class="run-best">${ui.challenge ? "" : ui.ranked ? `On the leaderboard: <b>${ui.pts || 0}</b>` : `Your best: <b>${ui.best}</b>`}</span>${ui.ranked && ui.bonus ? `<span class="run-tag bonus" title="Today's Puzzle game: double leaderboard points">⭐ ×2 = ${Math.min(ui.score, C.LB_CAP) * 2}</span>` : ""}${tag}</div>
+                <div class="run-bar"><span class="run-score${ui.gained ? " bump" : ""}">🔥 ${ui.score}${ui.score < C.LB_CAP ? `<small>/${C.LB_CAP}</small>` : ""}</span><span class="run-best">${ui.challenge ? "" : ui.ranked ? `On the leaderboard: <b>${ui.pts || 0}</b>` : `Your best: <b>${ui.best}</b>`}</span>${ui.ranked && ui.bonus && !ui.daily ? `<span class="run-tag bonus" title="Today's Puzzle game: double leaderboard points">⭐ ×2 = ${Math.min(ui.score, C.LB_CAP) * 2}</span>` : ""}${tag}</div>
                 ${ui.challenge ? "" : runRecordHtml(ui)}
                 ${ui.over ? "" : `<div class="run-clock"><div class="run-timer"><div class="run-timer-fill" id="runTimerFill"></div></div><div class="run-timer-text" id="runTimerText"></div></div>`}`;
             const drawBody = RUN_BODIES.get(ui.game);
@@ -1964,7 +2059,8 @@
                     <button class="btn-primary" style="padding:0 16px; font-weight:700;" onclick="submitRunUnitle()">Guess</button>
                 </div>
                 ${ui.msg ? `<p class="guess-msg">${ui.msg}</p>` : ""}
-                <div class="suggestions" id="runUnitleSuggestions"></div>`;
+                <div class="suggestions" id="runUnitleSuggestions"></div>
+                ${ui.reveal ? "" : fitsHtml(rows, "runUnitlePick", "renderRun()")}`;
             return `<div class="game-progress"><span>Unit ${ui.unitNo} · guess ${Math.min(rows.length + (ui.over || ui.holding ? 0 : 1), C.UNITLE_TRIES)} of ${C.UNITLE_TRIES}</span><span>${ui.over ? "" : "find it to keep going"}</span></div>
                 <div class="unitle-head"><span>Unit</span><span>Type</span><span>Rarity</span><span>Faction</span><span>Fights</span><span>Max HP</span><span>Max ATK</span></div>
                 ${rows.length ? unitleRowsHtml(rows) : `<p class="dim" style="text-align:center; font-size:0.9rem;">Make your first guess below.</p>`}
@@ -1981,6 +2077,7 @@
             box.innerHTML = matches.map(u => `<button type="button" onclick="runMove({ guess: '${u.key}' })"><img src="${esc(thumb(u.img))}" alt="" loading="lazy" ${THUMB_FALLBACK}>${esc(u.name)}</button>`).join("")
                 || `<span class="dim" style="font-size:0.88rem;">No troop or hero matches that.</span>`;
         }
+        const runUnitlePick = (key) => runMove({ guess: key });
         function submitRunUnitle() {
             const input = $("runUnitleInput");
             if (!input || !runUi || !C.normName(input.value)) return;
@@ -2081,6 +2178,7 @@
 
         function runOverHtml() {
             const ui = runUi, fb = ui.feedback || {};
+            if (ui.daily) return dailyOverHtml(ui, fb);
             const timedOut = fb.timedOut && (runIsStreak(ui.game) ? fb.picked == null : !fb.lastGuess);
             // A run goes on until a miss; reaching C.LB_CAP is all the board counts.
             const maxed = ui.score >= C.LB_CAP;
@@ -2114,6 +2212,25 @@
                 ${record}${counts}${best}${outcome}${note}
                 ${ui.ranked ? `<button class="lb-link" onclick="switchTab('ranks')">🏆 See where you rank</button>` : ""}
                 <div class="game-actions"><button class="${share ? "btn-ghost" : "btn-primary"}" onclick="startRun('${ui.game}', { fresh: true })">▶️ Play again</button>${share}</div>
+            </div>`;
+        }
+        // 🎲 Today's puzzle run, over: what it put on the board, the 🪙 — and no "again" (one a day).
+        function dailyOverHtml(ui, fb) {
+            const timedOut = fb.timedOut && (runIsStreak(ui.game) ? fb.picked == null : !fb.lastGuess);
+            const why = timedOut ? "⏰ Time's up!" : runIsStreak(ui.game) ? "💥 Wrong answer — that's today's puzzle" : ui.game === "guess" ? "💀 Out of misses — that's today's puzzle" : "💥 Out of guesses — that's today's puzzle";
+            const unit = fb.answer && fb.answer.name ? `<div class="run-over-unit"><img src="${esc(thumb(fb.answer.img))}" alt="" ${THUMB_FALLBACK}><span>It was <b>${esc(fb.answer.name)}</b></span></div>` : "";
+            const r = daily && daily.result;
+            const board = ui.ranked ? `<div class="run-points">🏆 <b>+${r ? r.points : C.dailyRunPoints(ui.game, ui.score)}</b> on this week's leaderboard <span class="dim">(${Math.min(ui.score, C.LB_CAP)} × 2)</span></div>` : "";
+            const coin = ui.ranked && r && r.paid ? `<div class="run-newbest">🪙 +${r.paid} for today's puzzle</div>` : "";
+            const note = ui.ranked ? "" : `<p class="dim" style="font-size:0.85rem; margin:10px 0 0;">${ui.note === "signin" ? "Sign in to put today's puzzle on the leaderboard and get +1 🪙" : esc(ui.note)}</p>`;
+            return `<div class="run-over">
+                <div class="run-over-title">${why}</div>
+                ${unit}
+                <div class="run-over-score">${ui.score}</div>
+                <div class="dim">point${ui.score === 1 ? "" : "s"}${ui.score > C.LB_CAP ? ` — ${C.LB_CAP} count on the leaderboard` : ""}</div>
+                ${ui.newRecord ? `<div class="run-newrecord">👑 New all-time record!</div>` : ""}${board}${coin}${note}
+                <p class="dim" style="font-size:0.85rem; margin:10px 0 0;">That's today's puzzle — a new one after the daily reset. 🎮 More games below.</p>
+                ${ui.ranked ? `<button class="lb-link" onclick="switchTab('ranks')">🏆 See where you rank</button>` : ""}
             </div>`;
         }
         // 👑 The game's all-time high score, under the score bar (and after a run).
@@ -2382,7 +2499,7 @@
             return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
         }
         function renderRanks() {
-            setIntro(`This week's best players. Your best run in each game counts — up to ${C.LB_CAP} points, or ${C.LB_GAME_MAX} on the day it's Today's Puzzle.`);
+            setIntro(`This week's best players. 🎲 Today's Puzzle scores up to ${C.DAILY_LB_MAX} a day (your run ×2) — and your best run in each game counts on top, up to ${C.LB_CAP} points (${C.LB_GAME_MAX} on its double day).`);
             $("gameArea").innerHTML = `<div class="ranks" id="lbCard"><div class="lb-empty">Loading the weekly leaderboard…</div></div>`;
             loadLeaderboard();
             renderLeaderboard();
@@ -2391,11 +2508,12 @@
         function lbRulesHtml(prizes, bonus) {
             const pay = prizes ? prizes.map((p, i) => `${placeIcon(i)} ${p}`).join(" · ") + " 🪙" : "tokens";
             return `<details class="lb-how"><summary>How points work</summary><ul>
+                    <li>🎲 <b>Today's Puzzle counts:</b> one run a day of the day's game, the same for everyone — it keeps going till you miss, like the other runs, and your score counts <b>double</b> (${C.LB_CAP} = ${C.LB_GAME_MAX}), every day. Just the puzzle each day can put you high on the board.</li>
                     <li>Your score in a game <b>is</b> your points, up to <b>${C.LB_CAP}</b> — the most a run counts. A run goes on until you miss, so keep going past it for the 👑 all-time record.</li>
                     <li>🧠 Trivia · ⬆️ Hi-Lo: 1 point per right answer. 🎯 Unitle · 🪢 Hangman · 🔍 Blur: more points for fewer guesses or misses on each unit. 🃏 Memory: clearing level N in time scores N points (1 + 2 + 3 …).</li>
                     <li>⭐ Each day, the game that's <b>🎲 Today's Puzzle</b> counts <b>double</b>: a run you start that day is worth twice its score (${C.LB_CAP} = ${C.LB_GAME_MAX}).${bonus ? ` Today: ${C.GAME_ICONS[bonus]} <b>${C.GAME_TITLES[bonus]}</b>.` : ""}</li>
-                    <li>Each game counts its best run of the week, doubled or not — so up to ${C.LB_GAME_MAX} each, and <b>${C.LB_MAX}</b> for the week if you hit ${C.LB_CAP} in every game on its double day (every game comes up at least once a week).</li>
-                    <li>Only your best run this week in each game counts, played signed in (not friends' challenges or 🎲 Today's Puzzle).</li>
+                    <li>Each game counts its best run of the week, doubled or not — so up to ${C.LB_GAME_MAX} each, ${C.LB_MAX} for all of them, and <b>${C.LB_WEEK_MAX}</b> for the week with a perfect puzzle every day.</li>
+                    <li>Only your best run this week in each game counts, played signed in (not friends' challenges). The puzzle counts once a day, played signed in.</li>
                     <li>The week ends Sunday midnight (Singapore time). The top ${prizes ? prizes.length : 5} win ${pay}, sent to your inbox.</li>
                 </ul></details>`;
         }
@@ -2471,7 +2589,8 @@
             // doubled run — and today's double game starred.
             const chips = (row) => {
                 const p = row.pts || C.lbPts(row), dbl = row.dbl || {};
-                return `<div class="lb-chips">${LB_ORDER.map(g => `<span class="${[g === d.bonus ? "bonus" : "", dbl[g] ? "dbl" : ""].join(" ").trim()}"
+                const dly = typeof row.daily === "number" ? row.daily : C.lbDaily(row);
+                return `<div class="lb-chips"><span class="daily" title="🎲 Today's Puzzle points this week">🎲 <b>${dly}</b></span>${LB_ORDER.map(g => `<span class="${[g === d.bonus ? "bonus" : "", dbl[g] ? "dbl" : ""].join(" ").trim()}"
                     title="${dbl[g] ? "From a doubled run" : "From a normal run"}${g === d.bonus ? " · double points today" : ""}">${C.GAME_ICONS[g]} <b>${p[g] || 0}</b>${dbl[g] ? `<small>×2</small>` : ""}${g === d.bonus ? " ⭐" : ""}</span>`).join("")}${row.perk ? `<span class="perk" title="Bonus points from your items">🎒 <b>+${row.perk}</b></span>` : ""}</div>`;
             };
             // Where you stand on today's double game, so a plain 20 there doesn't look like a missing ×2.
@@ -2486,8 +2605,8 @@
                 return `<div class="lb-hint">${s}</div>`;
             }
             const me = d.me && d.me.rank
-                ? `<div class="lb-me"><div>You're <b>#${d.me.rank}</b> · <b>${d.me.total}</b> points <span class="dim">(most a week can score: ${d.max || C.LB_MAX}${d.me.perk ? `, plus your items' ${d.me.perk}` : ""})</span></div>${chips(d.me)}${bonusHint(d.me)}</div>`
-                : `<div class="lb-me">You're not on the board yet — finish a run in any game to get on it. 🚀</div>`;
+                ? `<div class="lb-me"><div>You're <b>#${d.me.rank}</b> · <b>${d.me.total}</b> points <span class="dim">(most a week can score: ${d.max || C.LB_WEEK_MAX}${d.me.perk ? `, plus your items' ${d.me.perk}` : ""})</span></div>${chips(d.me)}${bonusHint(d.me)}</div>`
+                : `<div class="lb-me">You're not on the board yet — finish 🎲 Today's Puzzle or a run in any game to get on it. 🚀</div>`;
             const last = d.lastWeek && d.lastWeek.length
                 ? `<div class="lb-last">Last week: ${d.lastWeek.map(w => `<span class="lb-last-p">${placeIcon(w.rank - 1)} ${lbAvatar(w)} <span${whoAttrs(w)}>${esc(w.name)}</span></span>`).join(" · ")}</div>` : "";
             box.innerHTML = `${head}${lbBonusHtml(d)}${d.top.length ? podium : `<div class="lb-empty">No scores yet this week — be the first! 🚀</div>`}
@@ -2509,7 +2628,6 @@
                 const asked = params.get("game");
                 const valid = (t) => t === "today" || t === "ranks" || t === "play" || C.GAMES.includes(t);
                 showTab(valid(asked) ? asked : "today");
-                markBonusTab();
                 // While the game data downloads, wake the games server (and its
                 // sign-in check) so the first ranked move doesn't wait for it.
                 signedInAppState().then(AS => AS && AS.gamesPing && AS.gamesPing()).catch(() => { });

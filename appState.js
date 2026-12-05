@@ -327,6 +327,9 @@ async function signOutUser() {
     async function keepSave(save) { return callProgressApi("keepSave", { save }); }
     // 🛡️ a story finished in The Keep: its reward, on your account (once)
     async function keepStoryReward(story) { return callProgressApi("keepStoryReward", { story }); }
+    // 🏆 The Keep's achievements: claim (their rewards on your account, once each), and which you've claimed
+    async function keepAch(ids) { return callProgressApi("keepAch", { ids }); }
+    async function keepAchStatus() { return callProgressApi("keepAchStatus", {}); }
     async function buyHeartItem(id) {
         return callProgressApi("buyHeartItem", { id });
     }
@@ -1061,10 +1064,10 @@ async function signOutUser() {
         }
         return data;
     }
-    const gamesRunStart = (game) => callGamesApi("runStart", { game });
+    const gamesRunStart = (game, opts) => callGamesApi("runStart", { game, ...(opts && opts.daily ? { daily: true } : {}) }); // daily: 🎲 Today's Puzzle run
     const gamesRunAnswer = (runId, input) => callGamesApi("runAnswer", { runId, input });
     // 🃏 Memory: what one card of a ranked level is (peek: what the level came with).
-    const gamesRunPeek = (runId, peek, card) => callGamesApi("runPeek", { runId, deal: peek.deal, pairs: peek.pairs, deadline: peek.deadline, sig: peek.sig, card });
+    const gamesRunPeek = (runId, peek, card) => callGamesApi("runPeek", { runId, deal: peek.deal, pairs: peek.pairs, deadline: peek.deadline, sig: peek.sig, ...(peek.daily ? { daily: peek.daily } : {}), card });
     const gamesLeaderboard = () => callGamesApi("leaderboard");
     // ⚔️ Warband (played on the server): the match you're in or a new one (fresh: start again),
     // a round's moves (then the round's played), the match you're in (or none)
@@ -5971,7 +5974,7 @@ async function maybeRefreshAd(containerId) {
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items
         trackProgress, getProgressStatus, claimAchievement, setShownBadges, setProfileLike, openItemChest, trickOrTreat, claimEventGift, buyEventItem, sendSpookyGift, openSpookyGift,
-        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, keepLoad, keepSave, keepStoryReward, buyHeartItem,
+        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, keepLoad, keepSave, keepStoryReward, keepAch, keepAchStatus, buyHeartItem,
         // profile
         getProfile, setProfile, isVipActive, isNoAdsActive, isBannedNow, shouldShowAds, listenToMyProfile,
         // unique names

@@ -162,3 +162,57 @@ describe("🛡️ Story 1's reward on your account (api/progress.js keepStoryRew
         assert.ok(!P.chestPool("2026-12-02").some(x => x.id === "kp_warden"));
     });
 });
+
+describe("🏆 The Keep's achievements on your account (api/progress.js keepAch) — tiered like the site's, checked against your kept progress, each tier once", () => {
+    let db;
+    const act = (body, token = "player-token") => call("progress.js", { token, body });
+    beforeEach(() => {
+        db = memoryFirestore();
+        db._data.set("users/player1", { name: "Ezra" });
+        db._data.set("tokenWallets/player1", { balance: 10 });
+        db._data.set("inventories/player1", { items: {}, stardust: 5, hearts: 2 });
+        state.db = db;
+    });
+    const kept = (save) => db._data.set("keepSaves/player1", { json: JSON.stringify({ t: 1, ...save }), t: 1 });
+    test("nothing kept, or no tier reached — refused; an achievement that doesn't exist — refused; signed out — refused", async () => {
+        assert.match((await act({ action: "keepAch", ids: ["kills"] })).body.error, /Not done yet/);
+        kept({ stats: { kills: 9 } });
+        assert.equal((await act({ action: "keepAch", ids: ["kills"] })).status, 400, "9 isn't the first tier (10)");
+        assert.equal((await act({ action: "keepAch", ids: ["nope", "__proto__", "toString"] })).status, 400);
+        assert.equal((await act({ action: "keepAch", ids: Array(40).fill("kills") })).status, 400, "too many at once");
+        assert.equal((await act({ action: "keepAch", ids: ["kills"] }, null)).status, 401);
+        assert.equal(db._data.get("tokenWallets/player1").balance, 10, "nothing paid");
+    });
+    test("tier by tier: every tier reached is paid (🪙 1 + 2 + 3, ⚔️ the gear back to the page), then only the new ones — never one twice", async () => {
+        kept({ stats: { kills: 120 }, story: { cleared: { south: true, west: true, east: true, north: true } } });
+        const r = await act({ action: "keepAch", ids: ["kills", "story1", "quests"] });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.deepEqual(r.body.paid, [{ id: "kills", from: 0, to: 3 }, { id: "story1", from: 0, to: 1 }], "the tiers reached — not quests (none yet)");
+        assert.deepEqual(r.body.prize, { tokens: 1 + 2 + 3 + 30, stardust: 0, hearts: 0, items: ["kp_warden"], gear: [{ id: "ironSword", lv: 4 }] });
+        assert.equal(db._data.get("tokenWallets/player1").balance, 46);
+        const inv = db._data.get("inventories/player1"); assert.ok(inv.items.kp_warden && inv.items.kp_warden.from === "keep:story1", "🛡️ the Warden's Crest");
+        assert.equal(inv.perks.loginStardust, 10, "its perk counts");
+        assert.deepEqual(db._data.get("keepAch/player1").claimed, { kills: 3, story1: 1 });
+        const again = await act({ action: "keepAch", ids: ["kills", "story1"] });
+        assert.equal(again.body.already, true); assert.equal(db._data.get("tokenWallets/player1").balance, 46, "once — no more");
+        // more monsters: only the new tiers
+        kept({ stats: { kills: 600 }, story: { cleared: { north: true } } });
+        const more = await act({ action: "keepAch", ids: ["kills"] });
+        assert.deepEqual(more.body.paid, [{ id: "kills", from: 3, to: 5 }]);
+        assert.deepEqual(more.body.prize, { tokens: 5 + 8, stardust: 100, hearts: 0, items: [], gear: [] });
+        assert.equal(db._data.get("tokenWallets/player1").balance, 59);
+        const st = await act({ action: "keepAchStatus" }); assert.deepEqual(st.body.claimed, { kills: 5, story1: 1 });
+    });
+    test("✨ and 💗 go on your account too; the Crest already yours: the tokens still come, the Crest isn't doubled; a claim from an older version counts as paid", async () => {
+        db._data.set("inventories/player1", { items: { kp_warden: { at: 1, from: "keep:story1" } }, stardust: 5, hearts: 2 });
+        db._data.set("keepAch/player1", { claimed: { lv: 1, nope: 9, bosses: "x" } });
+        kept({ stats: { bosses: Object.fromEntries(Object.keys(D.BOSSES).map(id => [id, 1])) }, hero: { lv: 15, xp: 0 }, story: { cleared: { north: true } } });
+        const r = await act({ action: "keepAch", ids: ["bosses", "lv", "story1"] });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        const B = D.keepAchRewards(D.KEEP_ACH_BY_ID.bosses, 0, 5), L = D.keepAchRewards(D.KEEP_ACH_BY_ID.lv, 1, 3);
+        assert.deepEqual(r.body.prize, { tokens: B.tokens + L.tokens + 30, stardust: B.stardust + L.stardust, hearts: B.hearts + L.hearts, items: [], gear: [...B.gear, ...L.gear] });
+        assert.deepEqual([B.stardust, B.hearts], [300, 10]);
+        const inv = db._data.get("inventories/player1"); assert.deepEqual([inv.stardust, inv.hearts], [5 + B.stardust + L.stardust, 2 + B.hearts + L.hearts]);
+        assert.deepEqual(db._data.get("keepAch/player1").claimed, { lv: 3, bosses: 5, story1: 1 }, "junk in the old record dropped");
+    });
+});

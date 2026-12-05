@@ -589,6 +589,17 @@
             [near(guess.atkMax, target.atkMax), shortNum(guess.atkMax), toward(guess.atkMax, target.atkMax)]
         ];
     }
+    // 🔎 Which units still fit every clue so far: `rows` are the guesses made,
+    // each { key, cells } as shown (colour and arrow per column). A unit fits
+    // when each guess, held against it, would show exactly those clues — so
+    // it uses only what's already on the board (nothing about the answer that
+    // isn't). Guessed units are left out.
+    function unitleFits(units, rows) {
+        const list = Array.isArray(rows) ? rows.filter(r => r && unitByKey(units, r.key) && Array.isArray(r.cells)) : [];
+        const tried = new Set(list.map(r => r.key));
+        const same = (a, b) => a.length === b.length && a.every((c, i) => b[i] && c[0] === b[i][0] && (c[2] || "") === (b[i][2] || ""));
+        return units.filter(u => !tried.has(u.key) && list.every(r => same(unitleCells(unitByKey(units, r.key), u), r.cells)));
+    }
 
     /* ---------------- Higher or Lower ---------------- */
     const HILO_STATS = [
@@ -793,7 +804,22 @@
     const lbPts = (row) => Object.fromEntries(GAMES.map(g => [g, row && row.pts
         ? Math.min(LB_GAME_MAX, Math.max(0, Math.floor(Number(row.pts[g]) || 0)))
         : lbPoints(g, ((row && row.best) || {})[g])]));
-    const lbTotal = (row) => { const p = lbPts(row); return GAMES.reduce((sum, g) => sum + p[g], 0); };
+    /* 🎲 Today's Puzzle counts too (2026-12): it's one endless run a day of the
+       day's game, the same for everyone (api/games.js runStart { daily }) —
+       scored like any run, and doubled (it's the ⭐ game): up to LB_GAME_MAX a
+       day, kept apart from the games' best runs (a row's `daily`), so playing
+       just the puzzle each day scores well and the runs count on top. */
+    const DAILY_LB_MAX = LB_GAME_MAX;
+    const dailyRunPoints = (game, score) => lbRunPoints(game, score, true);
+    // The week's puzzle points from a row's `daily` ({ day: points }, a week holds 7).
+    const lbDaily = (row) => {
+        const d = row && row.daily && typeof row.daily === "object" ? row.daily : {};
+        return Object.keys(d).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-7)
+            .reduce((sum, k) => sum + Math.min(DAILY_LB_MAX, Math.max(0, Math.floor(Number(d[k]) || 0))), 0);
+    };
+    // The most a week can score: every game's best run, doubled, and the puzzle each day.
+    const LB_WEEK_MAX = LB_MAX + 7 * DAILY_LB_MAX;
+    const lbTotal = (row) => { const p = lbPts(row); return GAMES.reduce((sum, g) => sum + p[g], 0) + lbDaily(row); };
 
     function runTriviaQuestion(units, seed, step) {
         const rand = runRng("trivia", seed, step);
@@ -991,7 +1017,8 @@
 
     return {
         RUN_LIMIT_MS, RUN_PAUSE_MS, RUN_GRACE_MS, RUN_TRIVIA_KINDS, RUN_BLUR_HINTS, unitlePoints, hangPoints, blurPoints,
-        LB_CAP, LB_GAME_MAX, LB_MAX, lbPoints, lbRunPoints, lbPts, lbTotal, bonusGameFor, BONUS_FROM, DAILY_WEEKS_FROM,
+        LB_CAP, LB_GAME_MAX, LB_MAX, lbPoints, lbRunPoints, lbPts, lbTotal, DAILY_LB_MAX, dailyRunPoints, lbDaily, LB_WEEK_MAX,
+        bonusGameFor, BONUS_FROM, DAILY_WEEKS_FROM,
         runNew, runView, runStep, runTriviaQuestion, runHiloRound, runUnitleTarget, runHangTarget, runBlurPuzzle,
         RARITIES, GAMES, GAME_TITLES, GAME_ICONS, DAILY_FIVE_FROM, DAILY_FIVE, DAILY_SIX_FROM,
         MEM_DAILY_PAIRS, MEM_MAX_PAIRS, MEM_MAX_FLIPS, memLevelInfo, memPoints, memDeck, memRunDeck, memReplay, memRunView,
@@ -1001,7 +1028,7 @@
         BLUR_GUESSES, BLUR_HINTS, BLUR_ZOOM, BLUR_AMOUNT, blurPuzzle, blurView, blurHint, blurCrop,
         TRIVIA_COUNT, TRIVIA_KINDS, triviaQuestion, triviaSet, quoteNamesUnit,
         HANG_MAX_WRONG, HANG_LETTERS, hangTarget, hangState, hangMask, hangClue, nameLetters,
-        UNITLE_TRIES, unitleTarget, unitleCells, shortNum,
+        UNITLE_TRIES, unitleTarget, unitleCells, unitleFits, shortNum,
         HILO_STATS, HILO_DAILY_ROUNDS, hiloRound, hiloRounds, hiloWinner,
         dailyPuzzle, dailyResult
     };
