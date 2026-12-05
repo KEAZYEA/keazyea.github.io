@@ -188,7 +188,7 @@ describe("🏆 The Keep's achievements on your account (api/progress.js keepAch)
         const r = await act({ action: "keepAch", ids: ["kills", "story1", "quests"] });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         assert.deepEqual(r.body.paid, [{ id: "kills", from: 0, to: 3 }, { id: "story1", from: 0, to: 1 }], "the tiers reached — not quests (none yet)");
-        assert.deepEqual(r.body.prize, { tokens: 1 + 2 + 3 + 30, stardust: 0, hearts: 0, items: ["kp_warden"], gear: [{ id: "ironSword", lv: 4 }] });
+        assert.deepEqual(r.body.prize, { tokens: 1 + 2 + 3 + 30, stardust: 0, hearts: 0, items: ["kp_warden"], gear: [{ id: "ironSword", r: "uncommon", q: 60 }] });
         assert.equal(db._data.get("tokenWallets/player1").balance, 46);
         const inv = db._data.get("inventories/player1"); assert.ok(inv.items.kp_warden && inv.items.kp_warden.from === "keep:story1", "🛡️ the Warden's Crest");
         assert.equal(inv.perks.loginStardust, 10, "its perk counts");

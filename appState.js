@@ -1368,21 +1368,7 @@ async function signOutUser() {
         }
 
                 console.warn("[KIH] No profile found on the server for uid", currentUser.uid, "— returning defaults WITHOUT writing to Firestore. A real profile doc, if one exists, is never touched by a mere read; it will only be created/overwritten when the user explicitly saves via saveProfile().");
-        const local = getLocalProfile();
-        const fresh = {
-            ...defaultProfile(),
-            bio: local.bio || "",
-            server: local.server || "",
-            favoriteTroop: local.favoriteTroop || "",
-            favoriteHero: local.favoriteHero || "",
-            highestTrophies: local.highestTrophies || 0,
-            currentClan: local.currentClan || "",
-            currentLevel: local.currentLevel || 0,
-            currentPower: local.currentPower || 0,
-            name: local.name || currentUser.displayName || "",
-            email: currentUser.email ? currentUser.email.toLowerCase() : "",
-            avatar: local.avatar || currentUser.photoURL || defaultProfile().avatar
-        };
+        const fresh = freshProfileFor(currentUser);
         // NOTE: intentionally NOT calling setDoc/mirrorPublicProfile here.
         // This is a READ function — it must never have the side effect of
         // writing/overwriting Firestore. If this "not found" determination
@@ -1404,6 +1390,51 @@ async function signOutUser() {
         }
         return { ...defaultProfile(), ...data };
     }
+
+    // A signed-in account's profile before it's ever been saved: the defaults, with whatever this device
+    // kept while signed out, the Google name and picture, and the email (lower-cased — admin finds people by it).
+    // (getProfile() shows it; ensureProfileRecord() creates the record from it — the same as a first save writes.)
+    function freshProfileFor(user) {
+        const local = getLocalProfile();
+        return {
+            ...defaultProfile(),
+            bio: local.bio || "",
+            server: local.server || "",
+            favoriteTroop: local.favoriteTroop || "",
+            favoriteHero: local.favoriteHero || "",
+            highestTrophies: local.highestTrophies || 0,
+            currentClan: local.currentClan || "",
+            currentLevel: local.currentLevel || 0,
+            currentPower: local.currentPower || 0,
+            name: local.name || user.displayName || "",
+            email: user.email ? user.email.toLowerCase() : "",
+            avatar: local.avatar || user.photoURL || defaultProfile().avatar
+        };
+    }
+    /* 🧾 your account's record (users/{uid}), made the moment you first sign in (2026-12-06). Before, it was only
+       made when you first saved your profile — so someone signed in but never saved had none: admin couldn't find
+       them by email, and entering a Secret Giveaway (so spending tokens in one) was refused until they saved.
+       Create-only: inside a transaction that reads the server's copy and writes only if there's nothing there,
+       so it can never overwrite a real profile (a failed read writes nothing — it's tried again next time). The
+       public profile still only appears when you save (nothing new about you is shown to anyone). */
+    let profileEnsuredFor = null;
+    async function ensureProfileRecord(user) {
+        if (!user || profileEnsuredFor === user.uid) return;
+        profileEnsuredFor = user.uid;
+        const ref = doc(db, "users", user.uid);
+        try {
+            await runTransaction(db, async (tx) => {
+                const snap = await tx.get(ref);
+                if (snap.exists()) return;
+                tx.set(ref, freshProfileFor(user));
+            });
+        } catch (e) {
+            profileEnsuredFor = null; // (try again next time)
+            console.warn("[KIH] Couldn't make sure your account's record exists:", e.message);
+        }
+    }
+    window.addEventListener("kih-auth-changed", (e) => { if (e.detail && e.detail.user) ensureProfileRecord(e.detail.user); });
+    waitForAuthReady().then(() => { if (currentUser) ensureProfileRecord(currentUser); });
 
     // NOTE: this can still update name/avatar freely, but Firestore rules
     // will silently reject any attempt to change vipExpiresAt,
@@ -5325,6 +5356,7 @@ async function sendAdminMessage(uid, title, body) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("You must sign in with Google first to enter.");
         if (platform !== "ios" && platform !== "android") throw new Error("Pick a platform (iOS or Android) to enter.");
+        await ensureProfileRecord(currentUser); // (🧾 your account's record first — an entry needs it)
         const profile = await getProfile();
         if (isBannedNow(profile)) {
             showRestrictedNotice(profile.banReason, profile.banUntil);
