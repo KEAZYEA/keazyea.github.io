@@ -59,13 +59,19 @@
        where your story starts. More (a merchant, a healer…) can come later. */
     const CLASSES = {
         mage: { name: "Mage", icon: "🔮", base: { hp: 50, mana: 160, def: 0, speed: 70, crit: 5, luck: 5, dmg: 10 }, weapon: "staff", ability: "fireball",
-            home: "The Mage Tower", blurb: "An apprentice of the Mage Tower — your spells hit hard, but you can't take many hits.", tag: "Strong spells · lots of mana · fragile" },
+            home: "Aurelspire, the academy on the cliffs", homeId: "aurelspire", blurb: "An apprentice of the Mage Tower — your spells hit hard, but you can't take many hits.", tag: "Strong spells · lots of mana · fragile" },
         knight: { name: "Knight", icon: "🛡️", base: { hp: 110, mana: 60, def: 15, speed: 62, crit: 3, luck: 0, dmg: 0 }, weapon: "sword", ability: "shieldWall",
-            home: "House Ashford", blurb: "The youngest of a knight's household — built to stand in front and take the blows.", tag: "Lots of HP and defense · slow" },
+            home: "Ashford Hold, a castle in the highlands", homeId: "ashford", blurb: "The youngest of a knight's household — built to stand in front and take the blows.", tag: "Lots of HP and defense · slow" },
         assassin: { name: "Assassin", icon: "🗡️", base: { hp: 60, mana: 80, def: 0, speed: 86, crit: 18, luck: 10, dmg: 5 }, weapon: "daggers", ability: "shadowStep",
-            home: "The Lowtown streets", blurb: "An orphan of the city streets — quick, lucky and deadly, if you strike first.", tag: "Fast · big crits · lucky · fragile" }
+            home: "Murkwater, the canal city", homeId: "murkwater", blurb: "An orphan of the city streets — quick, lucky and deadly, if you strike first.", tag: "Fast · big crits · lucky · fragile" }
     };
     const CLASS_IDS = Object.keys(CLASSES);
+    // ✨ an ability's rank (II and III come from the story): stronger, and back sooner
+    function abilityAt(id, rank) {
+        const A = ABILITIES[id]; if (!A) return null;
+        const k = Math.max(1, Math.min(3, Math.floor(Number(rank) || 1))) - 1;
+        return { ...A, rank: k + 1, dmg: A.dmg ? Math.round(A.dmg * (1 + 0.35 * k)) : A.dmg, cd: +(A.cd * (1 - 0.15 * k)).toFixed(2), dur: A.dur ? A.dur + k : A.dur, dist: A.dist ? Math.round(A.dist * (1 + 0.15 * k)) : A.dist, mult: A.mult ? A.mult + 0.5 * k : A.mult, push: A.push ? A.push + 15 * k : A.push };
+    }
     /* ✨ each class's ability (its own button): what it costs, how often, what it does — the page plays it */
     const ABILITIES = {
         fireball: { name: "Fireball", icon: "🔥", mana: 20, cd: 6, dmg: 36, blast: 42, desc: "Hurls a fireball that bursts where it lands — hits everything around it." },
@@ -153,7 +159,18 @@
         scorpion: { name: "Dune Scorpion", hp: 26, speed: 58, r: 8, ai: "chase", touch: 12, gold: [2, 3], color: "#c8963a" },
         sandWraith: { name: "Sand Wraith", hp: 22, speed: 30, r: 7, ai: "ranged", shot: { dmg: 10, speed: 150, every: 1.8, bolt: true }, gold: [2, 3], color: "#d8c08a" },
         yeti: { name: "Yeti", hp: 60, speed: 0, r: 10, ai: "leap", leap: { dmg: 18, r: 26, every: 2.6 }, gold: [3, 5], color: "#eef4ff" },
-        frostBat: { name: "Frost Bat", hp: 9, speed: 105, r: 5, ai: "chase", touch: 6, gold: [0, 1], color: "#8fd8ff" }
+        frostBat: { name: "Frost Bat", hp: 9, speed: 105, r: 5, ai: "chase", touch: 6, gold: [0, 1], color: "#8fd8ff" },
+        // 🏠 (2026-12, the story) each class's home region has its own: 🔮 Aurelspire, 🛡️ Ashford Hold, 🗡️ Murkwater
+        tome: { name: "Animated Tome", hp: 12, speed: 72, r: 6, ai: "chase", touch: 6, gold: [0, 1], color: "#8a5a3a" },
+        wisp: { name: "Storm Wisp", hp: 10, speed: 40, r: 5, ai: "ranged", shot: { dmg: 7, speed: 170, every: 1.8, bolt: true }, gold: [0, 1], color: "#9fd8ff" },
+        golem: { name: "Crystal Golem", hp: 40, speed: 24, r: 9, ai: "guard", touch: 11, gold: [1, 2], color: "#b48cff" },
+        bandit: { name: "Bandit", hp: 18, speed: 50, r: 7, carries: true, ai: "chase", touch: 9, gold: [1, 3], color: "#6a4a3a" },
+        banditBow: { name: "Bandit Archer", hp: 14, speed: 38, r: 7, carries: true, ai: "ranged", shot: { dmg: 7, speed: 180, every: 2 }, gold: [1, 3], color: "#5a6a3a" },
+        boar: { name: "Wild Boar", hp: 22, speed: 92, r: 7, ai: "chase", touch: 10, gold: [0, 1], color: "#7a5a44" },
+        sewerRat: { name: "Sewer Rat", hp: 6, speed: 98, r: 4, ai: "chase", touch: 4, gold: [0, 1], color: "#6a6a5a" },
+        ooze: { name: "Sewer Slime", hp: 16, speed: 32, r: 7, ai: "chase", touch: 8, gold: [0, 1], color: "#7ab04a" },
+        thug: { name: "Red Lantern Thug", hp: 22, speed: 48, r: 7, carries: true, ai: "chase", touch: 10, gold: [1, 3], color: "#c0392b" },
+        lanternBow: { name: "Red Lantern Archer", hp: 15, speed: 36, r: 7, carries: true, ai: "ranged", shot: { dmg: 8, speed: 170, every: 1.9 }, gold: [1, 3], color: "#a8322a" }
     };
     const ELITE = { hp: 4, size: 1.4, dmg: 1.5, drops: 4 };
     // crates and barrels in the buildings: break them for loot
@@ -173,7 +190,16 @@
         harrak: { name: "Chieftain Harrak", icon: "🪓", hp: 520, r: 16, speed: 34, attacks: ["axeStorm", "charge", "sandTraps"], color: "#8a5a2b", art: "axeThrower", size: 46, tier: 1 },
         colossus: { name: "The Iron Colossus", icon: "🛡️", hp: 640, r: 19, speed: 20, attacks: ["spearLines", "charge", "hammerThrow"], color: "#8d97a8", art: "ironGuard", size: 54, tier: 2 },
         frostwarden: { name: "The Frostwarden", icon: "🧊", hp: 560, r: 16, speed: 26, attacks: ["iceNeedles", "frostRing", "summonGuardians"], color: "#8fd8ff", art: "iceGuardian", size: 46, tier: 1 },
-        frozenChampion: { name: "The Frozen Champion", icon: "🔱", hp: 640, r: 17, speed: 30, attacks: ["boneVolley", "spearLines", "frostRing", "charge"], color: "#d8d0b8", art: "spearthrower", size: 50, tier: 2 }
+        frozenChampion: { name: "The Frozen Champion", icon: "🔱", hp: 640, r: 17, speed: 30, attacks: ["boneVolley", "spearLines", "frostRing", "charge"], color: "#d8d0b8", art: "spearthrower", size: 50, tier: 2 },
+        /* 📜 (2026-12) the story's own (`quest`: they wake only when your story reaches them — `summon`: who they call) —
+           not counted for 🏆 Boss Slayer (that's the four lands' twelve) */
+        crystalGolem: { name: "The Crystal Golem", icon: "💎", hp: 300, r: 16, speed: 18, attacks: ["iceNeedles", "charge", "summon"], summon: "wisp", color: "#b48cff", art: "golem", size: 46, tier: 2, quest: true },
+        archivist: { name: "The Archivist Wraith", icon: "📖", hp: 380, r: 15, speed: 30, attacks: ["emberRing", "summon", "iceNeedles", "reflectAura"], summon: "tome", color: "#7a6aa8", art: "wraith", size: 44, tier: 2, quest: true },
+        greatTusk: { name: "Great Tusk, the Boar King", icon: "🐗", hp: 320, r: 17, speed: 30, attacks: ["charge", "summon", "charge", "sandTraps"], summon: "boar", color: "#7a5a44", art: "boar", size: 44, tier: 2, quest: true },
+        varn: { name: "Captain Varn", icon: "🏴", hp: 380, r: 15, speed: 32, attacks: ["axeStorm", "summon", "charge"], summon: "bandit", color: "#6a4a3a", art: "bandit", size: 46, tier: 2, quest: true },
+        harbourmaster: { name: "The Harbourmaster", icon: "⚓", hp: 380, r: 16, speed: 28, attacks: ["hammerThrow", "summon", "poisonPuddles", "charge"], summon: "thug", color: "#c0392b", art: "thug", size: 48, tier: 2, quest: true },
+        hollowKnight: { name: "The Hollow Knight", icon: "⚫", hp: 560, r: 17, speed: 26, attacks: ["spearLines", "charge", "frostRing", "summon"], summon: "ironGuard", color: "#4a4a5a", art: "ironGuard", size: 52, tier: 2, quest: true },
+        maren: { name: "Councillor Maren", icon: "👑", hp: 600, r: 15, speed: 34, attacks: ["emberRing", "iceNeedles", "summon", "reflectAura", "charge"], summon: "thug", color: "#6a2a8a", art: "councillor", size: 44, tier: 2, quest: true }
     };
     /* 👑 how strong a boss is, by its tier (× its land's toughness): a lesser one, a greater one, the land's own
        (Story 1's — much stronger than they were) */
@@ -193,6 +219,8 @@
     /* ---------------- loot ----------------
        What dies (or breaks) drops something; luck (your necklace…) makes it
        more. Gold is for this run (the merchant); ✨ / 💗 / 🪙 are yours. */
+    // 🧪 a hit that would knock you out drinks a health potion instead (dungeon.html hurtPlayer): this long safe after (s)
+    const POTION_SAVE_SAFE = 1.2;
     const LOOT = {
         enemy: { mana: { chance: 0.4, amount: [5, 10] }, potion: 0.06, manaPotion: 0.05, weapon: 0.015, recipe: 0.03 },
         prop: { gold: [1, 3], potion: 0.18, manaPotion: 0.22, mana: 0.4, recipe: 0.05 },
@@ -272,6 +300,20 @@
         frostHeart: { kind: "mat", icon: "💠", name: "Frost heart", rarity: "epic", from: "Shai-Khold" },
         captainJaw: { kind: "mat", icon: "☠️", name: "Rattlebones' jaw", rarity: "epic", from: "Captain Rattlebones" },
         slag: { kind: "mat", icon: "🪨", name: "Slag", rarity: "common", from: "A fusion of two things that don't go together", junk: true },
+        // 🏠 (2026-12) the home regions' own
+        inkPage: { kind: "mat", icon: "📄", name: "Inked page", rarity: "common", from: "Animated tomes (Aurelspire)" },
+        wispSpark: { kind: "mat", icon: "⚡", name: "Storm spark", rarity: "uncommon", from: "Storm wisps (Aurelspire)" },
+        crystalShard: { kind: "mat", icon: "💎", name: "Crystal shard", rarity: "uncommon", from: "Crystal golems; Aurelspire's crystal gardens" },
+        boarTusk: { kind: "mat", icon: "🦷", name: "Boar tusk", rarity: "uncommon", from: "Wild boars (Ashford Hold)" },
+        ratTail: { kind: "mat", icon: "🐀", name: "Rat tail", rarity: "common", from: "Sewer rats (Murkwater)" },
+        oozeGlob: { kind: "mat", icon: "🟩", name: "Sewer ooze", rarity: "common", from: "Sewer slimes (Murkwater)" },
+        lanternGlass: { kind: "mat", icon: "🏮", name: "Red lantern glass", rarity: "uncommon", from: "The Red Lantern gang (Murkwater)" },
+        golemCore: { kind: "mat", icon: "🔮", name: "Golem core", rarity: "rare", from: "The Crystal Golem" },
+        greatTusk: { kind: "mat", icon: "🐗", name: "The Boar King's tusk", rarity: "rare", from: "Great Tusk, the Boar King" },
+        harbourSeal: { kind: "mat", icon: "⚓", name: "Harbour seal", rarity: "rare", from: "The Harbourmaster" },
+        // 📜 the story's riddles — made in the furnace (work out what goes in)
+        truthglassLens: { kind: "mat", icon: "🔍", name: "Truthglass lens", rarity: "rare", from: "The furnace — a riddle of Orren's" },
+        nightshade: { kind: "mat", icon: "🌙", name: "Nightshade draught", rarity: "rare", from: "The furnace — a riddle of Vesna's" },
         // materials you make in the furnace (for the better things)
         ironIngot: { kind: "mat", icon: "🔩", name: "Iron ingot", rarity: "rare", from: "The furnace: iron scrap + iron scrap" },
         silkThread: { kind: "mat", icon: "🧵", name: "Silk thread", rarity: "uncommon", from: "The furnace: spider silk + a healing herb" },
@@ -402,6 +444,19 @@
         shardPendant: { kind: "gear", slot: "charm", icon: "🔷", name: "Ice Shard Pendant", rarity: "rare", add: { mana: 25 } },
         viperRing: { kind: "gear", slot: "charm", icon: "💍", name: "Viper Ring", rarity: "epic", add: { crit: 8, mana: 20 } },
         hearthmoorCrown: { kind: "gear", slot: "charm", icon: "👑", name: "Crown of Hearthmoor", rarity: "legendary", add: { luck: 20, crit: 10, dmg: 12 } },
+        // 📜 (2026-12) the story's gear: each class's own (quests give them; the furnace makes them too)
+        apprenticeRobe: { kind: "gear", slot: "armour", icon: "🥋", name: "Apprentice Robe", rarity: "common", add: { def: 3, mana: 15 } },
+        kaelStaff: { kind: "gear", slot: "weapon", icon: "🪄", name: "Kael's Staff", rarity: "uncommon", weapon: "staff", add: { dmg: 12, mana: 10 } },
+        towerMantle: { kind: "gear", slot: "armour", icon: "🧙", name: "Tower-Sworn Mantle", rarity: "epic", add: { def: 12, mana: 40, dmg: 4 } },
+        squireTabard: { kind: "gear", slot: "armour", icon: "🎽", name: "Squire's Tabard", rarity: "common", add: { def: 7, hp: 10 } },
+        wolfhideCloak: { kind: "gear", slot: "armour", icon: "🐺", name: "Wolfhide Cloak", rarity: "uncommon", add: { def: 6, speed: 5 } },
+        ashfordBulwark: { kind: "gear", slot: "armour", icon: "🛡️", name: "Ashford Bulwark", rarity: "rare", add: { def: 14, hp: 25 } },
+        oathboundBlade: { kind: "gear", slot: "weapon", icon: "⚔️", name: "Oathbound Blade", rarity: "rare", weapon: "sword", add: { dmg: 18, def: 3 } },
+        oathkeeperPlate: { kind: "gear", slot: "armour", icon: "🛡️", name: "Oathkeeper Plate", rarity: "epic", add: { def: 20, hp: 40 } },
+        shadowCloak: { kind: "gear", slot: "armour", icon: "🧥", name: "Shadow Cloak", rarity: "common", add: { def: 3, speed: 6 } },
+        lockpickCharm: { kind: "gear", slot: "charm", icon: "🗝️", name: "Lockpick Charm", rarity: "uncommon", add: { luck: 8 } },
+        quietFangs: { kind: "gear", slot: "weapon", icon: "🗡️", name: "Quiet Hands' Fangs", rarity: "uncommon", weapon: "daggers", add: { dmg: 11, crit: 5 } },
+        nightveil: { kind: "gear", slot: "armour", icon: "🌑", name: "Nightveil", rarity: "epic", add: { def: 10, speed: 10, crit: 5 } },
         // (bags: no longer needed — your bag has no limit now. Ones you have can be sold.)
         satchel: { kind: "bag", icon: "👜", name: "Sturdy Satchel", rarity: "rare", slots: 5, desc: "Not needed any more — your bag has no limit. The shop will buy it." },
         threadPouch: { kind: "bag", icon: "👝", name: "Thread Pouch", rarity: "uncommon", slots: 3, desc: "Not needed any more — your bag has no limit. The shop will buy it." },
@@ -411,6 +466,19 @@
     /* 📖 what each material is and what it's good for (2026-12: tap anything and it says what it does — found or not;
        which two things make what stays a secret till you find its 📜 recipe) */
     const MAT_DESC = {
+        // 🏠 (2026-12, the story) the home regions' own
+        inkPage: "A page torn from an animated tome, still faintly inked. Robes and scrolls in the furnace.",
+        wispSpark: "A crackling spark left by a storm wisp — it never quite goes out. Staffs, and half of a riddle of Orren's.",
+        crystalShard: "A shard of the crystal that grows in Aurelspire's gardens (the golems are made of it). The other half of Orren's riddle.",
+        boarTusk: "A curved tusk off a wild boar of Ashford Hold. Cloaks and armour — Ashford's smith swears by them.",
+        ratTail: "A sewer rat's tail, from Murkwater. Nobody asks what it's for. Cloaks, charms — and a sleeping draught, if you know the rhyme.",
+        oozeGlob: "A wobbling glob of sewer slime from Murkwater's canals. Sticky, smelly, and the start of more than you'd think.",
+        lanternGlass: "Red glass from a Red Lantern's lamp. Old Mags pays for it, and the Quiet Hands' daggers are made with it.",
+        golemCore: "The glowing heart of the Crystal Golem. It hums. Mages want it for their finest mantles.",
+        greatTusk: "Great Tusk's own tusk — the Boar King of Ashford's woods. An Oathbound Blade needs it.",
+        harbourSeal: "The Harbourmaster's red seal. With it, Murkwater's harbour opened for anyone who paid — now it's yours.",
+        truthglassLens: "A lens that shows what's hidden — the answer to Orren's riddle. Keep it.",
+        nightshade: "A sleeping draught, brewed to Vesna's rhyme. One sip and a guard dreams for hours.",
         bone: "Old, dry bone from the skeleton raiders. Sturdy enough to shape into clubs, plates and staff handles — the furnace's everyday stuff.",
         fang: "A sharp little fang off an imp, with a bite of poison in it. Daggers, spiked clubs and lucky charms.",
         branch: "A plain stick of wood from a broken crate. Humble, but it goes into more things than anything else: sticks, bows, spears, torches, wands…",
@@ -456,9 +524,9 @@
         const W = it.weapon && WEAPONS[it.weapon], slot = GEAR_SLOTS.find(g => g.id === it.slot);
         const what = it.slot === "weapon" ? (W ? `A weapon — you fight with it as ${W.icon} ${W.name}: it ${KIND_SAYS[W.kind] || "hits"}${W.pierce ? ", through more than one" : ""}.` : "A weapon.")
             : it.slot === "armour" ? "Armour — worn over your clothes, in your 🛡️ armour slot." : "A charm — worn in your 💍 charm slot.";
-        return `${what} Worn in The Keep on top of your outfit; it grows as you use it (up to Lv ${levelCap(id)}).`;
+        return `${what} Worn in The Keep on top of your outfit. Each one you find rolls its own rarity and stats — the rarer, the stronger.`;
     }
-    // 🔥 A + B → C (either way round), and the chance it works. A failure loses the materials and potions; gear drops a level (Lv 1 gear breaks)
+    // 🔥 A + B → C (either way round), and the chance it works. A failure loses the materials and potions; gear drops a rarity (Common gear breaks)
     const RECIPES = [
         ["herb", "herb", "hpPot", 0.95], ["shroom", "herb", "mpPot", 0.95], ["hpPot", "slime", "bigHp", 0.7],
         ["hpPot", "mpPot", "twinPot", 0.85], ["hpPot", "hpPot", "bigHp", 0.6], ["mpPot", "mpPot", "bigMp", 0.6], ["fangDagger", "captainJaw", "boneReaver", 0.25],
@@ -502,29 +570,64 @@
         ["moss", "silkCloak", "mossCloak", 0.55], ["cog", "ironPlate", "cogPlate", 0.45], ["snowbloom", "featherCloak", "snowMantle", 0.45],
         ["flower", "flower", "flowerCrown", 0.9], ["moss", "herb", "mossLocket", 0.85], ["snowbloom", "flower", "snowPin", 0.75], ["leather", "silkThread", "explorerBelt", 0.8], ["spearTip", "feather", "spearTotem", 0.8],
         ["cactus", "flower", "desertRose", 0.6], ["cog", "ironBand", "cogCharm", 0.55], ["toadSkin", "toadAmulet", "toadkingCharm", 0.55], ["iceShard", "silkThread", "shardPendant", 0.6], ["venomSac", "frostRing", "viperRing", 0.45],
-        ["heartOfSeasons", "captainJaw", "hearthmoorCrown", 0.2]
+        ["heartOfSeasons", "captainJaw", "hearthmoorCrown", 0.2],
+        // 📜 (2026-12) the story's: the riddles' answers, and each class's own gear
+        ["crystalShard", "wispSpark", "truthglassLens", 0.7], ["ratTail", "shroom", "nightshade", 0.7], ["ironSword", "greatTusk", "oathboundBlade", 0.6],
+        ["inkPage", "silk", "apprenticeRobe", 0.85], ["wispSpark", "branch", "kaelStaff", 0.75], ["frostGuard", "golemCore", "towerMantle", 0.4],
+        ["leather", "rustyBlade", "squireTabard", 0.85], ["leather", "boarTusk", "wolfhideCloak", 0.75], ["ironPlate", "boarTusk", "ashfordBulwark", 0.55], ["knightMail", "greatTusk", "oathkeeperPlate", 0.4],
+        ["ratTail", "silk", "shadowCloak", 0.85], ["iron", "ratTail", "lockpickCharm", 0.75], ["fangDagger", "lanternGlass", "quietFangs", 0.6], ["silkCloak", "harbourSeal", "nightveil", 0.45]
     ];
     const recipeFor = (a, b) => RECIPES.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) || null;
-    /* ⬆️ gear levels: a piece of the Keep's gear grows with use — XP from what
-       you beat while wearing it; rarer gear goes higher; each level adds 6% to
-       its stats. Levelled gear fuses with a better chance (+2% a level past 1),
-       a failure only knocks a level off it (Lv 1 gear breaks), and what the
-       furnace makes starts at half the best level that went in. */
-    const LEVELS = { cap: { common: 5, uncommon: 8, rare: 12, epic: 16, legendary: 20 }, per: 0.06, xp: { enemy: 4, elite: 25, boss: 120 }, fuseBonus: 0.02, maxChance: 0.95 };
+    /* 🎲 gear (2026-12 — gear levels are gone): every piece rolls its OWN rarity when you get it — any sword can turn
+       up Common … Legendary, centred on what that kind usually is (ITEMS[id].rarity: RARITY_SHIFT — the same tier
+       most often, a rarer one less and less often; 🍀 luck, and better things going into the furnace, nudge it up) —
+       and its own quality q (0–100). Its stats: the kind's own (add — what a usual one is) × how much rarer or plainer
+       this one is (GEAR_RARITY[r].mult ÷ the usual rarity's) × (0.85 + 0.3 × q/100);
+       from Rare up it also rolls a bonus stat of its own (b, from BONUS_STATS for its slot). Two Iron Swords can be
+       very different. Gear no longer grows from use — what you find is what it is. */
+    const RARITY_ORDER = ["common", "uncommon", "rare", "epic", "legendary"];
+    const GEAR_RARITY = { common: { mult: 0.6 }, uncommon: { mult: 0.8 }, rare: { mult: 1, bonus: 1 }, epic: { mult: 1.3, bonus: 2 }, legendary: { mult: 1.7, bonus: 3.5 } };
+    const RARITY_SHIFT = [[-2, 0.1], [-1, 0.3], [0, 0.45], [1, 0.12], [2, 0.025], [3, 0.005]]; // (a shift past Common or Legendary can't happen — the rest share it)
+    const BONUS_STATS = { weapon: ["crit", "luck", "speed"], armour: ["hp", "def", "mana"], charm: ["luck", "crit", "mana"] };
+    const BONUS_SCALE = { hp: 4, mana: 4, speed: 2, crit: 1, luck: 1, def: 1, dmg: 1 }; // (a bonus point of each, in its own units)
+    const KILL_XP = { enemy: 4, elite: 25, boss: 120 }; // ⭐ what a monster's worth to your level
     const isGear = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id) && ITEMS[id].kind === "gear";
-    const levelCap = (id) => (isGear(id) ? LEVELS.cap[ITEMS[id].rarity] || 5 : 1);
-    const xpToNext = (lv) => 20 * lv;
-    // a piece of gear, worn or carried: { id, lv, xp } (an old save's plain id → Lv 1)
+    const rarityTier = (r) => Math.max(0, RARITY_ORDER.indexOf(r));
+    // a rarity for a piece whose kind is usually `base`: luck (0…) and `boost` (0…) make the rarer shifts likelier
+    function rollRarity(base, r, luck, boost) {
+        const up = 1 + Math.max(0, Math.min(60, Number(luck) || 0)) / 60 + Math.max(0, Number(boost) || 0);
+        const t0 = rarityTier(base), w = RARITY_SHIFT.filter(([d]) => t0 + d >= 0 && t0 + d < RARITY_ORDER.length).map(([d, p]) => [d, d > 0 ? p * up : p]);
+        const total = w.reduce((t, [, p]) => t + p, 0);
+        let x = r() * total, d = 0;
+        for (const [k, p] of w) { if ((x -= p) < 0) { d = k; break; } }
+        return RARITY_ORDER[t0 + d];
+    }
+    // a new piece of gear: { id, r (rarity), q (quality 0–100), b (a bonus stat, from Rare up) }
+    function gearRoll(id, r, luck, boost) {
+        if (!isGear(id)) return null;
+        const rar = rollRarity(ITEMS[id].rarity, r, luck, boost), q = Math.floor(r() * 101);
+        return GEAR_RARITY[rar].bonus ? { id, r: rar, q, b: pick(r, BONUS_STATS[ITEMS[id].slot] || BONUS_STATS.charm) } : { id, r: rar, q };
+    }
+    // a piece of gear, worn or carried, made sure of (an old save's { id, lv } → its usual rarity, a better quality the higher it was;
+    // a plain id → its usual rarity at quality 50: exactly its kind's own stats)
     function gearEntry(x) {
         const id = typeof x === "string" ? x : x && x.id;
         if (!isGear(id)) return null;
-        const cap = levelCap(id), lv = Math.max(1, Math.min(cap, Math.floor(Number(x && x.lv) || 1)));
-        const xp = lv >= cap ? 0 : Math.max(0, Math.min(xpToNext(lv) - 1, Math.floor(Number(x && x.xp) || 0)));
-        return { id, lv, xp };
+        const rar = x && RARITY_ORDER.includes(x.r) ? x.r : ITEMS[id].rarity;
+        const q = x && Number.isFinite(Number(x.q)) && x.q !== null && x.q !== "" ? Math.max(0, Math.min(100, Math.floor(Number(x.q)))) : x && Number(x.lv) > 0 ? Math.min(100, 30 + 5 * Math.floor(Number(x.lv))) : 50;
+        const pool = BONUS_STATS[ITEMS[id].slot] || BONUS_STATS.charm;
+        return GEAR_RARITY[rar].bonus && pool.includes(x && x.b) ? { id, r: rar, q, b: x.b } : { id, r: rar, q }; // (a bonus stat only if it rolled one)
     }
-    // what a piece adds at its level
-    const gearAdd = (id, lv) => { const k = 1 + LEVELS.per * (Math.max(1, Math.min(levelCap(id), lv || 1)) - 1); return Object.fromEntries(Object.entries((ITEMS[id] && ITEMS[id].add) || {}).map(([s, v]) => [s, Math.round(v * k)])); };
-    /* ⭐ you level up too: the same XP as your gear (what you beat), 30 × your
+    // what a piece adds: its kind's stats at its rarity and quality, and its bonus stat
+    function gearAdd(x) {
+        const e = gearEntry(x);
+        if (!e) return {};
+        const k = GEAR_RARITY[e.r].mult / GEAR_RARITY[ITEMS[e.id].rarity].mult * (0.85 + 0.3 * e.q / 100); // (a usual one at q 50: its kind's own)
+        const out = Object.fromEntries(Object.entries(ITEMS[e.id].add || {}).map(([s, v]) => [s, v > 0 ? Math.max(1, Math.round(v * k)) : v]));
+        if (e.b) out[e.b] = (out[e.b] || 0) + Math.max(1, Math.round(GEAR_RARITY[e.r].bonus * (BONUS_SCALE[e.b] || 1) * (0.6 + 0.4 * e.q / 100)));
+        return out;
+    }
+    /* ⭐ you level up: XP from what you beat (KILL_XP), 30 × your
        level to the next one, up to Lv 30. Each level past 1: +3 ❤️ HP, +2 🔷
        mana, +1% ⚔️ damage; +1% 🛡️ defense every 2 levels, +1% 🎯 crit every 3
        (the caps still hold). */
@@ -534,14 +637,15 @@
        still stops at CAPS. Spent points can be taken back with a respec. */
     const SKILL = { perLevel: 3, per: { hp: 6, mana: 6, dmg: 2, def: 1, crit: 1, speed: 2, luck: 2 }, max: { def: 15, crit: 15, speed: 10, luck: 10 } };
     const SKILL_KEYS = Object.keys(SKILL.per);
-    const skillPoints = (lv) => (Math.max(1, Math.min(HERO.cap, Math.floor(Number(lv) || 1))) - 1) * SKILL.perLevel;
+    // (`bonus`: points the story gave you — 📜 a quest's reward, on top of your levels')
+    const skillPoints = (lv, bonus) => (Math.max(1, Math.min(HERO.cap, Math.floor(Number(lv) || 1))) - 1) * SKILL.perLevel + Math.max(0, Math.min(10, Math.floor(Number(bonus) || 0)));
     // a saved spread of points, made sure of: whole numbers, none past a stat's max, never more than you have
-    function cleanAlloc(a, lv) {
-        const out = {}; let left = skillPoints(lv);
+    function cleanAlloc(a, lv, bonus) {
+        const out = {}; let left = skillPoints(lv, bonus);
         SKILL_KEYS.forEach(k => { const v = Math.max(0, Math.min(SKILL.max[k] || Infinity, left, Math.floor(Number(a && a[k]) || 0))); if (v) { out[k] = v; left -= v; } });
         return out;
     }
-    const pointsLeft = (a, lv) => skillPoints(lv) - SKILL_KEYS.reduce((t, k) => t + (cleanAlloc(a, lv)[k] || 0), 0);
+    const pointsLeft = (a, lv, bonus) => skillPoints(lv, bonus) - SKILL_KEYS.reduce((t, k) => t + (cleanAlloc(a, lv, bonus)[k] || 0), 0);
     const heroNext = (lv) => 30 * lv;
     function heroEntry(x) {
         const lv = Math.max(1, Math.min(HERO.cap, Math.floor(Number(x && x.lv) || 1)));
@@ -556,9 +660,9 @@
         return out;
     }
     // your stats with your points spent (`alloc`); an old save with no spread: the levels as they used to add
-    function heroStats(st, lv, alloc) {
+    function heroStats(st, lv, alloc, bonus) {
         const out = { ...st };
-        if (alloc) Object.entries(cleanAlloc(alloc, lv)).forEach(([k, n]) => { out[k] = (out[k] || 0) + n * SKILL.per[k]; });
+        if (alloc) Object.entries(cleanAlloc(alloc, lv, bonus)).forEach(([k, n]) => { out[k] = (out[k] || 0) + n * SKILL.per[k]; });
         else Object.entries(heroAdd(lv)).forEach(([k, v]) => { out[k] = (out[k] || 0) + v; });
         Object.keys(CAPS).forEach(k => { out[k] = Math.min(CAPS[k], out[k]); });
         return out;
@@ -572,20 +676,15 @@
         if (e.lv >= HERO.cap) e.xp = 0;
         return ups;
     }
-    // XP into a piece of gear: how many levels it went up (it stops at its cap)
-    function addXp(e, n) {
-        const cap = levelCap(e.id); let ups = 0;
-        if (e.lv >= cap) { e.xp = 0; return 0; }
-        e.xp += Math.max(0, Math.floor(n || 0));
-        while (e.lv < cap && e.xp >= xpToNext(e.lv)) { e.xp -= xpToNext(e.lv); e.lv++; ups++; }
-        if (e.lv >= cap) e.xp = 0;
-        return ups;
-    }
-    // the chance, with levelled gear going in (never past 95%, never below the recipe's own) —
+    // the chance, with rarer gear going in (never past FUSE_MAX, never below the recipe's own) —
     // and +FUSE_PITY for every time that recipe has failed you since it last worked: it can't fail forever (100% at most)
     const FUSE_PITY = 0.1;
-    const levelBonus = (...lvs) => LEVELS.fuseBonus * lvs.reduce((a, lv) => a + Math.max(0, (lv || 1) - 1), 0);
-    const fuseChance = (rec, bonus, fails) => Math.min(1, Math.min(LEVELS.maxChance, Math.max(rec[3], rec[3] + (bonus || 0))) + FUSE_PITY * Math.max(0, Math.floor(Number(fails) || 0)));
+    const FUSE_MAX = 0.95, FUSE_RARITY = 0.03;
+    // (+FUSE_RARITY for each step of rarity of the gear going in — a Rare piece is two steps)
+    const rarityBonus = (...es) => FUSE_RARITY * es.filter(e => e && isGear(e.id)).reduce((t, e) => t + rarityTier(gearEntry(e).r), 0);
+    // how much rarer what the furnace (or the smith) makes is likely to be, from the gear going in
+    const rarityBoost = (...es) => 0.4 * es.filter(e => e && isGear(e.id)).reduce((t, e) => t + rarityTier(gearEntry(e).r), 0);
+    const fuseChance = (rec, bonus, fails) => Math.min(1, Math.min(FUSE_MAX, Math.max(rec[3], rec[3] + (bonus || 0))) + FUSE_PITY * Math.max(0, Math.floor(Number(fails) || 0)));
     // fuse two things: { ok, out } — or { ok: false } (it fizzled) — or, two that don't go together, 🪨 slag ({ junk: true })
     // (`fails`: how many times this recipe has failed you in a row)
     function fuse(a, b, r, bonus, fails) {
@@ -594,11 +693,11 @@
         const chance = fuseChance(rec, bonus, fails);
         return r() < chance ? { ok: true, out: rec[2], chance } : { ok: false, chance };
     }
-    // what's left of a thing after a failed fusion (or slag): gear a level down — Lv 1 gear breaks; anything else is gone
-    const afterFail = (e) => (e && isGear(e.id) && e.lv > 1 ? { id: e.id, lv: e.lv - 1, xp: 0 } : null);
-    // a failure costs only ONE of the two: the one worth less (rarity, then gear over a material, then level) —
+    // what's left of a thing after a failed fusion (or slag): gear a rarity down — Common gear breaks; anything else is gone
+    const afterFail = (e) => { const g = e && isGear(e.id) ? gearEntry(e) : null; if (!g || rarityTier(g.r) === 0) return null; const r = RARITY_ORDER[rarityTier(g.r) - 1]; return gearEntry({ ...g, r }); };
+    // a failure costs only ONE of the two: the one worth less (rarity, then gear over a material, then quality) —
     // the other comes back. Which goes: 0 (the first) or 1 (the second; it goes on a tie)
-    const fuseWorth = (e) => (TIER[ITEMS[e.id].rarity] || 1) * 1000 + (isGear(e.id) ? 100 : 0) + Math.max(1, Math.floor(e.lv || 1));
+    const fuseWorth = (e) => (isGear(e.id) ? (rarityTier(gearEntry(e).r) + 1) * 1000 + 100 + gearEntry(e).q / 10 : (TIER[ITEMS[e.id].rarity] || 1) * 1000);
     const failLoses = (a, b) => (fuseWorth(b) <= fuseWorth(a) ? 1 : 0);
     /* ☁️ your progress on two devices: one save from the newer (its bag, chest, gear, shards…), and from
        both what only ever grows — the roads you've cleared, the story you've seen, what you've found, the
@@ -616,6 +715,9 @@
         // 🏆 what achievements count only grows: the higher of each count, every boss beaten and land seen on either device
         const to = plainObj(older.stats), tn = plainObj(newer.stats), num = (v) => Math.max(0, Math.floor(Number(v) || 0));
         if (Object.keys(to).length || Object.keys(tn).length) out.stats = { ...tn, ...Object.fromEntries(["kills", "made", "quests", "deals"].map(k => [k, Math.max(num(to[k]), num(tn[k]))])), bosses: both(to.bosses, tn.bosses), lands: both(to.lands, tn.lands) };
+        const qo = plainObj(older.quests), qn = plainObj(newer.quests); // 📜 a quest done on either device stays done
+        if (Object.keys(plainObj(qo.done)).length || Object.keys(plainObj(qn.done)).length) out.quests = { ...qn, done: both(qo.done, qn.done) };
+        if (plainObj(older.home).arrived || plainObj(newer.home).arrived) out.home = { ...plainObj(newer.home), arrived: true }; // (🏠 you've reached Hearthmoor — on either)
         const ho = plainObj(older.hero), hn = plainObj(newer.hero), lv = (h) => (Number(h.lv) || 0) * 1e6 + (Number(h.xp) || 0);
         if (lv(ho) > lv(hn)) out.hero = { ...ho };
         out.t = Math.max(ta, tb);
@@ -628,11 +730,14 @@
         const out = [];
         Object.entries(MAT_DROPS).forEach(([k, list]) => {
             if (!list.some(([m]) => m === id)) return;
-            if (BOSSES[k]) { const road = ROADS.find(r => REGIONS[r].boss === k || REGIONS[r].lesser.includes(k)); if (road) out.push({ how: "boss", who: BOSSES[k].name, road, zones: [] }); return; }
+            if (BOSSES[k]) { const road = ROADS.find(r => REGIONS[r].boss === k || REGIONS[r].lesser.includes(k)); if (road) out.push({ how: "boss", who: BOSSES[k].name, road, zones: [] });
+                else { const home = Object.keys(HOMES).find(h => HOMES[h].lairs.some(l => l.boss === k)); if (home) out.push({ how: "boss", who: BOSSES[k].name, road: null, home, zones: [] }); } return; }
             if (PROPS[k]) { out.push({ how: "prop", who: PROPS[k].name + "s", road: null, zones: [] }); return; }
             ROADS.forEach(r => { const zs = REGIONS[r].zones.filter(z => z.pool.includes(k)).map(z => z.name); if (zs.length) out.push({ how: "monster", who: ENEMIES[k].name, road: r, zones: zs }); });
+            Object.keys(HOMES).forEach(h => { const zs = HOMES[h].zones.filter(z => z.pool.includes(k)).map(z => z.name); if (zs.length) out.push({ how: "monster", who: ENEMIES[k].name, road: null, home: h, zones: zs }); });
         });
         ROADS.forEach(r => { const zs = REGIONS[r].zones.filter(z => z.node === id || z.node2 === id).map(z => z.name); if (zs.length) out.push({ how: "grows", who: null, road: r, zones: zs }); });
+        Object.keys(HOMES).forEach(h => { const zs = HOMES[h].zones.filter(z => z.node === id || z.node2 === id).map(z => z.name); if (zs.length) out.push({ how: "grows", who: null, road: null, home: h, zones: zs }); });
         return out;
     }
     /* 🧺 Hearthmoor's traders (2026-12) — what they trade stays in The Keep (your bag), never your account:
@@ -705,13 +810,14 @@
     // 🤝 take what they offer now
     const haggleTake = (h) => (!h || h.deal != null || h.walked ? h : { ...h, deal: h.offer, said: "deal" });
     // a trader's mood for a thing on a day (the same all day — no asking again for a better one)
-    const haggleFor = (id, n, lv, day, luck) => haggleStart(sellPrice(id, lv) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market:" + day + ":" + id + ":" + (lv || 1)), luck);
+    const gearKey = (e) => (e && typeof e === "object" && e.r ? e.r + (e.q | 0) : "1"); // (his mood for a piece: its rarity and quality)
+    const haggleFor = (id, n, e, day, luck) => haggleStart(sellPrice(id, e) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market:" + day + ":" + id + ":" + gearKey(e)), luck);
     /* 📊 the market rate: what a thing's worth in Hearthmoor (MARKET.rate × what the shop used to pay). Gideon buys
        below it and sells above it — haggling pulls him towards it. He sells for at least MARKET.buyLow × the shop's
        price, more than anyone in town pays you for it (Mara's double too): no buying from him to sell on. Materials
        come in lots of MARKET.lot. */
     const MARKET = { rate: 1.6, buyOpen: [2.6, 2.9], buyLow: [2.1, 2.25], insult: 0.85, lot: 5, stock: { mat: 4, potion: 2, gear: 2 } };
-    const marketRate = (id, lv, n) => Math.max(1, Math.round(sellPrice(id, lv) * MARKET.rate)) * Math.max(1, Math.floor(n || 1));
+    const marketRate = (id, e, n) => Math.max(1, Math.round(sellPrice(id, e) * MARKET.rate)) * Math.max(1, Math.floor(n || 1));
     // 🛒 buying from him: he asks above the rate; offer less and he comes down part-way (to his lowest, which you don't see) — the same 😠 patience
     function haggleBuyStart(value, r, luck) {
         const v = Math.max(1, Math.floor(Number(value) || 0)), L = luckShare(luck), off = 1 - HAGGLE_LUCK.buy * L;
@@ -734,13 +840,15 @@
         if (out.gauge >= 1) return { ...out, gauge: 1, walked: true, said: "walk" };
         return out;
     }
-    const haggleBuyFor = (id, n, day, luck) => haggleBuyStart(sellPrice(id) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market-buy:" + day + ":" + id), luck);
+    const haggleBuyFor = (id, n, day, luck, e) => haggleBuyStart(sellPrice(id, e) * Math.max(1, Math.floor(n || 1)), rng("kih-keep:market-buy:" + day + ":" + id), luck);
     // 🛒 what Gideon has for sale today (the same for everyone; each once a day): materials, potions, a little gear — no boss's treasures
     function marketStock(day) {
         const r = rng("kih-keep:market-stock:" + day);
         const potions = Object.keys(ITEMS).filter(id => ITEMS[id].kind === "potion");
         const gear = Object.keys(ITEMS).filter(id => isGear(id) && TIER[ITEMS[id].rarity] <= 3);
-        return [...pickN(r, shopMats(), MARKET.stock.mat), ...pickN(r, potions, MARKET.stock.potion), ...pickN(r, gear, MARKET.stock.gear)].map(id => { const n = ITEMS[id].kind === "mat" ? MARKET.lot : 1; return { id, n, rate: marketRate(id, 1, n) }; });
+        return [...pickN(r, shopMats(), MARKET.stock.mat), ...pickN(r, potions, MARKET.stock.potion), ...pickN(r, gear, MARKET.stock.gear)].map(id => { const n = ITEMS[id].kind === "mat" ? MARKET.lot : 1;
+            const e = isGear(id) ? gearRoll(id, rng("kih-keep:market-gear:" + day + ":" + id), 0) : null; // (🎲 his piece: its own rarity — the same for everyone that day)
+            return { id, n, ...(e ? { e } : {}), rate: marketRate(id, e, n) }; });
     }
     /* 📋 the quest board: new quests every BOARD.hours hours (Singapore time), only from the lands the story has
        reached — 🗡️ hunt so many of a monster (counted as you beat them), or 📦 bring so many of a material (handed in
@@ -778,27 +886,29 @@
        to earn is this list. `stat`: what it counts (keepAchStats), `need`: how many. */
     /* 🏆 The Keep's achievements — tiered, like the site's own (2026-12): one row for each thing counted, several
        targets along it, and each tier pays as you reach it (the site's 🪙 1 · 2 · 3 · 5 · 8 · 12) — some tiers ✨ or 💗
-       too, or ⚔️ a piece of The Keep's gear (into your 🎒 bag, at its level: `gear`). Claimed tier by tier, once each. */
-    const g = (id, lv) => ({ id, lv });
+       too, or ⚔️ a piece of The Keep's gear (into your 🎒 bag, at its set rarity: `gear`). Claimed tier by tier, once each. */
+    const g = (id, r) => ({ id, r, q: 60 }); // (⚔️ a piece of a set rarity, a fair roll)
     const KEEP_ACH = [
         { id: "kills", icon: "🗡️", name: "Monster Hunter", desc: "Beat monsters", stat: "kills", targets: [10, 50, 100, 250, 500, 1000],
-            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("ironSword", 4) }, { tokens: 5 }, { tokens: 8, stardust: 100 }, { tokens: 12, stardust: 200, gear: g("flameSword", 8) }] },
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("ironSword", "uncommon") }, { tokens: 5 }, { tokens: 8, stardust: 100 }, { tokens: 12, stardust: 200, gear: g("flameSword", "rare") }] },
         { id: "bosses", icon: "👑", name: "Boss Slayer", desc: "Beat different bosses (12 in all)", stat: "bosses", targets: [1, 3, 6, 9, 12],
-            rewards: [{ tokens: 3 }, { tokens: 5 }, { tokens: 8, gear: g("knightMail", 5) }, { tokens: 12 }, { tokens: 20, stardust: 300, hearts: 10, gear: g("heartOfSeasons", 10) }] },
+            rewards: [{ tokens: 3 }, { tokens: 5 }, { tokens: 8, gear: g("knightMail", "rare") }, { tokens: 12 }, { tokens: 20, stardust: 300, hearts: 10, gear: g("heartOfSeasons", "epic") }] },
         { id: "story1", icon: "🛡️", name: "The Missing Warden", desc: "Finish Story 1 — bring Elda home", stat: "story1", targets: [1],
             rewards: [{ item: "kp_warden", tokens: 30 }] },
         { id: "lv", icon: "⭐", name: "Getting Stronger", desc: "Reach a higher level", stat: "lv", targets: [5, 10, 15, 20, 25, 30],
-            rewards: [{ tokens: 1 }, { tokens: 2, gear: g("emberCharm", 4) }, { tokens: 3 }, { tokens: 5, gear: g("frostGuard", 8) }, { tokens: 8 }, { tokens: 12, stardust: 200, hearts: 5, gear: g("webweaverStaff", 12) }] },
+            rewards: [{ tokens: 1 }, { tokens: 2, gear: g("emberCharm", "uncommon") }, { tokens: 3 }, { tokens: 5, gear: g("frostGuard", "rare") }, { tokens: 8 }, { tokens: 12, stardust: 200, hearts: 5, gear: g("webweaverStaff", "epic") }] },
         { id: "found", icon: "📖", name: "Collector", desc: "Find or make different things", stat: "found", targets: [10, 25, 50, 75, 100, 150],
-            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("featherCloak", 5) }, { tokens: 5 }, { tokens: 8, stardust: 150 }, { tokens: 12, gear: g("starCharm", 10) }] },
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("featherCloak", "uncommon") }, { tokens: 5 }, { tokens: 8, stardust: 150 }, { tokens: 12, gear: g("starCharm", "epic") }] },
         { id: "made", icon: "⚗️", name: "Maker", desc: "Make things — in the furnace or at the smithy", stat: "made", targets: [1, 5, 10, 25, 50, 100],
-            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, gear: g("emberStaff", 6) }, { tokens: 8 }, { tokens: 12, stardust: 250 }] },
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, gear: g("emberStaff", "rare") }, { tokens: 8 }, { tokens: 12, stardust: 250 }] },
         { id: "quests", icon: "📋", name: "For Hire", desc: "Finish quests from the board", stat: "quests", targets: [1, 5, 10, 25, 50, 100],
-            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("sunAmulet", 5) }, { tokens: 5 }, { tokens: 8 }, { tokens: 12, stardust: 250 }] },
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3, gear: g("sunAmulet", "rare") }, { tokens: 5 }, { tokens: 8 }, { tokens: 12, stardust: 250 }] },
         { id: "lands", icon: "🌍", name: "Explorer", desc: "Set foot in the four lands", stat: "lands", targets: [1, 2, 3, 4],
-            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, gear: g("venomBow", 6) }] },
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, gear: g("venomBow", "uncommon") }] },
+        { id: "story", icon: "📜", name: "Storyteller", desc: "Finish your class's story quests", stat: "story", targets: [3, 10, 20, 32],
+            rewards: [{ tokens: 2 }, { tokens: 4 }, { tokens: 6, stardust: 100 }, { tokens: 10, stardust: 150, hearts: 3 }] },
         { id: "deals", icon: "🤝", name: "Haggler", desc: "Strike deals with Gideon at the market", stat: "deals", targets: [1, 5, 10, 25, 50, 100],
-            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, stardust: 100 }, { tokens: 8, gear: g("raiderCoat", 8) }, { tokens: 12 }] }
+            rewards: [{ tokens: 1 }, { tokens: 2 }, { tokens: 3 }, { tokens: 5, stardust: 100 }, { tokens: 8, gear: g("raiderCoat", "rare") }, { tokens: 12 }] }
     ];
     const KEEP_ACH_BY_ID = Object.assign(Object.create(null), Object.fromEntries(KEEP_ACH.map(a => [a.id, a])));
     // how far a save's got on each thing achievements count — from what only grows (a cheat would have to edit the save, and still meets the cap)
@@ -807,7 +917,8 @@
         const story = plainObj(S.story), cleared = plainObj(story.cleared);
         return {
             kills: n(st.kills), made: n(st.made), quests: n(st.quests), deals: n(st.deals),
-            bosses: Object.keys(plainObj(st.bosses)).filter(id => Object.prototype.hasOwnProperty.call(BOSSES, id)).length,
+            bosses: Object.keys(plainObj(st.bosses)).filter(id => Object.prototype.hasOwnProperty.call(BOSSES, id) && !BOSSES[id].quest).length,
+            story: Object.values(plainObj(plainObj(S.quests).done)).filter(v => v === "story").length,
             lands: Object.keys(plainObj(st.lands)).filter(r => ROADS.includes(r)).length,
             story1: cleared.north === true ? 1 : 0,
             lv: heroEntry(S.hero).lv,
@@ -840,8 +951,6 @@
     // 💀 falling on a road: you keep DEATH_KEEP of what you found on that trip (rounded your way) — how many of `n` are lost
     const DEATH_KEEP = 0.5;
     const deathLoss = (n) => Math.floor(Math.max(0, Math.floor(n || 0)) * (1 - DEATH_KEEP));
-    // what the furnace makes starts at half the best level that went in
-    const startLevel = (out, lvs) => Math.max(1, Math.min(levelCap(out), Math.ceil(Math.max(1, ...(lvs || [])) / 2)));
     // 📜 a recipe found: one you don't know yet (the commoner ones more often) — or null, you know them all
     function recipeToLearn(known, r) {
         const W = { common: 5, uncommon: 4, rare: 3, epic: 2, legendary: 1 };
@@ -863,7 +972,14 @@
         impLord: [["ember", 1], ["feather", 1], ["fang", 1], ["ember", 0.5]], clatter: [["bone", 1], ["rustyBlade", 1], ["spearTip", 1], ["captainJaw", 0.15]],
         toadKing: [["toadSkin", 1], ["slime", 1], ["slime", 0.6]], broodMother: [["venomSac", 1], ["silk", 1], ["silk", 1], ["queenSilk", 0.15]],
         harrak: [["axehead", 1], ["leather", 1], ["leather", 0.6]], colossus: [["cog", 1], ["iron", 1], ["iron", 1], ["sandCore", 0.15]],
-        frostwarden: [["iceShard", 1], ["frost", 1], ["frost", 0.5]], frozenChampion: [["spearTip", 1], ["iceShard", 1], ["snowbloom", 1], ["frostHeart", 0.15]]
+        frostwarden: [["iceShard", 1], ["frost", 1], ["frost", 0.5]], frozenChampion: [["spearTip", 1], ["iceShard", 1], ["snowbloom", 1], ["frostHeart", 0.15]],
+        // 🏠 the home regions' monsters, and the story's bosses
+        tome: [["inkPage", 0.45], ["branch", 0.1]], wisp: [["wispSpark", 0.35], ["ember", 0.03]], golem: [["crystalShard", 0.45], ["ore", 0.15]],
+        bandit: [["leather", 0.3], ["rustyBlade", 0.25]], banditBow: [["leather", 0.3], ["spearTip", 0.2]], boar: [["boarTusk", 0.4], ["leather", 0.3]],
+        sewerRat: [["ratTail", 0.4]], ooze: [["oozeGlob", 0.45], ["slime", 0.1]], thug: [["lanternGlass", 0.3], ["leather", 0.2]], lanternBow: [["lanternGlass", 0.35]],
+        crystalGolem: [["golemCore", 1], ["crystalShard", 1], ["crystalShard", 0.6]], archivist: [["inkPage", 1], ["wispSpark", 1], ["ember", 0.5]],
+        greatTusk: [["greatTusk", 1], ["boarTusk", 1], ["leather", 1]], varn: [["leather", 1], ["axehead", 1], ["rustyBlade", 1]],
+        harbourmaster: [["harbourSeal", 1], ["lanternGlass", 1], ["ratTail", 1]], hollowKnight: [["iron", 1], ["cog", 1], ["ironIngot", 0.4]], maren: [["emberCore", 1], ["frost", 1]]
     };
     function rollMats(type, r, luck) {
         const mult = 1 + Math.max(0, luck || 0) / 100;
@@ -883,7 +999,7 @@
         return { slots, items };
     }
     const bagCount = (b, id) => b.items.filter(x => x.id === id).reduce((a, x) => a + x.n, 0);
-    // as many as fit (topping up stacks first): how many went in. Gear goes in one a slot, at its level (`lv`: { lv, xp })
+    // as many as fit (topping up stacks first): how many went in. Gear goes in one a slot, as it rolled (`lv`: the piece — { r, q, b }; none: its usual rarity)
     function bagAdd(b, id, n, lv) {
         let left = Math.max(0, Math.floor(n == null ? 1 : n));
         const cap = stackOf(id);
@@ -891,7 +1007,7 @@
         while (left && b.items.length < b.slots) { const k = Math.min(cap, left); b.items.push(isGear(id) ? { n: 1, ...gearEntry({ id, ...(lv || {}) }) } : { id, n: k }); left -= k; }
         return (n == null ? 1 : n) - left;
     }
-    // everything of one kind from one bag to another (the chest), as much as fits — gear keeps its level. How many moved.
+    // everything of one kind from one bag to another (the chest), as much as fits — gear keeps its roll. How many moved.
     function bagMoveAll(from, to, id) {
         if (stackOf(id) > 1) { const went = bagAdd(to, id, bagCount(from, id)); if (went) bagTake(from, id, went); return went; }
         let went = 0;
@@ -908,8 +1024,11 @@
     // 🔶 what the shop pays for one (the Store's things are never sold here)
     const SELL = { mat: { common: 2, uncommon: 5, rare: 12, epic: 30, legendary: 60 }, potion: { common: 8, uncommon: 14, rare: 20, epic: 30, legendary: 40 },
         gear: { common: 12, uncommon: 25, rare: 50, epic: 110, legendary: 260 }, bag: { common: 20, uncommon: 30, rare: 40, epic: 60, legendary: 80 } };
-    const sellPrice = (id, lv) => { const it = Object.prototype.hasOwnProperty.call(ITEMS, id) ? ITEMS[id] : null; if (!it) return 0; if (it.junk) return 1; const base = SELL[it.kind][it.rarity] || 1;
-        return it.kind === "gear" ? Math.round(base * (1 + 0.25 * (Math.max(1, Math.min(levelCap(id), lv || 1)) - 1))) : base; };
+    // (gear: the piece's own rarity and quality — `e`, the piece; none: a usual one)
+    const sellPrice = (id, e) => { const it = Object.prototype.hasOwnProperty.call(ITEMS, id) ? ITEMS[id] : null; if (!it) return 0; if (it.junk) return 1;
+        if (it.kind !== "gear") return SELL[it.kind][it.rarity] || 1;
+        const g = gearEntry(e && typeof e === "object" ? { ...e, id } : id);
+        return Math.max(1, Math.round((SELL.gear[g.r] || 1) * (0.9 + 0.2 * g.q / 100))); };
     const bagFull = (b, id) => b.items.length >= b.slots && !b.items.some(x => x.id === id && x.n < stackOf(id));
     // your stats with the Keep's gear on (a gear weapon is your weapon)
     function gearStats(st, gear) {
@@ -917,7 +1036,7 @@
         GEAR_SLOTS.forEach(g => {
             const e = gearEntry(gear && gear[g.id]), it = e && ITEMS[e.id];
             if (!it || it.slot !== g.id) return;
-            Object.entries(gearAdd(e.id, e.lv)).forEach(([k, v]) => { out[k] = (out[k] || 0) + v; });
+            Object.entries(gearAdd(e)).forEach(([k, v]) => { out[k] = (out[k] || 0) + v; });
             if (it.weapon) { out.weapon = it.weapon; out.weaponTier = 0; }
         });
         Object.keys(CAPS).forEach(k => { out[k] = Math.min(CAPS[k], out[k]); });
@@ -1088,6 +1207,83 @@
         if (Math.abs(x - T.x) < T.half + p && Math.abs(y - T.y) < T.half + p) return true;
         return map.obstacles.some(o => o.r ? Math.hypot(x - o.x, y - o.y) < o.r + p : Math.abs(x - o.x) < o.w / 2 + p && Math.abs(y - o.y) < o.h / 2 + p);
     }
+    /* 🏠 (2026-12, the story) each class starts in its own home region — its own place, look and monsters — and
+       its story there (Act 1) ends on the road to Hearthmoor. One open map each (homeMap: three zones, the
+       nearest by where you start — the hub — tougher further up; the exit to Hearthmoor at the bottom edge);
+       its people stand where they live (npcs: `after`, a quest that brings them there); its bosses (lairs) wake
+       only when the story reaches them. Spots are fractions of the map (fx across, fy down). */
+    const HOME = { pw: 100 * 16, ph: 75 * 16 };
+    const HOMES = {
+        aurelspire: { cls: "mage", name: "Aurelspire", icon: "🔮", sub: "the academy on the cliffs", style: "rune", mult: 0.8,
+            hub: { fx: 0.5, fy: 0.86, name: "The Spire's courtyard" },
+            zones: [{ name: "🏛️ The terraces", pool: ["tome", "wisp", "tome"], node: "moss", node2: "herb", colors: ["#6f7f9a", "#6a7a94"] },
+                { name: "💎 The crystal gardens", pool: ["wisp", "golem", "tome"], node: "crystalShard", node2: "moss", colors: ["#5f8a7a", "#5a8475"] },
+                { name: "🌫️ The mist caves", pool: ["golem", "wisp", "tome"], node: "crystalShard", node2: "shroom", colors: ["#4f4a6a", "#4a4564"] }],
+            obstacles: { tree: 12, rock: 16, pond: 3, wall: 6 }, decor: { kinds: ["crystal", "runestone", "fern"], n: 34 },
+            npcs: { orren: { icon: "🧙", name: "Archmage Orren", fx: 0.45, fy: 0.8, says: ["The spire remembers every spell cast in it.", "Keep your sparks for monsters, not my curtains."] },
+                kael: { icon: "🧑‍🎓", name: "Kael", fx: 0.57, fy: 0.81, after: "m7", says: ["I owe you one. Don't tell Orren I said that.", "Next time I'll rescue you."] },
+                mirelle: { icon: "📚", name: "Librarian Mirelle", fx: 0.27, fy: 0.74, says: ["Quiet, please. Even the books are listening.", "Half my shelves walked off on their own."] },
+                tomas: { icon: "👨‍🌾", name: "Gardener Tomas", fx: 0.73, fy: 0.74, says: ["Crystal roses need pruning, or they grow teeth.", "Mind the gardens — the golems think they own them."] } },
+            lairs: [{ boss: "crystalGolem", fx: 0.8, fy: 0.42 }, { boss: "archivist", fx: 0.5, fy: 0.1 }] },
+        ashford: { cls: "knight", name: "Ashford Hold", icon: "🛡️", sub: "a castle in the highlands", style: "grass", mult: 0.8,
+            hub: { fx: 0.5, fy: 0.86, name: "The castle yard" },
+            zones: [{ name: "🌾 The village fields", pool: ["wolf", "boar", "wolf"], node: "herb", node2: "flower", colors: ["#6f9a4a", "#699445"] },
+                { name: "🌉 The river and the watchtowers", pool: ["bandit", "wolf", "banditBow", "boar"], node: "ore", node2: "herb", colors: ["#5a8a50", "#55844b"] },
+                { name: "🏰 The border fort", pool: ["bandit", "banditBow", "boar"], node: "ore", node2: "flower", colors: ["#7a7350", "#746d4b"] }],
+            obstacles: { tree: 30, rock: 8, pond: 3, wall: 6 }, decor: { kinds: ["hay", "fence", "wheat"], n: 34 },
+            npcs: { bertram: { icon: "🧔‍♂️", name: "Sir Bertram", fx: 0.4, fy: 0.81, says: ["Shield up, chin down. Again.", "Your brother never dropped his guard. Don't drop yours."] },
+                lord: { icon: "🤴", name: "Lord Aldric Ashford", fx: 0.53, fy: 0.77, says: ["House Ashford keeps its oaths.", "Bring him home."] },
+                hanne: { icon: "👩‍🏭", name: "Hanne the Smith", fx: 0.27, fy: 0.73, says: ["Iron's iron. Bring me some.", "A blade's only as good as the hand that holds it."] },
+                milla: { icon: "👩‍🌾", name: "Farmer Milla", fx: 0.73, fy: 0.74, says: ["Boars in the barley again!", "The bandits took my best cart."] },
+                tam: { icon: "🧒", name: "Squire Tam", fx: 0.62, fy: 0.84, after: "k7", says: ["I'm not scared. Well. A bit.", "Thank you for coming for me."] } },
+            lairs: [{ boss: "greatTusk", fx: 0.2, fy: 0.42 }, { boss: "varn", fx: 0.5, fy: 0.1 }] },
+        murkwater: { cls: "assassin", name: "Murkwater", icon: "🗡️", sub: "the canal city", style: "canal", mult: 0.8,
+            hub: { fx: 0.5, fy: 0.86, name: "The Quiet Hands' hideout" },
+            zones: [{ name: "⚓ The docks", pool: ["sewerRat", "thug", "sewerRat"], node: "herb", node2: "shroom", colors: ["#5f6060", "#5a5b5b"] },
+                { name: "🏮 The black market", pool: ["thug", "lanternBow", "sewerRat"], node: "shroom", node2: "herb", colors: ["#5a4f63", "#554a5e"] },
+                { name: "🕳️ The sewers", pool: ["ooze", "sewerRat", "ooze", "thug"], node: "shroom", node2: "moss", colors: ["#3f4f3f", "#3a4a3a"] }],
+            obstacles: { tree: 6, rock: 10, pond: 6, wall: 10 }, decor: { kinds: ["lantern", "log", "mushroom"], n: 34 },
+            npcs: { vesna: { icon: "🦊", name: "Vesna \"the Fox\"", fx: 0.47, fy: 0.8, says: ["Debts get paid. One way or another.", "Quiet hands, quick feet."] },
+                mags: { icon: "🧓", name: "Old Mags", fx: 0.27, fy: 0.74, says: ["Everything's for sale, dearie. Everything.", "Bring me something shiny."] },
+                joss: { icon: "🎣", name: "Fisher Joss", fx: 0.73, fy: 0.74, says: ["The canals give up all sorts.", "Lost my lucky hook in the sewers. Don't ask."] },
+                wren: { icon: "👧", name: "Wren", fx: 0.6, fy: 0.83, after: "a8", says: ["I hear things. That's my job.", "I'd be spider food without you."] } },
+            lairs: [{ boss: "harbourmaster", fx: 0.5, fy: 0.1 }] }
+    };
+    const homeOf = (cls) => (CLASSES[cls] && CLASSES[cls].homeId) || null;
+    const homeZoneAt = (id, x, y) => { const H = HOMES[id]; if (!H) return null; const i = BANDS.findIndex(([a, b]) => y / HOME.ph >= a && y / HOME.ph <= b); return { home: id, band: i < 0 ? 0 : i, zone: H.zones[i < 0 ? 0 : i] }; };
+    function homeMap(id) {
+        const Hm = HOMES[id]; if (!Hm) return null;
+        const r = rng("kih-keep:home:" + id), W = HOME.pw, H = HOME.ph, at = (o) => ({ x: o.fx * W, y: o.fy * H });
+        const hub = at(Hm.hub), exit = { x: W / 2, y: H - 14 };
+        const npcs = Object.entries(Hm.npcs).map(([nid, n]) => ({ id: nid, ...n, ...at(n) }));
+        const lairs = Hm.lairs.map(l => ({ ...at(l), r: 100, boss: l.boss, home: id }));
+        const obstacles = [], nodes = [], packs = [], props = [], decor = [];
+        const clearOf = (x, y, rad) => Math.hypot(x - hub.x, y - hub.y) > 150 && Math.abs(x - exit.x) > 60 + rad && lairs.every(l => Math.hypot(x - l.x, y - l.y) > l.r + rad) && npcs.every(n => Math.hypot(x - n.x, y - n.y) > rad + 40) &&
+            obstacles.every(o => Math.hypot(x - o.x, y - o.y) > rad + (o.r || Math.max(o.w, o.h) / 2) + 26) && nodes.every(n => Math.hypot(x - n.x, y - n.y) > rad + 30) && props.every(o => Math.hypot(x - o.x, y - o.y) > rad + 24);
+        const place = (band, rad) => { for (let i = 0; i < 60; i++) { const x = 40 + r() * (W - 80), y = BANDS[band][0] * H + 30 + r() * ((BANDS[band][1] - BANDS[band][0]) * H - 60); if (clearOf(x, y, rad)) return { x, y }; } return null; };
+        const add = (n, mk) => { for (let i = 0; i < n; i++) { const o = mk(i % 3); if (o) obstacles.push(o); } };
+        add(Hm.obstacles.pond, (b) => { const p = place(b, 46); return p && { kind: "pond", ...p, w: 80 + Math.floor(r() * 30), h: 40 + Math.floor(r() * 10) }; });
+        add(Hm.obstacles.wall, (b) => { const p = place(b, 40); return p && { kind: "wall", ...p, w: r() < 0.5 ? 80 : 14, h: r() < 0.5 ? 14 : 70 }; });
+        add(Hm.obstacles.tree, (b) => { const p = place(b, 10); return p && { kind: "tree", ...p, r: 7 }; });
+        add(Hm.obstacles.rock, (b) => { const p = place(b, 10); return p && { kind: "rock", ...p, r: 9 }; });
+        [[0, 7], [1, 7], [2, 6]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p) nodes.push({ kind: Hm.zones[band].node, ...p }); } });
+        [[0, 4], [1, 4], [2, 4]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p) props.push({ kind: r() < 0.5 ? "crate" : "barrel", ...p }); } });
+        [[0, 5], [1, 6], [2, 6]].forEach(([band, n]) => {
+            for (let i = 0; i < n; i++) { const p = place(band, 30); if (p && Math.hypot(p.x - hub.x, p.y - hub.y) > 230) packs.push({ zone: band, ...p, types: Array.from({ length: between(r, 2, 3) }, () => pick(r, Hm.zones[band].pool)), mult: Hm.mult * (1 + band * 0.15) }); }
+        });
+        [[0, 4], [1, 4], [2, 4]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p && Hm.zones[band].node2) nodes.push({ kind: Hm.zones[band].node2, ...p }); } });
+        for (let i = 0; i < Hm.decor.n; i++) { const p = place(i % 3, 6); if (p) decor.push({ kind: pick(r, Hm.decor.kinds), ...p, seed: Math.floor(r() * 1000) }); }
+        return { id, hub, exit, npcs, lairs, obstacles, nodes, props, packs, decor };
+    }
+    // is (x, y) somewhere you can't stand on a home region's map?
+    const homeBlocked = (map, x, y, pad) => { const p = pad || 0; return x < 8 + p || y < 8 + p || x > HOME.pw - 8 - p || y > HOME.ph - 8 - p || map.obstacles.some(o => o.r ? Math.hypot(x - o.x, y - o.y) < o.r + p : Math.abs(x - o.x) < o.w / 2 + p && Math.abs(y - o.y) < o.h / 2 + p); };
+    // the nearest free spot to (x, y) — a quest's thing never lands inside a rock (searched in rings outwards)
+    function freeSpot(blocked, x, y, pad) {
+        if (!blocked(x, y, pad)) return { x, y };
+        for (let d = 12; d < 400; d += 12) for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, nx = x + Math.cos(a) * d, ny = y + Math.sin(a) * d; if (!blocked(nx, ny, pad)) return { x: nx, y: ny }; }
+        return { x, y };
+    }
+
     /* 📜 the stories. Story 1, "The Missing Warden": the roads open one after
        another (roadOpen); each boss leaves a clue (STORY[0].beats[road].after);
        the last road ends it. Lines: [icon, who, what they say]. */
@@ -1114,15 +1310,18 @@
     // is (x, y) inside something solid? (for the tests: every spot can be reached)
     const blockedAt = (map, x, y, pad) => x < 4 || y < 4 || x > WILDS.pw - 4 || y > WILDS.ph - 4 || map.obstacles.some(o => o.r ? Math.hypot(x - o.x, y - o.y) < o.r + (pad || 0) : Math.abs(x - o.x) < o.w / 2 + (pad || 0) && Math.abs(y - o.y) < o.h / 2 + (pad || 0));
 
-    const findPays = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id) && FIND_RARITIES.includes(ITEMS[id].rarity);
+    // (the story's own things — 2026-12 — aren't part of that old, retired list: it stays as it was)
+    const FIND_SKIP = new Set(["golemCore", "greatTusk", "harbourSeal", "truthglassLens", "nightshade", "ashfordBulwark", "oathboundBlade", "towerMantle", "oathkeeperPlate", "nightveil"]);
+    const findPays = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id) && FIND_RARITIES.includes(ITEMS[id].rarity) && !FIND_SKIP.has(id);
     return {
         ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, whereFound, TRADE, BOSS_MATS, tradeBuy, tradePays, peddlerStock, collectorWants, rollBundle, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
-        LEVELS, isGear, levelCap, xpToNext, gearEntry, gearAdd, addXp, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, levelBonus, fuseChance, afterFail, startLevel, recipeToLearn,
+        RARITY_ORDER, GEAR_RARITY, RARITY_SHIFT, BONUS_STATS, KILL_XP, isGear, rarityTier, rollRarity, gearRoll, gearEntry, gearAdd, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, rarityBonus, rarityBoost, FUSE_MAX, fuseChance, afterFail, recipeToLearn,
         WILDS, ROADS, BANDS, REGIONS, zoneAt, regionMap, blockedAt, STORY, roadOpen, nextRoad, SELL, sellPrice,
         WORLD, LANDS, landAt, landDepth, worldZoneAt, inCorner, worldMap, worldBlocked, MEADOW, TOWN_ROAM, TOWN_GAP, TOWNSFOLK, ELDA_AT, townRoam, GATE_FOLK, LAND_DECOR,
+        HOME, HOMES, homeOf, homeZoneAt, homeMap, homeBlocked, freeSpot, abilityAt,
         CLASSES, CLASS_IDS, ABILITIES, SKILL, SKILL_KEYS, skillPoints, cleanAlloc, pointsLeft,
         KEEP_ACH, KEEP_ACH_BY_ID, keepAchStats, keepAchTiers, keepAchClaimedOf, keepAchProgress, keepAchRewards, keepAchTotal, MAT_DESC, itemDesc, TAVERN, SMITH, smithMakes, smithFee, HAGGLE, HAGGLE_LUCK, luckShare, haggleStart, haggleAsk, haggleTake, haggleFor, MARKET, marketRate, haggleBuyStart, haggleOffer, haggleBuyFor, marketStock, BOARD, boardShows, boardTakes, boardSlot, boardNext, boardQuests,
         hashString, rng, TIER, BASE, STATS_BY_SLOT, CAPS, STAT_INFO, tierOf, WEAPONS, FIND_WEAPONS, HELD_WEAPON, weaponFor, statsOf,
-        ENEMIES, ELITE, PROPS, BOSSES, BOSS_ORDER, BOSS_POWER, bossTier, THEMES, GRID, LOOT, rollDrop, rollProp, rollBoss
+        ENEMIES, ELITE, PROPS, BOSSES, BOSS_ORDER, BOSS_POWER, bossTier, THEMES, GRID, LOOT, POTION_SAVE_SAFE, rollDrop, rollProp, rollBoss
     };
 });
