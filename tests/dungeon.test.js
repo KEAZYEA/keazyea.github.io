@@ -826,7 +826,8 @@ describe("🏰 the page", () => {
         assert.doesNotMatch(page, /HEAL_R|Rest here — heals you|its water heals/, "❤️ no free healing: not at the camps, not at the fountain");
     });
     test("🧺 three traders walk Hearthmoor — what you trade with them stays in The Keep (your bag)", () => {
-        ["peddler", "collector", "tinker"].forEach(t => assert.match(page, new RegExp(`trade: "${t}"`), t));
+        assert.deepEqual(D.TOWNSFOLK.filter(w => w.trade).map(w => w.trade), ["peddler", "collector", "tinker"]);
+        assert.match(page, /const WALKERS = D\.TOWNSFOLK;/);
         assert.match(page, /if \(w\.trade && Math\.hypot\(p\.x - w\.x, p\.y - w\.y\) < 30\) w\.wait = Math\.max\(w\.wait, 0\.6\);/, "they stop for you");
         assert.match(page, /if \(t\.kind === "trader"\) return openTrader\(t\.trade\);/);
         const ta = between("function tradeAct(el) {", "\n    }\n");
@@ -1351,5 +1352,60 @@ describe("🏆 the cup on the screen · ⚖️ new gear against what you wear ·
     test("the place's name (a banner) never sits over the ☰ menu, a panel or a window", () => {
         assert.match(page, /body\.frozen \.toast\[data-banner="1"\], body\.menu-open \.toast\[data-banner="1"\] \{ display: none; \}/);
         assert.match(page, /dropBanner\(\);\s*\$\("pauseScreen"\)\.hidden = false;/);
+    });
+});
+
+describe("🧑 townsfolk keep to their own patch · 🐾 each land's own monsters · 🛡️ a guard at every gate, a scout at every camp · 🪨 things about", () => {
+    const page = read("dungeon.html"), M = D.worldMap();
+    const between = (a, b) => { const i = page.indexOf(a), j = page.indexOf(b, i); assert.ok(i >= 0 && j > i, `${a} … ${b}`); return page.slice(i, j); };
+    test("🧑 every townsperson (Elda too) strolls in a patch of their own — no two patches touch, so they never stand on each other", () => {
+        const all = [...D.TOWNSFOLK, D.ELDA_AT].map(D.townRoam);
+        for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+            const a = all[i], b = all[j], gap = Math.max(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1);
+            assert.ok(gap >= D.TOWN_GAP, `patches ${i} and ${j} apart (${gap.toFixed(3)})`);
+        }
+        all.forEach(b => assert.ok(b.x0 > 0.05 && b.x1 < 0.95 && b.y0 > 0.05 && b.y1 < 0.95, "inside the square"));
+        assert.match(page, /box: D\.townRoam\(w\)/); assert.match(page, /box: D\.townRoam\(D\.ELDA_AT\)/);
+        assert.match(page, /const B = w\.box \|\| \{ x0: 0\.15, x1: 0\.85, y0: 0\.2, y1: 0\.9 \}, t = roomSpot\(r, B\.x0 \+ rnd\(\) \* \(B\.x1 - B\.x0\), B\.y0 \+ rnd\(\) \* \(B\.y1 - B\.y0\)\);/, "they only walk to somewhere in their own patch");
+    });
+    test("🐾 each land has monsters of its own (not seen anywhere else), each drawn, with things to drop and a place on the map", () => {
+        const NEW = { south: ["fieldRat", "scarecrow"], west: ["wolf", "shroom"], east: ["scorpion", "sandWraith"], north: ["yeti", "frostBat"] };
+        Object.entries(NEW).forEach(([road, types]) => types.forEach(k => {
+            assert.ok(D.ENEMIES[k], k);
+            const lands = D.ROADS.filter(r => D.REGIONS[r].zones.some(z => z.pool.includes(k)));
+            assert.deepEqual(lands, [road], `${k}: only in ${road}`);
+            assert.ok(D.MAT_DROPS[k] && D.MAT_DROPS[k].every(([m]) => D.ITEMS[m] && D.ITEMS[m].kind === "mat"), `${k}: drops materials`);
+            assert.ok(page.includes(`\n        ${k}(g, f) {`), `${k}: its own picture`);
+            assert.match(page, new RegExp(`const FOE_H = \\{[^}]*\\b${k}: \\d+`), `${k}: a height`);
+            assert.ok(D.whereFound(D.MAT_DROPS[k][0][0]).some(w => w.who === D.ENEMIES[k].name), `${k}: its drop's card says where`);
+        }));
+        D.ROADS.forEach(r => assert.ok(D.REGIONS[r].zones[0].pool.some(k => NEW[r].includes(k)), `${r}: one of its own by the gate (and in the meadow)`));
+        assert.ok(M.packs.some(pk => pk.types.some(t => NEW.south.includes(t))) && M.packs.some(pk => pk.types.some(t => NEW.north.includes(t))), "they're out there");
+    });
+    test("🛡️ a guard just outside every town gate and a scout at every land's camp — where you can stand, and talking to them tells you the land", () => {
+        D.ROADS.forEach(road => {
+            const g = M.folk.filter(f => f.road === road), guard = g.find(f => f.role === "guard"), scout = g.find(f => f.role === "scout");
+            assert.ok(guard && scout, road);
+            const gate = M.town.gates[road]; assert.ok(Math.hypot(guard.x - gate.x, guard.y - gate.y) < 70, `${road}: the guard by the gate`);
+            assert.ok(!D.worldBlocked(M, guard.x, guard.y, 6) && !D.worldBlocked(M, scout.x, scout.y, 6), `${road}: you can walk up to them`);
+            assert.ok(D.GATE_FOLK[road].tip.length > 20 && guard.says.length >= 2 && scout.says.length >= 2);
+        });
+        assert.match(page, /M\.folk\.forEach\(f => \{ const p = W2\(f\.x, f\.y\); G\.things\.push\(\{ \.\.\.f, kind: "folk"/);
+        assert.match(page, /if \(t\.kind === "folk"\) \{ if \(d < 26\) near = t;/);
+        assert.match(page, /if \(t\.kind === "folk"\) return talkFolk\(t\);/);
+        const tf = between("function talkFolk(t) {", "\n    }\n");
+        assert.match(tf, /R\.zones\.map\(z =>/, "each place's monsters"); assert.match(tf, /l\.done \? "✅ beaten" : D\.bossTier\(l\.boss\) !== 3 \|\| roadOpen\(l\.road\) \? "👑 awake" : "💤 asleep"/, "its bosses");
+        assert.match(tf, /💡 \$\{esc\(F\.tip\)\}/);
+    });
+    test("🪨 each land has its own things about (just for the look — none in your way)", () => {
+        D.ROADS.forEach(road => {
+            const mine = M.decor.filter(o => o.road === road);
+            assert.ok(mine.length >= 20, `${road}: ${mine.length}`);
+            assert.ok(mine.every(o => D.LAND_DECOR[road].kinds.includes(o.kind)), `${road}: its own kinds`);
+            assert.ok(new Set(mine.map(o => o.kind)).size === 3, `${road}: all three kinds`);
+        });
+        D.ROADS.forEach(road => D.LAND_DECOR[road].kinds.forEach(k => assert.match(page, new RegExp(`case "${k}": `), `${k} is drawn`)));
+        assert.ok(page.slice(page.indexOf("function drawThing(t) {"), page.indexOf("function drawThing(t) {") + 400).includes('if (t.kind === "decor") return drawDecor(t);'), "the world draws them");
+        assert.doesNotMatch(page.slice(page.indexOf("function worldBlocked"), page.indexOf("function worldBlocked") + 400), /decor/, "not solid");
     });
 });

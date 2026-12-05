@@ -144,7 +144,16 @@
         toad: { name: "Giant Toad", hp: 34, speed: 0, r: 9, ai: "leap", leap: { dmg: 14, r: 22, every: 2.4 }, gold: [3, 4], color: "#5f8f3a" },
         // the bosses' own (they summon them)
         spiderling: { name: "Spiderling", hp: 6, speed: 90, r: 4, ai: "chase", touch: 5, gold: [0, 1], color: "#3a2a4a" },
-        iceGuardian: { name: "Ice Guardian", hp: 30, speed: 0, r: 8, ai: "ranged", shot: { dmg: 8, speed: 160, every: 1.6, bolt: true }, gold: [1, 2], color: "#8fd8ff" }
+        iceGuardian: { name: "Ice Guardian", hp: 30, speed: 0, r: 8, ai: "ranged", shot: { dmg: 8, speed: 160, every: 1.6, bolt: true }, gold: [1, 2], color: "#8fd8ff" },
+        // 🐾 (2026-12) each land's own: 🌾 the Farmlands, 🕸️ the Spider Woods, 🏜️ the Sunken Dunes, ❄️ the Frost Peaks
+        fieldRat: { name: "Field Rat", hp: 6, speed: 96, r: 4, ai: "chase", touch: 4, gold: [0, 1], color: "#8a7a6a" },
+        scarecrow: { name: "Scarecrow", hp: 30, speed: 26, r: 8, ai: "chase", touch: 11, gold: [1, 2], color: "#c9a64a" },
+        wolf: { name: "Grey Wolf", hp: 18, speed: 100, r: 7, ai: "chase", touch: 8, gold: [1, 2], color: "#8d8d99" },
+        shroom: { name: "Puffshroom", hp: 12, speed: 60, r: 6, ai: "kamikaze", boom: { dmg: 13, r: 24 }, gold: [1, 2], color: "#c0392b" },
+        scorpion: { name: "Dune Scorpion", hp: 26, speed: 58, r: 8, ai: "chase", touch: 12, gold: [2, 3], color: "#c8963a" },
+        sandWraith: { name: "Sand Wraith", hp: 22, speed: 30, r: 7, ai: "ranged", shot: { dmg: 10, speed: 150, every: 1.8, bolt: true }, gold: [2, 3], color: "#d8c08a" },
+        yeti: { name: "Yeti", hp: 60, speed: 0, r: 10, ai: "leap", leap: { dmg: 18, r: 26, every: 2.6 }, gold: [3, 5], color: "#eef4ff" },
+        frostBat: { name: "Frost Bat", hp: 9, speed: 105, r: 5, ai: "chase", touch: 6, gold: [0, 1], color: "#8fd8ff" }
     };
     const ELITE = { hp: 4, size: 1.4, dmg: 1.5, drops: 4 };
     // crates and barrels in the buildings: break them for loot
@@ -846,6 +855,8 @@
     const MAT_DROPS = {
         imp: [["fang", 0.35], ["feather", 0.25], ["ember", 0.04]], boneWarrior: [["bone", 0.4], ["rustyBlade", 0.25]], spearthrower: [["bone", 0.4], ["spearTip", 0.25]], axeThrower: [["axehead", 0.3], ["leather", 0.3]],
         spider: [["silk", 0.35], ["venomSac", 0.2]], spiderling: [["silk", 0.2]], ironGuard: [["iron", 0.4], ["cog", 0.2]], toad: [["slime", 0.4], ["toadSkin", 0.25]], iceGuardian: [["frost", 0.3], ["iceShard", 0.2]],
+        fieldRat: [["leather", 0.15], ["herb", 0.2]], scarecrow: [["branch", 0.5], ["flower", 0.2]], wolf: [["fang", 0.35], ["leather", 0.3]], shroom: [["shroom", 0.45], ["moss", 0.2]],
+        scorpion: [["venomSac", 0.3], ["cactus", 0.2]], sandWraith: [["ember", 0.15], ["cactus", 0.25]], yeti: [["leather", 0.35], ["frost", 0.3], ["iceShard", 0.1]], frostBat: [["frost", 0.25], ["feather", 0.2]],
         crate: [["branch", 0.6]], barrel: [["branch", 0.45]], // (🪵 the wood of a broken crate or barrel)
         ashira: [["queenSilk", 1]], kalidor: [["sandCore", 1]], shaiKhold: [["frostHeart", 1]], rattlebones: [["captainJaw", 1]],
         // (the lesser and greater bosses: a haul of their kin's parts — and a chance at the land's own treasure)
@@ -921,24 +932,24 @@
     const BANDS = [[0.62, 1], [0.3, 0.62], [0, 0.3]]; // (by the gate · the middle · the far end)
     const REGIONS = {
         south: { name: "The Farmlands", icon: "🌾", dir: "South", boss: "rattlebones", lesser: ["impLord", "clatter"], mult: 1, foes: "Bone raiders and imps",
-            zones: [{ name: "🌾 The wheat fields", pool: ["imp", "boneWarrior"], node: "herb", node2: "flower", colors: ["#8a9a3c", "#829236"] },
-                { name: "🍎 The old orchard", pool: ["boneWarrior", "spearthrower", "imp"], node: "herb", node2: "flower", colors: ["#5c8f40", "#56883b"] },
-                { name: "⛺ The raiders' camp", pool: ["boneWarrior", "spearthrower", "axeThrower"], node: "ore", node2: "flower", colors: ["#7f7350", "#796d4b"] }],
+            zones: [{ name: "🌾 The wheat fields", pool: ["imp", "boneWarrior", "fieldRat"], node: "herb", node2: "flower", colors: ["#8a9a3c", "#829236"] },
+                { name: "🍎 The old orchard", pool: ["boneWarrior", "spearthrower", "imp", "scarecrow"], node: "herb", node2: "flower", colors: ["#5c8f40", "#56883b"] },
+                { name: "⛺ The raiders' camp", pool: ["boneWarrior", "spearthrower", "axeThrower", "scarecrow", "fieldRat"], node: "ore", node2: "flower", colors: ["#7f7350", "#796d4b"] }],
             obstacles: { tree: 12, rock: 6, pond: 1, wall: 4 } },
         west: { name: "The Spider Woods", icon: "🕸️", dir: "West", boss: "ashira", lesser: ["toadKing", "broodMother"], mult: 1.5, foes: "Spiders, axe throwers and toads",
-            zones: [{ name: "🌲 The woods' edge", pool: ["spider", "spiderling", "imp"], node: "shroom", node2: "moss", colors: ["#3f7a3a", "#3a7336"] },
-                { name: "🕸️ The webbed hollow", pool: ["spider", "axeThrower", "spiderling"], node: "shroom", node2: "moss", colors: ["#2f5a2c", "#2b5428"] },
-                { name: "🕷️ The nest", pool: ["spider", "toad", "axeThrower"], node: "herb", node2: "moss", colors: ["#2b3f2a", "#283a27"] }],
+            zones: [{ name: "🌲 The woods' edge", pool: ["spider", "spiderling", "imp", "wolf"], node: "shroom", node2: "moss", colors: ["#3f7a3a", "#3a7336"] },
+                { name: "🕸️ The webbed hollow", pool: ["spider", "axeThrower", "spiderling", "shroom"], node: "shroom", node2: "moss", colors: ["#2f5a2c", "#2b5428"] },
+                { name: "🕷️ The nest", pool: ["spider", "toad", "axeThrower", "wolf", "shroom"], node: "herb", node2: "moss", colors: ["#2b3f2a", "#283a27"] }],
             obstacles: { tree: 34, rock: 4, pond: 2, wall: 0 } },
         east: { name: "The Sunken Dunes", icon: "🏜️", dir: "East", boss: "kalidor", lesser: ["harrak", "colossus"], mult: 2, foes: "Axe throwers, iron guards and toads",
-            zones: [{ name: "🏜️ The dunes", pool: ["axeThrower", "spearthrower", "toad"], node: "ore", node2: "cactus", colors: ["#c2a266", "#ba9b60"] },
-                { name: "🌵 The cactus flats", pool: ["ironGuard", "toad", "axeThrower"], node: "ore", node2: "cactus", colors: ["#b08d55", "#a88650"] },
-                { name: "🏛️ The sunken ruins", pool: ["ironGuard", "spearthrower", "boneWarrior"], node: "ore", node2: "cactus", colors: ["#8a7552", "#836f4e"] }],
+            zones: [{ name: "🏜️ The dunes", pool: ["axeThrower", "spearthrower", "toad", "scorpion"], node: "ore", node2: "cactus", colors: ["#c2a266", "#ba9b60"] },
+                { name: "🌵 The cactus flats", pool: ["ironGuard", "toad", "axeThrower", "sandWraith"], node: "ore", node2: "cactus", colors: ["#b08d55", "#a88650"] },
+                { name: "🏛️ The sunken ruins", pool: ["ironGuard", "spearthrower", "boneWarrior", "scorpion", "sandWraith"], node: "ore", node2: "cactus", colors: ["#8a7552", "#836f4e"] }],
             obstacles: { tree: 8, rock: 14, pond: 1, wall: 8 } },
         north: { name: "The Frost Peaks", icon: "❄️", dir: "North", boss: "shaiKhold", lesser: ["frostwarden", "frozenChampion"], mult: 2.6, foes: "Ice guardians and iron guards",
-            zones: [{ name: "🌲 The pine slopes", pool: ["iceGuardian", "ironGuard", "spearthrower"], node: "frost", node2: "snowbloom", colors: ["#a9bfcf", "#a2b8c8"] },
-                { name: "🏔️ The ice fields", pool: ["iceGuardian", "ironGuard", "toad"], node: "frost", node2: "snowbloom", colors: ["#c9dbe8", "#c2d4e1"] },
-                { name: "🧊 The Frost King's hall", pool: ["iceGuardian", "ironGuard"], node: "ore", node2: "snowbloom", colors: ["#8fa8c4", "#88a1bd"] }],
+            zones: [{ name: "🌲 The pine slopes", pool: ["iceGuardian", "ironGuard", "spearthrower", "frostBat"], node: "frost", node2: "snowbloom", colors: ["#a9bfcf", "#a2b8c8"] },
+                { name: "🏔️ The ice fields", pool: ["iceGuardian", "ironGuard", "toad", "yeti"], node: "frost", node2: "snowbloom", colors: ["#c9dbe8", "#c2d4e1"] },
+                { name: "🧊 The Frost King's hall", pool: ["iceGuardian", "ironGuard", "yeti", "frostBat"], node: "ore", node2: "snowbloom", colors: ["#8fa8c4", "#88a1bd"] }],
             obstacles: { tree: 16, rock: 12, pond: 2, wall: 4 } }
     };
     const zoneAt = (road, y) => { const i = BANDS.findIndex(([a, b]) => y / WILDS.ph >= a && y / WILDS.ph <= b); return REGIONS[road].zones[i < 0 ? 0 : i]; };
@@ -968,7 +979,10 @@
         packs.push({ zone: 2, ...elite, types: [pick(r, R.zones[2].pool)], elite: true, mult: R.mult * 1.4 });
         // (and a second thing growing in each place — placed last, so the rest of the map is as it was)
         [[0, 5], [1, 5], [2, 5]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p && R.zones[band].node2) nodes.push({ kind: R.zones[band].node2, ...p }); } });
-        return { road, gate, camp, lair, lairs, obstacles, nodes, props, packs };
+        // 🪨 the land's own things about (placed last — the rest of the map is as it was)
+        const decor = [], D2 = LAND_DECOR[road];
+        if (D2) for (let i = 0; i < D2.n; i++) { const p = place(i % 3, 6); if (p) decor.push({ kind: pick(r, D2.kinds), ...p, seed: Math.floor(r() * 1000) }); }
+        return { road, gate, camp, lair, lairs, obstacles, nodes, props, packs, decor };
     }
     /* 🌍 the open world (2026-12, stage 2): one map — Hearthmoor's walls in the middle, a meadow round them, and
        the four lands around that: the 🌾 Farmlands south, the 🕸️ Spider Woods west, the 🏜️ Sunken Dunes east,
@@ -994,13 +1008,47 @@
     // how far out into its land a point is, as regionMap measures it (y: 0 at the far end … WILDS.ph by the town) — its zone
     const landDepth = (road, x, y) => LANDS[road].ly(x, y);
     const worldZoneAt = (x, y) => { const road = landAt(x, y); return road ? { road, zone: zoneAt(road, landDepth(road, x, y)) } : null; };
+    /* 🧑 Hearthmoor's townsfolk (2026-12: they wandered the whole square and stood on each other — hard to talk to
+       the right one): each strolls only in their own patch (TOWN_ROAM either side of where they live), and no two
+       patches touch (a gap of TOWN_GAP at least). Elda joins them once Story 1's done. */
+    const TOWN_ROAM = { x: 0.04, y: 0.05 }, TOWN_GAP = 0.015;
+    const TOWNSFOLK = [
+        { icon: "🧑‍🌾", fx: 0.32, fy: 0.72, says: ["The south road's crawling with bone raiders…", "Elda always knew what to do. We miss her.", "Rats in the wheat again. And scarecrows that walk!"] },
+        { icon: "👵", fx: 0.7, fy: 0.3, says: ["The town furnace fuses things, dear — try two together!", "Tired, dear? Hilde at the tavern has a warm bed."] },
+        { icon: "🧒", fx: 0.35, fy: 0.32, says: ["Try your weapon on the dummy!", "I want to be a Warden like Elda one day!"] },
+        { icon: "🧺", trade: "peddler", name: "Pip the Peddler", fx: 0.42, fy: 0.62, says: ["Fresh stock every day!", "Wares, adventurer? Only shards!"] },
+        { icon: "🧐", trade: "collector", name: "Mara the Collector", fx: 0.6, fy: 0.42, says: ["I pay double for what I'm after…", "Show me something rare, dear."] },
+        { icon: "🔧", trade: "tinker", name: "Old Tom the Tinker", fx: 0.62, fy: 0.68, says: ["A mystery bundle? Never know what's in it!", "Bits and bobs, bits and bobs…"] }
+    ];
+    const ELDA_AT = { fx: 0.5, fy: 0.5 };
+    // a townsperson's patch, as fractions of the square: { x0, x1, y0, y1 }
+    const townRoam = (w) => ({ x0: w.fx - TOWN_ROAM.x, x1: w.fx + TOWN_ROAM.x, y0: w.fy - TOWN_ROAM.y, y1: w.fy + TOWN_ROAM.y });
+    /* 🛡️ out of each gate (2026-12): a guard just outside the town's gate, and a scout at the land's camp — talk to
+       them: what lives out there, its bosses, a word of advice */
+    const GATE_FOLK = {
+        south: { guard: { icon: "💂", name: "Sergeant Bren", says: ["The Farmlands — rats in the wheat, raiders further on.", "Mind the scarecrows. They walk at night. And day."] },
+            scout: { icon: "🧑‍🌾", name: "Wren the Farmhand", says: ["The raiders' camp is past the orchard — bring potions.", "Captain Rattlebones holds the far end."] },
+            tip: "Field rats come in a rush but fall to one hit — swing wide. Scarecrows are slow: hit, step back, hit again." },
+        west: { guard: { icon: "💂‍♀️", name: "Corporal Ivy", says: ["The Spider Woods. Watch your feet — the spiders burst.", "Wolves hunt at the woods' edge."] },
+            scout: { icon: "🏹", name: "Fenn the Ranger", says: ["Puffshrooms pop when they reach you — keep your distance.", "Ashira's nest is at the far end."] },
+            tip: "Puffshrooms and explosive spiders burst when they reach you — dash away, or hit them from range." },
+        east: { guard: { icon: "💂‍♂️", name: "Warden Tamsin", says: ["The Sunken Dunes — scorpions under every dune.", "Sand wraiths shoot from afar. Close in fast."] },
+            scout: { icon: "🧕", name: "Salma the Guide", says: ["The ruins are at the far end — Kalidor waits there.", "Cactus needles grow back. Don't stand in them."] },
+            tip: "Dune scorpions hit hard up close — keep moving. Sand wraiths stay back and shoot: rush them." },
+        north: { guard: { icon: "🧔", name: "Old Harl", says: ["The Frost Peaks. Few come back from there.", "Frost bats come in flocks. Yetis leap — watch for the shadow."] },
+            scout: { icon: "🧝", name: "Ysolde the Climber", says: ["The Frost King's hall is at the very top.", "Shai-Khold sleeps there… for now."] },
+            tip: "A yeti leaps where you stand — move when it crouches. The north is the toughest land: come strong." }
+    };
+    /* 🪨 each land's own things about (2026-12, "more elements"): just for the look — nothing to walk round
+       (LAND_DECOR: what's about in each, and how many) */
+    const LAND_DECOR = { south: { kinds: ["hay", "fence", "wheat"], n: 34 }, west: { kinds: ["mushroom", "log", "fern"], n: 34 }, east: { kinds: ["skull", "pillar", "dune"], n: 30 }, north: { kinds: ["crystal", "snowpine", "icerock"], n: 32 } };
     // 🌼 the meadow's packs: how far out from the town's gate (0…1 of the way to the land) and how far to the side (−1…1)
     const MEADOW = { gap: 170, mult: 0.75, toward: 0.35, at: [[0.12, -0.3], [0.5, 0.45], [0.85, -0.2]] }; // (the first in sight a few steps out of the gate)
     const inCorner = (x, y) => { const S = WORLD.side, M = WORLD.mid; return (x < S || x >= S + M) && (y < S || y >= S + M); };
     function worldMap() {
         const S = WORLD.side, M = WORLD.mid, c = { x: WORLD.pw / 2, y: WORLD.ph / 2 }, half = WORLD.town / 2;
         const town = { ...c, half, gates: { north: { x: c.x, y: c.y - half - 18 }, south: { x: c.x, y: c.y + half + 18 }, west: { x: c.x - half - 18, y: c.y }, east: { x: c.x + half + 18, y: c.y } } };
-        const out = { town, lands: {}, obstacles: [], nodes: [], props: [], packs: [], camps: [], lairs: [] };
+        const out = { town, lands: {}, obstacles: [], nodes: [], props: [], packs: [], camps: [], lairs: [], decor: [], folk: [] };
         ROADS.forEach(road => {
             const L = LANDS[road], m = regionMap(road);
             const P = (p) => { const [x, y] = L.to(p.x, p.y); return { ...p, x, y, road }; };
@@ -1010,6 +1058,11 @@
             m.packs.forEach(pk => out.packs.push(P(pk)));
             out.camps.push(P(m.camp));
             m.lairs.forEach(l => out.lairs.push({ ...P(l), boss: l.boss, tier: l.tier }));
+            m.decor.forEach(o => out.decor.push(P(o)));
+            // 🛡️ the guard just outside the town's gate (off to the side of the way out), the scout at the land's camp
+            const F = GATE_FOLK[road], gt = town.gates[road], out1 = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] }[road], cp = P(m.camp);
+            out.folk.push({ ...F.guard, road, role: "guard", x: gt.x + out1[0] * 34 + out1[1] * 46, y: gt.y + out1[1] * 34 + out1[0] * 46 });
+            out.folk.push({ ...F.scout, road, role: "scout", x: cp.x - 40, y: cp.y + 6 });
             out.lands[road] = { entry: P(m.gate) }; // (where the land meets the meadow)
         });
         /* 🌼 the meadow round the town (2026-12: it was all grass — "just green grass" out of a gate): MEADOW.packs
@@ -1066,7 +1119,7 @@
         ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, whereFound, TRADE, BOSS_MATS, tradeBuy, tradePays, peddlerStock, collectorWants, rollBundle, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
         LEVELS, isGear, levelCap, xpToNext, gearEntry, gearAdd, addXp, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, levelBonus, fuseChance, afterFail, startLevel, recipeToLearn,
         WILDS, ROADS, BANDS, REGIONS, zoneAt, regionMap, blockedAt, STORY, roadOpen, nextRoad, SELL, sellPrice,
-        WORLD, LANDS, landAt, landDepth, worldZoneAt, inCorner, worldMap, worldBlocked, MEADOW,
+        WORLD, LANDS, landAt, landDepth, worldZoneAt, inCorner, worldMap, worldBlocked, MEADOW, TOWN_ROAM, TOWN_GAP, TOWNSFOLK, ELDA_AT, townRoam, GATE_FOLK, LAND_DECOR,
         CLASSES, CLASS_IDS, ABILITIES, SKILL, SKILL_KEYS, skillPoints, cleanAlloc, pointsLeft,
         KEEP_ACH, KEEP_ACH_BY_ID, keepAchStats, keepAchTiers, keepAchClaimedOf, keepAchProgress, keepAchRewards, keepAchTotal, MAT_DESC, itemDesc, TAVERN, SMITH, smithMakes, smithFee, HAGGLE, HAGGLE_LUCK, luckShare, haggleStart, haggleAsk, haggleTake, haggleFor, MARKET, marketRate, haggleBuyStart, haggleOffer, haggleBuyFor, marketStock, BOARD, boardShows, boardTakes, boardSlot, boardNext, boardQuests,
         hashString, rng, TIER, BASE, STATS_BY_SLOT, CAPS, STAT_INFO, tierOf, WEAPONS, FIND_WEAPONS, HELD_WEAPON, weaponFor, statsOf,

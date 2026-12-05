@@ -180,6 +180,9 @@
         .ach-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ffd24a, #7ddc92); }
         .ach-n { font-size: .66rem; color: var(--dim); font-weight: 800; }
         .item.ach.on { opacity: .7; }
+        /* 🛡️ a guard's or a scout's word: each place's monsters, drawn */
+        .folk-zones li { margin-bottom: 6px; } .folk-zones .foes { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+        .folk-zones .foe { display: inline-flex; align-items: center; gap: 3px; font-size: .78rem; } .foe-pic { width: 26px; height: 26px; }
         /* 🏆 tiers: a pip for each (gold: claimed, green: ready) and what the next one gives */
         .item.ach .tier { font-size: .7rem; color: var(--dim); font-weight: 800; margin-left: 4px; }
         .pips { display: flex; gap: 3px; margin-top: 4px; } .pips i { flex: 1; max-width: 22px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
@@ -852,15 +855,7 @@
         { id: "smith", icon: "⚒️", fx: 0.33, fy: 0.8, door: 22, top: 62 },
         { id: "board", icon: "📋", fx: 0.67, fy: 0.8, door: 16, top: 44 }
     ];
-    const WALKERS = [
-        { icon: "🧑‍🌾", fx: 0.32, fy: 0.72, says: ["The south road's crawling with bone raiders…", "Elda always knew what to do. We miss her."] },
-        { icon: "👵", fx: 0.7, fy: 0.3, says: ["The town furnace fuses things, dear — try two together!", "Tired, dear? Hilde at the tavern has a warm bed."] },
-        { icon: "🧒", fx: 0.35, fy: 0.32, says: ["Try your weapon on the dummy!", "I want to be a Warden like Elda one day!"] },
-        // 🧺 the traders (what they trade stays in The Keep): walk up and they'll stop for you
-        { icon: "🧺", trade: "peddler", name: "Pip the Peddler", fx: 0.42, fy: 0.62, says: ["Fresh stock every day!", "Wares, adventurer? Only shards!"] },
-        { icon: "🧐", trade: "collector", name: "Mara the Collector", fx: 0.6, fy: 0.42, says: ["I pay double for what I'm after…", "Show me something rare, dear."] },
-        { icon: "🔧", trade: "tinker", name: "Old Tom the Tinker", fx: 0.62, fy: 0.68, says: ["A mystery bundle? Never know what's in it!", "Bits and bobs, bits and bobs…"] }
-    ];
+    const WALKERS = D.TOWNSFOLK; // (🧑 each strolls in a patch of their own — D.townRoam)
     const ROAD_DIR = { north: "⬆️", south: "⬇️", west: "⬅️", east: "➡️" };
     function stationLabel(id) {
         const st = STATIONS.find(x => x.id === id);
@@ -900,9 +895,9 @@
         [[0.36, 0.3], [0.64, 0.3], [0.36, 0.54], [0.64, 0.54]].forEach(([fx, fy]) => { const p = at(fx, fy); G.things.push({ kind: "lamp", x: p.x, y: p.y }); solid(p.x - 2, p.y - 2, p.x + 2, p.y + 2); });
         [[0.43, 0.02], [0.57, 0.02]].forEach(([fx, fy]) => { const p = at(fx, fy); G.things.push({ kind: "banner", x: p.x, y: p.y - 10 }); });
         [[0.4, 0.47], [0.6, 0.47], [0.42, 0.35], [0.58, 0.35]].forEach(([fx, fy], i) => { const p = at(fx, fy); G.things.push({ kind: "flowers", x: p.x, y: p.y, seed: i }); });
-        WALKERS.forEach(w => { const p = at(w.fx, w.fy); G.walkers.push({ walker: true, icon: w.icon, says: w.says, ...(w.trade ? { kind: "trader", trade: w.trade, name: w.name } : {}), x: p.x, y: p.y, r: 5, tx: p.x, ty: p.y, wait: 1 + rnd() * 2, walk: 0, face: 1, said: -99, line: 0 }); });
+        WALKERS.forEach(w => { const p = at(w.fx, w.fy); G.walkers.push({ walker: true, icon: w.icon, says: w.says, box: D.townRoam(w), ...(w.trade ? { kind: "trader", trade: w.trade, name: w.name } : {}), x: p.x, y: p.y, r: 5, tx: p.x, ty: p.y, wait: 1 + rnd() * 2, walk: 0, face: 1, said: -99, line: 0 }); });
         // ✅ Elda's home: she stands in the square
-        if (story().cleared.north) { const p = at(0.5, 0.56); G.walkers.push({ walker: true, elda: true, icon: "💂‍♀️", says: ["Thank you, friend. Hearthmoor is safe again.", "A ship came in from Saltmere… I wonder."], x: p.x, y: p.y, r: 5, tx: p.x, ty: p.y, wait: 2, walk: 0, face: 1, said: -99, line: 0 }); }
+        if (story().cleared.north) { const p = at(D.ELDA_AT.fx, D.ELDA_AT.fy); G.walkers.push({ walker: true, elda: true, box: D.townRoam(D.ELDA_AT), icon: "💂‍♀️", says: ["Thank you, friend. Hearthmoor is safe again.", "A ship came in from Saltmere… I wonder."], x: p.x, y: p.y, r: 5, tx: p.x, ty: p.y, wait: 2, walk: 0, face: 1, said: -99, line: 0 }); }
         // stone paths from the fountain to every door
         G.pathTiles = new Set();
         const ends = [...doors.map(d => ({ x: d.x, y: d.y })), { x: yard.x, y: yard.y - 22 }, guide];
@@ -963,7 +958,7 @@
             if (w.wait > 0) { w.wait -= dt; }
             else {
                 const d = Math.hypot(w.tx - w.x, w.ty - w.y);
-                if (d < 3) { w.wait = 1.5 + rnd() * 3; const t = roomSpot(r, 0.15 + rnd() * 0.7, 0.2 + rnd() * 0.7); w.tx = t.x; w.ty = t.y; }
+                if (d < 3) { w.wait = 1.5 + rnd() * 3; const B = w.box || { x0: 0.15, x1: 0.85, y0: 0.2, y1: 0.9 }, t = roomSpot(r, B.x0 + rnd() * (B.x1 - B.x0), B.y0 + rnd() * (B.y1 - B.y0)); w.tx = t.x; w.ty = t.y; } // (only in their own patch)
                 else {
                     const ox = w.x, oy = w.y, sp = 16 * dt;
                     moveEnt(w, (w.tx - w.x) / d * sp, (w.ty - w.y) / d * sp);
@@ -1009,6 +1004,9 @@
         const g0 = W2(M.town.gates[out].x, M.town.gates[out].y), dir = GATE_OUT[out];
         Object.assign(G.player, { x: g0.x + dir[0] * 44, y: g0.y + dir[1] * 44 });
         M.camps.forEach(c => { const p = W2(c.x, c.y); G.things.push({ kind: "fire", x: p.x, y: p.y, benches: true }, { kind: "merchant", x: p.x + 40, y: p.y - 4 }); }); // (🧙 a wandering merchant by each land's fire)
+        // 🛡️ a guard outside each gate, a scout at each land's camp — talk to them (D.GATE_FOLK); 🪨 each land's own things about
+        M.folk.forEach(f => { const p = W2(f.x, f.y); G.things.push({ ...f, kind: "folk", x: p.x, y: p.y, said: -99, line: 0, wait: 1, walk: 0, face: f.role === "guard" ? -1 : 1 }); });
+        M.decor.forEach(o => { const p = W2(o.x, o.y); G.things.push({ kind: "decor", deco: o.kind, road: o.road, x: p.x, y: p.y, seed: o.seed || 0 }); });
         M.lairs.forEach(l => {
             const p = W2(l.x, l.y), lt = l.r / TILE;
             // the lair as a "room" (tiles) for the boss's attacks
@@ -1186,6 +1184,7 @@
     function openGuide() {
         openSheet(`<div class="sheet-hero"><span class="big">🧭</span><span><small>The guide</small><b>Welcome to ${esc(STORY1.city)}!</b></span></div>
             <ul><li>👴 <b>Elder Bram</b> (bottom right): the story — where to go next</li><li>🚪 <b>The four gates</b> open onto one big world: the 🌾 Farmlands south, the 🕸️ Spider Woods west, the 🏜️ Sunken Dunes east, the ❄️ Frost Peaks north — go anywhere, but the further lands are much tougher, and each boss sleeps till the one before it's beaten. Walk back in through any gate (or ☰ → 🏘️ Head home when nothing's after you) to keep what you found — fall, and you keep half</li>
+                <li>🛡️ <b>Out of each gate</b>: a guard just outside, and a scout at the land's camp — talk to them: what lives out there (each land has monsters of its own), its bosses, a tip</li>
                 <li>🔥 <b>The furnace</b> (bottom left): fuses two things (it shows the chance first; a miss costs only one of them, and makes the next try likelier) · 🎒 your bag holds everything you find — no limit · <b>B</b> opens it</li>
                 <li>🛒 <b>The shop</b>: 🧪 potions and elixirs for 🔶 shards (the Keep's own money); things to wear for ✨</li>
                 <li>🏪 <b>The market</b>: sell what you find and buy his wares — each shows its 📊 market rate; take Gideon's price or haggle (push too hard and he won't deal in it today) · ⚒️ <b>The smithy</b>: Brann makes anything you know the recipe for, for sure, for 🔶</li>
@@ -2120,6 +2119,7 @@
             if (t.kind === "merchant" && d < 26) near = t;
             if (t.kind === "station" && d < 30) near = t;
             if (t.kind === "guide" && d < 24) near = t;
+            if (t.kind === "folk") { if (d < 26) near = t; if (d < 70 && G.time - t.said > 6) { t.said = G.time; t.line = (t.line + 1) % t.says.length; } } // (🛡️ they call out as you pass)
             if (t.kind === "exit" && d < 30) near = t;
             if (t.kind === "fountain" && d < 36 && !G.tossing) near = t;
         }
@@ -2140,6 +2140,7 @@
         if (t.kind === "trader") return { peddler: "🧺 Pip the Peddler — see today's wares?", collector: "🧐 Mara the Collector — what's she after?", tinker: "🔧 Old Tom — a mystery bundle?" }[t.trade];
         if (t.kind === "weapon") { const w = D.WEAPONS[t.weapon]; return `${w.icon} ${w.name} — take a look?`; }
         if (t.kind === "guide") return "🧭 The guide — any tips?";
+        if (t.kind === "folk") return `${t.icon} ${t.name} — what's out there?`;
         if (t.kind === "exit") return `🏘️ Into ${STORY1.city} by the ${t.gate || "town"} gate? (you keep what you found)`;
         if (t.kind === "fountain") return "⛲ Toss 10 🔶 in for luck?";
         return "Use it?";
@@ -2247,6 +2248,22 @@
         if (t.kind === "weapon") return offerWeapon(t, "floor");
         if (t.kind === "merchant") return openMerchant(t);
         if (t.kind === "trader") return openTrader(t.trade);
+        if (t.kind === "folk") return talkFolk(t);
+    }
+    /* 🛡️ a gate's guard or a land's scout: what lives out there (each place's monsters, drawn), its three bosses —
+       beaten, awake or asleep — and a word of advice (D.GATE_FOLK) */
+    function talkFolk(t) {
+        const R = D.REGIONS[t.road], F = D.GATE_FOLK[t.road];
+        const pic = (type) => { try { return `<img class="foe-pic" src="${foeSprite(type, 64, 0, false).toDataURL()}" alt="">`; } catch (e) { return ""; } };
+        const zones = R.zones.map(z => `<li><b>${esc(z.name)}</b><span class="foes">${[...new Set(z.pool)].map(k => `<span class="foe">${pic(k)}${esc(D.ENEMIES[k].name)}</span>`).join("")}</span></li>`).join("");
+        const bosses = (G.lairs || []).filter(l => l.road === t.road).sort((a, b) => D.bossTier(a.boss) - D.bossTier(b.boss)).map(l => {
+            const B = D.BOSSES[l.boss], st = l.done ? "✅ beaten" : D.bossTier(l.boss) !== 3 || roadOpen(l.road) ? "👑 awake" : "💤 asleep";
+            return `<li>${B.icon} <b>${esc(B.name)}</b> <small>· ${["", "by the town", "in the middle", "at the far end"][D.bossTier(l.boss)]} · ${st}</small></li>`; }).join("");
+        openSheet(`<div class="sheet-hero"><span class="big">${t.icon}</span><span><small>${t.role === "guard" ? `The ${R.dir.toLowerCase()} gate` : `${R.icon} The camp`}</small><b>${esc(t.name)}</b></span></div>
+            <p class="talk">"${esc(t.says[t.line] || t.says[0])}"</p>
+            <h2 style="font-size:.95rem">${R.icon} ${esc(R.name)} — what lives there</h2><ul class="lines folk-zones">${zones}</ul>
+            <h2 style="font-size:.95rem">👑 Its bosses</h2><ul class="lines">${bosses}</ul>
+            <p class="sub">💡 ${esc(F.tip)}</p>`, [{ label: "👍 Thanks", main: true, id: "folkOk", go: () => closeSheet() }]);
     }
     /* 🧺 Hearthmoor's traders: everything stays in The Keep — bought things go in your bag (they aren't
        your account's, so not in your Character), sold things pay 🔶 shards. Today's picks: D.peddlerStock /
@@ -3003,6 +3020,62 @@
         if (hat) A.poly(g, [[16, 11], [32, 11], [30, 6], [24, 4], [18, 6]], "#6a5a48");                           // a rusty helm
     }
     const FOE_ART = {
+        // 🐾 (2026-12) each land's own — 🌾 a field rat, a walking scarecrow
+        fieldRat(g, f) { const st = f ? 1.5 : -1.5;
+            A.line(g, [[10, 38], [4, 34], [3, 28]], "#d89a9a", 1.8);                                                                      // tail
+            A.oval(g, 16 + st, 42, 2.5, 1.5, "#5a4a3a", true); A.oval(g, 30 - st, 42, 2.5, 1.5, "#5a4a3a", true);                       // feet
+            A.oval(g, 23, 35, 12, 7.5, "#8a7a6a", true); A.oval(g, 22, 37, 7, 3.5, "#b8a898", false);                                    // body
+            A.oval(g, 34, 31, 7, 5.5, "#8a7a6a", true, -0.3); A.dot(g, 31, 25.5, 3.4, "#d89a9a", true); A.dot(g, 31, 25.5, 1.6, "#b86a6a"); // head, ear
+            A.dot(g, 40.5, 32.5, 1.6, "#3a1a1a"); A.dot(g, 36, 29.5, 1.3, "#1a0a0a"); A.line(g, [[40, 33], [45, 31]], "#3a3030", 0.8); A.line(g, [[40, 33.5], [45, 35]], "#3a3030", 0.8); },
+        scarecrow(g, f) { const sw = f ? 1 : -1;
+            A.line(g, [[24, 46], [24, 14]], OUT, 4); A.line(g, [[24, 46], [24, 14]], "#8a6440", 2.4);                                      // the post
+            A.line(g, [[8 + sw, 24], [40 + sw, 24]], OUT, 3.6); A.line(g, [[8 + sw, 24], [40 + sw, 24]], "#8a6440", 2);                  // the crossbar
+            A.poly(g, [[13, 21], [35, 21], [33, 36], [15, 36]], "#4a7fc0"); A.poly(g, [[19, 26], [24, 26], [24, 31], [19, 31]], "#c0392b", false); // patched shirt
+            A.poly(g, [[8 + sw, 22], [5 + sw, 28], [10 + sw, 26]], "#e8c860", false); A.poly(g, [[40 + sw, 22], [43 + sw, 28], [38 + sw, 26]], "#e8c860", false); // straw hands
+            A.dot(g, 24, 14, 7.5, "#d8c08a", true); A.line(g, [[20, 17], [22, 18], [24, 17], [26, 18], [28, 17]], "#3a2a1a", 1);       // sack head, stitched mouth
+            A.line(g, [[19.5, 11.5], [22, 13.5]], "#3a2a1a", 1.2); A.line(g, [[22, 11.5], [19.5, 13.5]], "#3a2a1a", 1.2); A.dot(g, 27.5, 12.5, 1.6, "#1a0a0a"); // an X eye, a button eye
+            A.poly(g, [[12, 9], [36, 9], [30, 7], [27, 0], [21, 0], [18, 7]], "#c9a64a"); },                                               // straw hat
+        // 🕸️ a grey wolf, a puffshroom
+        wolf(g, f) { const st = f ? 2 : -2;
+            A.line(g, [[8, 30], [3, 24]], OUT, 4); A.line(g, [[8, 30], [3, 24]], "#8d8d99", 2.4);                                        // tail
+            A.line(g, [[13 + st, 36], [12 + st, 44]], OUT, 3.4); A.line(g, [[19 - st, 36], [20 - st, 44]], OUT, 3.4); A.line(g, [[29 + st, 36], [28 + st, 44]], OUT, 3.4); A.line(g, [[34 - st, 36], [35 - st, 44]], OUT, 3.4); // legs
+            A.oval(g, 23, 32, 14, 7, "#8d8d99", true); A.oval(g, 22, 35, 9, 3, "#c9c9d2", false);                                         // body
+            A.poly(g, [[33, 26], [38, 18], [41, 24], [47, 29], [44, 33], [36, 33]], "#8d8d99"); A.poly(g, [[37, 20], [38, 13], [41, 20]], "#6a6a78"); // head, ear
+            A.dot(g, 40.5, 25, 1.4, "#ffd24a"); A.dot(g, 46.5, 29.5, 1.3, "#1a1a1a"); A.line(g, [[42, 32], [45, 32.5]], "#fff", 1); },
+        shroom(g, f) { const st = f ? 1 : -1;
+            A.oval(g, 19 + st, 44, 3, 1.8, "#efe2c8", true); A.oval(g, 29 - st, 44, 3, 1.8, "#efe2c8", true);                           // little feet
+            A.poly(g, [[17, 28], [31, 28], [32, 43], [16, 43]], "#efe2c8");                                                              // stem
+            A.dot(g, 20.5, 35, 1.8, "#1a0a0a"); A.dot(g, 27.5, 35, 1.8, "#1a0a0a"); A.line(g, [[18, 32], [22.5, 33.5]], "#1a0a0a", 1.2); A.line(g, [[30, 32], [25.5, 33.5]], "#1a0a0a", 1.2); // cross eyes
+            g.beginPath(); g.ellipse(24, 28, 17, 13, 0, Math.PI, 0); g.closePath(); g.fillStyle = "#c0392b"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke(); // the cap
+            [[16, 21, 2.6], [26, 18, 3.2], [33, 24, 2.2], [21, 26, 1.8]].forEach(([x, y, r]) => A.dot(g, x, y, r, "#fff4e0"));
+            if (f) [[8, 22], [40, 20], [12, 14]].forEach(([x, y]) => A.dot(g, x, y, 1.2, "rgba(255,240,180,.8)")); },                  // spores
+        // 🏜️ a dune scorpion, a sand wraith
+        scorpion(g, f) { const st = f ? 1.5 : -1.5;
+            for (let i = 0; i < 3; i++) { A.line(g, [[16 + i * 6, 38], [12 + i * 6 + st, 44]], OUT, 2); A.line(g, [[18 + i * 6, 38], [22 + i * 6 - st, 44]], OUT, 2); } // legs
+            A.oval(g, 24, 36, 12, 6, "#c8963a", true); [18, 24, 30].forEach(x => A.line(g, [[x, 31], [x, 41]], "#9a6a2a", 1));           // body, its plates
+            A.line(g, [[12, 34], [6, 26], [8, 16], [16, 12]], OUT, 5); A.line(g, [[12, 34], [6, 26], [8, 16], [16, 12]], "#c8963a", 3);   // the tail, curled over
+            A.poly(g, [[15, 10], [21, 12], [16, 15]], "#3a2a1a");                                                                         // the sting
+            A.oval(g, 39, 31, 5, 3, "#c8963a", true, -0.4); A.poly(g, [[42, 27], [47, 25], [45, 30]], "#c8963a"); A.poly(g, [[43, 33], [47, 36], [42, 36]], "#c8963a"); // a claw
+            A.dot(g, 34, 33, 1.3, "#1a0a0a"); A.dot(g, 31, 33, 1.1, "#1a0a0a"); },
+        sandWraith(g, f) { const fl = f ? 1.5 : -1.5;
+            A.poly(g, [[12, 42 + fl], [16, 18], [24, 6], [32, 18], [36, 42 - fl], [31, 38], [27, 44 + fl], [23, 38], [19, 44 - fl]], "#d8c08a"); // the tattered robe
+            A.poly(g, [[17, 20], [24, 9], [31, 20], [29, 26], [19, 26]], "#5a4630", false);                                               // the hood's dark
+            A.oval(g, 21.5, 20, 2, 1.4, "#ffe27a", false); A.oval(g, 26.5, 20, 2, 1.4, "#ffe27a", false);                                 // eyes
+            A.line(g, [[33, 26], [40, 24]], OUT, 3); A.line(g, [[33, 26], [40, 24]], "#d8c08a", 1.6); A.dot(g, 42, 23.5, 2.6, "rgba(255,200,90,.85)"); // a hand, a glow
+            [[10, 44], [38, 46], [6, 40]].forEach(([x, y]) => A.dot(g, x, y, 1, "rgba(216,192,138,.7)")); },
+        // ❄️ a yeti, a frost bat
+        yeti(g, f) { const st = f ? 2 : -2;
+            A.oval(g, 17 + st, 44, 5, 2.5, "#dfe9f5", true); A.oval(g, 31 - st, 44, 5, 2.5, "#dfe9f5", true);                           // big feet
+            A.oval(g, 24, 30, 15, 14, "#eef4ff", true); A.oval(g, 24, 34, 9, 8, "#dfe9f5", false);                                       // body
+            A.line(g, [[10, 24], [5, 36]], OUT, 7); A.line(g, [[10, 24], [5, 36]], "#eef4ff", 5); A.line(g, [[38, 24], [43, 36]], OUT, 7); A.line(g, [[38, 24], [43, 36]], "#eef4ff", 5); // arms
+            A.oval(g, 24, 16, 9, 8, "#eef4ff", true); A.oval(g, 24, 18, 6, 5, "#7aa0c8", false);                                         // head, blue face
+            A.dot(g, 21.5, 17, 1.3, "#1a1a2a"); A.dot(g, 26.5, 17, 1.3, "#1a1a2a"); A.line(g, [[21, 21], [27, 21]], "#1a1a2a", 1.2);
+            A.poly(g, [[22, 21], [23, 23.5], [24, 21]], "#fff", false); A.poly(g, [[25, 21], [26, 23.5], [27, 21]], "#fff", false); },    // fangs
+        frostBat(g, f) { const up = f ? -5 : 3;
+            A.poly(g, [[22, 26], [8, 18 + up], [3, 28 + up], [9, 26 + up], [12, 31], [17, 28]], "#5aa8d8"); A.poly(g, [[26, 26], [40, 18 + up], [45, 28 + up], [39, 26 + up], [36, 31], [31, 28]], "#5aa8d8"); // wings
+            A.oval(g, 24, 28, 6, 7, "#3a7aa8", true); A.poly(g, [[20, 22], [19, 16], [23, 21]], "#3a7aa8"); A.poly(g, [[28, 22], [29, 16], [25, 21]], "#3a7aa8"); // body, ears
+            A.dot(g, 22, 26, 1.5, "#dff6ff"); A.dot(g, 26, 26, 1.5, "#dff6ff"); A.poly(g, [[22.5, 30], [23.5, 32], [24.5, 30]], "#fff", false);
+            A.dot(g, 10, 36, 1, "rgba(220,240,255,.8)"); A.dot(g, 38, 38, 1, "rgba(220,240,255,.8)"); },
         imp(g, f) { const st = f ? 1.5 : -1.5;
             A.poly(g, [[16, 22], [5, 14], [8, 26], [3, 30], [15, 29]], "#4a1a3a"); A.poly(g, [[32, 22], [43, 14], [40, 26], [45, 30], [33, 29]], "#4a1a3a"); // wings
             A.line(g, [[30, 38], [38, 40], [40, 34]], "#a02a2a", 1.8); A.poly(g, [[40, 31], [42, 35], [38, 35]], "#a02a2a", false);       // tail
@@ -3086,7 +3159,7 @@
             A.dot(g, 22, 11, 1.8, "#ffe27a"); A.dot(g, 28.5, 11, 1.8, "#ffe27a"); A.poly(g, [[29, 16], [31, 21], [33, 16]], "#fff"); A.poly(g, [[25, 17], [26.5, 21], [28, 17]], "#fff"); }
     };
     // how tall each is drawn (world px), where its feet stand
-    const FOE_H = { imp: 19, boneWarrior: 23, spearthrower: 23, axeThrower: 23, spider: 17, spiderling: 11, ironGuard: 26, toad: 22, iceGuardian: 25, rattlebones: 50, ashira: 54, kalidor: 54, shaiKhold: 54 };
+    const FOE_H = { fieldRat: 13, scarecrow: 26, wolf: 20, shroom: 17, scorpion: 19, sandWraith: 25, yeti: 30, frostBat: 15, imp: 19, boneWarrior: 23, spearthrower: 23, axeThrower: 23, spider: 17, spiderling: 11, ironGuard: 26, toad: 22, iceGuardian: 25, rattlebones: 50, ashira: 54, kalidor: 54, shaiKhold: 54 };
     const foeCache = new Map();
     function foeSprite(type, px, frame, flash) {
         const key = type + "|" + px + "|" + frame + "|" + (flash ? 1 : 0);
@@ -3424,6 +3497,24 @@
         if (o.kind === "canopy" && o.style === "west") { ctx.fillStyle = "#1f3f1e"; circle(o.x, o.y - 14, 14, true); ctx.fillStyle = "#2b5428"; circle(o.x - 5, o.y - 19, 9, true); ctx.strokeStyle = "rgba(240,240,255,.45)"; ctx.lineWidth = 0.6; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(o.x, o.y - 14); ctx.lineTo(o.x + Math.cos(i * 1.6) * 12, o.y - 14 + Math.sin(i * 1.6) * 10); ctx.stroke(); } return; }
         if (o.kind === "canopy") { const sw = Math.sin(G.time * 1.3 + o.x) * 0.8; ctx.fillStyle = "#2d5a2a"; circle(o.x + sw, o.y - 14, 13, true); ctx.fillStyle = "#3b7a35"; circle(o.x - 5 + sw, o.y - 18, 9, true); circle(o.x + 6 + sw, o.y - 16, 8, true); ctx.fillStyle = "#4f9446"; circle(o.x - 2 + sw, o.y - 22, 6, true); }
     }
+    /* 🪨 each land's own things about (just for the look) */
+    function drawDecor(t) {
+        const x = t.x, y = t.y, k = t.seed % 7, T = G.time;
+        switch (t.deco) {
+            case "hay": shadow(x, y + 5, 9); ctx.fillStyle = "#d9b85a"; rrect(x - 9, y - 6, 18, 12, 4); ctx.fill(); ctx.fillStyle = "#b8963a"; ctx.fillRect(x - 9, y - 2, 18, 1.5); ctx.fillRect(x - 9, y + 2, 18, 1.5); ctx.fillStyle = "#f0d78a"; ctx.fillRect(x - 6, y - 5, 2, 3); return;
+            case "fence": ctx.fillStyle = "#8a6440"; [-10, 0, 10].forEach(dx => ctx.fillRect(x + dx - 1.5, y - 8, 3, 12)); ctx.fillRect(x - 12, y - 5, 24, 2); ctx.fillRect(x - 12, y, 24, 2); return;
+            case "wheat": ctx.strokeStyle = "#c9a64a"; ctx.lineWidth = 1.2; for (let i = -2; i <= 2; i++) { const sway = Math.sin(T * 1.6 + i + k) * 1.2; ctx.beginPath(); ctx.moveTo(x + i * 3, y + 4); ctx.lineTo(x + i * 3 + sway, y - 6); ctx.stroke(); ctx.fillStyle = "#e8c860"; ctx.beginPath(); ctx.ellipse(x + i * 3 + sway, y - 7, 1.3, 2.6, 0, 0, Math.PI * 2); ctx.fill(); } return;
+            case "mushroom": shadow(x, y + 3, 5); ctx.fillStyle = "#efe2c8"; ctx.fillRect(x - 1.5, y - 3, 3, 6); ctx.fillStyle = k % 2 ? "#c0392b" : "#8a5ac0"; ctx.beginPath(); ctx.ellipse(x, y - 4, 5.5, 3.5, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = "#fff"; circle(x - 2, y - 5.5, 0.9, true); circle(x + 2, y - 5, 0.8, true); return;
+            case "log": shadow(x, y + 4, 11); ctx.fillStyle = "#6b4423"; rrect(x - 12, y - 4, 24, 8, 4); ctx.fill(); ctx.fillStyle = "#a07a50"; circle(x + 11, y, 3.6, true); ctx.fillStyle = "#6b4423"; circle(x + 11, y, 1.6, true); ctx.fillStyle = "#4a7a3a"; ctx.fillRect(x - 6, y - 5, 5, 2); return;
+            case "fern": ctx.strokeStyle = "#3f8a3a"; ctx.lineWidth = 1.4; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.quadraticCurveTo(x + i * 3, y - 3, x + i * 5, y - 7 + Math.abs(i)); ctx.stroke(); } return;
+            case "skull": ctx.fillStyle = "#e8e2d0"; circle(x, y - 2, 3.6, true); ctx.fillRect(x - 2.2, y, 4.4, 3); ctx.fillStyle = "#3a2a1a"; circle(x - 1.3, y - 2.4, 0.9, true); circle(x + 1.3, y - 2.4, 0.9, true); ctx.fillStyle = "#e8e2d0"; ctx.fillRect(x + 4, y + 1, 7, 1.5); return;
+            case "pillar": shadow(x, y + 6, 7); ctx.fillStyle = "#b8a27a"; ctx.fillRect(x - 4, y - 16 + (k % 3) * 4, 8, 22 - (k % 3) * 4); ctx.fillStyle = "#d8c49a"; ctx.fillRect(x - 6, y - 17 + (k % 3) * 4, 12, 3); ctx.fillStyle = "rgba(0,0,0,.15)"; ctx.fillRect(x + 1, y - 13 + (k % 3) * 4, 1.5, 18 - (k % 3) * 4); return;
+            case "dune": ctx.fillStyle = "rgba(255,240,200,.35)"; ctx.beginPath(); ctx.ellipse(x, y, 16, 4, 0, Math.PI, 0); ctx.fill(); ctx.strokeStyle = "rgba(120,90,40,.25)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 12, y - 1); ctx.quadraticCurveTo(x, y - 5, x + 12, y - 1); ctx.stroke(); return;
+            case "crystal": shadow(x, y + 3, 6); ctx.fillStyle = `rgba(160,220,255,${0.75 + 0.15 * Math.sin(T * 2 + k)})`; ctx.beginPath(); ctx.moveTo(x - 4, y + 3); ctx.lineTo(x - 2, y - 9); ctx.lineTo(x + 1, y + 3); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(x, y + 3); ctx.lineTo(x + 3, y - 6); ctx.lineTo(x + 5, y + 3); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillRect(x - 2.5, y - 6, 1, 4); return;
+            case "snowpine": shadow(x, y + 4, 7); ctx.fillStyle = "#5a3a22"; ctx.fillRect(x - 1.5, y, 3, 5); ctx.fillStyle = "#2f5a48"; ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.lineTo(x - 7, y + 1); ctx.lineTo(x + 7, y + 1); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#f2f8ff"; ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.lineTo(x - 3.5, y - 8); ctx.lineTo(x + 3.5, y - 8); ctx.closePath(); ctx.fill(); ctx.fillRect(x - 6, y - 1, 12, 1.5); return;
+            case "icerock": shadow(x, y + 3, 7); ctx.fillStyle = "#9fb4c8"; ctx.beginPath(); ctx.moveTo(x - 7, y + 3); ctx.lineTo(x - 4, y - 4); ctx.lineTo(x + 3, y - 5); ctx.lineTo(x + 7, y + 3); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#f2f8ff"; ctx.fillRect(x - 4, y - 5, 7, 2); return;
+        }
+    }
     function drawWalker(w) {
         const bob = w.wait > 0 ? 0 : Math.abs(Math.sin(w.walk)) * 1.2;
         shadow(w.x, w.y + 6, 5);
@@ -3458,6 +3549,8 @@
             ctx.fillStyle = "#5a2d8a"; along ? (ctx.fillRect(gx - 24, gy - 20, 8, 12), ctx.fillRect(gx + 16, gy - 20, 8, 12)) : (ctx.fillRect(gx - 20, gy - 24, 12, 8), ctx.fillRect(gx - 20, gy + 16, 12, 8)); });
     }
     function drawThing(t) {
+        if (t.kind === "folk") { drawWalker(t); if (G.time - t.said >= 3.5) drawLabel(`${t.icon} ${t.name}`, t.x, t.y - 26); return; } // 🛡️ a guard or a scout
+        if (t.kind === "decor") return drawDecor(t);
         if (t.kind === "station") return drawBuilding(t);
         if (t.kind === "fountain") {
             const T = G.time;
@@ -3635,6 +3728,7 @@
             m.fillStyle = "#ff6b7a"; G.enemies.forEach(e => { if (!e.prop && !e.dead && (e.angry || !miniWhole)) m.fillRect(mx(e.x) - 1.5, my(e.y) - 1.5, 3, 3); }); // (zoomed in: every monster near you)
             m.textAlign = "center"; m.textBaseline = "middle";
             m.font = "10px sans-serif"; G.things.forEach(t => { if (t.kind === "fire") m.fillText("🔥", mx(t.x), my(t.y)); });
+            m.fillStyle = "#ffffff"; G.things.forEach(t => { if (t.kind === "folk") { m.beginPath(); m.arc(mx(t.x), my(t.y), 2, 0, Math.PI * 2); m.fill(); } }); // (🛡️ the guards and scouts)
             m.font = "13px sans-serif"; (G.lairs || []).forEach(lr => m.fillText(lr.done ? "✅" : D.bossTier(lr.boss) !== 3 || roadOpen(lr.road) ? D.BOSSES[lr.boss].icon : "💤", mx(lr.x), my(lr.y)));
             if (tw) { m.font = "14px sans-serif"; m.fillText("🏘️", mx(tw.x), my(tw.y)); }
             m.fillStyle = "#ffd24a"; m.strokeStyle = "#2a1200"; m.lineWidth = 1.5; m.beginPath(); m.arc(mx(G.player.x), my(G.player.y), 4, 0, Math.PI * 2); m.fill(); m.stroke();
