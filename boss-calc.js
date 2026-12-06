@@ -12,8 +12,7 @@
      to keep Troops & Heroes fast: tools/strip-boss-data.js);
    - troopsLevel.json — Ashira's spiders, which are ordinary troop rows;
    - localization.json + en.json — names and descriptions (the ⓘ);
-   - unitParameterModifierNested.json — Chitin Carapace's reflect and
-     Quicksand's miss / slow.
+   - unitParameterModifierNested.json — Quicksand's miss / slow.
    Pictures: images/<img>.jpg (Goltharax shares Balthazar's — the same dragon).
 
    Shared by the page (window.BossCalc, which also draws the tab) and the tests. */
@@ -46,8 +45,9 @@
             act("boss_spiderQueen_ability2_name", "boss_spiderQueen_ability2_description", "bossSpiderQueen_summon_spiderMelee", "summon", "BOSSSPIDERQUEEN_SUMMON_SPIDERMELEE", { spider: "spiderMelee" }),
             act("boss_spiderQueen_ability3_name", "boss_spiderQueen_ability3_description", "bossSpiderQueen_poisonPuddles", "acid", "BOSSSPIDERQUEEN_POISONPUDDLES"),
             pas("boss_spiderQueen_passive_ability1_name", "boss_spiderQueen_passive_ability1_description", "bossSpiderQueen_passive_melee", "resist", "BOSSSPIDERQUEEN_PASSIVE_MELEE"),
-            pas("boss_spiderQueen_passive_ability2_name", "boss_spiderQueen_passive_ability2_description", "bossSpiderQueen_passive_range", "resist", "BOSSSPIDERQUEEN_PASSIVE_RANGE"),
-            pas("boss_spiderQueen_passive_ability3_name", "boss_spiderQueen_passive_ability3_description", null, "reflect", "BOSSSPIDERQUEEN_REFLECT_AURA", { modifier: "reflect_aura_1" })] },
+            // (2026-12-06: "Chitin Carapace" — a reflect aura the game's files name after her — is gone: in the game Ashira
+            // has these two passives only, and its picture was someone else's)
+            pas("boss_spiderQueen_passive_ability2_name", "boss_spiderQueen_passive_ability2_description", "bossSpiderQueen_passive_range", "resist", "BOSSSPIDERQUEEN_PASSIVE_RANGE")] },
         { id: "kraken", icon: "🐙", img: "BOSSKRAKEN", name: "boss_kraken_name", title: "boss_kraken_name_description", levelUp: "bossKrakenNew1_DmgLvlUp", abilities: [
             basic("bossKraken_defaultAoe"),
             act("boss_kraken_ability1_name", "boss_kraken_ability1_description", "bossKraken_tentacleStrikesAoe", "multi", "BOSSKRAKEN_TENTACLESTRIKESAOE"),

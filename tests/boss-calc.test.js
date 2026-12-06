@@ -88,8 +88,9 @@ describe("the game's numbers", () => {
         assert.deepEqual([melee.spider.hp, melee.spider.attack, melee.spider.defense], [raw.health, raw.attack, raw.defense]);
         const acid = ability("spiderQueen", 1, "Acid Barrage");
         assert.deepEqual([row(acid, "Acid balls"), row(acid, "Acid pool lasts")], [7, "8s"]);
-        assert.equal(row(ability("spiderQueen", 1, "Chitin Carapace"), "Basic attack damage reflected"), "20%");
-        assert.ok(ability("spiderQueen", 1, "Chitin Carapace").desc.startsWith("20% of basic attack damage"));
+        // her passives, as in the game: Thick Shell and Speed and Agility — no "Chitin Carapace" (2026-12-06)
+        const passives = (lv) => B.bossAt(DATA, "spiderQueen", lv).abilities.filter(a => a.kind === "passive").map(a => a.name);
+        assert.deepEqual(passives(1), ["Thick Shell", "Speed and Agility"]);
     });
     test("Dagon swallows 15 → 60 units; your cannon does 20,000", () => {
         assert.equal(row(ability("kraken", 1, "Hungry Jaws"), "Units swallowed (at most)"), 15);

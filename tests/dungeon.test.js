@@ -173,7 +173,7 @@ describe("👕 your gear is your loadout", () => {
 
 describe("💰 loot", () => {
     test("what one leaves makes sense: a beast only 🔷 mana (its parts come from rollMats); someone who carries things has coins, potions, a weapon, a 📜 — nothing drops ✨ 💗 🪙", () => {
-        assert.deepEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].carries).sort(), ["axeThrower", "bandit", "banditBow", "boneWarrior", "ironGuard", "lanternBow", "spearthrower", "thug"], "the raiders, guards, bandits and the Red Lanterns carry things");
+        assert.deepEqual(Object.keys(D.ENEMIES).filter(k => D.ENEMIES[k].carries).sort(), ["axeThrower", "bandit", "banditBow", "boneWarrior", "ironGuard", "lanternBow", "spearthrower", "thug", "wrecker"], "the raiders, guards, bandits, the Red Lanterns and Saltmere's wreckers carry things");
         const r = D.rng("t"), kinds = new Set(), beast = new Set();
         let gold = 0;
         for (let i = 0; i < 4000; i++) D.rollDrop("boneWarrior", r, 0).forEach(d => { kinds.add(d.kind); if (d.kind === "gold") gold++; });
@@ -565,7 +565,7 @@ describe("🏰 the page", () => {
         assert.ok(!/D\.gearStats\(D\.statsOf\(/.test(page.replace("const baseStats = (o, g) => withKeepPet(D.heroStats(D.gearStats(D.statsOf(o, cls()), g), hero().lv, alloc(), bonusPts()));", "")), "every stat sum goes through baseStats (so your class and points count everywhere)");
         assert.match(page, /M = D\.worldMap\(\)/, "🌍 one map: the world");
         assert.match(page, /M\.props\.forEach\(o => \{ const p = W2\(o\.x, o\.y\), P = D\.PROPS\[o\.kind\]; G\.enemies\.push\(\{ prop: true, kind: o\.kind,/, "📦 the road's crates and barrels");
-        assert.match(page, /M\.camps\.forEach\(c => \{ const p = W2\(c\.x, c\.y\); G\.things\.push\(\{ kind: "fire", x: p\.x, y: p\.y, benches: true \}, \{ kind: "merchant", x: p\.x \+ 40, y: p\.y - 4 \}\); \}\);/, "🔥 a camp fire by each land's edge, 🧙 a merchant beside it");
+        assert.match(page, /M\.camps\.forEach\(c => \{ const p = W2\(c\.x, c\.y\); G\.things\.push\(\{ kind: "fire", x: p\.x, y: p\.y, benches: true, camp: c\.road \}, \{ kind: "merchant", x: p\.x \+ 40, y: p\.y - 4 \}\); \}\);/, "🔥 a camp fire by each land's edge, 🧙 a merchant beside it");
         assert.match(page, /const wz = D\.worldZoneAt\(G\.player\.x - G\.wild\.ox, G\.player\.y - G\.wild\.oy\)/, "where you are: the land and zone under you");
         assert.match(page, /D\.rollDrop\(e\.type, rnd, stats\.luck\)/);
         assert.match(page, /D\.rollProp\(rnd, stats\.luck\)/);
@@ -622,7 +622,11 @@ describe("🏰 the page", () => {
     test("🔥 the furnace is the town's now (2026-12: no house, no bed — 🍺 the tavern is where you rest) — no chest (what was in it is in your bag)", () => {
         const os = between("function openStation(id) {", "\n    }\n");
         assert.match(os, /if \(id === "furnace"\) return openPanel\("fusion"\);/);
-        assert.doesNotMatch(page, /"house"|setupHouse|HOUSE_THEME|const NAP|id === "bed"|id === "door"/, "the house, its bed and its door are gone");
+        assert.doesNotMatch(page, /setupHouse|HOUSE_THEME|const NAP|id === "bed"|id === "door"|mode: "house"/, "the house, its bed and its door are gone");
+        // (2026-12-06, Story 2: houses you BUY — in Saltmere only, never Hearthmoor; the user asked for one to sleep in)
+        assert.ok(D.HOUSES.length && D.HOUSES.every(h => h.price >= 400 && h.rent > 0), "bought with 🔶, paying rent");
+        const st = page.slice(page.indexOf("const STATIONS = ["), page.indexOf("];", page.indexOf("const STATIONS = [")));
+        assert.ok(st.length > 100 && !/house/i.test(st), "no house in Hearthmoor's square");
         assert.match(page, /\{ id: "furnace", icon: "🔥", fx: 0\.13, fy: 0\.8, door: 22, top: 66 \},/, "where the house stood");
         assert.match(page, /furnace: \[-34, -48, 34, 8\]/, "a building you walk round");
         assert.match(page, /if \(t\.st === "furnace"\) \{ \/\/ 🔥 the town furnace: a squat stone forge-hall[\s\S]*?sign\("FURNACE", x, y - 52\); return;/, "drawn: a forge-hall with its sign");
@@ -1220,7 +1224,7 @@ describe("📱 a phone held sideways · ⬅ leaving keeps everything · 🛠️ 
     test("📱 sideways, not tall: nothing over ⚔️ — the ⬅ button's gone (☰ has it), 🎒 beside the map; the ✅ Yes / ✖ No box at the bottom, its question in sight", () => {
         assert.doesNotMatch(page, /id="backBtn"|#backBtn/, "no big ⬅ button over the fight buttons");
         const m = page.slice(page.indexOf("@media (orientation: landscape) and (max-height: 430px) {"), page.indexOf("        }", page.indexOf("@media (orientation: landscape) and (max-height: 430px) {")) + 9);
-        assert.match(m, /#bagBtn \{ top: calc\(62px \+ env\(safe-area-inset-top, 0px\)\); right: 100px; \}/);
+        assert.match(m, /#bagBtn \{ top: calc\(62px \+ env\(safe-area-inset-top, 0px\)\); right: 124px; \}/);
         assert.match(m, /\.prompt \{ bottom: calc\(8px \+ env\(safe-area-inset-bottom, 0px\)\); left: calc\(50% - 56px\);/, "the question box: at the bottom");
     });
     test("⬅ leaving (☰ → Back to Games, or Home) keeps everything — the trip's shards into your pouch, how full you are; the page put away keeps them too", () => {
@@ -1383,10 +1387,11 @@ describe("🌼 the meadow has monsters · 🍀 luck makes Gideon easier · 🏪 
         assert.match(page, /const info = e\.target\.closest\("\[data-iinfo\]:not\(button\)"\);/, "ℹ️ (not a button) opens what it is, before the tile's sell");
     });
     test("🗺️ the minimap: the world around you (MINI_SPAN), you in the middle, kept inside the world — tap it for all of it", () => {
-        assert.match(page, /const MINI_SPAN = 1500;/);
+        assert.match(page, /const MINI_SPAN = 900;/, "(2026-12-06: closer in)");
         assert.match(page, /const span = miniWhole \? D\.WORLD\.pw : MINI_SPAN, k = 160 \/ span/);
         assert.match(page, /const vx = Math\.max\(0, Math\.min\(D\.WORLD\.pw - span, px - span \/ 2\)\)/);
-        assert.match(page, /\$\("mini"\)\.addEventListener\("click", \(e\) => \{ e\.stopPropagation\(\); miniWhole = !miniWhole;/);
+        assert.match(page, /\$\("mini"\)\.addEventListener\("click", \(e\) => \{ e\.stopPropagation\(\); openBigMap\(\); \}\);/, "tap it: the big map");
+        assert.match(page, /#mini \{ position: absolute; top: calc\(62px \+ env\(safe-area-inset-top, 0px\)\); right: 8px; width: 108px; height: 108px;/, "bigger (2026-12-06)");
         assert.match(page, /m\.save\(\); m\.beginPath\(\); m\.rect\(4, 4, 160, 160\); m\.clip\(\);/);
         assert.doesNotMatch(page, /#mini \{[^}]*pointer-events: none/, "it can be tapped");
     });
