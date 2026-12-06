@@ -34,6 +34,8 @@
     const deals = (n) => ({ do: "deals", n });
     const cast = (n) => ({ do: "cast", n });
     const go = (to) => ({ do: "go", to });
+    const house = () => ({ do: "house" }); // (🏠 buy a house — any)
+    const S2 = (fx, fy) => ({ home: "saltmere", fx, fy }); // (a place in ⛵ Saltmere)
     const H = (fx, fy) => ({ h: 1, fx, fy }), L = (land, fx, fy) => ({ land, fx, fy }), T = (fx, fy) => ({ town: 1, fx, fy }), M = (meadow, fx, fy) => ({ meadow, fx, fy });
 
     // who talks in a quest's lines: [icon, name] — a line can also be [icon, who, text] (someone else)
@@ -225,9 +227,43 @@
             reward: { gold: 150, xp: 150, title: "Crownbreaker", classGear: { mage: ["towerMantle", "epic"], knight: ["oathkeeperPlate", "epic"], assassin: ["nightveil", "epic"] } } }
     ];
 
+    /* ================= ⛵ Story 2 — "The Drowned Crown" (every class; after The Hollow Crown) =================
+       Maren fled down the river to Saltmere, a harbour town by the sea. Its council's in her pocket; her fleet hides on
+       the Drowned Coast. 12 quests — sail there (⛵ from the coach yard), and end it. */
+    const ELDA = ["💂‍♀️", "Warden Elda"], INES = ["🧑‍✈️", "Portmaster Ines"], TOBIN = ["🧔", "Tobin the Lighthouse Keeper"];
+    const STORY2 = [
+        { id: "s1", act: 4, title: "A Ship to Saltmere", giver: ELDA, ask: ["Maren's boat went down the river to the sea — to Saltmere. A ship sails from the coach yard.", "Come with me. We finish this."],
+            steps: [go("saltmere")], stepSays: { 0: "⛵ Sail to Saltmere — the ship's at 🐴 the coach yard in Hearthmoor" }, done: ["Saltmere. Smells of salt — and secrets."], reward: { gold: 40, xp: 60 } },
+        { id: "s2", act: 4, title: "The Portmaster", giver: ELDA, ask: ["The portmaster will know who's come and gone. Find Ines on the quay."],
+            steps: [talk("ines", "Portmaster Ines")], done: [["🧑‍✈️", "Portmaster Ines", "Warden Elda! The council swears there's no trouble here. The council's lying — a fleet with no flags hides out on the Drowned Coast."]], reward: { xp: 60 } },
+        { id: "s3", act: 4, title: "Crabs on the Quay", giver: INES, ask: ["First things first — the rock crabs have taken over my quay. Twelve of them, at least."],
+            steps: [kill("crab", 12)], done: ["My quay's my own again. Thank you."], reward: { gold: 50, xp: 50 } },
+        { id: "s4", act: 4, title: "Harbour Whispers", giver: INES, ask: ["Three notices with a hollow crown on them are nailed about the harbour. Tear them down before folk get ideas."],
+            steps: [spots([S2(0.12, 0.7), S2(0.45, 0.64), S2(0.85, 0.72)], "Hollow Crown notices", "📜")], done: ["\"The Crown pays well. Ask at the wreck.\" — so that's where they meet."], reward: { xp: 60, items: { hpPot: 2 } } },
+        { id: "s5", act: 4, title: "The Drowned Sailors", giver: INES, ask: ["Sailors who went down with Maren's sunk ships walk the coast at night. Fifteen of them, give them rest."],
+            steps: [kill("drowned", 15)], done: ["They wore crowns stitched on their sleeves. Every one."], reward: { gold: 60, xp: 60 } },
+        { id: "s6", act: 4, title: "The Lighthouse Dark", giver: TOBIN, ask: ["The lighthouse went dark the night the fleet came. Light it again and we'll see what's out there."],
+            steps: [talk("tobin", "Tobin the Lighthouse Keeper"), spots([S2(0.9, 0.32)], "the lighthouse lamp", "🔥")], stepSays: { 0: "💬 Talk to Tobin on the quay" }, done: ["Light across the water — and there, by the rocks: the Tidecaller, calling up the drowned."], reward: { xp: 80, pts: 1 } },
+        { id: "s7", act: 4, title: "The Tidecaller", giver: TOBIN, ask: ["The Tidecaller raises the drowned for Maren. Put it down."],
+            steps: [boss("tidecaller")], done: ["The sea's quiet. And look — an otter's taken a shine to you."], reward: { gold: 100, pet: "seaOtter" } },
+        { id: "s8", act: 4, title: "Pearls for the Council", giver: INES, ask: ["The council takes its bribes in pearls. Bring me three — we'll use them as bait for whoever comes to collect."],
+            steps: [bring("seaPearl", 3)], done: ["The bait's set. The one who comes for it… wears Maren's colours."], reward: { xp: 100 } },
+        { id: "s9", act: 4, title: "The Wreckers' Cages", giver: INES, ask: ["The wreckers caged three fishermen in the sea caves. Get them out."],
+            steps: [free(S2(0.3, 0.33), "the fishermen", ["wrecker", "drowned"])], done: [["🧑‍🌾", "A fisherman", "Captain Morrow runs the wreck. Maren's aboard it — we heard her."]], reward: { xp: 80, gear: ["shellArmour", "uncommon"] } },
+        { id: "s10", act: 4, title: "Captain Morrow", giver: ELDA, ask: ["Morrow holds the wreck for Maren. Break through him."],
+            steps: [boss("morrow")], done: ["Morrow's down. Maren ran — deeper, into the caves, to the thing she's been feeding."], reward: { gold: 120, xp: 100 } },
+        { id: "s11", act: 4, title: "The Maw of the Deep", giver: ELDA, ask: ["The Maw of the Deep — Maren's last guard. Whatever it is, it ends tonight."],
+            steps: [boss("maw")], done: ["The Maw sinks back into the dark. Maren's alone now."], reward: { gold: 100, xp: 150 } },
+        { id: "s12", act: 4, title: "The Drowned Crown", giver: ELDA, ask: ["Maren's on the quay — trapped, with nowhere left to run. Come."],
+            steps: [talk("elda", "Warden Elda")], stepSays: { 0: "💬 Meet Elda on Saltmere's quay" },
+            done: [["👑", "Councillor Maren", "You think it ends with me? The Frost King served someone too — the Pale King, across the sea. He'll come."], ["💂‍♀️", "Warden Elda", "Then that's where we go next. But not tonight. Tonight, Maren goes in chains — and Saltmere sleeps easy."]],
+            reward: { gold: 150, xp: 150, gear: ["tideTrident", "rare"], title: "Saviour of Saltmere" } }
+    ];
+
     /* ================= ❗ side quests (talk to whoever asks — each has a few, one after another) ================= */
     const SIDE_GIVERS = {
         // in the home regions (their npcs)
+        bertie: { home: "saltmere" }, morag: { home: "saltmere" },
         mirelle: { home: "aurelspire" }, tomas: { home: "aurelspire" }, hanne: { home: "ashford" }, milla: { home: "ashford" }, mags: { home: "murkwater" }, joss: { home: "murkwater" },
         // at each land's camp (the page stands them there)
         odo: { land: "south", icon: "👨‍🌾", name: "Farmer Odo", says: ["Always something going wrong on the farm.", "You look like you can swing a sword."] },
@@ -252,6 +288,10 @@
         side("ss3", "joss", "Nets in the Canal", "Three of my nets are torn loose in the canals. Fetch them?", [spots([H(0.2, 0.55), H(0.55, 0.62), H(0.82, 0.4)], "torn nets", "🕸️")], "Nets! I can fish again.", { gold: 30 }),
         side("ss4", "joss", "Slime in the Locks", "Ten slimes in the locks. Again.", [kill("ooze", 10)], "Flowing nicely.", { items: { hpPot: 2 } }),
         side("ss5", "joss", "Joss's Lucky Hook", "My lucky hook's down in the sewers. Somewhere.", [spots([H(0.3, 0.12)], "the lucky hook", "🪝")], "My hook! Here, for your trouble.", { gold: 30, xp: 20 }),
+        // ⛵ Saltmere's (2026-12-06)
+        side("ts1", "bertie", "A Roof of Your Own", "A house of your own — sleep free, and it pays rent every day! Buy any of them and I'll throw in a housewarming gift.", [house()], "Welcome home! Here — for the mantelpiece.", { gold: 40, items: { hpPot: 2 } }),
+        side("ts2", "morag", "Fish for Supper", "Eight rock crabs, dearie — they've been at my nets.", [kill("crab", 8)], "Crab supper for everyone!", { gold: 30, items: { hpPot: 1 } }),
+        side("ts3", "morag", "Gull Trouble", "Ten thieving gulls. Ten! They take my fish right out of the basket.", [kill("gull", 10)], "Peace and quiet at last.", { gold: 35 }),
         side("ls1", "odo", "Rats Everywhere", "Fifteen rats in the grain store.", [kill("fieldRat", 15)], "The grain's safe.", { gold: 25 }),
         side("ls2", "odo", "Flowers for the Festival", "Five wild flowers for the harvest festival?", [bring("flower", 5)], "Beautiful.", { items: { hpPot: 1 }, xp: 20 }),
         side("ls3", "odo", "Odo's Pitchfork", "I left my pitchfork in the orchard. Daft of me.", [spots([L("south", 0.3, 0.5)], "Odo's pitchfork", "🔱")], "Thank you kindly.", { gold: 20 }),
@@ -313,16 +353,17 @@
     const PETS = {
         sparkWisp: { icon: "⚡", name: "Spark Wisp", dmg: 6, cls: "mage" }, stormOwl: { icon: "🦉", name: "Storm Owl", dmg: 7, cls: "mage" },
         hound: { icon: "🐕", name: "Ashford Hound", dmg: 6, cls: "knight" }, falcon: { icon: "🦅", name: "Falcon", dmg: 7, cls: "knight" },
-        alleyCat: { icon: "🐈‍⬛", name: "Alley Cat", dmg: 6, cls: "assassin" }, raven: { icon: "🐦‍⬛", name: "Raven", dmg: 7, cls: "assassin" }
+        alleyCat: { icon: "🐈‍⬛", name: "Alley Cat", dmg: 6, cls: "assassin" }, raven: { icon: "🐦‍⬛", name: "Raven", dmg: 7, cls: "assassin" },
+        seaOtter: { icon: "🦦", name: "Sea Otter", dmg: 8, cls: null } // (⛵ Story 2's — anyone's)
     };
 
     const LINES = { mage: MAGE, knight: KNIGHT, assassin: ASSASSIN };
-    MAGE.forEach(q => { q.line = "mage"; }); KNIGHT.forEach(q => { q.line = "knight"; }); ASSASSIN.forEach(q => { q.line = "assassin"; }); CROWN.forEach(q => { q.line = "all"; });
+    MAGE.forEach(q => { q.line = "mage"; }); KNIGHT.forEach(q => { q.line = "knight"; }); ASSASSIN.forEach(q => { q.line = "assassin"; }); CROWN.forEach(q => { q.line = "all"; }); STORY2.forEach(q => { q.line = "all"; });
     SIDES.forEach(q => { q.line = "side"; }); HIDDEN.forEach(q => { q.line = "hidden"; });
-    const QUESTS = [...MAGE, ...KNIGHT, ...ASSASSIN, ...CROWN, ...SIDES, ...HIDDEN];
+    const QUESTS = [...MAGE, ...KNIGHT, ...ASSASSIN, ...CROWN, ...STORY2, ...SIDES, ...HIDDEN];
     const BY_ID = Object.assign(Object.create(null), Object.fromEntries(QUESTS.map(q => [q.id, q])));
     // a class's story, in order: its Act 1 and Act 2, then The Hollow Crown
-    const storyOf = (cls) => (LINES[cls] ? [...LINES[cls], ...CROWN] : []);
+    const storyOf = (cls) => (LINES[cls] ? [...LINES[cls], ...CROWN, ...STORY2] : []);
     const isStory = (q) => !!q && (q.line === "all" || own(LINES, q.line));
     const act1Last = (cls) => (LINES[cls] ? LINES[cls].filter(q => q.act === 1).pop() : null);
 
@@ -398,6 +439,7 @@
                     if (step.secs && st.t == null) st.t = ev.now != null ? ev.now : 0;
                     st.bits |= 1 << ev.i; st.n = popcount(st.bits); out.moved.push({ q, step }); adv = st.n >= step.n; }
                 else if ((step.do === "free" || step.do === "defend") && ev.kind === step.do && ev.q === id) adv = true;
+                else if (step.do === "house" && ev.kind === "house") adv = true;
                 else if ((step.do === "deals" && ev.kind === "deal") || (step.do === "cast" && ev.kind === "cast")) { st.n++; out.moved.push({ q, step }); adv = st.n >= step.n; }
                 else if (step.do === "bring" && ev.count && ev.count(step.item) >= step.n) { adv = true; if (!step.keep) out.take.push([step.item, step.n]); }
                 if (!adv) break;
@@ -431,7 +473,8 @@
             case "defend": return `🛡️ Guard ${step.who} for ${step.secs}s`;
             case "deals": return `🤝 Strike ${step.n} deals at the market (${n}/${step.n})`;
             case "cast": return `✨ Use your ability ${step.n} times (${n}/${step.n})`;
-            case "go": return `🛣️ Go to ${step.to === "hearthmoor" ? "Hearthmoor" : step.to}`;
+            case "go": return step.to === "saltmere" ? "⛵ Sail to Saltmere" : `🛣️ Go to ${step.to === "hearthmoor" ? "Hearthmoor" : step.to}`;
+            case "house": return "🏠 Buy a house in Saltmere (from Bertie's plots — 🔶)";
             default: return "";
         }
     }
@@ -451,6 +494,6 @@
         return out;
     }
 
-    return { QUESTS, BY_ID, MAGE, KNIGHT, ASSASSIN, CROWN, SIDES, SIDE_GIVERS, HIDDEN, WEEKLY, WEEKLY_PAY, weekNo, weekly, CODEX, codexKinds, codexTiers, codexPay, PETS, LINES,
+    return { QUESTS, BY_ID, MAGE, KNIGHT, ASSASSIN, CROWN, STORY2, SIDES, SIDE_GIVERS, HIDDEN, WEEKLY, WEEKLY_PAY, weekNo, weekly, CODEX, codexKinds, codexTiers, codexPay, PETS, LINES,
         storyOf, isStory, act1Last, clean, blockedBy, nextStory, roadHomeOpen, sideOf, start, event, tick, stepText, rewardOf, placeOf, popcount };
 });

@@ -29,7 +29,7 @@
         .hero-lv { margin-top: 6px; font-size: .78rem; font-weight: 800; } .hero-lv small { display: block; color: var(--dim); font-weight: 700; margin-top: 1px; }
         .bar span { font-size: .68rem; font-weight: 800; min-width: 44px; }
         /* 🎒 under the map (top-right) — the top bar's full on a phone */
-        #bagBtn { position: absolute; right: 8px; top: calc(154px + env(safe-area-inset-top, 0px)); width: 46px; height: 46px; font-size: 1.35rem; border-radius: 14px; }
+        #bagBtn { position: absolute; right: 8px; top: calc(178px + env(safe-area-inset-top, 0px)); width: 46px; height: 46px; font-size: 1.35rem; border-radius: 14px; }
         body.in-lobby #bagBtn { top: calc(62px + env(safe-area-inset-top, 0px)); }
         /* ⬅ back to Games (or Home): big, always there, under the 🎒 */
         .loot { display: flex; gap: 6px; padding: 5px 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: .76rem; font-weight: 800; }
@@ -44,7 +44,7 @@
         .tag.demo { color: #ffb8f0; border-color: rgba(255, 140, 220, 0.45); } /* 🧪 always on screen: it's a demo */
         .demo-note { margin: 6px 0 2px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 140, 220, 0.1); border: 1px solid rgba(255, 140, 220, 0.35); color: #ffd6f4; font-size: .78rem; text-align: left; }
         .tag.quest.done { color: #7ddc92; border-color: rgba(125, 220, 146, 0.5); }
-        #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 84px; height: 84px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); cursor: pointer; } /* (tap: around you ⇄ the whole world) */
+        #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 108px; height: 108px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); cursor: pointer; } /* (tap: around you ⇄ the whole world) */
         /* 🏘️ Head home: once the road's boss is down (no long walk back to the gate) */
         #homeBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); height: 48px; padding: 0 20px; border-radius: 16px; border: 2px solid #ffd24a; background: linear-gradient(180deg, #5ccf6e, #2e9a4a); color: #fff; font-weight: 900; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); touch-action: manipulation; z-index: 6; white-space: nowrap; animation: homePulse 1.6s ease-in-out infinite; }
         @keyframes homePulse { 50% { box-shadow: 0 0 0 6px rgba(255, 210, 74, 0.25), 0 4px 14px rgba(0, 0, 0, 0.45); } }
@@ -128,9 +128,9 @@
         /* 📱 a phone held sideways (not tall): the right side's column — map, 🎒, ⬅ Games — reached down onto ⚔️ (it couldn't be
            pressed). ⬅ goes up into the top row beside ☰, 🎒 beside the map: the bottom right is the fight buttons' */
         @media (orientation: landscape) and (max-height: 430px) {
-            #bagBtn { top: calc(62px + env(safe-area-inset-top, 0px)); right: 100px; }
+            #bagBtn { top: calc(62px + env(safe-area-inset-top, 0px)); right: 124px; }
             body.in-lobby #bagBtn { top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; }
-            .tags { right: 154px; }
+            .tags { right: 178px; }
             body.in-lobby .tags { right: 62px; }
             /* the ✅ Yes / ✖ No box: 215px up was off the top of a short screen (its question cut off, or under a message) —
                at the bottom instead, between the stick and the fight buttons */
@@ -202,6 +202,13 @@
         .qlist { margin: 0; padding-left: 22px; text-align: left; font-size: .82rem; columns: 2; column-gap: 14px; } .qlist li { margin: 2px 0; color: var(--dim); break-inside: avoid; } .qlist li.done { color: var(--ink); } .qlist li.now { color: #ffe27a; font-weight: 800; }
         .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
         .cx { border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0; } .cx b { font-size: .78rem; } .cx small { font-size: .68rem; color: var(--dim); } .cx .foe-pic { width: 40px; height: 40px; }
+        /* 🗺️ the big map (tap the minimap) */
+        .mapscreen { z-index: 55; padding: 8px; } .mapscreen[hidden] { display: none; }
+        .map-card { width: min(900px, 100%); height: 100%; display: flex; flex-direction: column; gap: 6px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px; box-sizing: border-box; }
+        .map-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .map-top b { flex: 1; min-width: 0; font-size: .95rem; } .map-top .chip { margin: 0; }
+        #bigMap { flex: 1; min-height: 0; width: 100%; border-radius: 12px; background: #2b2838; touch-action: manipulation; cursor: pointer; }
+        .map-info { min-height: 34px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; } .map-info small { color: var(--dim); }
+        .map-info .big-btn { width: auto; margin: 0; padding: 6px 14px; font-size: .85rem; }
         /* 🎬 a class's opening */
         .opening { background: #05030c; z-index: 60; padding: 0; } .opening[hidden] { display: none; }
         .op-card { position: relative; width: min(760px, 100vw); height: 100%; max-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; padding: 12px 16px; box-sizing: border-box; margin: 0 auto; cursor: pointer; }
@@ -420,6 +427,8 @@
     <div class="prompt" id="prompt" hidden role="dialog" aria-live="polite"><b id="promptText"></b><div class="opts"><button type="button" class="sel" id="promptYes" data-v="yes">✅ Yes</button><button type="button" id="promptNo" data-v="no">✖ No</button></div><small><kbd>←</kbd> <kbd>→</kbd> choose · <kbd>Space</kbd> picks · or tap ⚔️</small></div>
     <div class="screen prologue" id="prologue" hidden></div>
     <div class="screen opening" id="opening" hidden></div>
+    <div class="screen mapscreen" id="mapScreen" hidden><div class="map-card"><div class="map-top"><b id="mapTitle">🗺️ The map</b><button type="button" class="chip" id="mapQuest">📜 Guide me to my quest</button><button type="button" class="chip" id="mapClose" aria-label="Close the map">✖</button></div>
+        <canvas id="bigMap"></canvas><div class="map-info" id="mapInfo"><small>📍 You're the yellow dot — tap a place to see what it is, and 🧭 to be guided there</small></div></div></div>
     <div class="rotate" id="rotate"><div><span class="rot-ic">📱</span><b>Turn your phone sideways</b><small>The Keep plays in landscape</small></div></div>
     <div class="screen" id="endScreen" hidden><div class="card" id="endCard"></div></div>
     <div class="screen" id="panelScreen" hidden><div class="card" id="panelCard"></div></div>
@@ -438,9 +447,9 @@
     const $ = (id) => document.getElementById(id);
     const cv = $("cv"), ctx = cv.getContext("2d"), mctx = $("mini").getContext("2d");
     // 🗺️ the minimap shows MINI_SPAN of the world around you; tap it for the whole world (and back)
-    const MINI_SPAN = 1500;
+    const MINI_SPAN = 900; // (2026-12-06: closer in — "more localised to where we are")
     let miniWhole = false;
-    $("mini").addEventListener("click", (e) => { e.stopPropagation(); miniWhole = !miniWhole; hudFrame = 0; });
+    $("mini").addEventListener("click", (e) => { e.stopPropagation(); openBigMap(); }); // 🗺️ tap: the big map
     const TILE = 16, CELL_W = 24, CELL_H = 18, GRID = D.GRID;
     let MW = GRID * CELL_W, MH = GRID * CELL_H; // (the map's size in squares — 🌍 the open world's bigger: its layout says, mw × mh)
     const VOID = 0, FLOOR = 1, WALL = 2, DOOR = 3;
@@ -758,6 +767,32 @@
         }
     }
 
+    /* 🏠 houses (2026-12-06, Saltmere): save.houses { id: true } — sleep free in one you own, and rent for each day you
+       play (save.rentDay: the day it was last paid — never saved up for days you weren't here) */
+    const ownsHouse = (id) => !!(save.houses && save.houses[id] === true);
+    function payRent() {
+        const day = sgtDay(), rent = D.rentOf(save);
+        if (!rent || save.rentDay === day) return;
+        save.rentDay = day; save.gold = gold() + rent; writeSave(save);
+        hudSet("walletGold", "t", gold().toLocaleString("en-US")); sfx("coin", 0);
+        toast(`🏠 Rent's in — 🔶 +${rent}<br><small>${D.ownedHouses(save).map(h => h.icon + " " + esc(h.name)).join(" · ")}</small>`, 2400);
+    }
+    function openHouse(id, msg) {
+        const H = D.HOUSES.find(h => h.id === id); if (!H) return;
+        if (ownsHouse(id)) return openSheet(`<div class="sheet-hero" style="--c1:#6a4a2a;--c2:#1a1006"><span class="big">${H.icon}</span><span><small>🏠 Yours</small><b>${esc(H.name)}</b></span></div>
+            <p class="talk">${esc(msg || "Home. The sea outside, a warm bed in here.")}</p><div class="facts"><span>🛏️ Sleep: free — HP and mana full</span><span>💾 Your progress saved${me.signedIn ? " to your account" : ""}</span><span>🔶 ${H.rent} rent each day you play</span></div>`,
+            [{ label: "🛏️ Sleep", main: true, id: "houseSleep", go: () => { const p = G.player; p.hp = p.maxHp; p.mana = p.maxMana; writeSave(save); cloudNow(); sfx("level", 0); openHouse(id, "You sleep to the sound of the waves. HP and mana full — and your progress saved."); } }, { label: "👋 Leave", id: "houseBye", go: () => closeSheet() }]);
+        const can = gold() >= H.price;
+        openSheet(`<div class="sheet-hero" style="--c1:#6a4a2a;--c2:#1a1006"><span class="big">${H.icon}</span><span><small>🏷️ For sale · Bertie the Land Agent</small><b>${esc(H.name)} — 🔶 ${fmtN(H.price)}</b></span></div>
+            <div class="facts"><span>🛏️ Sleep here free — HP and mana full (no tavern needed)</span><span>🔶 ${H.rent} rent for each day you play</span><span>🚶 Sail here like anyone — no shortcuts</span></div>
+            <p class="sub">You have 🔶 ${fmtN(gold())}.${can ? "" : ` You need 🔶 ${fmtN(H.price - gold())} more.`}</p>`,
+            [{ label: `🔑 Buy it · 🔶 ${fmtN(H.price)}`, main: true, id: "houseBuy", disabled: !can, go: () => {
+                if (gold() < H.price || ownsHouse(id)) return;
+                save.gold = gold() - H.price; save.houses = { ...(save.houses || {}), [id]: true }; if (save.rentDay == null) save.rentDay = sgtDay(); // (rent from tomorrow)
+                writeSave(save); cloudNow(); hudSet("walletGold", "t", gold().toLocaleString("en-US")); sfx("win", 0);
+                questEv({ kind: "house" }); openHouse(id, `It's yours! The keys are cold and the floor creaks — perfect. Rent comes in from tomorrow.`);
+            } }, NOT_NOW]);
+    }
     /* ================= 📜 the story (2026-12) — your class's quests, side quests, hidden ones, the week's
        contract and the monster codex (keep-quests.js). Things happen (questEv) → quests move along; one that's
        done pays (finishQuest) and the next story quest starts (storyNext). What a quest needs on the map right
@@ -766,7 +801,7 @@
        their turn (questQueue) — never over a fight or another sheet. */
     const questQueue = [];
     const giverLine = (q, l) => (Array.isArray(l) ? l : [q.giver[0], q.giver[1], l]);
-    const actName = (q) => (q.act === 1 ? "Act 1" : q.act === 2 ? "Act 2" : q.act === 3 ? "Act 3 — The Hollow Crown" : q.act === "hidden" ? "❔ A hidden quest" : "❗ A side quest");
+    const actName = (q) => (q.act === 4 ? "⛵ Story 2 — Saltmere" : q.act === 1 ? "Act 1" : q.act === 2 ? "Act 2" : q.act === 3 ? "Act 3 — The Hollow Crown" : q.act === "hidden" ? "❔ A hidden quest" : "❗ A side quest");
     // a conversation, line by line (like storyTalk) — with the quest's title on top
     function questTalk(lines, title, then) {
         let i = 0;
@@ -804,7 +839,7 @@
         if (ns.blocked) return `Next: ${ns.q.title} — ${ns.blocked}`;
         const st = Qs.on[ns.q.id];
         if (!st) return ns.q.title;
-        const away = ns.q.act === 1 && !(plan && plan.home) ? ` — in ${D.HOMES[myHome()].name} (🐴 the coach)` : "";
+        const away = ns.q.act === 1 && !(plan && plan.home) ? ` — in ${D.HOMES[myHome()].name} (🐴 the coach)` : ns.q.act === 4 && st.s >= 0 && ns.q.steps[st.s].do !== "go" && !(plan && plan.home === "saltmere") ? " — in Saltmere (⛵ the ship, at the coach yard)" : "";
         return `${ns.q.title}: ${Q.stepText(ns.q, st)}${away}`;
     }
     // out in the lands: your story's step, when it's one for out here (Act 2 and 3)
@@ -870,11 +905,11 @@
         openSheet(`<div class="sheet-hero" style="--c1:#3a2a6a;--c2:#120c22"><span class="big">${q.giver[0] || "📜"}</span><span><small>📜 ${esc(actName(q))} · new quest</small><b>${esc(q.title)}</b></span></div>
             ${lines.map(([ic, who, text]) => `<p class="talk"><b>${esc(who)}:</b> ${esc(text)}</p>`).join("")}
             <p class="sub" style="text-align:left;margin:6px 0 2px"><b>To do:</b> ${esc(Q.stepText(q, st || { s: 0, n: 0, bits: 0 }))}</p>
-            <p class="sub" style="text-align:left;margin:0"><b>Pays:</b> ${rewardWords(R).join(" · ")}</p>`, [{ label: "📜 Let's go", main: true, id: "questGoBtn", go: () => closeSheet() }]);
+            <p class="sub" style="text-align:left;margin:0 0 14px"><b>Pays:</b> ${rewardWords(R).join(" · ")}</p>`, [{ label: "📜 Let's go", main: true, id: "questGoBtn", go: () => closeSheet() }]);
     }
     // the next quest sheet, when nothing else is in the way
     function pumpQuests() {
-        if (!questQueue.length || !G || G.over || G.boss || talking || !$("sheet").hidden || !$("panelScreen").hidden || !$("prologue").hidden || !$("opening").hidden || !$("pauseScreen").hidden) return;
+        if (!questQueue.length || !G || G.over || G.boss || talking || !$("sheet").hidden || !$("panelScreen").hidden || !$("prologue").hidden || !$("opening").hidden || !$("pauseScreen").hidden || !$("mapScreen").hidden) return;
         const it = questQueue.shift();
         if (it.kind === "done") finishQuest(it.q); else questIntro(it.q);
     }
@@ -976,7 +1011,7 @@
             if (S.going) return openSheet(`<div class="sheet-hero"><span class="big">${t.icon}</span><span><small>❗ ${esc(S.going.title)}</small><b>${esc(t.name)}</b></span></div><p class="talk">"How's it going?"</p><p class="sub">${esc(Q.stepText(S.going, Qs.on[S.going.id]))}</p>`, [{ label: "👍 On it", main: true, id: "sideOk", go: () => closeSheet() }]);
             if (S.next) { const q = S.next;
                 return openSheet(`<div class="sheet-hero"><span class="big">${t.icon}</span><span><small>❗ A request · ${S.done + 1} of ${S.list.length}</small><b>${esc(q.title)}</b></span></div><p class="talk"><b>${esc(t.name)}:</b> ${esc(q.ask[0])}</p>
-                    <p class="sub" style="text-align:left;margin:6px 0 2px"><b>To do:</b> ${esc(Q.stepText(q, { s: 0, n: 0, bits: 0 }))}</p><p class="sub" style="text-align:left;margin:0"><b>Pays:</b> ${rewardWords(Q.rewardOf(q, cls())).join(" · ")}</p>`,
+                    <p class="sub" style="text-align:left;margin:6px 0 2px"><b>To do:</b> ${esc(Q.stepText(q, { s: 0, n: 0, bits: 0 }))}</p><p class="sub" style="text-align:left;margin:0 0 14px"><b>Pays:</b> ${rewardWords(Q.rewardOf(q, cls())).join(" · ")}</p>`,
                     [{ label: "✅ I'll do it", main: true, id: "sideTake", go: () => { closeSheet(); Q.start(Qs, q); writeSave(save); questBag(); questThings(); toast(`❗ <b>${esc(q.title)}</b><br><small>${esc(Q.stepText(q, Qs.on[q.id] || { s: 0, n: 0, bits: 0 }))}</small>`, 2200); } }, NOT_NOW]); }
         }
         const ns = Q.nextStory(Qs, cls(), story().cleared);
@@ -995,7 +1030,7 @@
             const card = ns ? `<div class="qcard"><small>${esc(actName(ns.q))} · ${doneN + 1} of ${line.length}</small><b>${esc(ns.q.title)}</b><span>${ns.q.giver[0]} ${esc(ns.q.giver[1])}</span><p>${esc(giverLine(ns.q, ns.q.ask[0])[2])}</p>
                 <p class="qstep">${ns.blocked ? `🔒 ${esc(ns.blocked)}` : Qs.on[ns.q.id] ? esc(Q.stepText(ns.q, Qs.on[ns.q.id])) : "…"}</p>${ns.q.act === 1 && !(plan && plan.home) && !ns.blocked ? `<p class="sub" style="margin:0">🐴 It's in ${esc(D.HOMES[myHome()].name)} — take the coach in ${esc(STORY1.city)}.</p>` : ""}</div>`
                 : `<div class="qcard"><b>✅ Your story's done — for now</b><p>Maren got away to Saltmere… ⛵ Story 2 is coming.</p></div>`;
-            const acts = [1, 2, 3].map(a => { const qs = line.filter(q => q.act === a); return `<h2 class="qact">${a === 3 ? "Act 3 — The Hollow Crown" : `Act ${a}${a === 1 ? ` — ${esc(D.HOMES[myHome()].name)}` : " — the four lands"}`} <small>${qs.filter(q => Qs.done[q.id]).length}/${qs.length}</small></h2><ol class="qlist">${qs.map(q => `<li class="${Qs.done[q.id] ? "done" : ns && ns.q === q ? "now" : ""}">${Qs.done[q.id] ? "✅" : ns && ns.q === q ? "▶" : "🔒"} ${Qs.done[q.id] || (ns && ns.q === q) ? esc(q.title) : "???"}</li>`).join("")}</ol>`; }).join("");
+            const acts = [1, 2, 3, ...(shipOpen() ? [4] : [])].map(a => { const qs = line.filter(q => q.act === a); return `<h2 class="qact">${a === 4 ? "⛵ Story 2 — Saltmere" : a === 3 ? "Act 3 — The Hollow Crown" : `Act ${a}${a === 1 ? ` — ${esc(D.HOMES[myHome()].name)}` : " — the four lands"}`} <small>${qs.filter(q => Qs.done[q.id]).length}/${qs.length}</small></h2><ol class="qlist">${qs.map(q => `<li class="${Qs.done[q.id] ? "done" : ns && ns.q === q ? "now" : ""}">${Qs.done[q.id] ? "✅" : ns && ns.q === q ? "▶" : "🔒"} ${Qs.done[q.id] || (ns && ns.q === q) ? esc(q.title) : "???"}</li>`).join("")}</ol>`; }).join("");
             body = card + acts;
         } else if (questTab === "side") {
             const going = Object.keys(Qs.on).map(id => Q.BY_ID[id]).filter(q => !Q.isStory(q));
@@ -1040,6 +1075,137 @@
             Qs.codex.paid[k] = t; writeSave(save); sfx("coin", 0); toast(`🐾 ${esc(D.ENEMIES[k].name)}: ${got.join(" · ")}`, 1800);
             return renderQuests();
         }
+    }
+
+    /* 🔥 checkpoints (2026-12-06): each land's camp fire — walk up to it and it's yours (save.checkpoint: the land and
+       the spot by its fire, on the world's own map). Fall out in the lands and you can wake there (you still lose half
+       of that trip's finds). Your home region's hub fire is always where you wake at home. */
+    const checkpoint = () => { const c = save.checkpoint; return c && D.ROADS.includes(c.road) && Number.isFinite(c.x) && Number.isFinite(c.y) ? c : null; };
+    const checkpointAt = (t) => { const c = checkpoint(); return !!c && !!G.wild && c.road === t.camp && Math.hypot(G.wild.ox + c.x - t.x, G.wild.oy + c.y - (t.y + 30)) < 4; };
+    function checkpointNear() {
+        if (!G || !G.wild || G.wild.home) return;
+        const p = G.player;
+        for (const t of G.things) {
+            if (t.kind !== "fire" || !t.camp || Math.hypot(t.x - p.x, t.y - p.y) > 34 || checkpointAt(t)) continue;
+            save.checkpoint = { road: t.camp, x: t.x - G.wild.ox, y: t.y + 30 - G.wild.oy }; writeSave(save);
+            fxRing(t.x, t.y, 30, "#ffd24a", 0.7); sfx("level", 0);
+            toast(`🔥 <b>Checkpoint</b> — ${D.REGIONS[t.camp].icon} ${esc(D.REGIONS[t.camp].name)}'s camp<br><small>Fall out here and you can wake by this fire</small>`, 2400);
+        }
+    }
+    /* 🗺️ the big map (tap the minimap): all of where you are — the lands or your home region — with you on it, its
+       places (the town, the lairs, the camps, people, your quest's spots); tap one for what it is and how far, and
+       🧭 Guide me: an arrow on the screen points the way (G.guide) till you're there. */
+    let bigMap = null; // { k, ox, oy, feats: [{ x, y, icon, label, sub }] } — how the map's drawn now
+    const mapDist = (x, y) => Math.round(Math.hypot(x - G.player.x, y - G.player.y) / 16); // (in steps: a tile's one)
+    function mapFeatures() {
+        const out = [], add = (x, y, icon, label, sub, quest) => out.push({ x, y, icon, label, sub: sub || "", quest: !!quest });
+        const Qs = cls() ? quests() : null;
+        G.things.forEach(t => {
+            if (t.kind === "town") add(t.x, t.y, "🏘️", STORY1.city, "the town — walk in through any of its gates");
+            if (t.kind === "fire" && t.camp) add(t.x, t.y, "🔥", `${D.REGIONS[t.camp].name}'s camp`, checkpointAt(t) ? "🚩 your checkpoint — you wake here if you fall" : "a checkpoint — walk up to the fire");
+            if (t.kind === "fire" && !t.camp && G.wild.home) add(t.x, t.y, "🔥", D.HOMES[G.wild.home].hub.name, "where you wake if you fall");
+            if (t.kind === "exit" && t.home && D.HOMES[t.home].place) add(t.x, t.y, "⛵", `The ship to ${STORY1.city}`, "sail back whenever you like");
+            if (t.kind === "house") { const H = D.HOUSES.find(h => h.id === t.house), own = ownsHouse(t.house); add(t.x, t.y, H.icon, H.name, own ? "🏠 yours — sleep here free" : `🏷️ for sale — 🔶 ${fmtN(H.price)} (🔶 ${H.rent} rent a day)`); }
+            if (t.kind === "exit" && t.home && !D.HOMES[t.home].place) add(t.x, t.y, "🛣️", `The road to ${STORY1.city}`, Q.roadHomeOpen(quests(), cls()) ? "open — your story here's done" : "opens when Act 1's done");
+            if (t.kind === "hfurnace") add(t.x, t.y, "⚒️", "The furnace", "fuse things — Act 1's riddles are made here");
+            if (t.kind === "folk") add(t.x, t.y, t.icon, t.name, questWantsTalk(`${t.role}:${t.road}`) ? "💬 your quest wants a word" : t.role === "guard" ? "a gate's guard — what's out there" : "the land's scout", questWantsTalk(`${t.role}:${t.road}`));
+            if (t.kind === "qnpc") { const off = Q.SIDE_GIVERS[t.npc] && Q.sideOf(quests(), t.npc).next, want = questWantsTalk(t.npc); add(t.x, t.y, t.icon, t.name, want ? "💬 your quest wants a word" : off ? "❗ has a request" : "", want); }
+            if (t.kind === "qspot") add(t.x, t.y, t.icon, `${t.label[0].toUpperCase()}${t.label.slice(1)}`, "📜 your quest — walk onto it", true);
+            if (t.kind === "qdefend") add(t.x, t.y, "🛡️", `Guard ${t.who}`, "📜 your quest — stay close", true);
+        });
+        G.enemies.forEach(e => { if (e.cage && !e.dead) add(e.x, e.y, "🔓", `Free ${e.who}`, "📜 your quest — break the cage (it's guarded)", true); });
+        (G.lairs || []).forEach(l => { const B = D.BOSSES[l.boss], want = questWantsBoss(l.boss);
+            add(l.x, l.y, l.done ? "✅" : B.icon, B.name, l.done ? "beaten this trip" : l.quest ? (want ? "📜 your quest — it's awake for you" : "💤 asleep — the story isn't there yet") : D.bossTier(l.boss) !== 3 || roadOpen(l.road) ? `👑 ${["", "a lesser boss", "a greater boss", "the land's own boss"][D.bossTier(l.boss)]}` : "💤 asleep — beat the land before first", want); });
+        return out;
+    }
+    function openBigMap() {
+        if (!G || !G.wild || G.over) return;
+        $("mapScreen").hidden = false; freeze(true);
+        $("mapTitle").textContent = G.wild.home ? `🗺️ ${D.HOMES[G.wild.home].icon} ${D.HOMES[G.wild.home].name}` : `🗺️ ${STORY1.city} and the four lands`;
+        $("mapInfo").innerHTML = `<small>📍 You're the yellow dot — tap a place to see what it is, and 🧭 to be guided there</small>`;
+        requestAnimationFrame(drawBigMap);
+    }
+    function closeBigMap() { if ($("mapScreen").hidden) return; $("mapScreen").hidden = true; freeze(false); }
+    function drawBigMap() {
+        const c = $("bigMap"), r = c.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1);
+        c.width = Math.max(1, Math.round(r.width * dp)); c.height = Math.max(1, Math.round(r.height * dp));
+        const g = c.getContext("2d"); g.setTransform(dp, 0, 0, dp, 0, 0);
+        const W = r.width, H = r.height, home = !!G.wild.home, mw = home ? D.HOME.pw : D.WORLD.pw, mh = home ? D.HOME.ph : D.WORLD.ph;
+        const k = Math.min(W / mw, H / mh), offX = (W - mw * k) / 2, offY = (H - mh * k) / 2, mx = (x) => offX + (x - G.wild.ox) * k, my = (y) => offY + (y - G.wild.oy) * k;
+        g.fillStyle = "#2b2838"; g.fillRect(0, 0, W, H);
+        if (home) { const Hm = D.HOMES[G.wild.home]; D.BANDS.forEach(([a, b2], zi) => { g.fillStyle = Hm.zones[zi].colors[0]; g.fillRect(offX, offY + a * mh * k, mw * k, (b2 - a) * mh * k + 0.5); g.fillStyle = "rgba(255,255,255,.75)"; g.font = "700 12px system-ui, sans-serif"; g.textAlign = "left"; g.fillText(Hm.zones[zi].name, offX + 6, offY + (a + 0.04) * mh * k + 10); }); }
+        else {
+            const S = D.WORLD.side, Mm = D.WORLD.mid, Hh = D.WILDS.ph;
+            g.fillStyle = LOBBY_THEME.floor; g.fillRect(offX + S * k, offY + S * k, Mm * k, Mm * k);
+            D.ROADS.forEach(road => { const L = D.LANDS[road], Z = D.REGIONS[road].zones;
+                D.BANDS.forEach(([a, b2], zi) => { const d0 = a * Hh, d1 = b2 * Hh, rr = road === "north" ? [L.x0, d0, L.w, d1 - d0] : road === "south" ? [L.x0, S + Mm + Hh - d1, L.w, d1 - d0] : road === "west" ? [d0, L.y0, d1 - d0, L.h] : [S + Mm + Hh - d1, L.y0, d1 - d0, L.h];
+                    g.fillStyle = Z[zi].colors[0]; g.fillRect(offX + rr[0] * k, offY + rr[1] * k, rr[2] * k + 0.5, rr[3] * k + 0.5); });
+                // (its name out towards its far end — clear of the town, and of you)
+                const R = D.REGIONS[road], fx = road === "west" ? 0.24 : road === "east" ? 0.76 : 0.5, fy = road === "north" ? 0.22 : road === "south" ? 0.82 : 0.5;
+                g.font = "800 11px system-ui, sans-serif"; g.textAlign = "center"; g.strokeStyle = "rgba(0,0,0,.65)"; g.lineWidth = 3; g.fillStyle = "#fff";
+                g.strokeText(`${R.icon} ${R.name}`, offX + (L.x0 + L.w * fx) * k, offY + (L.y0 + L.h * fy) * k); g.fillText(`${R.icon} ${R.name}`, offX + (L.x0 + L.w * fx) * k, offY + (L.y0 + L.h * fy) * k); });
+        }
+        g.fillStyle = "rgba(90,150,220,.9)"; G.things.forEach(t => { if (t.kind === "pond") g.fillRect(mx(t.x - t.w / 2), my(t.y - t.h / 2), t.w * k, t.h * k); });
+        const tw = G.things.find(t => t.kind === "town"); if (tw) { g.fillStyle = "#6b6585"; g.fillRect(mx(tw.x - tw.half), my(tw.y - tw.half), tw.half * 2 * k, tw.half * 2 * k); }
+        const feats = mapFeatures();
+        g.textAlign = "center"; g.textBaseline = "middle";
+        feats.forEach(f => { if (f.quest) { g.fillStyle = "rgba(255,210,74,.35)"; g.beginPath(); g.arc(mx(f.x), my(f.y), 11, 0, Math.PI * 2); g.fill(); } g.font = `${f.icon === "🏘️" ? 20 : 15}px sans-serif`; g.fillText(f.icon, mx(f.x), my(f.y)); });
+        if (G.guide) { g.strokeStyle = "#ffd24a"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(mx(G.player.x), my(G.player.y)); g.lineTo(mx(G.guide.x), my(G.guide.y)); g.stroke(); g.setLineDash([]); }
+        const px = mx(G.player.x), py = my(G.player.y);
+        g.fillStyle = "rgba(255,210,74,.3)"; g.beginPath(); g.arc(px, py, 12, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#ffd24a"; g.strokeStyle = "#2a1200"; g.lineWidth = 2; g.beginPath(); g.arc(px, py, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.font = "800 12px system-ui, sans-serif"; const lw = g.measureText("📍 You are here").width + 12;
+        g.fillStyle = "rgba(20,12,30,.85)"; g.beginPath(); g.roundRect ? g.roundRect(px - lw / 2, py - 30, lw, 18, 9) : g.rect(px - lw / 2, py - 30, lw, 18); g.fill();
+        g.fillStyle = "#ffe27a"; g.fillText("📍 You are here", px, py - 21);
+        bigMap = { k, offX, offY, feats };
+    }
+    function bigMapTap(e) {
+        if (!bigMap) return;
+        const r = $("bigMap").getBoundingClientRect(), cx = e.clientX - r.left, cy = e.clientY - r.top, M0 = bigMap;
+        let best = null, bd = 26;
+        M0.feats.forEach(f => { const d = Math.hypot(M0.offX + (f.x - G.wild.ox) * M0.k - cx, M0.offY + (f.y - G.wild.oy) * M0.k - cy); if (d < bd) { bd = d; best = f; } });
+        const wx = G.wild.ox + (cx - M0.offX) / M0.k, wy = G.wild.oy + (cy - M0.offY) / M0.k;
+        const f = best || { x: wx, y: wy, icon: "📌", label: G.wild.home ? D.homeZoneAt(G.wild.home, wx - G.wild.ox, wy - G.wild.oy).zone.name : (() => { const z = D.worldZoneAt(wx - G.wild.ox, wy - G.wild.oy); return z ? `${D.REGIONS[z.road].icon} ${D.REGIONS[z.road].name} · ${z.zone.name}` : `🌼 The meadows by ${STORY1.city}`; })(), sub: "" };
+        mapPick(f);
+    }
+    function mapPick(f) {
+        bigMap.pick = f;
+        $("mapInfo").innerHTML = `<span>${f.icon} <b>${esc(f.label)}</b>${f.sub ? ` · ${esc(f.sub)}` : ""} · <small>~${mapDist(f.x, f.y)} steps away</small></span><button type="button" class="big-btn" id="mapGuide">🧭 Guide me</button>`;
+        $("mapGuide").onclick = () => { setGuide(f); closeBigMap(); };
+    }
+    function setGuide(f) { G.guide = { x: f.x, y: f.y, label: f.label, icon: f.icon }; toast(`🧭 Follow the arrow — ${f.icon} ${esc(f.label)}`, 1600); }
+    // 📜 where your quest wants you next (on this map) — or, if it's elsewhere, where
+    function questTarget() {
+        const feats = mapFeatures().filter(f => f.quest);
+        if (feats.length) return feats.sort((a, b) => mapDist(a.x, a.y) - mapDist(b.x, b.y))[0];
+        return null;
+    }
+    function guideToQuest() {
+        const t = questTarget();
+        if (t) { setGuide(t); return closeBigMap(); }
+        const ns = cls() && Q.nextStory(quests(), cls(), story().cleared), st = ns && quests().on[ns.q.id], step = st && ns.q.steps[st.s];
+        const where = !ns ? "Nothing to find for your story right now." : ns.blocked ? `Next: ${ns.q.title} — ${ns.blocked}.` : step && step.do === "kill" ? `${Q.stepText(ns.q, st)} — they roam out here; the codex (📜) says where.` :
+            step && step.at && step.at.home === "saltmere" && !(plan && plan.home === "saltmere") ? "It's in Saltmere — ⛵ the ship sails from the coach yard in Hearthmoor." :
+            step && step.at && step.at.land ? `It's in ${D.REGIONS[step.at.land].icon} ${D.REGIONS[step.at.land].name}.` : step && step.at && step.at.town ? `It's in ${STORY1.city} — walk in through a gate.` : step && (step.at && (step.at.h || step.at.home)) || (ns && ns.q.act === 1) ? `It's in your home region — 🐴 the coach in ${STORY1.city}.` : `${Q.stepText(ns.q, st)}`;
+        $("mapInfo").innerHTML = `<span>📜 ${esc(where)}</span>`;
+    }
+    $("bigMap").addEventListener("click", bigMapTap);
+    $("mapClose").addEventListener("click", closeBigMap);
+    $("mapQuest").addEventListener("click", guideToQuest);
+    window.addEventListener("resize", () => { if (!$("mapScreen").hidden) requestAnimationFrame(drawBigMap); });
+    // 🧭 the arrow: at the edge of the screen pointing the way (with how far), or over the place once it's on screen — gone when you're there
+    function drawGuide() {
+        const gd = G.guide; if (!gd || !G.player) return;
+        const p = G.player, d = Math.hypot(gd.x - p.x, gd.y - p.y);
+        if (d < 40) { G.guide = null; toast(`🧭 You're there — ${gd.icon} ${esc(gd.label)}`, 1500); return; }
+        const vw = innerWidth / scale, vh = innerHeight / scale, sx = gd.x - camX, sy = gd.y - camY, m = 26;
+        if (sx > m && sx < vw - m && sy > m && sy < vh - m) { emoji("⬇️", gd.x, gd.y - 24 + Math.sin(G.time * 6) * 3, 12); return; }
+        const cx = vw / 2, cy = vh / 2, a = Math.atan2(sy - cy, sx - cx), tx = Math.cos(a), ty = Math.sin(a);
+        const s0 = Math.min(Math.abs((vw / 2 - m - 10) / (tx || 1e-9)), Math.abs((vh / 2 - m - 10) / (ty || 1e-9)));
+        const ax = camX + cx + tx * s0, ay = camY + cy + ty * s0;
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(a);
+        ctx.fillStyle = "#ffd24a"; ctx.strokeStyle = "#2a1200"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -7); ctx.lineTo(-2, 0); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        drawLabel(`🧭 ${gd.icon} ${gd.label} · ${Math.round(d / 16)} steps`, ax - tx * 34, ay - ty * 16 - 10, false);
     }
 
     /* ---------------- the world ---------------- */
@@ -1135,6 +1301,7 @@
             carrying: null, time: 0, shake: 0, over: false, boss: null, weapon: heldWeapon(), buffs: runBuffs, potT: 0, kills: 0, seen: new Set(), quest: null, depth: 1, noManaT: 0 };
         G.player = { x: 0, y: 0, r: 6, hp: Math.max(1, Math.round(stats.hp * vit().hp)), maxHp: stats.hp, mana: Math.round(stats.mana * vit().mana), maxMana: stats.mana, face: 1, aim: 0, cd: 0, dashCd: 0, dashT: 0, inv: 0, walk: 0, slow: 0, petT: 0, petA: 0 };
         enterFloor();
+        setTimeout(payRent, 1500); // (🏠 a house's rent, once a day)
         const pl = G.player; camX = pl.x - innerWidth / scale / 2; camY = pl.y - innerHeight / scale / 2;
         running = true; paused = false; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); // (one loop — the last place's stops)
     }
@@ -1181,7 +1348,7 @@
     function stationLabel(id) {
         const st = STATIONS.find(x => x.id === id);
         if (st && st.road) { const R = D.REGIONS[st.road]; return `${R.icon} ${R.dir} gate${story().cleared[st.road] ? " ✓" : ""}`; }
-        return { shop: "🛒 Shop", wardrobe: "🪞 Wardrobe", elder: `👴 Elder Bram${cls() && questWantsTalk("elder") ? " 💬" : ""}`, furnace: "🔥 Furnace", tavern: "🍺 Tavern", market: "🏪 Market", smith: "⚒️ Smithy", board: "📋 Quest board", coach: `🐴 Coach${myHome() ? " to " + D.HOMES[myHome()].name : ""}` }[id] || id;
+        return { shop: "🛒 Shop", wardrobe: "🪞 Wardrobe", elder: `👴 Elder Bram${cls() && questWantsTalk("elder") ? " 💬" : ""}`, furnace: "🔥 Furnace", tavern: "🍺 Tavern", market: "🏪 Market", smith: "⚒️ Smithy", board: "📋 Quest board", coach: shipOpen() ? "🐴 Coach & ⛵ ship" : `🐴 Coach${myHome() ? " to " + D.HOMES[myHome()].name : ""}` }[id] || id;
     }
     function setupLobby() {
         const r = rooms[0], at = (fx, fy) => roomSpot(r, fx, fy);
@@ -1270,6 +1437,10 @@
     // 🏠 your home region (your class's own — D.HOMES): `from`: "road" (back from Hearthmoor — at its road) or by its hub
     const myHome = () => (cls() ? D.homeOf(cls()) : null);
     function playHome(from) { const id = myHome(); if (!id) return startLobby(); startRun({ mode: "wilds", home: id, from: from || null, title: D.HOMES[id].name }); }
+    // ⛵ a place of its own (Saltmere, Story 2) — or any region by its id
+    function playPlace(id, from) { if (!D.HOMES[id]) return startLobby(); startRun({ mode: "wilds", home: id, from: from || null, title: D.HOMES[id].name }); }
+    // ⛵ the ship to Saltmere: once The Hollow Crown's done (Story 2)
+    const shipOpen = () => !!cls() && (!!quests().done.h10 || !!quests().on.s1 || !!quests().done.s1);
     function startLobby(from) { startRun({ mode: "lobby", title: STORY1.city, from: from || null }); }
 
     function segDist(px, py, ax, ay, bx, by) {
@@ -1329,8 +1500,8 @@
                 if (segDist((tx + 0.5) * TILE, (ty + 0.5) * TILE, a.x, a.y, e.x, e.y) < 14) G.pathTiles.add(ty * MW + tx);
         });
         const g0 = W2(M.town.gates[out].x, M.town.gates[out].y), dir = GATE_OUT[out];
-        Object.assign(G.player, { x: g0.x + dir[0] * 44, y: g0.y + dir[1] * 44 });
-        M.camps.forEach(c => { const p = W2(c.x, c.y); G.things.push({ kind: "fire", x: p.x, y: p.y, benches: true }, { kind: "merchant", x: p.x + 40, y: p.y - 4 }); }); // (🧙 a wandering merchant by each land's fire)
+        Object.assign(G.player, plan.at ? { x: ox + plan.at.x, y: oy + plan.at.y } : { x: g0.x + dir[0] * 44, y: g0.y + dir[1] * 44 }); // (🔥 a checkpoint: you wake by its fire)
+        M.camps.forEach(c => { const p = W2(c.x, c.y); G.things.push({ kind: "fire", x: p.x, y: p.y, benches: true, camp: c.road }, { kind: "merchant", x: p.x + 40, y: p.y - 4 }); }); // (🧙 a wandering merchant by each land's fire — 🔥 the fire's a checkpoint)
         // 🛡️ a guard outside each gate, a scout at each land's camp — talk to them (D.GATE_FOLK); 🪨 each land's own things about
         M.folk.forEach(f => { const p = W2(f.x, f.y); G.things.push({ ...f, kind: "folk", x: p.x, y: p.y, said: -99, line: 0, wait: 1, walk: 0, face: f.role === "guard" ? -1 : 1 }); });
         M.decor.forEach(o => { const p = W2(o.x, o.y); G.things.push({ kind: "decor", deco: o.kind, road: o.road, x: p.x, y: p.y, seed: o.seed || 0 }); });
@@ -1392,7 +1563,9 @@
         M.packs.forEach((pk, i) => { const p = W2(pk.x, pk.y); G.wild.packs.push({ ...pk, x: p.x, y: p.y, i, respawnAt: null }); spawnPack(i); });
         $("bossBar").hidden = true;
         updateWildsTags(true);
+        (M.houses || []).forEach(h => { const p = W2(h.x, h.y); G.things.push({ kind: "house", house: h.id, x: p.x, y: p.y + 16 }); solid(p.x - 24, p.y - 26, p.x + 24, p.y + 6); }); // 🏠 houses for sale
         questThings(); setTimeout(storyNext, 900);
+        if (Hm.place) setTimeout(() => questEv({ kind: "go", to: id }), 600); // (⛵ you've sailed in)
         if (!back) banner(`${Hm.icon} ${Hm.name}`, `${Hm.sub} — ${questGoal()}`);
         else banner(`${Hm.icon} Home — ${Hm.name}`, questGoal());
     }
@@ -1485,7 +1658,9 @@
         if (id === "smith") return openPanel("smith");
         if (id === "market") return openPanel("market");
         if (id === "board") return openBoard();
-        if (id === "coach") { const h = myHome(); if (!h) return toast("🐴 Pick who you are first", 1200); const Hm = D.HOMES[h];
+        if (id === "coach") { const h = myHome(); if (!h) return toast("🐴 Pick who you are first", 1200); const Hm = D.HOMES[h], SM = D.HOMES.saltmere;
+            if (shipOpen()) return openSheet(`<div class="sheet-hero" style="--c1:#3a6a8a;--c2:#0a1622"><span class="big">🧭</span><span><small>The coach yard</small><b>Where to?</b></span></div><p class="sub">🐴 The coach rides home to ${Hm.icon} ${esc(Hm.name)}; ⛵ the ship sails to ${SM.icon} ${esc(SM.name)}, ${esc(SM.sub)}.</p>`,
+                [{ label: `⛵ Sail to ${esc(SM.name)}`, main: true, id: "shipGo", go: () => { closeSheet(); playPlace("saltmere"); } }, { label: `🐴 Ride to ${esc(Hm.name)}`, id: "coachGo", go: () => { closeSheet(); playHome("road"); } }, NOT_NOW]);
             return openSheet(`<div class="sheet-hero" style="--c1:${Hm.zones[0].colors[0]};--c2:#141022"><span class="big">🐴</span><span><small>The coach</small><b>Ride home to ${Hm.icon} ${esc(Hm.name)}?</b></span></div><p class="sub">${esc(Hm.sub)} — ${esc(questGoal())}. Take the road back to ${esc(STORY1.city)} whenever you like.</p>`,
                 [{ label: `🐴 Ride to ${esc(Hm.name)}`, main: true, id: "coachGo", go: () => { closeSheet(); playHome("road"); } }, NOT_NOW]); }
         if (id === "furnace") return openPanel("fusion");
@@ -1644,7 +1819,12 @@
         const a = alloc(); if (ptsLeft() < 1) return;
         const next = { ...a, [k]: (a[k] || 0) + 1 }, clean = D.cleanAlloc(next, hero().lv, bonusPts());
         if ((clean[k] || 0) === (a[k] || 0)) return; // (that one's full)
-        save.alloc = clean; writeSave(save); refreshStats(); sfx("tick", 0); renderPanel(); paintSkillHint();
+        const p = G && G.player, was = p ? { hp: p.maxHp, mana: p.maxMana } : null;
+        save.alloc = clean; writeSave(save); refreshStats();
+        // ❤️ a point into HP (or 🔷 mana) fills what it adds — not only your most (2026-12-06: "I added max HP and my HP didn't go up").
+        // (Only for points: gear going on and off doesn't — that would heal you for free.)
+        if (p && was) { p.hp = Math.min(p.maxHp, p.hp + Math.max(0, p.maxHp - was.hp)); p.mana = Math.min(p.maxMana, p.mana + Math.max(0, p.maxMana - was.mana)); }
+        sfx("tick", 0); renderPanel(); paintSkillHint();
     }
     function respec() {
         if (gold() < RESPEC) return toast(`↺ A respec costs 🔶 ${RESPEC}`, 1400);
@@ -1790,7 +1970,7 @@
     const ROAD_DIR_ICON = { north: "⬆️", south: "⬇️", west: "⬅️", east: "➡️" };
     const roadName = (r) => `${ROAD_DIR_ICON[r]} the ${D.REGIONS[r].dir.toLowerCase()} road (${D.REGIONS[r].icon} ${D.REGIONS[r].name})`;
     // (a place: one of the four roads — or a class's home region, 🏠 2026-12)
-    const placeName = (x) => (x.home ? `${D.HOMES[x.home].icon} ${esc(D.HOMES[x.home].name)} (the ${esc(D.CLASSES[D.HOMES[x.home].cls].name)}'s home)` : roadName(x.road));
+    const placeName = (x) => (x.home ? `${D.HOMES[x.home].icon} ${esc(D.HOMES[x.home].name)}${D.HOMES[x.home].cls ? ` (the ${esc(D.CLASSES[D.HOMES[x.home].cls].name)}'s home)` : ""}` : roadName(x.road));
     function whereHtml(id) {
         const w = D.whereFound(id);
         if (!w.length) return `<small style="display:block">${esc(D.ITEMS[id].from || "Made in the furnace")}</small>`;
@@ -2525,6 +2705,7 @@
             if (t.kind === "qnpc") { if (d < 26) near = t; if (d < 70 && G.time - t.said > 7) { t.said = G.time; t.line = (t.line + 1) % t.says.length; } }
             if (t.kind === "fountain" && d < 36 && !G.tossing) near = t;
             if (t.kind === "hfurnace" && d < 24) near = t;
+            if (t.kind === "house" && d < 26) near = t;
         }
         // 🧺 a trader right by you comes first (over the fountain, or a building further off)
         if (plan.mode === "lobby") for (const w of G.walkers) { const d = Math.hypot(w.x - p.x, w.y - p.y); if (w.trade && d < 24 && (!near || near.kind === "fountain" || d < Math.hypot(near.x - p.x, near.y - p.y))) { near = w; break; } }
@@ -2545,10 +2726,12 @@
         if (t.kind === "guide") return "🧭 The guide — any tips?";
         if (t.kind === "folk") return `${t.icon} ${t.name} — what's out there?`;
         if (t.kind === "qnpc") { const gv = Q.SIDE_GIVERS[t.npc], S = gv ? Q.sideOf(quests(), t.npc) : null; return `${t.icon} ${t.name} — ${questWantsTalk(t.npc) ? "💬 talk (your quest)" : S && S.next ? "❗ a request" : "talk"}?`; }
+        if (t.kind === "exit" && t.home && D.HOMES[t.home].place) return `⛵ The ship back to ${STORY1.city} — sail? (you keep what you found)`;
         if (t.kind === "exit" && t.home) return Q.roadHomeOpen(quests(), cls()) ? `🛣️ The road to ${STORY1.city} — travel? (you keep what you found)` : `🛣️ The road to ${STORY1.city} — not yet…`;
         if (t.kind === "exit") return `🏘️ Into ${STORY1.city} by the ${t.gate || "town"} gate? (you keep what you found)`;
         if (t.kind === "fountain") return "⛲ Toss 10 🔶 in for luck?";
         if (t.kind === "hfurnace") return "🔥 The furnace — fuse things?";
+        if (t.kind === "house") { const H = D.HOUSES.find(h => h.id === t.house); return ownsHouse(t.house) ? `${H.icon} Your ${H.name} — go in?` : `${H.icon} ${H.name} — for sale, 🔶 ${fmtN(H.price)}. Look?`; }
         return "Use it?";
     }
     // the bubble: shown while you're next to something (until you say No — then
@@ -2650,12 +2833,13 @@
         if (t.kind === "station") return openStation(t.st);
         if (t.kind === "guide") return openGuide();
         if (t.kind === "exit" && t.home) {
-            if (!Q.roadHomeOpen(quests(), cls())) return storyTalk([[D.CLASSES[cls()].icon, "", `Not yet — your story here isn't done. ${questGoal()}`]]);
+            if (!D.HOMES[t.home].place && !Q.roadHomeOpen(quests(), cls())) return storyTalk([[D.CLASSES[cls()].icon, "", `Not yet — your story here isn't done. ${questGoal()}`]]);
             G.homeGate = "south"; return endRun(true);
         }
         if (t.kind === "exit") { G.homeGate = t.gate || null; return endRun(true); }
         if (t.kind === "fountain") return tossCoin(t);
         if (t.kind === "hfurnace") return openPanel("fusion");
+        if (t.kind === "house") return openHouse(t.house);
         if (t.kind === "weapon") return offerWeapon(t, "floor");
         if (t.kind === "merchant") return openMerchant(t);
         if (t.kind === "trader") return openTrader(t.trade);
@@ -3131,7 +3315,7 @@
         for (const f of G.fx) { f.t += dt; if (f.kind === "dot") { f.x += f.vx * dt; f.y += f.vy * dt; } }
         G.fx = G.fx.filter(f => f.t < f.life);
         G.shake = Math.max(0, G.shake - dt);
-        if (!G.over) { updateThings(dt); if (plan.mode === "lobby") updateLobby(dt); if (plan.mode === "wilds") updateWilds(dt); updateQuests(dt); }
+        if (!G.over) { updateThings(dt); if (plan.mode === "lobby") updateLobby(dt); if (plan.mode === "wilds") { updateWilds(dt); checkpointNear(); } updateQuests(dt); }
     }
     // a potion you walk over: picked up only if you're missing some HP (or mana) — and drunk at once. Full: it stays there
     const needsPotion = (kind) => { const p = G.player; return kind === "potion" ? p.hp < p.maxHp : p.mana < p.maxMana; };
@@ -3177,7 +3361,8 @@
             } else if (wz && wz.home) { // 🏠 a home region: its zones, its own ground
                 const h = (x * 73856093 ^ y * 19349663) >>> 0, st = D.HOMES[wz.home].style;
                 g.fillStyle = wz.zone.colors[(x + y) % 2]; g.fillRect(X, Y, TILE, TILE);
-                if (st === "rune") { g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(X, Y + TILE - 1, TILE, 1); g.fillRect(X + TILE - 1, Y, 1, TILE); if (h % 9 === 0) { g.fillStyle = "rgba(190,230,255,.55)"; g.fillRect(X + h % 12 + 1, Y + (h >> 4) % 12 + 1, 2, 2); } }
+                if (st === "sea") { g.fillStyle = "rgba(120,90,40,.18)"; if (h % 3 === 0) g.fillRect(X + h % 12, Y + (h >> 5) % 12, 3, 1); if (h % 19 === 0) { g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(X + 4 + h % 8, Y + 4 + (h >> 4) % 8, 2, 1.5); } }
+                else if (st === "rune") { g.fillStyle = "rgba(0,0,0,.12)"; g.fillRect(X, Y + TILE - 1, TILE, 1); g.fillRect(X + TILE - 1, Y, 1, TILE); if (h % 9 === 0) { g.fillStyle = "rgba(190,230,255,.55)"; g.fillRect(X + h % 12 + 1, Y + (h >> 4) % 12 + 1, 2, 2); } }
                 else if (st === "canal") { g.fillStyle = "rgba(0,0,0,.16)"; g.fillRect(X, Y + 7, TILE, 1); g.fillRect(X + (y % 2 ? 4 : 11), Y, 1, 7); if (h % 13 === 0) { g.fillStyle = "rgba(120,200,160,.25)"; g.fillRect(X + h % 10, Y + (h >> 5) % 10, 5, 2); } }
                 else { g.fillStyle = "rgba(10,40,10,.4)"; g.fillRect(X + h % 13, Y + (h >> 4) % 12, 1, 3); g.fillRect(X + (h >> 8) % 13, Y + (h >> 12) % 12, 1, 3); if (h % 17 === 0) { g.fillStyle = "#f4e27a"; g.fillRect(X + 6, Y + 6, 2, 2); } }
             } else if (wz) { // a land: its three zones' colours
@@ -3246,6 +3431,7 @@
         for (const t of G.things) if (t.kind === "station") drawLabel(stationLabel(t.st), t.bx, t.by - t.top, G.nearStation === t.st);
         for (const s of G.shots) drawShot(s);
         for (const f of G.fx) drawFx(f);
+        drawGuide();
         drawHud();
     }
     function circle(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, Math.max(0.1, r), 0, Math.PI * 2); fill ? ctx.fill() : ctx.stroke(); }
@@ -3341,6 +3527,9 @@
         queenSilk(g) { g.beginPath(); g.moveTo(5, 10); g.quadraticCurveTo(16, 4, 27, 10); g.quadraticCurveTo(24, 18, 27, 26); g.quadraticCurveTo(16, 30, 5, 26); g.quadraticCurveTo(8, 18, 5, 10); g.closePath(); g.fillStyle = "#8a4fc9"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
             A.line(g, [[7, 14], [25, 14]], "#c99bff", 1.2); A.line(g, [[7, 21], [25, 21]], "#c99bff", 1.2); A.line(g, [[6.5, 17.5], [25.5, 17.5]], "#ffd24a", 1.8); A.shine(g, 11, 11, 2.2); },
         sandCore(g) { A.dot(g, 16, 16, 12, "rgba(255,210,120,.25)"); A.dot(g, 16, 16, 9.5, "#d9a850", true); g.beginPath(); g.arc(16, 16, 6, 0.3, 4.2); g.strokeStyle = "#fff0c0"; g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.arc(16, 16, 3, 3.4, 7.2); g.stroke(); A.shine(g, 12, 11, 2.2); },
+        // ⛵ (Story 2) Saltmere's
+        crabShell(g) { A.oval(g, 16, 18, 12, 9, "#c8503a", true); A.oval(g, 16, 15, 8, 4, "#e07a5a", false); [10, 16, 22].forEach(x => A.line(g, [[x, 21], [x, 25]], "rgba(80,20,10,.45)", 1)); },
+        seaPearl(g) { A.dot(g, 16, 18, 11, "#3a6a8a", true); A.dot(g, 16, 15, 7, "#f4f8ff", true); A.shine(g, 13, 12, 2.4); A.poly(g, [[5, 18], [27, 18], [24, 26], [8, 26]], "#5a8aa8", true); },
         // 🏠 (2026-12, the story) the home regions' own, and the riddles' answers
         inkPage(g) { A.poly(g, [[7, 5], [24, 5], [26, 27], [9, 27]], "#f4ecd8"); [10, 14, 18, 22].forEach(y => A.line(g, [[11, y], [22, y]], "#5a3a2a", 1)); A.dot(g, 21, 24, 2.4, "#2a1a4a", false); },
         wispSpark(g) { A.dot(g, 16, 16, 11, "rgba(150,220,255,.3)"); A.poly(g, [[18, 3], [9, 17], [15, 17], [12, 29], [24, 13], [17, 13]], "#ffe27a"); A.shine(g, 13, 12, 2); },
@@ -3426,7 +3615,7 @@
     const NPC_FOR = { "🧙": "wizard", "👴": "elder", "🧔": "keeper", "🧑‍🌾": "farmer", "👵": "granny", "🧒": "kid", "💂‍♀️": "elda", "🧺": "peddler", "🧐": "collector", "🔧": "tinker",
         "👩‍🍳": "innkeeper", "🧑‍🏭": "smith", "🤵": "merchant",
         "🧑‍🎓": "apprentice", "📚": "librarian", "🧔‍♂️": "knightly", "🤴": "lord", "👩‍🏭": "smithess", "👩‍🌾": "farmwife", "🦊": "fox", "🧓": "fence", "🎣": "fisher", "👧": "informant",
-        "👨‍🌾": "farmer", "🧝‍♀️": "herbalist", "🧳": "merchant", "🏹": "hunter" };
+        "🧑‍✈️": "fisher", "👨‍🌾": "farmer", "🧝‍♀️": "herbalist", "🧳": "merchant", "🏹": "hunter" };
     const npcImgs = {};
     function npcImg(who) {
         if (!npcImgs[who]) { const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(C.svg(NPC_LOOKS[who], { size: 96, noBg: true })); npcImgs[who] = im; }
@@ -3657,6 +3846,66 @@
             A.dot(g, 24, 13, 6.3, "#e8c8a8", true); A.poly(g, [[18, 11], [18, 6], [21, 8], [24, 4], [27, 8], [30, 6], [30, 11]], "#ffd24a"); A.poly(g, [[21.5, 9], [26.5, 9], [26.5, 11], [21.5, 11]], "#6a2a8a", false); // a hollow crown
             A.dot(g, 26, 13, 1.1, "#1a1020"); A.dot(g, 29, 13, 1.1, "#1a1020"); A.line(g, [[26, 16.5], [29, 16]], "#7a2a3a", 1); }
     };
+    Object.assign(FOE_ART, {
+        // 🐾 (2026-12-06) 🌾 a carrion crow, a possessed harvester
+        crow(g, f) { const w = f ? -6 : 4;
+            A.oval(g, 24, 44, 7, 1.6, "rgba(0,0,0,.2)", false);
+            A.poly(g, [[22, 28], [8, 22 + w], [14, 30]], "#3a3a46"); A.poly(g, [[26, 28], [40, 22 + w], [34, 30]], "#3a3a46");        // wings
+            A.oval(g, 24, 30, 8, 6, "#2a2a34", true); A.dot(g, 31, 25, 4.5, "#2a2a34", true); A.poly(g, [[34, 24], [42, 26], [34, 27]], "#d8a040"); // body, head, beak
+            A.dot(g, 32, 24, 1.2, "#ff4a3a"); A.line(g, [[21, 35], [20, 41]], "#d8a040", 1.2); A.line(g, [[26, 35], [27, 41]], "#d8a040", 1.2); },
+        harvester(g, f) { person(g, f, { tunic: "#8a6a3a", legs: "#4a3a2a", hood: "#5a4a2a", skin: "#7ab04a" }); g.beginPath(); g.arc(38, 22, 8, -2.6, -0.2); g.strokeStyle = OUT; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = "#c9d3e0"; g.lineWidth = 2; g.stroke(); A.line(g, [[36, 28], [38, 22]], "#6b4423", 2); A.dot(g, 26.5, 12.5, 1.4, "#ffcf4a"); A.dot(g, 29.5, 12.5, 1.4, "#ffcf4a"); },
+        // 🕸️ a thorn mantis, a sporeling
+        mantis(g, f) { const st = f ? 2 : -2;
+            [[16, 44], [22, 44], [28, 44]].forEach(([x, y], i) => A.line(g, [[x, 34], [x + (i % 2 ? st : -st), y]], "#3a7a3a", 2));
+            A.oval(g, 20, 32, 10, 5, "#5aa04a", true); A.line(g, [[28, 30], [32, 18]], OUT, 5); A.line(g, [[28, 30], [32, 18]], "#5aa04a", 3.4); // body, neck
+            A.poly(g, [[29, 14], [37, 13], [35, 20], [30, 20]], "#6ab05a"); A.dot(g, 31, 15, 1.6, "#ffe27a"); A.dot(g, 35, 15, 1.6, "#ffe27a");     // head, eyes
+            A.line(g, [[31, 22], [40, 20], [38, 28]], OUT, 4); A.line(g, [[31, 22], [40, 20], [38, 28]], "#7ac05a", 2.4); [[39, 22], [39, 25]].forEach(([x, y]) => A.poly(g, [[x, y], [x + 3, y + 1], [x, y + 2]], "#c9e0a0", false)); },
+        sporeling(g, f) { const w = f ? 1 : -1;
+            A.poly(g, [[18, 44], [30, 44], [28, 28], [20, 28]], "#e8dcc8"); A.oval(g, 24, 24 + w * 0.5, 13, 9, "#a07ac0", true);           // stem, cap
+            [[18, 20], [27, 18], [31, 25], [21, 27]].forEach(([x, y]) => A.dot(g, x, y, 1.8, "#e0c8ff"));
+            A.dot(g, 21, 33, 1.4, "#2a1a3a"); A.dot(g, 27, 33, 1.4, "#2a1a3a"); [0, 1, 2].forEach(i => A.dot(g, 12 + i * 9 + w, 12 - i * 2, 1.3, "rgba(200,170,240,.7)")); },
+        // 🏜️ a sand mummy, a sandworm
+        mummy(g, f) { person(g, f, { tunic: "#d8c8a0", legs: "#c8b890", skin: "#d8c8a0" });
+            [22, 26, 30, 34].forEach(y => A.line(g, [[17, y], [31, y + 1]], "rgba(120,100,60,.5)", 0.9)); [9, 12, 15].forEach(y => A.line(g, [[18, y], [30, y + 1]], "rgba(120,100,60,.5)", 0.9));
+            A.dot(g, 26.5, 12.5, 1.4, "#3aff9a"); A.dot(g, 29.5, 12.5, 1.4, "#3aff9a"); A.line(g, [[36, 28], [42, 27]], "#d8c8a0", 2.6); },
+        sandworm(g, f) { const w = f ? 2 : -2;
+            A.oval(g, 24, 42, 16, 4, "#b8905a", true); [[12, 41], [36, 41]].forEach(([x, y]) => A.dot(g, x, y, 2, "#d8b07a"));     // the sand it bursts from
+            g.beginPath(); g.moveTo(16, 42); g.quadraticCurveTo(14 + w, 20, 26, 14); g.quadraticCurveTo(36, 20, 32, 42); g.closePath(); g.fillStyle = "#c8985a"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            [24, 30, 36].forEach(y => A.line(g, [[17, y], [32, y]], "rgba(100,60,20,.4)", 1));
+            A.oval(g, 27, 15, 6, 4, "#7a3a2a", true); [24, 27, 30].forEach(x => A.poly(g, [[x - 1, 13], [x + 1, 13], [x, 16]], "#fff", false)); },
+        // ❄️ an ice wraith, a snow wolf
+        iceWraith(g, f) { const fl = f ? 1.5 : -1.5;
+            A.poly(g, [[15, 14], [33, 14], [36, 40], [31, 36 + fl], [27, 42], [23, 37 - fl], [19, 42], [15, 36 + fl], [12, 40]], "rgba(190,230,255,.85)");
+            A.poly(g, [[16, 15], [24, 4], [32, 15], [30, 21], [18, 21]], "#bfe8ff"); A.oval(g, 24, 16, 5.5, 4, "#1a3a5a", false);
+            A.dot(g, 22, 16, 1.4, "#ffffff"); A.dot(g, 26.5, 16, 1.4, "#ffffff"); A.poly(g, [[34, 22], [44, 18], [40, 26]], "#e6f7ff"); },
+        // ⛵ (Story 2) a rock crab, a thieving gull, a drowned sailor, a sea serpent, a wrecker
+        crab(g, f) { const st = f ? 2 : -2;
+            [[10, 36], [14, 40], [34, 36], [38, 40]].forEach(([x, y], i) => A.line(g, [[i < 2 ? 18 : 30, 34], [x + (i % 2 ? st : -st), y + 4]], OUT, 2.4));
+            A.oval(g, 24, 32, 13, 8, "#c8503a", true); A.oval(g, 24, 30, 9, 4, "#e07a5a", false);
+            A.dot(g, 9, 24, 5, "#c8503a", true); A.dot(g, 39, 24, 5, "#c8503a", true); A.poly(g, [[6, 22], [3, 18], [8, 20]], "#a83a2a"); A.poly(g, [[42, 22], [45, 18], [40, 20]], "#a83a2a");
+            A.line(g, [[21, 26], [20, 20]], "#3a1a1a", 1.2); A.line(g, [[27, 26], [28, 20]], "#3a1a1a", 1.2); A.dot(g, 20, 19, 1.6, "#1a1010"); A.dot(g, 28, 19, 1.6, "#1a1010"); },
+        gull(g, f) { const w = f ? -7 : 5;
+            A.oval(g, 24, 44, 7, 1.6, "rgba(0,0,0,.2)", false);
+            A.poly(g, [[22, 28], [6, 22 + w], [14, 30]], "#c9d3e0"); A.poly(g, [[26, 28], [42, 22 + w], [34, 30]], "#c9d3e0");
+            A.oval(g, 24, 30, 9, 6, "#f4f4ee", true); A.dot(g, 32, 25, 4.5, "#f4f4ee", true); A.poly(g, [[35, 24], [43, 26], [35, 27]], "#ffcf4a"); A.dot(g, 33, 24, 1.1, "#1a1a1a");
+            A.poly(g, [[12, 30], [8, 33], [14, 33]], "#8a9aa8", false); },
+        drowned(g, f) { person(g, f, { tunic: "#4a6a7a", legs: "#3a4a5a", skin: "#8ab0a8", belt: "#2a3a3a" });
+            A.line(g, [[18, 18], [16, 26]], "#3a7a5a", 1.4); A.line(g, [[30, 20], [32, 30]], "#3a7a5a", 1.4); A.dot(g, 26.5, 12.5, 1.4, "#bfffff"); A.dot(g, 29.5, 12.5, 1.4, "#bfffff");
+            A.line(g, [[36, 28], [43, 18]], OUT, 3); A.line(g, [[36, 28], [43, 18]], "#8a9aa8", 1.8); },
+        seaSerpent(g, f) { const w = f ? 1.5 : -1.5;
+            A.oval(g, 24, 42, 18, 4, "rgba(60,140,200,.5)", false);
+            g.beginPath(); g.moveTo(10, 42); g.quadraticCurveTo(12 + w, 18, 26, 14); g.quadraticCurveTo(34, 12, 34, 22); g.quadraticCurveTo(30 - w, 30, 34, 42); g.closePath(); g.fillStyle = "#3a8aa8"; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.6; g.stroke();
+            A.poly(g, [[14, 26], [10, 20], [17, 22]], "#7ad0e8"); A.poly(g, [[16, 34], [11, 30], [18, 31]], "#7ad0e8");
+            A.oval(g, 33, 17, 7, 5, "#3a8aa8", true); A.dot(g, 35, 15, 1.6, "#ffe27a"); A.poly(g, [[39, 19], [44, 18], [40, 21]], "#fff", false); },
+        wrecker(g, f) { person(g, f, { tunic: "#3a4a5a", legs: "#2a2a32", hood: "#1a2a3a", skin: "#c99a70", belt: "#c9b48a" });
+            A.line(g, [[36, 28], [42, 16]], OUT, 4); A.line(g, [[36, 28], [42, 16]], "#6b4423", 2.6); A.poly(g, [[40, 14], [47, 17], [44, 21]], "#b9c2cc"); },
+        snowWolf(g, f) { const st = f ? 2 : -2;
+            A.line(g, [[8, 30], [3, 24]], OUT, 4); A.line(g, [[8, 30], [3, 24]], "#e8eef8", 2.4);
+            [[13, 12], [19, 20], [29, 28], [34, 35]].forEach(([x, x2], i) => { const d = i % 2 ? -st : st; A.line(g, [[x + (i > 1 ? 16 : 0) - (i > 1 ? 16 : 0), 36], [x + d, 44]], OUT, 3.4); });
+            A.oval(g, 23, 32, 14, 7, "#e8eef8", true); A.oval(g, 22, 35, 9, 3, "#ffffff", false);
+            A.poly(g, [[33, 26], [38, 18], [41, 24], [47, 29], [44, 33], [36, 33]], "#e8eef8"); A.poly(g, [[37, 20], [38, 13], [41, 20]], "#c9d3e6");
+            A.dot(g, 40.5, 25, 1.4, "#5ab8e8"); A.dot(g, 46.5, 29.5, 1.3, "#1a1a1a"); }
+    });
     // a person (the bandits, the Red Lanterns): legs, a tunic, an arm forward, a head — a hood or a mask (`o`: their colours)
     function person(g, f, o) {
         const st = f ? 2 : -2;
@@ -3671,7 +3920,7 @@
         A.dot(g, 26.5, 12.5, 1.2, "#1a1020"); A.dot(g, 29.5, 12.5, 1.2, "#1a1020");
     }
     // how tall each is drawn (world px), where its feet stand
-    const FOE_H = { tome: 15, wisp: 15, golem: 27, bandit: 23, banditBow: 23, boar: 19, sewerRat: 12, ooze: 16, thug: 24, lanternBow: 23, fieldRat: 13, scarecrow: 26, wolf: 20, shroom: 17, scorpion: 19, sandWraith: 25, yeti: 30, frostBat: 15, imp: 19, boneWarrior: 23, spearthrower: 23, axeThrower: 23, spider: 17, spiderling: 11, ironGuard: 26, toad: 22, iceGuardian: 25, rattlebones: 50, ashira: 54, kalidor: 54, shaiKhold: 54 };
+    const FOE_H = { crab: 18, gull: 13, drowned: 24, seaSerpent: 24, wrecker: 24, crow: 13, harvester: 24, mantis: 21, sporeling: 17, mummy: 25, sandworm: 22, iceWraith: 24, snowWolf: 21, tome: 15, wisp: 15, golem: 27, bandit: 23, banditBow: 23, boar: 19, sewerRat: 12, ooze: 16, thug: 24, lanternBow: 23, fieldRat: 13, scarecrow: 26, wolf: 20, shroom: 17, scorpion: 19, sandWraith: 25, yeti: 30, frostBat: 15, imp: 19, boneWarrior: 23, spearthrower: 23, axeThrower: 23, spider: 17, spiderling: 11, ironGuard: 26, toad: 22, iceGuardian: 25, rattlebones: 50, ashira: 54, kalidor: 54, shaiKhold: 54 };
     const foeCache = new Map();
     function foeSprite(type, px, frame, flash) {
         const key = type + "|" + px + "|" + frame + "|" + (flash ? 1 : 0);
@@ -4089,6 +4338,13 @@
             if (G.time - t.said >= 3.5) drawLabel(`${t.icon} ${t.name}`, t.x, t.y - 36);
             return;
         }
+        if (t.kind === "house") { const H = D.HOUSES.find(h => h.id === t.house), own = ownsHouse(t.house), big = H.id === "manor" ? 1.35 : H.id === "townhouse" ? 1.15 : 1;
+            ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(t.x, t.y - 12, 26 * big, 7, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = H.id === "hut" ? "#8a6440" : H.id === "manor" ? "#a89a8a" : "#c9b48a"; ctx.fillRect(t.x - 20 * big, t.y - 40 * big, 40 * big, 28 * big);
+            ctx.fillStyle = H.id === "manor" ? "#4a3a5a" : "#7a2a2a"; ctx.beginPath(); ctx.moveTo(t.x - 24 * big, t.y - 40 * big); ctx.lineTo(t.x, t.y - 58 * big); ctx.lineTo(t.x + 24 * big, t.y - 40 * big); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#3a2210"; ctx.fillRect(t.x - 5, t.y - 12 - 14 * big, 10, 14 * big); ctx.fillStyle = own ? "#ffe2a8" : "#2a2238"; ctx.fillRect(t.x - 15 * big, t.y - 34 * big, 8, 7); ctx.fillRect(t.x + 7 * big, t.y - 34 * big, 8, 7);
+            if (!(G.promptKey && G.promptKey.startsWith("house"))) drawLabel(own ? `🏠 Yours — ${H.name}` : `🏷️ ${H.name} · 🔶 ${fmtN(H.price)}`, t.x, t.y - 66 * big, false);
+            return; }
         if (t.kind === "hfurnace") { shadow(t.x, t.y + 4, 12); ctx.fillStyle = "#6e6585"; rrect(t.x - 11, t.y - 18, 22, 22, 4); ctx.fill(); ctx.fillStyle = "#2a2238"; rrect(t.x - 6, t.y - 9, 12, 9, 3); ctx.fill();
             ctx.fillStyle = `rgba(255,150,60,${0.6 + 0.3 * Math.sin(G.time * 6)})`; rrect(t.x - 5, t.y - 8, 10, 7, 3); ctx.fill(); emoji("🔥", t.x, t.y - 22 + Math.sin(G.time * 5), 9);
             if (!(G.promptKey && G.promptKey.startsWith("hfurnace"))) drawLabel("🔥 Furnace", t.x, t.y - 34, false); return; }
@@ -4128,7 +4384,7 @@
         if (t.kind === "exit") { // the gate home
             ctx.fillStyle = "#6b4423"; ctx.fillRect(t.x - 26, t.y - 26, 8, 32); ctx.fillRect(t.x + 18, t.y - 26, 8, 32); ctx.fillRect(t.x - 28, t.y - 30, 56, 6);
             ctx.fillStyle = `rgba(255,210,74,${0.18 + 0.08 * Math.sin(G.time * 3)})`; ctx.fillRect(t.x - 18, t.y - 24, 36, 30);
-            ctx.fillStyle = "#2a1a10"; rrect(t.x - (t.home ? 22 : 16), t.y - 40, t.home ? 44 : 32, 9, 2); ctx.fill(); ctx.fillStyle = "#ffd24a"; ctx.font = "900 5px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t.home ? "🛣️ HEARTHMOOR" : "🏘️ HOME", t.x, t.y - 35.3); // (🏠 a home region's road out: to Hearthmoor) return;
+            ctx.fillStyle = "#2a1a10"; rrect(t.x - (t.home ? 22 : 16), t.y - 40, t.home ? 44 : 32, 9, 2); ctx.fill(); ctx.fillStyle = "#ffd24a"; ctx.font = "900 5px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t.home ? (D.HOMES[t.home].place ? "⛵ HEARTHMOOR" : "🛣️ HEARTHMOOR") : "🏘️ HOME", t.x, t.y - 35.3); // (🏠 a home region's road out: to Hearthmoor) return;
         }
         if (t.kind === "rug") { ctx.fillStyle = "#8a2d3a"; rrect(t.x - 34, t.y - 20, 68, 40, 8); ctx.fill(); ctx.strokeStyle = "#ffd24a"; ctx.lineWidth = 1.5; rrect(t.x - 30, t.y - 16, 60, 32, 6); ctx.stroke(); return; }
         if (t.kind === "table") { ctx.fillStyle = "#6b4423"; rrect(t.x - 13, t.y - 7, 26, 14, 2); ctx.fill(); emoji("🕯️", t.x - 5, t.y - 8, 8); emoji("📜", t.x + 6, t.y - 3, 7); return; }
@@ -4158,6 +4414,7 @@
         if (t.kind === "flowers") { const c = ["#ff7aa8", "#ffd24a", "#c99bff", "#ffffff"]; for (let i = 0; i < 7; i++) { const a = i * 2.4 + t.seed, rr = 3 + (i % 3) * 3; ctx.fillStyle = c[(i + t.seed) % 4]; circle(t.x + Math.cos(a) * rr, t.y + Math.sin(a) * rr * 0.6, 1.4, true); } return; }
         if (t.kind === "yard") { ctx.strokeStyle = "#8b5a2b"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(t.x - 26, t.y + 14); ctx.lineTo(t.x - 26, t.y - 20); ctx.lineTo(t.x + 26, t.y - 20); ctx.lineTo(t.x + 26, t.y + 14); ctx.stroke(); ctx.fillStyle = "#6b4423"; [-26, 0, 26].forEach(dx => ctx.fillRect(t.x + dx - 1.5, t.y - 22, 3, 6)); [-26, 26].forEach(dx => ctx.fillRect(t.x + dx - 1.5, t.y - 4, 3, 6)); return; }
         if (t.kind === "guide") { shadow(t.x, t.y + 7, 6); emoji("🧙", t.x, t.y - 2, 14); if (!(G.promptKey && G.promptKey.startsWith("guide"))) emoji("💬", t.x + 9, t.y - 14 + Math.sin(G.time * 3) * 1.2, 7); return; }
+        if (t.kind === "fire" && t.camp && checkpointAt(t)) { emoji("🚩", t.x + 12, t.y - 16 + Math.sin(G.time * 3), 10); } // (🔥 your checkpoint)
         if (t.kind === "fire") {
             if (t.benches) { ctx.fillStyle = "#6b4423"; rrect(t.x - 30, t.y - 1, 14, 6, 2); ctx.fill(); rrect(t.x + 16, t.y - 1, 14, 6, 2); ctx.fill(); ctx.fillStyle = "#7d7590"; for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; circle(t.x + Math.cos(a) * 8, t.y + 4 + Math.sin(a) * 4, 2, true); } }
             emoji("🔥", t.x, t.y + Math.sin(G.time * 8) * 0.8, 14); ctx.fillStyle = `rgba(255,160,60,${0.12 + 0.05 * Math.sin(G.time * 6)})`; circle(t.x, t.y + 4, 26, true); if (!t.benches) emoji("⛺", t.x - 26, t.y - 6, 14); return;
@@ -4299,7 +4556,8 @@
             if (tw) { m.font = "14px sans-serif"; m.fillText("🏘️", mx(tw.x), my(tw.y)); }
             m.fillStyle = "#ffd24a"; m.strokeStyle = "#2a1200"; m.lineWidth = 1.5; m.beginPath(); m.arc(mx(G.player.x), my(G.player.y), 4, 0, Math.PI * 2); m.fill(); m.stroke();
             m.restore();
-            m.font = "11px sans-serif"; m.textAlign = "right"; m.textBaseline = "bottom"; m.fillStyle = "rgba(255,255,255,.75)"; m.fillText(miniWhole ? "🌍" : "🔍", 164, 166);
+            if (G.guide) { m.strokeStyle = "#ffd24a"; m.lineWidth = 1.5; m.setLineDash([3, 3]); m.beginPath(); m.moveTo(mx(G.player.x), my(G.player.y)); m.lineTo(mx(G.guide.x), my(G.guide.y)); m.stroke(); m.setLineDash([]); } // (🧭 where you're headed)
+            m.font = "11px sans-serif"; m.textAlign = "right"; m.textBaseline = "bottom"; m.fillStyle = "rgba(255,255,255,.75)"; m.fillText("🗺️", 164, 166);
             return;
         }
     }
@@ -4328,6 +4586,8 @@
             <span class="k">✨</span><span><b>Ability</b> — your class's own (the purple button)<small>keyboard: Q</small></span>
             <span class="k">✋</span><span><b>Use</b> — walk up to a door, the shop, someone or a weapon: it asks <b>✅ Yes / ✖ No</b> — tap one, or ⚔️<small>keyboard: ← → to choose, Space or Enter to pick</small></span>
             <span class="k">🎒</span><span><b>Bag</b> — the 🎒 button: what you've found, your gear<small>keyboard: B</small></span>
+            <span class="k">🗺️</span><span><b>The map</b> — tap the little map (top right) for the big one: tap a place, then 🧭 Guide me — an arrow points the way<small>📜 Guide me to my quest: straight to what your quest needs</small></span>
+            <span class="k">🔥</span><span><b>Checkpoints</b> — walk up to a land's camp fire: fall out there and you wake by it<small>(you still lose half that trip's finds)</small></span>
             <span class="k">📜</span><span><b>Quests</b> — the scroll at the top: your story, side quests (❗), the weekly contract, the monster codex<small>quests come one after another — each pays</small></span>
             <span class="k">🏆</span><span><b>Achievements</b> — the cup at the top: real rewards for your account<small>it glows when one's ready</small></span>
             <span class="k">☰</span><span><b>Menu / pause</b> — the button at the top right<small>keyboard: Esc</small></span>
@@ -4404,9 +4664,11 @@
             html = won ? `<h1>🏘️ Back in ${esc(STORY1.city)}</h1><p class="sub">${time} · what you found is in your bag</p>${finds(got) || `<p class="sub">You came back empty-handed.</p>`}`
                 : `<h1>${quit ? "🚪 You gave up" : fellAt ? `💀 You fell in ${esc(fellAt)}` : where ? `💀 You fell in ${esc(where.name)}` : `💀 You fell by ${esc(STORY1.city)}`}</h1><p class="sub">${time} · you keep half of what you found</p>`
                     + (lost.length || kept.length ? `${kept.length ? `<p class="sub" style="margin:8px 0 2px">🎒 Kept:</p>${finds(kept)}` : ""}${lost.length ? `<p class="sub" style="margin:8px 0 2px">💨 Lost:</p>${finds(lost)}` : ""}` : `<p class="sub">You hadn't found anything yet.</p>`);
-            if (plan.home) { const Hm = D.HOMES[plan.home]; btns.push(["big", `${Hm.icon} Wake at ${esc(Hm.hub.name)}`, () => playHome()]); btns.push(["ghost", "🎒 Open your bag", () => { playHome(); openPanel("bag"); }]); }
+            if (plan.home) { const Hm = D.HOMES[plan.home], at = plan.home; btns.push(["big", `${Hm.icon} Wake at ${esc(Hm.hub.name)}`, () => playPlace(at)]); btns.push(["ghost", "🎒 Open your bag", () => { playPlace(at); openPanel("bag"); }]); }
             else {
-            btns.push(["big", `⚔️ Set out again (the ${road} gate)`, () => playRoad(road)]);
+            const cp = checkpoint();
+            if (cp && !won) btns.push(["big", `🔥 Wake at the camp — ${D.REGIONS[cp.road].icon} ${esc(D.REGIONS[cp.road].name)} (your checkpoint)`, () => startRun({ mode: "wilds", road: cp.road, at: { x: cp.x, y: cp.y }, title: D.REGIONS[cp.road].name })]);
+            btns.push([cp && !won ? "ghost" : "big", `⚔️ Set out again (the ${road} gate)`, () => playRoad(road)]);
             btns.push(["ghost", "🎒 Open your bag", () => { startLobby(road); openPanel("bag"); }]);
             btns.push(["ghost", `🏘️ Back to ${esc(STORY1.city)}`, () => startLobby(road)]);
             }
@@ -4531,7 +4793,7 @@
     makeHeroImg(); startLobby(); loadMe(); prologueWhenReady(); keepGate();
     // (for tests: look inside a run)
     window.KeepDebug = { get G() { return G; }, get stats() { return stats; }, get scale() { return scale; }, get rooms() { return rooms; }, get floor() { return floorIdx; }, get layout() { return layout; }, get plan() { return plan; },
-        get save() { return save; }, art: { names: Object.keys(ART), npcs: Object.keys(NPC_LOOKS), foes: Object.keys(FOE_ART), foe: (n, px, f) => foeSprite(n, px, f || 0, false), sprite: (n, px) => artSprite(n, px), npcImg, emojiOf: (n) => (Object.keys(ART_FOR).find(k => ART_FOR[k] === n) || (D.ITEMS[n] && D.ITEMS[n].icon)) }, inv, gear, gainItem, openPanel, playRoad, spawnPack, story, roadOpen, get me() { return me; }, get outfit() { return outfit; }, roomPx, startLobby, openStation, hurtPlayer, killEnemy, spawnEnemy, board, boardOffers, D, isSolid: (x, y) => solidAt(x, y), Q, quests, questEv, playHome, storyNext, questThings, get questQueue() { return questQueue; }, castAbility, showOpening };
+        get save() { return save; }, art: { names: Object.keys(ART), npcs: Object.keys(NPC_LOOKS), foes: Object.keys(FOE_ART), foe: (n, px, f) => foeSprite(n, px, f || 0, false), sprite: (n, px) => artSprite(n, px), npcImg, emojiOf: (n) => (Object.keys(ART_FOR).find(k => ART_FOR[k] === n) || (D.ITEMS[n] && D.ITEMS[n].icon)) }, inv, gear, gainItem, openPanel, playRoad, spawnPack, story, roadOpen, get me() { return me; }, get outfit() { return outfit; }, roomPx, startLobby, openStation, hurtPlayer, killEnemy, spawnEnemy, board, boardOffers, D, isSolid: (x, y) => solidAt(x, y), Q, quests, questEv, playHome, storyNext, questThings, get questQueue() { return questQueue; }, castAbility, showOpening, playPlace, openHouse, payRent, openBigMap, closeBigMap, checkpoint, questTarget, setGuide, guideToQuest, spendPoint, get bigMap() { return bigMap; } };
 })();
 </script>
 </body>

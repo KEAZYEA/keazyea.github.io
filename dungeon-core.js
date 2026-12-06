@@ -170,7 +170,23 @@
         sewerRat: { name: "Sewer Rat", hp: 6, speed: 98, r: 4, ai: "chase", touch: 4, gold: [0, 1], color: "#6a6a5a" },
         ooze: { name: "Sewer Slime", hp: 16, speed: 32, r: 7, ai: "chase", touch: 8, gold: [0, 1], color: "#7ab04a" },
         thug: { name: "Red Lantern Thug", hp: 22, speed: 48, r: 7, carries: true, ai: "chase", touch: 10, gold: [1, 3], color: "#c0392b" },
-        lanternBow: { name: "Red Lantern Archer", hp: 15, speed: 36, r: 7, carries: true, ai: "ranged", shot: { dmg: 8, speed: 170, every: 1.9 }, gold: [1, 3], color: "#a8322a" }
+        lanternBow: { name: "Red Lantern Archer", hp: 15, speed: 36, r: 7, carries: true, ai: "ranged", shot: { dmg: 8, speed: 170, every: 1.9 }, gold: [1, 3], color: "#a8322a" },
+        // 🐾 (2026-12-06, "more monsters") two more for each land: 🌾 carrion crows, a possessed harvester · 🕸️ thorn mantises,
+        // sporelings · 🏜️ sand mummies, sandworms · ❄️ ice wraiths, snow wolves
+        crow: { name: "Carrion Crow", hp: 7, speed: 112, r: 5, ai: "chase", touch: 4, gold: [0, 1], color: "#2a2a34" },
+        harvester: { name: "Possessed Harvester", hp: 26, speed: 30, r: 8, ai: "ranged", shot: { dmg: 9, speed: 140, every: 2.2, spin: true }, gold: [1, 2], color: "#8a6a3a" },
+        mantis: { name: "Thorn Mantis", hp: 20, speed: 92, r: 7, ai: "chase", touch: 11, gold: [1, 2], color: "#5aa04a" },
+        sporeling: { name: "Sporeling", hp: 14, speed: 34, r: 6, ai: "ranged", shot: { dmg: 7, speed: 130, every: 1.9, bolt: true }, gold: [0, 1], color: "#a07ac0" },
+        mummy: { name: "Sand Mummy", hp: 46, speed: 26, r: 8, ai: "chase", touch: 13, gold: [1, 3], color: "#d8c8a0" },
+        sandworm: { name: "Sandworm", hp: 32, speed: 0, r: 9, ai: "leap", leap: { dmg: 15, r: 24, every: 2.5 }, gold: [1, 2], color: "#b8905a" },
+        iceWraith: { name: "Ice Wraith", hp: 20, speed: 34, r: 7, ai: "ranged", shot: { dmg: 10, speed: 175, every: 1.7, bolt: true }, gold: [1, 2], color: "#bfe8ff" },
+        snowWolf: { name: "Snow Wolf", hp: 24, speed: 104, r: 7, ai: "chase", touch: 10, gold: [1, 2], color: "#e8eef8" },
+        // ⛵ (2026-12-06, Story 2) Saltmere and the Drowned Coast
+        crab: { name: "Rock Crab", hp: 22, speed: 46, r: 7, ai: "guard", touch: 9, gold: [0, 1], color: "#c8503a" },
+        gull: { name: "Thieving Gull", hp: 8, speed: 115, r: 5, ai: "chase", touch: 4, gold: [0, 1], color: "#e8e8e0" },
+        drowned: { name: "Drowned Sailor", hp: 30, speed: 34, r: 7, ai: "chase", touch: 11, gold: [1, 2], color: "#5a8a8a" },
+        seaSerpent: { name: "Sea Serpent", hp: 26, speed: 26, r: 8, ai: "ranged", shot: { dmg: 10, speed: 160, every: 1.8, bolt: true }, gold: [1, 2], color: "#3a8aa8" },
+        wrecker: { name: "Wrecker", hp: 24, speed: 50, r: 7, carries: true, ai: "chase", touch: 11, gold: [1, 3], color: "#3a4a5a" }
     };
     const ELITE = { hp: 4, size: 1.4, dmg: 1.5, drops: 4 };
     // crates and barrels in the buildings: break them for loot
@@ -199,6 +215,10 @@
         varn: { name: "Captain Varn", icon: "🏴", hp: 380, r: 15, speed: 32, attacks: ["axeStorm", "summon", "charge"], summon: "bandit", color: "#6a4a3a", art: "bandit", size: 46, tier: 2, quest: true },
         harbourmaster: { name: "The Harbourmaster", icon: "⚓", hp: 380, r: 16, speed: 28, attacks: ["hammerThrow", "summon", "poisonPuddles", "charge"], summon: "thug", color: "#c0392b", art: "thug", size: 48, tier: 2, quest: true },
         hollowKnight: { name: "The Hollow Knight", icon: "⚫", hp: 560, r: 17, speed: 26, attacks: ["spearLines", "charge", "frostRing", "summon"], summon: "ironGuard", color: "#4a4a5a", art: "ironGuard", size: 52, tier: 2, quest: true },
+        // ⛵ Story 2's: the Drowned Coast's three
+        tidecaller: { name: "The Tidecaller", icon: "🌊", hp: 600, r: 16, speed: 26, attacks: ["iceNeedles", "summon", "poisonPuddles", "frostRing"], summon: "drowned", color: "#5a8a8a", art: "drowned", size: 48, tier: 2, quest: true },
+        morrow: { name: "Captain Morrow", icon: "🏴‍☠️", hp: 640, r: 16, speed: 32, attacks: ["axeStorm", "summon", "charge", "hammerThrow"], summon: "wrecker", color: "#3a4a5a", art: "wrecker", size: 48, tier: 2, quest: true },
+        maw: { name: "The Maw of the Deep", icon: "🐉", hp: 760, r: 19, speed: 20, attacks: ["iceNeedles", "summon", "spearLines", "frostRing", "charge"], summon: "seaSerpent", color: "#3a8aa8", art: "seaSerpent", size: 58, tier: 2, quest: true },
         maren: { name: "Councillor Maren", icon: "👑", hp: 600, r: 15, speed: 34, attacks: ["emberRing", "iceNeedles", "summon", "reflectAura", "charge"], summon: "thug", color: "#6a2a8a", art: "councillor", size: 44, tier: 2, quest: true }
     };
     /* 👑 how strong a boss is, by its tier (× its land's toughness): a lesser one, a greater one, the land's own
@@ -312,6 +332,9 @@
         greatTusk: { kind: "mat", icon: "🐗", name: "The Boar King's tusk", rarity: "rare", from: "Great Tusk, the Boar King" },
         harbourSeal: { kind: "mat", icon: "⚓", name: "Harbour seal", rarity: "rare", from: "The Harbourmaster" },
         // 📜 the story's riddles — made in the furnace (work out what goes in)
+        // ⛵ Story 2's: Saltmere's shore
+        crabShell: { kind: "mat", icon: "🦀", name: "Crab shell", rarity: "common", from: "Rock crabs (Saltmere)" },
+        seaPearl: { kind: "mat", icon: "🫧", name: "Sea pearl", rarity: "uncommon", from: "Rock crabs and sea serpents, now and then (Saltmere)" },
         truthglassLens: { kind: "mat", icon: "🔍", name: "Truthglass lens", rarity: "rare", from: "The furnace — a riddle of Orren's" },
         nightshade: { kind: "mat", icon: "🌙", name: "Nightshade draught", rarity: "rare", from: "The furnace — a riddle of Vesna's" },
         // materials you make in the furnace (for the better things)
@@ -457,6 +480,8 @@
         lockpickCharm: { kind: "gear", slot: "charm", icon: "🗝️", name: "Lockpick Charm", rarity: "uncommon", add: { luck: 8 } },
         quietFangs: { kind: "gear", slot: "weapon", icon: "🗡️", name: "Quiet Hands' Fangs", rarity: "uncommon", weapon: "daggers", add: { dmg: 11, crit: 5 } },
         nightveil: { kind: "gear", slot: "armour", icon: "🌑", name: "Nightveil", rarity: "epic", add: { def: 10, speed: 10, crit: 5 } },
+        shellArmour: { kind: "gear", slot: "armour", icon: "🦀", name: "Shell Armour", rarity: "uncommon", add: { def: 9, hp: 12 } },
+        tideTrident: { kind: "gear", slot: "weapon", icon: "🔱", name: "Tidecaller's Trident", rarity: "rare", weapon: "lance", add: { dmg: 20, mana: 15 } },
         // (bags: no longer needed — your bag has no limit now. Ones you have can be sold.)
         satchel: { kind: "bag", icon: "👜", name: "Sturdy Satchel", rarity: "rare", slots: 5, desc: "Not needed any more — your bag has no limit. The shop will buy it." },
         threadPouch: { kind: "bag", icon: "👝", name: "Thread Pouch", rarity: "uncommon", slots: 3, desc: "Not needed any more — your bag has no limit. The shop will buy it." },
@@ -466,6 +491,9 @@
     /* 📖 what each material is and what it's good for (2026-12: tap anything and it says what it does — found or not;
        which two things make what stays a secret till you find its 📜 recipe) */
     const MAT_DESC = {
+        // ⛵ (2026-12-06, Story 2) Saltmere's
+        crabShell: "A rock crab's hard shell, off Saltmere's shore. Shell armour, with a bit of leather.",
+        seaPearl: "A pearl from the Drowned Coast — the crabs and serpents keep them. Saltmere's council takes them as bribes; a trident takes one too.",
         // 🏠 (2026-12, the story) the home regions' own
         inkPage: "A page torn from an animated tome, still faintly inked. Robes and scrolls in the furnace.",
         wispSpark: "A crackling spark left by a storm wisp — it never quite goes out. Staffs, and half of a riddle of Orren's.",
@@ -575,6 +603,7 @@
         ["crystalShard", "wispSpark", "truthglassLens", 0.7], ["ratTail", "shroom", "nightshade", 0.7], ["ironSword", "greatTusk", "oathboundBlade", 0.6],
         ["inkPage", "silk", "apprenticeRobe", 0.85], ["wispSpark", "branch", "kaelStaff", 0.75], ["frostGuard", "golemCore", "towerMantle", 0.4],
         ["leather", "rustyBlade", "squireTabard", 0.85], ["leather", "boarTusk", "wolfhideCloak", 0.75], ["ironPlate", "boarTusk", "ashfordBulwark", 0.55], ["knightMail", "greatTusk", "oathkeeperPlate", 0.4],
+        ["crabShell", "leather", "shellArmour", 0.8], ["ironLance", "seaPearl", "tideTrident", 0.5],
         ["ratTail", "silk", "shadowCloak", 0.85], ["iron", "ratTail", "lockpickCharm", 0.75], ["fangDagger", "lanternGlass", "quietFangs", 0.6], ["silkCloak", "harbourSeal", "nightveil", 0.45]
     ];
     const recipeFor = (a, b) => RECIPES.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) || null;
@@ -979,6 +1008,10 @@
         sewerRat: [["ratTail", 0.4]], ooze: [["oozeGlob", 0.45], ["slime", 0.1]], thug: [["lanternGlass", 0.3], ["leather", 0.2]], lanternBow: [["lanternGlass", 0.35]],
         crystalGolem: [["golemCore", 1], ["crystalShard", 1], ["crystalShard", 0.6]], archivist: [["inkPage", 1], ["wispSpark", 1], ["ember", 0.5]],
         greatTusk: [["greatTusk", 1], ["boarTusk", 1], ["leather", 1]], varn: [["leather", 1], ["axehead", 1], ["rustyBlade", 1]],
+        crow: [["feather", 0.35]], harvester: [["branch", 0.4], ["rustyBlade", 0.2]], mantis: [["silk", 0.3], ["venomSac", 0.12]], sporeling: [["shroom", 0.4], ["moss", 0.15]],
+        mummy: [["bone", 0.4], ["cactus", 0.2]], sandworm: [["slime", 0.3], ["ore", 0.2]], iceWraith: [["frost", 0.3], ["iceShard", 0.15]], snowWolf: [["leather", 0.35], ["fang", 0.25]],
+        crab: [["crabShell", 0.45], ["seaPearl", 0.06]], gull: [["feather", 0.4]], drowned: [["rustyBlade", 0.3], ["slime", 0.2]], seaSerpent: [["seaPearl", 0.12], ["iceShard", 0.15]], wrecker: [["leather", 0.3], ["axehead", 0.15]],
+        tidecaller: [["seaPearl", 1], ["slime", 1], ["iceShard", 0.5]], morrow: [["axehead", 1], ["leather", 1], ["seaPearl", 0.6]], maw: [["seaPearl", 1], ["seaPearl", 1], ["frost", 1]],
         harbourmaster: [["harbourSeal", 1], ["lanternGlass", 1], ["ratTail", 1]], hollowKnight: [["iron", 1], ["cog", 1], ["ironIngot", 0.4]], maren: [["emberCore", 1], ["frost", 1]]
     };
     function rollMats(type, r, luck) {
@@ -1051,24 +1084,24 @@
     const BANDS = [[0.62, 1], [0.3, 0.62], [0, 0.3]]; // (by the gate · the middle · the far end)
     const REGIONS = {
         south: { name: "The Farmlands", icon: "🌾", dir: "South", boss: "rattlebones", lesser: ["impLord", "clatter"], mult: 1, foes: "Bone raiders and imps",
-            zones: [{ name: "🌾 The wheat fields", pool: ["imp", "boneWarrior", "fieldRat"], node: "herb", node2: "flower", colors: ["#8a9a3c", "#829236"] },
-                { name: "🍎 The old orchard", pool: ["boneWarrior", "spearthrower", "imp", "scarecrow"], node: "herb", node2: "flower", colors: ["#5c8f40", "#56883b"] },
-                { name: "⛺ The raiders' camp", pool: ["boneWarrior", "spearthrower", "axeThrower", "scarecrow", "fieldRat"], node: "ore", node2: "flower", colors: ["#7f7350", "#796d4b"] }],
+            zones: [{ name: "🌾 The wheat fields", pool: ["imp", "boneWarrior", "fieldRat", "crow"], node: "herb", node2: "flower", colors: ["#8a9a3c", "#829236"] },
+                { name: "🍎 The old orchard", pool: ["boneWarrior", "spearthrower", "imp", "scarecrow", "crow", "harvester"], node: "herb", node2: "flower", colors: ["#5c8f40", "#56883b"] },
+                { name: "⛺ The raiders' camp", pool: ["boneWarrior", "spearthrower", "axeThrower", "scarecrow", "fieldRat", "harvester"], node: "ore", node2: "flower", colors: ["#7f7350", "#796d4b"] }],
             obstacles: { tree: 12, rock: 6, pond: 1, wall: 4 } },
         west: { name: "The Spider Woods", icon: "🕸️", dir: "West", boss: "ashira", lesser: ["toadKing", "broodMother"], mult: 1.5, foes: "Spiders, axe throwers and toads",
-            zones: [{ name: "🌲 The woods' edge", pool: ["spider", "spiderling", "imp", "wolf"], node: "shroom", node2: "moss", colors: ["#3f7a3a", "#3a7336"] },
-                { name: "🕸️ The webbed hollow", pool: ["spider", "axeThrower", "spiderling", "shroom"], node: "shroom", node2: "moss", colors: ["#2f5a2c", "#2b5428"] },
-                { name: "🕷️ The nest", pool: ["spider", "toad", "axeThrower", "wolf", "shroom"], node: "herb", node2: "moss", colors: ["#2b3f2a", "#283a27"] }],
+            zones: [{ name: "🌲 The woods' edge", pool: ["spider", "spiderling", "imp", "wolf", "sporeling"], node: "shroom", node2: "moss", colors: ["#3f7a3a", "#3a7336"] },
+                { name: "🕸️ The webbed hollow", pool: ["spider", "axeThrower", "spiderling", "shroom", "mantis", "sporeling"], node: "shroom", node2: "moss", colors: ["#2f5a2c", "#2b5428"] },
+                { name: "🕷️ The nest", pool: ["spider", "toad", "axeThrower", "wolf", "shroom", "mantis"], node: "herb", node2: "moss", colors: ["#2b3f2a", "#283a27"] }],
             obstacles: { tree: 34, rock: 4, pond: 2, wall: 0 } },
         east: { name: "The Sunken Dunes", icon: "🏜️", dir: "East", boss: "kalidor", lesser: ["harrak", "colossus"], mult: 2, foes: "Axe throwers, iron guards and toads",
-            zones: [{ name: "🏜️ The dunes", pool: ["axeThrower", "spearthrower", "toad", "scorpion"], node: "ore", node2: "cactus", colors: ["#c2a266", "#ba9b60"] },
-                { name: "🌵 The cactus flats", pool: ["ironGuard", "toad", "axeThrower", "sandWraith"], node: "ore", node2: "cactus", colors: ["#b08d55", "#a88650"] },
-                { name: "🏛️ The sunken ruins", pool: ["ironGuard", "spearthrower", "boneWarrior", "scorpion", "sandWraith"], node: "ore", node2: "cactus", colors: ["#8a7552", "#836f4e"] }],
+            zones: [{ name: "🏜️ The dunes", pool: ["axeThrower", "spearthrower", "toad", "scorpion", "sandworm"], node: "ore", node2: "cactus", colors: ["#c2a266", "#ba9b60"] },
+                { name: "🌵 The cactus flats", pool: ["ironGuard", "toad", "axeThrower", "sandWraith", "sandworm", "mummy"], node: "ore", node2: "cactus", colors: ["#b08d55", "#a88650"] },
+                { name: "🏛️ The sunken ruins", pool: ["ironGuard", "spearthrower", "boneWarrior", "scorpion", "sandWraith", "mummy"], node: "ore", node2: "cactus", colors: ["#8a7552", "#836f4e"] }],
             obstacles: { tree: 8, rock: 14, pond: 1, wall: 8 } },
         north: { name: "The Frost Peaks", icon: "❄️", dir: "North", boss: "shaiKhold", lesser: ["frostwarden", "frozenChampion"], mult: 2.6, foes: "Ice guardians and iron guards",
-            zones: [{ name: "🌲 The pine slopes", pool: ["iceGuardian", "ironGuard", "spearthrower", "frostBat"], node: "frost", node2: "snowbloom", colors: ["#a9bfcf", "#a2b8c8"] },
-                { name: "🏔️ The ice fields", pool: ["iceGuardian", "ironGuard", "toad", "yeti"], node: "frost", node2: "snowbloom", colors: ["#c9dbe8", "#c2d4e1"] },
-                { name: "🧊 The Frost King's hall", pool: ["iceGuardian", "ironGuard", "yeti", "frostBat"], node: "ore", node2: "snowbloom", colors: ["#8fa8c4", "#88a1bd"] }],
+            zones: [{ name: "🌲 The pine slopes", pool: ["iceGuardian", "ironGuard", "spearthrower", "frostBat", "snowWolf"], node: "frost", node2: "snowbloom", colors: ["#a9bfcf", "#a2b8c8"] },
+                { name: "🏔️ The ice fields", pool: ["iceGuardian", "ironGuard", "toad", "yeti", "snowWolf", "iceWraith"], node: "frost", node2: "snowbloom", colors: ["#c9dbe8", "#c2d4e1"] },
+                { name: "🧊 The Frost King's hall", pool: ["iceGuardian", "ironGuard", "yeti", "frostBat", "iceWraith"], node: "ore", node2: "snowbloom", colors: ["#8fa8c4", "#88a1bd"] }],
             obstacles: { tree: 16, rock: 12, pond: 2, wall: 4 } }
     };
     const zoneAt = (road, y) => { const i = BANDS.findIndex(([a, b]) => y / WILDS.ph >= a && y / WILDS.ph <= b); return REGIONS[road].zones[i < 0 ? 0 : i]; };
@@ -1247,15 +1280,38 @@
                 mags: { icon: "🧓", name: "Old Mags", fx: 0.27, fy: 0.74, says: ["Everything's for sale, dearie. Everything.", "Bring me something shiny."] },
                 joss: { icon: "🎣", name: "Fisher Joss", fx: 0.73, fy: 0.74, says: ["The canals give up all sorts.", "Lost my lucky hook in the sewers. Don't ask."] },
                 wren: { icon: "👧", name: "Wren", fx: 0.6, fy: 0.83, after: "a8", says: ["I hear things. That's my job.", "I'd be spider food without you."] } },
-            lairs: [{ boss: "harbourmaster", fx: 0.5, fy: 0.1 }] }
+            lairs: [{ boss: "harbourmaster", fx: 0.5, fy: 0.1 }] },
+        // ⛵ (2026-12-06, Story 2) Saltmere — no class's home (`place`): you sail there once The Hollow Crown's done; its houses are for sale
+        saltmere: { place: true, cls: null, name: "Saltmere", icon: "⛵", sub: "the harbour town by the sea", style: "sea", mult: 2.4,
+            hub: { fx: 0.5, fy: 0.86, name: "Saltmere's quay" },
+            zones: [{ name: "⚓ The harbour", pool: ["crab", "gull", "crab"], node: "herb", node2: "flower", colors: ["#b8a27a", "#b09a72"] },
+                { name: "🏖️ The Drowned Coast", pool: ["crab", "drowned", "seaSerpent", "gull"], node: "cactus", node2: "herb", colors: ["#d8c08a", "#d0b882"] },
+                { name: "🕳️ The sea caves", pool: ["drowned", "seaSerpent", "wrecker"], node: "ore", node2: "moss", colors: ["#4a5a6a", "#455565"] }],
+            obstacles: { tree: 6, rock: 18, pond: 6, wall: 6 }, decor: { kinds: ["lantern", "log", "fence"], n: 30 },
+            npcs: { elda: { icon: "💂‍♀️", name: "Warden Elda", fx: 0.42, fy: 0.81, says: ["Salt and secrets. Stay close.", "Maren's here somewhere. I can feel it."] },
+                ines: { icon: "🧑‍✈️", name: "Portmaster Ines", fx: 0.55, fy: 0.79, says: ["Ships in, ships out — and none of them honest lately.", "The council says all's well. The council lies."] },
+                bertie: { icon: "🤵", name: "Bertie the Land Agent", fx: 0.27, fy: 0.74, says: ["Property, my friend! Nothing beats a roof of your own.", "Rent comes in every day — like the tide."] },
+                morag: { icon: "👵", name: "Morag the Fishwife", fx: 0.72, fy: 0.74, says: ["Fresh fish! Well. Fresh-ish.", "The gulls steal half my catch."] },
+                tobin: { icon: "🧔", name: "Tobin the Lighthouse Keeper", fx: 0.62, fy: 0.84, says: ["The lighthouse went dark the night the fleet came.", "I saw lights out on the wreck. Lanterns. Crowns."] } },
+            lairs: [{ boss: "tidecaller", fx: 0.8, fy: 0.45 }, { boss: "morrow", fx: 0.2, fy: 0.2 }, { boss: "maw", fx: 0.55, fy: 0.08 }] }
     };
+    /* 🏠 houses for sale (Saltmere — 2026-12-06): buy one with 🔶 and it's yours — sleep in it for free (HP and mana full: no
+       tavern needed) — and it pays rent: 🔶 `rent` for each day you play (paid when you first come in that day — not
+       saved up for days you don't). No travelling straight to it — sail there like anyone. */
+    const HOUSES = [
+        { id: "hut", icon: "🛖", name: "Fisher's Hut", price: 400, rent: 12, fx: 0.2, fy: 0.82 },
+        { id: "townhouse", icon: "🏠", name: "Harbour Townhouse", price: 1500, rent: 35, fx: 0.8, fy: 0.82 },
+        { id: "manor", icon: "🏰", name: "Cliff-top Manor", price: 4000, rent: 80, fx: 0.9, fy: 0.66 }
+    ];
+    const ownedHouses = (save) => HOUSES.filter(h => plainObj(plainObj(save).houses)[h.id] === true);
+    const rentOf = (save) => ownedHouses(save).reduce((t, h) => t + h.rent, 0);
     const homeOf = (cls) => (CLASSES[cls] && CLASSES[cls].homeId) || null;
     const homeZoneAt = (id, x, y) => { const H = HOMES[id]; if (!H) return null; const i = BANDS.findIndex(([a, b]) => y / HOME.ph >= a && y / HOME.ph <= b); return { home: id, band: i < 0 ? 0 : i, zone: H.zones[i < 0 ? 0 : i] }; };
     function homeMap(id) {
         const Hm = HOMES[id]; if (!Hm) return null;
         const r = rng("kih-keep:home:" + id), W = HOME.pw, H = HOME.ph, at = (o) => ({ x: o.fx * W, y: o.fy * H });
         const hub = at(Hm.hub), exit = { x: W / 2, y: H - 14 };
-        const npcs = Object.entries(Hm.npcs).map(([nid, n]) => ({ id: nid, ...n, ...at(n) }));
+        const npcs = [...Object.entries(Hm.npcs).map(([nid, n]) => ({ id: nid, ...n, ...at(n) })), ...(Hm.place ? HOUSES.map(h => ({ id: "house:" + h.id, house: true, ...at(h) })) : [])]; // (🏠 houses kept clear too)
         const lairs = Hm.lairs.map(l => ({ ...at(l), r: 100, boss: l.boss, home: id }));
         const obstacles = [], nodes = [], packs = [], props = [], decor = [];
         const clearOf = (x, y, rad) => Math.hypot(x - hub.x, y - hub.y) > 150 && Math.abs(x - exit.x) > 60 + rad && lairs.every(l => Math.hypot(x - l.x, y - l.y) > l.r + rad) && npcs.every(n => Math.hypot(x - n.x, y - n.y) > rad + 40) &&
@@ -1273,7 +1329,7 @@
         });
         [[0, 4], [1, 4], [2, 4]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p && Hm.zones[band].node2) nodes.push({ kind: Hm.zones[band].node2, ...p }); } });
         for (let i = 0; i < Hm.decor.n; i++) { const p = place(i % 3, 6); if (p) decor.push({ kind: pick(r, Hm.decor.kinds), ...p, seed: Math.floor(r() * 1000) }); }
-        return { id, hub, exit, npcs, lairs, obstacles, nodes, props, packs, decor };
+        return { id, hub, exit, npcs: npcs.filter(n => !n.house), houses: Hm.place ? HOUSES.map(h => ({ ...h, ...at(h) })) : [], lairs, obstacles, nodes, props, packs, decor };
     }
     // is (x, y) somewhere you can't stand on a home region's map?
     const homeBlocked = (map, x, y, pad) => { const p = pad || 0; return x < 8 + p || y < 8 + p || x > HOME.pw - 8 - p || y > HOME.ph - 8 - p || map.obstacles.some(o => o.r ? Math.hypot(x - o.x, y - o.y) < o.r + p : Math.abs(x - o.x) < o.w / 2 + p && Math.abs(y - o.y) < o.h / 2 + p); };
@@ -1311,14 +1367,14 @@
     const blockedAt = (map, x, y, pad) => x < 4 || y < 4 || x > WILDS.pw - 4 || y > WILDS.ph - 4 || map.obstacles.some(o => o.r ? Math.hypot(x - o.x, y - o.y) < o.r + (pad || 0) : Math.abs(x - o.x) < o.w / 2 + (pad || 0) && Math.abs(y - o.y) < o.h / 2 + (pad || 0));
 
     // (the story's own things — 2026-12 — aren't part of that old, retired list: it stays as it was)
-    const FIND_SKIP = new Set(["golemCore", "greatTusk", "harbourSeal", "truthglassLens", "nightshade", "ashfordBulwark", "oathboundBlade", "towerMantle", "oathkeeperPlate", "nightveil"]);
+    const FIND_SKIP = new Set(["golemCore", "greatTusk", "harbourSeal", "truthglassLens", "nightshade", "ashfordBulwark", "oathboundBlade", "towerMantle", "oathkeeperPlate", "nightveil", "tideTrident"]);
     const findPays = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id) && FIND_RARITIES.includes(ITEMS[id].rarity) && !FIND_SKIP.has(id);
     return {
         ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, whereFound, TRADE, BOSS_MATS, tradeBuy, tradePays, peddlerStock, collectorWants, rollBundle, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
         RARITY_ORDER, GEAR_RARITY, RARITY_SHIFT, BONUS_STATS, KILL_XP, isGear, rarityTier, rollRarity, gearRoll, gearEntry, gearAdd, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, rarityBonus, rarityBoost, FUSE_MAX, fuseChance, afterFail, recipeToLearn,
         WILDS, ROADS, BANDS, REGIONS, zoneAt, regionMap, blockedAt, STORY, roadOpen, nextRoad, SELL, sellPrice,
         WORLD, LANDS, landAt, landDepth, worldZoneAt, inCorner, worldMap, worldBlocked, MEADOW, TOWN_ROAM, TOWN_GAP, TOWNSFOLK, ELDA_AT, townRoam, GATE_FOLK, LAND_DECOR,
-        HOME, HOMES, homeOf, homeZoneAt, homeMap, homeBlocked, freeSpot, abilityAt,
+        HOME, HOMES, HOUSES, ownedHouses, rentOf, homeOf, homeZoneAt, homeMap, homeBlocked, freeSpot, abilityAt,
         CLASSES, CLASS_IDS, ABILITIES, SKILL, SKILL_KEYS, skillPoints, cleanAlloc, pointsLeft,
         KEEP_ACH, KEEP_ACH_BY_ID, keepAchStats, keepAchTiers, keepAchClaimedOf, keepAchProgress, keepAchRewards, keepAchTotal, MAT_DESC, itemDesc, TAVERN, SMITH, smithMakes, smithFee, HAGGLE, HAGGLE_LUCK, luckShare, haggleStart, haggleAsk, haggleTake, haggleFor, MARKET, marketRate, haggleBuyStart, haggleOffer, haggleBuyFor, marketStock, BOARD, boardShows, boardTakes, boardSlot, boardNext, boardQuests,
         hashString, rng, TIER, BASE, STATS_BY_SLOT, CAPS, STAT_INFO, tierOf, WEAPONS, FIND_WEAPONS, HELD_WEAPON, weaponFor, statsOf,

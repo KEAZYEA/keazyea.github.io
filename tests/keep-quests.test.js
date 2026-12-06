@@ -24,11 +24,12 @@ describe("📜 the story's quests: everything they name is real", () => {
         });
         assert.equal(new Set(Q.QUESTS.map(q => q.id)).size, Q.QUESTS.length, "no two quests share an id");
     });
-    test("each class: its own home region (not Hearthmoor) — 10 quests there, 12 out in the lands (3 a land, as Story 1 opens them), The Hollow Crown's 10", () => {
+    test("each class: its own home region (not Hearthmoor) — 10 quests there, 12 out in the lands (3 a land, as Story 1 opens them), The Hollow Crown's 10, then ⛵ Story 2's 12", () => {
         CLASSES.forEach(c => {
             const home = D.homeOf(c), H = D.HOMES[home], line = Q.storyOf(c);
             assert.ok(H && H.cls === c, c);
-            assert.equal(line.length, 32, c);
+            assert.equal(line.length, 44, c);
+            assert.deepEqual(line.slice(32).map(q => q.id), Q.STORY2.map(q => q.id), `${c}: ⛵ Story 2 last`);
             assert.equal(line.filter(q => q.act === 1).length, 10, c);
             const act2 = line.filter(q => q.act === 2);
             assert.deepEqual(D.ROADS.map(r => act2.filter(q => q.needs.road === r).length), [3, 3, 3, 3], `${c}: 3 in each land`);
@@ -40,7 +41,8 @@ describe("📜 the story's quests: everything they name is real", () => {
             H.lairs.forEach(l => assert.ok(D.BOSSES[l.boss] && D.BOSSES[l.boss].quest, `${home}: ${l.boss} wakes only for the story`));
             Object.values(H.npcs).forEach(n => assert.ok(!n.after || Q.BY_ID[n.after], `${home}: ${n.name}`));
         });
-        assert.deepEqual(Object.keys(D.HOMES).sort(), ["ashford", "aurelspire", "murkwater"]);
+        assert.deepEqual(Object.keys(D.HOMES).filter(h => !D.HOMES[h].place).sort(), ["ashford", "aurelspire", "murkwater"]);
+        assert.deepEqual(Object.keys(D.HOMES).filter(h => D.HOMES[h].place), ["saltmere"], "⛵ Saltmere: a place of its own, no class's home");
         assert.ok(Object.values(D.HOMES).every(h => h.name !== "Hearthmoor"));
     });
     test("the riddles' answers are made in the furnace — from what the riddle hints at", () => {
@@ -64,7 +66,7 @@ describe("🎁 every quest pays — but not much (a few Epics at most, never a L
             const gold = Q.storyOf(c).reduce((t, q) => t + (q.reward.gold || 0), 0);
             assert.ok(gold < 2000, `${c}: 🔶 ${gold} in all`);
             const pts = Q.storyOf(c).reduce((t, q) => t + (q.reward.pts || 0), 0), ranks = Q.storyOf(c).filter(q => q.reward.rank).length;
-            assert.deepEqual([pts, ranks], [3, 2], `${c}: a few skill points; the ability to rank III`);
+            assert.deepEqual([pts, ranks], [4, 2], `${c}: a few skill points; the ability to rank III`);
         });
         [...Q.SIDES, ...Q.HIDDEN].forEach(q => { const g = q.reward.gear; if (g) assert.ok(["common", "uncommon", "rare"].includes(g[1]), q.id); Object.keys(q.reward.items || {}).forEach(id => assert.ok(D.ITEMS[id] && D.ITEMS[id].rarity !== "legendary", q.id)); });
         assert.ok(Q.QUESTS.every(q => (q.reward.gold || 0) <= 150), "never more than 🔶 150 a quest");
@@ -73,7 +75,7 @@ describe("🎁 every quest pays — but not much (a few Epics at most, never a L
     test("pets and titles: each class's own two pets, a title for each act's end", () => {
         CLASSES.forEach(c => {
             const pets = Q.storyOf(c).map(q => q.reward.pet).filter(Boolean);
-            assert.equal(pets.length, 2, c); pets.forEach(p => assert.equal(Q.PETS[p].cls, c, p));
+            assert.equal(pets.length, 3, c); pets.forEach(p => assert.ok(Q.PETS[p].cls === c || Q.PETS[p].cls === null, p)); // (two of your class's, ⛵ Story 2's sea otter for anyone)
             assert.ok(Q.storyOf(c).filter(q => q.reward.title).length >= 3, c);
         });
         Object.values(Q.PETS).forEach(p => assert.ok(p.dmg >= 5 && p.dmg <= 8, p.name));
@@ -127,7 +129,8 @@ describe("⚙️ how quests go", () => {
         Q.LINES.knight.forEach(q => { S.done[q.id] = "story"; });
         assert.match(Q.nextStory(S, "knight", { south: true, west: true, east: true }).blocked, /Story 1/);
         assert.equal(Q.nextStory(S, "knight", { north: true }).q.id, "h1");
-        Q.CROWN.forEach(q => { S.done[q.id] = "story"; }); assert.equal(Q.nextStory(S, "knight", {}), null, "all done");
+        Q.CROWN.forEach(q => { S.done[q.id] = "story"; }); assert.equal(Q.nextStory(S, "knight", {}).q.id, "s1", "⛵ then Story 2");
+        Q.STORY2.forEach(q => { S.done[q.id] = "story"; }); assert.equal(Q.nextStory(S, "knight", {}), null, "all done");
         assert.deepEqual(Q.rewardOf(Q.BY_ID.h10, "assassin").gear, ["nightveil", "epic"], "the end: your class's own armour");
     });
     test("side quests: one giver's, one after another; hidden ones are found, then go like any other", () => {
@@ -138,7 +141,7 @@ describe("⚙️ how quests go", () => {
         assert.equal(Q.sideOf(S, "tomas").next.id, "as4");
         assert.equal(Object.keys(Q.SIDE_GIVERS).filter(g => Q.SIDE_GIVERS[g].land).length, 4, "a giver at each land's camp");
         D.ROADS.forEach(r => assert.equal(Q.SIDES.filter(q => Q.SIDE_GIVERS[q.by].land === r).length, 5, r));
-        Object.keys(D.HOMES).forEach(h => assert.equal(Q.SIDES.filter(q => Q.SIDE_GIVERS[q.by].home === h).length, 5, h));
+        Object.keys(D.HOMES).forEach(h => assert.equal(Q.SIDES.filter(q => Q.SIDE_GIVERS[q.by].home === h).length, D.HOMES[h].place ? 3 : 5, h));
         const H = Q.BY_ID.hd2; S.found.hd2 = true; Q.start(S, H); Q.event(S, { kind: "spot", q: "hd2", i: 0 }); assert.equal(S.done.hd2, "hidden");
     });
     test("a saved story is made sure of: unknown quests, junk, silly numbers dropped", () => {
@@ -152,6 +155,24 @@ describe("⚙️ how quests go", () => {
     test("☁️ two devices: a quest done on either stays done; reaching Hearthmoor on either counts", () => {
         const m = D.mergeSaves({ t: 1, quests: { done: { m1: "story" } }, home: { arrived: true } }, { t: 2, quests: { done: { m2: "story" }, on: { m3: { s: 0 } } }, home: { arrived: false } });
         assert.deepEqual(m.quests.done, { m1: "story", m2: "story" }); assert.deepEqual(m.quests.on, { m3: { s: 0 } }); assert.equal(m.home.arrived, true);
+    });
+});
+
+describe("⛵ Story 2 — Saltmere · 🏠 houses", () => {
+    test("12 quests, ending with Maren caught; buying a house counts for Bertie's request; small rewards (no Epic)", () => {
+        assert.equal(Q.STORY2.length, 12); assert.equal(Q.STORY2[0].steps[0].to, "saltmere"); assert.ok(Q.STORY2.every(q => q.act === 4 && q.line === "all"));
+        assert.match(Q.STORY2.at(-1).done.map(l => l[2]).join(" "), /chains/, "Maren's caught");
+        assert.ok(Q.STORY2.every(q => !q.reward.gear || ["uncommon", "rare"].includes(q.reward.gear[1])));
+        const S = Q.clean({}); Q.start(S, Q.BY_ID.ts1); Q.event(S, { kind: "kill", foe: "crab" }); assert.ok(S.on.ts1);
+        Q.event(S, { kind: "house" }); assert.equal(S.done.ts1, "side");
+        assert.equal(Q.stepText(Q.BY_ID.s1, { s: 0, n: 0, bits: 0 }), "⛵ Sail to Saltmere — the ship's at 🐴 the coach yard in Hearthmoor");
+    });
+    test("🏠 houses: bought with 🔶 (the cheapest 400), rent for each day you play — only the ones you own count", () => {
+        assert.deepEqual(D.HOUSES.map(h => [h.id, h.price, h.rent]), [["hut", 400, 12], ["townhouse", 1500, 35], ["manor", 4000, 80]]);
+        assert.equal(D.rentOf({}), 0); assert.equal(D.rentOf({ houses: { hut: true, manor: true } }), 92);
+        assert.deepEqual(D.ownedHouses({ houses: { hut: true, zzz: true, townhouse: "yes" } }).map(h => h.id), ["hut"], "only real ones, really owned");
+        const m = D.homeMap("saltmere"); assert.equal(m.houses.length, 3); m.houses.forEach(h => assert.ok(!D.homeBlocked(m, h.x, h.y, 14), h.id));
+        Object.values(D.BOSSES).filter(b => ["tidecaller", "morrow", "maw"].includes(b.art) || ["The Tidecaller", "Captain Morrow", "The Maw of the Deep"].includes(b.name)).forEach(b => assert.ok(b.quest && D.ENEMIES[b.summon], b.name));
     });
 });
 
