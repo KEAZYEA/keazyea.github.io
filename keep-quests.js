@@ -332,6 +332,26 @@
     HIDDEN.forEach(q => { if (q.hidden.home) q.home = q.hidden.home; }); // (a home region's: only there)
 
     /* ================= 📅 the weekly contract (the same for everyone each week) ================= */
+    /* ================= ☀️ daily quests (2026-12-07): three a day, the same for everyone (picked from DAILY by the day),
+       small pay each — claimed in 📜 Quests. Counted as things happen (the page sends the same events as the week's). */
+    const DAILY = [
+        { id: "d-kill", icon: "⚔️", name: "Beat 25 monsters", ev: "kill", n: 25, pay: { gold: 25, xp: 30 } },
+        { id: "d-kill2", icon: "⚔️", name: "Beat 50 monsters", ev: "kill", n: 50, pay: { gold: 40, xp: 50 } },
+        { id: "d-gather", icon: "🌿", name: "Gather 8 things that grow", ev: "gather", n: 8, pay: { gold: 20, xp: 30 } },
+        { id: "d-made", icon: "⚗️", name: "Make 2 things (furnace or smithy)", ev: "made", n: 2, pay: { gold: 30, xp: 30 } },
+        { id: "d-boss", icon: "👑", name: "Beat a boss", ev: "boss", n: 1, pay: { gold: 40, xp: 60 } },
+        { id: "d-deal", icon: "🤝", name: "Strike 2 deals at the market", ev: "deal", n: 2, pay: { gold: 25, xp: 30 } },
+        { id: "d-crate", icon: "📦", name: "Break 6 crates or barrels", ev: "crate", n: 6, pay: { gold: 20, xp: 20 } },
+        { id: "d-quest", icon: "📜", name: "Finish a quest (story, side or the board's)", ev: "quest", n: 1, pay: { gold: 30, xp: 40 } }
+    ];
+    const DAILY_N = 3;
+    // the day's three (a day: "YYYY-MM-DD", Singapore time — the page's day): the same for everyone, never two alike
+    function dailies(day) {
+        const r = D.rng("kih-keep:daily:" + day), pool = [...DAILY], out = [];
+        while (out.length < DAILY_N && pool.length) { const q = pool.splice(Math.floor(r() * pool.length), 1)[0]; if (!out.some(x => x.ev === q.ev)) out.push(q); }
+        return out;
+    }
+
     const WEEKLY = [
         { id: "w-bosses", icon: "👑", name: "Beat 3 bosses", ev: "boss", n: 3 },
         { id: "w-kills", icon: "⚔️", name: "Beat 150 monsters", ev: "kill", n: 150 },
@@ -371,7 +391,7 @@
     // { done: { id: "story" | "side" | "hidden" }, on: { id: { s, n, bits, t } }, found: { id: true }, codex: { kills: { type: n }, paid: { type: tiers } },
     //   week: { wk, n, paid }, pets: [ids], pet, titles: [..], title, ranks: { ability: rank }, pts (skill points from quests) }
     function clean(x) {
-        const S = obj(x), out = { done: {}, on: {}, found: {}, codex: { kills: {}, paid: {} }, week: null, pets: [], pet: null, titles: [], title: null, ranks: {}, pts: 0 };
+        const S = obj(x), out = { done: {}, on: {}, found: {}, codex: { kills: {}, paid: {} }, week: null, daily: null, pets: [], pet: null, titles: [], title: null, ranks: {}, pts: 0 };
         Object.entries(obj(S.done)).forEach(([id, v]) => { if (BY_ID[id]) out.done[id] = isStory(BY_ID[id]) ? "story" : BY_ID[id].act === "hidden" ? "hidden" : "side"; });
         Object.entries(obj(S.on)).forEach(([id, v]) => {
             const q = BY_ID[id]; if (!q || out.done[id]) return; const o = obj(v), s = Math.max(0, Math.min(q.steps.length - 1, Math.floor(Number(o.s) || 0)));
@@ -381,6 +401,13 @@
         const C = obj(S.codex);
         Object.entries(obj(C.kills)).forEach(([k, n]) => { if (own(D.ENEMIES, k)) out.codex.kills[k] = Math.max(0, Math.min(1e7, Math.floor(Number(n) || 0))); });
         Object.entries(obj(C.paid)).forEach(([k, n]) => { if (own(D.ENEMIES, k)) out.codex.paid[k] = Math.max(0, Math.min(CODEX.tiers.length, Math.floor(Number(n) || 0))); });
+        // ☀️ today's dailies: { day, n: { id: count }, paid: { id: true } }
+        if (S.daily && typeof S.daily.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(S.daily.day)) {
+            const ids = new Set(DAILY.map(q => q.id)), n = {}, paid = {};
+            Object.entries(obj(S.daily.n)).forEach(([k, v]) => { if (ids.has(k)) n[k] = Math.max(0, Math.min(1e5, Math.floor(Number(v) || 0))); });
+            Object.entries(obj(S.daily.paid)).forEach(([k, v]) => { if (ids.has(k) && v === true) paid[k] = true; });
+            out.daily = { day: S.daily.day, n, paid };
+        }
         if (S.week && Number.isFinite(S.week.wk)) out.week = { wk: Math.floor(S.week.wk), n: Math.max(0, Math.floor(Number(S.week.n) || 0)), paid: !!S.week.paid };
         out.pets = [...new Set((Array.isArray(S.pets) ? S.pets : []).filter(p => own(PETS, p)))];
         out.pet = out.pets.includes(S.pet) ? S.pet : null;
@@ -494,6 +521,6 @@
         return out;
     }
 
-    return { QUESTS, BY_ID, MAGE, KNIGHT, ASSASSIN, CROWN, STORY2, SIDES, SIDE_GIVERS, HIDDEN, WEEKLY, WEEKLY_PAY, weekNo, weekly, CODEX, codexKinds, codexTiers, codexPay, PETS, LINES,
+    return { DAILY, DAILY_N, dailies, QUESTS, BY_ID, MAGE, KNIGHT, ASSASSIN, CROWN, STORY2, SIDES, SIDE_GIVERS, HIDDEN, WEEKLY, WEEKLY_PAY, weekNo, weekly, CODEX, codexKinds, codexTiers, codexPay, PETS, LINES,
         storyOf, isStory, act1Last, clean, blockedBy, nextStory, roadHomeOpen, sideOf, start, event, tick, stepText, rewardOf, placeOf, popcount };
 });

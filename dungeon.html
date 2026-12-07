@@ -40,7 +40,8 @@
         .hud-btn { pointer-events: auto; margin-left: auto; width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-size: 1rem; cursor: pointer; flex-shrink: 0; }
         .tags { position: absolute; top: calc(72px + env(safe-area-inset-top, 0px)); left: 8px; right: 122px; /* (clear of 🎒 and ⬅ Games) */ display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
         .tag { padding: 3px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: .72rem; font-weight: 800; color: var(--dim); max-width: 100%; }
-        .tag.quest { color: #ffe27a; border-color: rgba(255, 210, 74, 0.45); }
+        .tag.quest { color: #ffe27a; border-color: rgba(255, 210, 74, 0.45); pointer-events: auto; cursor: pointer; } /* (🧭 tap: an arrow to it) */
+        .tag.quest::after { content: " 🧭"; }
         .tag.demo { color: #ffb8f0; border-color: rgba(255, 140, 220, 0.45); } /* 🧪 always on screen: it's a demo */
         .demo-note { margin: 6px 0 2px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 140, 220, 0.1); border: 1px solid rgba(255, 140, 220, 0.35); color: #ffd6f4; font-size: .78rem; text-align: left; }
         .tag.quest.done { color: #7ddc92; border-color: rgba(125, 220, 146, 0.5); }
@@ -548,6 +549,9 @@
             if (Array.isArray(r.items)) me.items = r.items;
             $("walletSd").textContent = me.signedIn ? me.stardust.toLocaleString("en-US") : "–";
             renderPanel(); paintAchDot();
+            if (!r.paid || !r.paid.length) {
+                openSheet(`<h2>🛠️ Nothing to claim on your account yet</h2><p class="sub">The site's server didn't count this one yet${ids.includes("story") ? " — 📜 Storyteller opens with the next update of the site" : ""}. Your progress is kept, so it'll be here to claim then.</p>`, [{ label: "OK", main: true, go: () => closeSheet() }]);
+            }
             if (r.paid && r.paid.length) {
                 const pr = r.prize || {}; sfx("win", 0);
                 const cards = r.paid.map((x, i) => { const a = D.KEEP_ACH_BY_ID[x.id]; return `<div class="rv" style="animation-delay:${0.1 + i * 0.3}s"><span class="rv-ic">${a.icon}</span><b>${esc(a.name)}</b><small>Tier ${x.to - x.from > 1 ? `${x.from + 1}–${x.to}` : x.to}: ${rewardText(D.keepAchRewards(a, x.from, x.to))}</small></div>`; }).join("");
@@ -893,6 +897,7 @@
         if (R.recipe) recipesKnown()[R.recipe] = true;
         writeSave(save); refreshStats(); hudSet("walletGold", "t", gold().toLocaleString("en-US")); sfx("win", 0);
         const words = rewardWords(R, fixed);
+        weeklyEv("quest"); // (☀️ a daily: a quest finished)
         questTalk(q.done.map(l => giverLine(q, l)), `${actName(q)} · ${q.title}`, () => {
             openSheet(`<div class="sheet-hero" style="--c1:#6a4a1a;--c2:#1a1206"><span class="big">✅</span><span><small>📜 ${esc(actName(q))}</small><b>${esc(q.title)} — done!</b></span></div>
                 <ul class="lines">${words.map(w => `<li>${w}</li>`).join("")}</ul>`, [{ label: "👍 Great", main: true, id: "questDoneOk", go: () => { closeSheet(); if (R.xp) heroGain(R.xp); if (Q.isStory(q)) storyNext(); } }]);
@@ -914,7 +919,18 @@
         if (it.kind === "done") finishQuest(it.q); else questIntro(it.q);
     }
     // 📅 the week's contract: counted as things happen
+    // ☀️ today's dailies (Q.dailies — three a day, the same for everyone): counted as things happen
+    function dailyState() { const Qs = quests(), day = sgtDay(); if (!Qs.daily || Qs.daily.day !== day) Qs.daily = { day, n: {}, paid: {} }; return Qs.daily; }
+    function dailyEv(kind) {
+        const S0 = dailyState();
+        Q.dailies(S0.day).forEach(q => {
+            if (q.ev !== kind || S0.paid[q.id] || (S0.n[q.id] || 0) >= q.n) return;
+            S0.n[q.id] = (S0.n[q.id] || 0) + 1;
+            if (S0.n[q.id] === q.n) toast(`☀️ Daily quest done — ${q.icon} ${esc(q.name)}!<br><small>Claim it in 📜 Quests</small>`, 2400);
+        });
+    }
     function weeklyEv(kind) {
+        if (cls()) { dailyEv(kind); if (kind === "board") dailyEv("quest"); } // (☀️ the dailies count the same things — a board quest is a quest)
         const Qs = quests(), w = Q.weekly(Date.now());
         if (!Qs.week || Qs.week.wk !== w.wk) Qs.week = { wk: w.wk, n: 0, paid: false };
         if (w.c.ev !== kind || Qs.week.paid) return;
@@ -1022,7 +1038,7 @@
        contract; the monster codex; titles and pets */
     let questTab = "story";
     function renderQuests() {
-        const Qs = quests(), c = cls(), tabs = [["story", "📜 Story"], ["side", "❗ Side"], ["week", "📅 Weekly"], ["codex", "🐾 Codex"], ["you", "🏷️ Titles & pets"]];
+        const Qs = quests(), c = cls(), tabs = [["story", "📜 Story"], ["side", "❗ Side"], ["week", "☀️ Daily & weekly"], ["codex", "🐾 Codex"], ["you", "🏷️ Titles & pets"]];
         let body = "";
         if (!c) body = `<p class="sub">Pick who you are first.</p>`;
         else if (questTab === "story") {
@@ -1038,8 +1054,11 @@
             body = `${going.length ? going.map(q => `<div class="qcard"><small>${esc(actName(q))}</small><b>${esc(q.title)}</b><span>${q.giver[0]} ${esc(q.giver[1])}</span><p class="qstep">${esc(Q.stepText(q, Qs.on[q.id]))}</p></div>`).join("") : `<p class="sub">No side quest going on. People with something to ask have a <b>❗</b> over them — in your home region, and by each land's camp fire.</p>`}
                 <p class="sub">❗ Side quests done: <b>${doneS}</b> of ${Q.SIDES.length} · ❔ hidden ones found: <b>${doneH}</b> of ${Q.HIDDEN.length} <small>(odd things about the world — walk up to them)</small></p>`;
         } else if (questTab === "week") {
+            const S0 = dailyState(), hrs = Math.ceil((86400000 - ((Date.now() + 8 * 3600000) % 86400000)) / 3600000);
+            const daily = `<h2 class="qact">☀️ Today's daily quests <small>new in ${hrs}h</small></h2>${Q.dailies(S0.day).map(q => { const n = Math.min(q.n, S0.n[q.id] || 0), paid = !!S0.paid[q.id];
+                return `<div class="qcard"><b>${q.icon} ${esc(q.name)}</b><p class="qstep">${n} / ${q.n}</p><div class="xpbar"><i style="width:${Math.round(n / q.n * 100)}%"></i></div><p>Pays 🔶 ${q.pay.gold} · ⭐ ${q.pay.xp} XP</p>${paid ? `<p class="sub">✅ Claimed</p>` : `<button type="button" class="big-btn" data-qdaily="${q.id}"${n >= q.n ? "" : " disabled"}>🎁 Claim</button>`}</div>`; }).join("")}<h2 class="qact">📅 This week</h2>`;
             const w = Q.weekly(Date.now()), st = Qs.week && Qs.week.wk === w.wk ? Qs.week : { n: 0, paid: false }, left = 7 - (((Math.floor(Date.now() / 86400000) + 3) % 7 + 7) % 7);
-            body = `<div class="qcard"><small>📅 This week's contract · new in ${left} day${left === 1 ? "" : "s"}</small><b>${w.c.icon} ${esc(w.c.name)}</b><p class="qstep">${Math.min(st.n, w.c.n)} / ${w.c.n}</p><div class="xpbar"><i style="width:${Math.min(100, Math.round(st.n / w.c.n * 100))}%"></i></div>
+            body = daily + `<div class="qcard"><small>📅 This week's contract · new in ${left} day${left === 1 ? "" : "s"}</small><b>${w.c.icon} ${esc(w.c.name)}</b><p class="qstep">${Math.min(st.n, w.c.n)} / ${w.c.n}</p><div class="xpbar"><i style="width:${Math.min(100, Math.round(st.n / w.c.n * 100))}%"></i></div>
                 <p>Pays 🔶 ${Q.WEEKLY_PAY.gold} · ⭐ ${Q.WEEKLY_PAY.xp} XP · a piece of gear (its own roll)</p>${st.paid ? `<p class="sub">✅ Claimed — a new one next week</p>` : `<button type="button" class="big-btn" data-qweek="1"${st.n >= w.c.n ? "" : " disabled"}>🎁 Claim</button>`}</div>`;
         } else if (questTab === "codex") {
             const kinds = Q.codexKinds().filter(k => Qs.codex.kills[k]);
@@ -1060,6 +1079,13 @@
         if (b.dataset.qtab) { questTab = b.dataset.qtab; return renderQuests(); }
         if (b.dataset.qtitle != null) { Qs.title = b.dataset.qtitle; writeSave(save); return renderQuests(); }
         if (b.dataset.qpet != null) { Qs.pet = b.dataset.qpet || null; writeSave(save); refreshStats(); return renderQuests(); }
+        if (b.dataset.qdaily) { // ☀️ a daily quest, done: claim it
+            const S0 = dailyState(), q = Q.dailies(S0.day).find(x => x.id === b.dataset.qdaily);
+            if (!q || S0.paid[q.id] || (S0.n[q.id] || 0) < q.n) return;
+            S0.paid[q.id] = true; save.gold = gold() + q.pay.gold; writeSave(save); hudSet("walletGold", "t", gold().toLocaleString("en-US")); sfx("coin", 0);
+            toast(`☀️ ${q.icon} ${esc(q.name)} — 🔶 +${q.pay.gold} · ⭐ +${q.pay.xp} XP`, 1800); heroGain(q.pay.xp);
+            return renderQuests();
+        }
         if (b.dataset.qweek) {
             const w = Q.weekly(Date.now()); if (!Qs.week || Qs.week.wk !== w.wk || Qs.week.paid || Qs.week.n < w.c.n) return;
             Qs.week.paid = true; save.gold = gold() + Q.WEEKLY_PAY.gold;
@@ -1173,16 +1199,100 @@
         $("mapInfo").innerHTML = `<span>${f.icon} <b>${esc(f.label)}</b>${f.sub ? ` · ${esc(f.sub)}` : ""} · <small>~${mapDist(f.x, f.y)} steps away</small></span><button type="button" class="big-btn" id="mapGuide">🧭 Guide me</button>`;
         $("mapGuide").onclick = () => { setGuide(f); closeBigMap(); };
     }
-    function setGuide(f) { G.guide = { x: f.x, y: f.y, label: f.label, icon: f.icon }; toast(`🧭 Follow the arrow — ${f.icon} ${esc(f.label)}`, 1600); }
+    function setGuide(f) { G.guide = { x: f.x, y: f.y, label: f.label, icon: f.icon, ent: f.ent || null, quest: !!f.ent }; toast(`🧭 Follow the arrow — ${f.icon} ${esc(f.label)}`, 1600); }
     // 📜 where your quest wants you next (on this map) — or, if it's elsewhere, where
     function questTarget() {
         const feats = mapFeatures().filter(f => f.quest);
         if (feats.length) return feats.sort((a, b) => mapDist(a.x, a.y) - mapDist(b.x, b.y))[0];
         return null;
     }
+    /* 🧭 where your quest wants you, right now (2026-12-07): the step's own place if it's on this map; who to talk to; the
+       nearest monster of the kind it wants (followed as it moves), or its pack; where what it wants grows, or what drops it;
+       its boss's lair; the furnace, the market — and, when it's somewhere else, the way there (a town gate, the town,
+       🐴 the coach, ⛵ the ship, the road out of your home). Returns { x, y, label, icon, ent? } or { msg }. */
+    const stationAt = (st) => G.things.find(t => t.kind === "station" && t.st === st);
+    const near0 = (list) => list.filter(Boolean).sort((a, b) => mapDist(a.x, a.y) - mapDist(b.x, b.y))[0] || null;
+    const pt = (t, icon, label, more) => (t ? { x: t.x, y: t.y, icon, label, ...(more || {}) } : null);
+    function wayTo(place) { // (somewhere else: the way out of here, towards it)
+        const lobby = plan.mode === "lobby", inHome = !!(G.wild && G.wild.home);
+        if (place && D.ROADS.includes(place)) { const R = D.REGIONS[place];
+            if (lobby) return pt(stationAt(place), R.icon, `The ${R.dir.toLowerCase()} gate — ${R.name}`);
+            if (inHome) return pt(G.things.find(t => t.kind === "exit"), "🛣️", `The way out — ${R.name} is past ${STORY1.city}`);
+            return null; }
+        if (place === "town" || place === "hearthmoor") return lobby ? null : inHome ? pt(G.things.find(t => t.kind === "exit"), "🛣️", `The way to ${STORY1.city}`) : pt(G.things.find(t => t.kind === "town"), "🏘️", STORY1.city);
+        if (place && D.HOMES[place]) { if (G.wild && G.wild.home === place) return null; const H = D.HOMES[place];
+            if (lobby) return pt(stationAt("coach"), H.place ? "⛵" : "🐴", H.place ? `The ship to ${H.name} (the coach yard)` : `The coach to ${H.name}`);
+            return inHome ? pt(G.things.find(t => t.kind === "exit"), "🛣️", `The way to ${STORY1.city} (then ${H.place ? "⛵ the ship" : "🐴 the coach"})`) : pt(G.things.find(t => t.kind === "town"), "🏘️", `${STORY1.city} (then ${H.place ? "⛵ the ship" : "🐴 the coach"})`); }
+        return null;
+    }
+    const homeOfNpc = (npc) => Object.keys(D.HOMES).find(h => D.HOMES[h].npcs[npc]) || null;
+    const landsOfFoe = (foe) => D.ROADS.filter(r => D.REGIONS[r].zones.some(z => z.pool.includes(foe)));
+    const homesOfFoe = (foe) => Object.keys(D.HOMES).filter(h => D.HOMES[h].zones.some(z => z.pool.includes(foe)));
+    function questGuideTarget() {
+        if (!G || !plan || !cls()) return { msg: "Pick who you are first." };
+        const Qs = quests(), ns = Q.nextStory(Qs, cls(), story().cleared);
+        let q = ns && !ns.blocked && Qs.on[ns.q.id] ? ns.q : null;
+        if (!q) q = Object.keys(Qs.on).map(id => Q.BY_ID[id]).find(x => x && !Q.isStory(x)) || null;
+        if (!q) {
+            if (ns && ns.blocked) { const road = D.nextRoad(story().cleared); return road ? (wayTo(road) || { msg: `Next: ${ns.q.title} — ${ns.blocked}.` }) : { msg: `Next: ${ns.q.title} — ${ns.blocked}.` }; }
+            const road = D.nextRoad(story().cleared); if (road) { const w = wayTo(road); if (w) return w; const L = (G.lairs || []).find(l => l.road === road && D.bossTier(l.boss) === 3); if (L) return pt(L, D.BOSSES[L.boss].icon, D.BOSSES[L.boss].name); }
+            return { msg: "No quest on just now — people with a ❗ have something to ask." };
+        }
+        const st = Qs.on[q.id], step = q.steps[st.s], lobby = plan.mode === "lobby", here = G.wild && G.wild.home;
+        const onMap = questTarget(); // (a spot, a cage, a place to guard, a story boss's lair — on this map)
+        if (["spots", "free", "defend"].includes(step.do) || (step.do === "boss" && step.at)) {
+            if (onMap) return onMap;
+            const at = step.at && (Array.isArray(step.at) ? step.at[0] : step.at), place = at ? (at.land || (at.home || (at.h ? myHome() : null)) || (at.town ? "town" : null) || (at.meadow ? "meadow" : null)) : null;
+            return (place === "meadow" ? (lobby ? pt(stationAt(at.meadow), "🚪", `The ${at.meadow} gate`) : null) : wayTo(place)) || { msg: Q.stepText(q, st) };
+        }
+        if (step.do === "talk") {
+            const n = step.npc;
+            const t = G.things.find(x => (x.kind === "qnpc" && x.npc === n) || (x.kind === "folk" && `${x.role}:${x.road}` === n)) || (lobby && n === "elder" && stationAt("elder")) || (lobby && (G.walkers || []).find(w => w.trade === n));
+            if (t) return pt(t, t.icon || "👴", step.who);
+            const h = homeOfNpc(n); if (h) return wayTo(h) || { msg: `${step.who} is in ${D.HOMES[h].name}.` };
+            if (/^(scout|guard):/.test(n)) return wayTo(n.split(":")[1]) || { msg: `${step.who} is out by ${D.REGIONS[n.split(":")[1]].name}.` };
+            return wayTo("town") || { msg: `${step.who} is in ${STORY1.city}.` };
+        }
+        if (step.do === "kill") {
+            const foes = [].concat(step.foe);
+            const e = near0(G.enemies.filter(x => !x.dead && !x.prop && foes.includes(x.type)));
+            if (e) return { x: e.x, y: e.y, ent: e, icon: "⚔️", label: D.ENEMIES[e.type].name };
+            const pk = G.wild && near0(G.wild.packs.filter(p => p.types.some(t => foes.includes(t))));
+            if (pk) return pt(pk, "⚔️", `${D.ENEMIES[pk.types.find(t => foes.includes(t))].name}s roam here`);
+            // (Act 1, or a home's own request: your home region first — otherwise the lands, the open ones first)
+            const homeFirst = q.act === 1 || !!(Q.SIDE_GIVERS[q.by] && Q.SIDE_GIVERS[q.by].home), homes = foes.flatMap(homesOfFoe).filter(h => !D.HOMES[h].cls || h === myHome() || D.HOMES[h].place);
+            const lands = foes.flatMap(landsOfFoe).filter(r => roadOpen(r)).concat(foes.flatMap(landsOfFoe));
+            const order = homeFirst ? [...homes, ...lands] : [...lands, ...homes];
+            return order.map(wayTo).find(Boolean) || { msg: Q.stepText(q, st) };
+        }
+        if (step.do === "bring") {
+            if (step.riddle) return pt(G.things.find(t => t.kind === "hfurnace") || (lobby && stationAt("furnace")), "🔥", "The furnace — make it here") || wayTo("town") || { msg: Q.stepText(q, st) };
+            const nd = G.wild && near0(G.wild.nodes.filter(n => n.grown && n.res === step.item));
+            if (nd) return pt(nd, D.ITEMS[step.item].icon, `${D.ITEMS[step.item].name} grows here`);
+            const droppers = Object.keys(D.MAT_DROPS).filter(k => D.ENEMIES[k] && D.MAT_DROPS[k].some(([m]) => m === step.item));
+            const e = near0(G.enemies.filter(x => !x.dead && !x.prop && droppers.includes(x.type)));
+            if (e) return { x: e.x, y: e.y, ent: e, icon: D.ITEMS[step.item].icon, label: `${D.ENEMIES[e.type].name}s drop it` };
+            const w = D.whereFound(step.item).find(x => (x.road && roadOpen(x.road)) || x.home) || D.whereFound(step.item)[0];
+            return (w ? wayTo(w.home || w.road) : null) || { msg: `${Q.stepText(q, st)} — its card in your 🎒 says where it's found.` };
+        }
+        if (step.do === "boss") {
+            const L = (G.lairs || []).find(l => l.boss === step.boss && !l.done); if (L) return pt(L, D.BOSSES[step.boss].icon, D.BOSSES[step.boss].name);
+            const road = D.ROADS.find(r => D.REGIONS[r].boss === step.boss || D.REGIONS[r].lesser.includes(step.boss)), home = Object.keys(D.HOMES).find(h => D.HOMES[h].lairs.some(l => l.boss === step.boss));
+            return wayTo(road || home) || { msg: Q.stepText(q, st) };
+        }
+        if (step.do === "go") return step.to === "hearthmoor" ? (pt(G.things.find(t => t.kind === "exit"), "🛣️", `The road to ${STORY1.city}`) || { msg: "You're here!" }) : (wayTo(step.to) || { msg: Q.stepText(q, st) });
+        if (step.do === "house") return near0(G.things.filter(t => t.kind === "house" && !ownsHouse(t.house)).map(t => pt(t, "🏷️", D.HOUSES.find(h => h.id === t.house).name))) || wayTo("saltmere") || { msg: Q.stepText(q, st) };
+        if (step.do === "deals") return pt(lobby && stationAt("market"), "🏪", "The market") || wayTo("town") || { msg: Q.stepText(q, st) };
+        return { msg: Q.stepText(q, st) };
+    }
+    function guideQuest() {
+        const t = questGuideTarget();
+        if (t && t.msg) { toast(`📜 ${esc(t.msg)}`, 2600); return false; }
+        if (t) { setGuide(t); return true; }
+        return false;
+    }
     function guideToQuest() {
-        const t = questTarget();
-        if (t) { setGuide(t); return closeBigMap(); }
+        if (guideQuest()) return closeBigMap();
         const ns = cls() && Q.nextStory(quests(), cls(), story().cleared), st = ns && quests().on[ns.q.id], step = st && ns.q.steps[st.s];
         const where = !ns ? "Nothing to find for your story right now." : ns.blocked ? `Next: ${ns.q.title} — ${ns.blocked}.` : step && step.do === "kill" ? `${Q.stepText(ns.q, st)} — they roam out here; the codex (📜) says where.` :
             step && step.at && step.at.home === "saltmere" && !(plan && plan.home === "saltmere") ? "It's in Saltmere — ⛵ the ship sails from the coach yard in Hearthmoor." :
@@ -1196,6 +1306,7 @@
     // 🧭 the arrow: at the edge of the screen pointing the way (with how far), or over the place once it's on screen — gone when you're there
     function drawGuide() {
         const gd = G.guide; if (!gd || !G.player) return;
+        if (gd.ent) { if (gd.ent.dead || G.enemies.indexOf(gd.ent) < 0) { G.guide = null; if (gd.quest) guideQuest(); return; } gd.x = gd.ent.x; gd.y = gd.ent.y; } // (⚔️ following it)
         const p = G.player, d = Math.hypot(gd.x - p.x, gd.y - p.y);
         if (d < 40) { G.guide = null; toast(`🧭 You're there — ${gd.icon} ${esc(gd.label)}`, 1500); return; }
         const vw = innerWidth / scale, vh = innerHeight / scale, sx = gd.x - camX, sy = gd.y - camY, m = 26;
@@ -2297,7 +2408,7 @@
         const b = e.target.closest("button");
         if (!b || b.disabled) return;
         if (b.dataset.p === "close") return closePanel();
-        if (b.dataset.qtab || b.dataset.qtitle != null || b.dataset.qpet != null || b.dataset.qweek || b.dataset.qcodex) return questPanelAct(b);
+        if (b.dataset.qtab || b.dataset.qtitle != null || b.dataset.qpet != null || b.dataset.qweek || b.dataset.qdaily || b.dataset.qcodex) return questPanelAct(b);
         if (b.dataset.p === "signin") return signIn();
         if (b.dataset.p === "best") return askBest("overall");
         if (b.dataset.best) return askBest(b.dataset.best);
@@ -2464,6 +2575,7 @@
         e.dead = true;
         sfx("kill", 40);
         if (e.cage) { fxPuff(e.x, e.y, "#8d97a8", 12); fxRing(e.x, e.y, 22, "#ffd24a", 0.6); toast(`🔓 ${esc(e.who)} is free!`, 1600); questEv({ kind: "free", q: e.q }); return; } // (📜 a quest's cage, broken)
+        if (e.prop && !e.dummy) weeklyEv("crate"); // (☀️ a daily: crates and barrels)
         if (e.prop) { fxPuff(e.x, e.y, "#a0782a", 10); D.rollProp(rnd, stats.luck).forEach(d => dropAt(e.x, e.y, d)); D.rollMats(e.kind, rnd, stats.luck).forEach(id => dropAt(e.x, e.y, { kind: "mat", id })); return; }
         fxPuff(e.x, e.y, e.color, 10);
         G.kills++;
@@ -4617,6 +4729,7 @@
     $("pauseBtn").addEventListener("click", () => { if (!$("pauseScreen").hidden) resume(); else pause(); });
     $("lvBar").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("skills"); });
     $("bagBtn").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("bag"); });
+    $("questTag").addEventListener("click", (e) => { e.stopPropagation(); if (running && !G.over && !paused) guideQuest(); }); // 🧭 your quest: tap it, an arrow takes you there
     $("questBtn").addEventListener("click", () => { if (running && !G.over) { if (!$("pauseScreen").hidden) resume(); openPanel("quests"); } }); // 📜 the quest log
     $("achBtn").addEventListener("click", () => { if (running && !G.over) { if (!$("pauseScreen").hidden) resume(); openPanel("ach"); } }); // 🏆 the cup: your achievements
     /* ⬅ leaving The Keep (☰ → Back to Games, or Home): everything you have goes with you — what's in your bag is
@@ -4793,7 +4906,7 @@
     makeHeroImg(); startLobby(); loadMe(); prologueWhenReady(); keepGate();
     // (for tests: look inside a run)
     window.KeepDebug = { get G() { return G; }, get stats() { return stats; }, get scale() { return scale; }, get rooms() { return rooms; }, get floor() { return floorIdx; }, get layout() { return layout; }, get plan() { return plan; },
-        get save() { return save; }, art: { names: Object.keys(ART), npcs: Object.keys(NPC_LOOKS), foes: Object.keys(FOE_ART), foe: (n, px, f) => foeSprite(n, px, f || 0, false), sprite: (n, px) => artSprite(n, px), npcImg, emojiOf: (n) => (Object.keys(ART_FOR).find(k => ART_FOR[k] === n) || (D.ITEMS[n] && D.ITEMS[n].icon)) }, inv, gear, gainItem, openPanel, playRoad, spawnPack, story, roadOpen, get me() { return me; }, get outfit() { return outfit; }, roomPx, startLobby, openStation, hurtPlayer, killEnemy, spawnEnemy, board, boardOffers, D, isSolid: (x, y) => solidAt(x, y), Q, quests, questEv, playHome, storyNext, questThings, get questQueue() { return questQueue; }, castAbility, showOpening, playPlace, openHouse, payRent, openBigMap, closeBigMap, checkpoint, questTarget, setGuide, guideToQuest, spendPoint, get bigMap() { return bigMap; } };
+        get save() { return save; }, art: { names: Object.keys(ART), npcs: Object.keys(NPC_LOOKS), foes: Object.keys(FOE_ART), foe: (n, px, f) => foeSprite(n, px, f || 0, false), sprite: (n, px) => artSprite(n, px), npcImg, emojiOf: (n) => (Object.keys(ART_FOR).find(k => ART_FOR[k] === n) || (D.ITEMS[n] && D.ITEMS[n].icon)) }, inv, gear, gainItem, openPanel, playRoad, spawnPack, story, roadOpen, get me() { return me; }, get outfit() { return outfit; }, roomPx, startLobby, openStation, hurtPlayer, killEnemy, spawnEnemy, board, boardOffers, D, isSolid: (x, y) => solidAt(x, y), Q, quests, questEv, playHome, storyNext, questThings, get questQueue() { return questQueue; }, castAbility, showOpening, playPlace, openHouse, payRent, guideQuest, questGuideTarget, dailyEv, openBigMap, closeBigMap, checkpoint, questTarget, setGuide, guideToQuest, spendPoint, get bigMap() { return bigMap; } };
 })();
 </script>
 </body>
