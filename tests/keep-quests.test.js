@@ -176,6 +176,18 @@ describe("⛵ Story 2 — Saltmere · 🏠 houses", () => {
     });
 });
 
+describe("☀️ daily quests", () => {
+    test("three a day — the same for everyone, never two of a kind, a new three tomorrow; small pay; a saved day made sure of", () => {
+        const a = Q.dailies("2026-12-07"), b = Q.dailies("2026-12-07");
+        assert.deepEqual(a, b); assert.equal(a.length, Q.DAILY_N); assert.equal(new Set(a.map(q => q.ev)).size, a.length, "never two of a kind");
+        const days = Array.from({ length: 14 }, (_, i) => Q.dailies(`2026-12-${String(i + 1).padStart(2, "0")}`).map(q => q.id).join());
+        assert.ok(new Set(days).size > 5, "they change day to day");
+        Q.DAILY.forEach(q => { assert.ok(["kill", "gather", "made", "boss", "deal", "crate", "quest"].includes(q.ev) && q.n > 0, q.id); assert.ok(q.pay.gold <= 40 && q.pay.xp <= 60, q.id + ": small"); });
+        assert.deepEqual(Q.clean({ daily: { day: "2026-12-07", n: { "d-kill": 5, zz: 3, "d-boss": -2 }, paid: { "d-kill": true, "d-made": "yes" } } }).daily, { day: "2026-12-07", n: { "d-kill": 5, "d-boss": 0 }, paid: { "d-kill": true } });
+        assert.equal(Q.clean({ daily: { day: "yesterday" } }).daily, null);
+    });
+});
+
 describe("📅 the weekly contract · 🐾 the codex · ✨ ranks · ⭐ the story's points · 🏆 Storyteller", () => {
     test("the same contract for everyone all week, a new one the next", () => {
         const mon = Date.UTC(2026, 11, 7), sun = Date.UTC(2026, 11, 13, 23), next = Date.UTC(2026, 11, 14, 1);
