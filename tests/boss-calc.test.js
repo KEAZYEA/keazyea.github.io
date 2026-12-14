@@ -198,6 +198,12 @@ describe("on the Troops, Heroes & Bosses page", () => {
         const kraken = B.bossAt(DATA, "kraken", 1).abilities;
         assert.deepEqual(["Tentacle Smash", "Hungry Jaws", "Gift From the Depths"].map(n => kraken.find(a => a.name === n).icon),
             ["BOSSKRAKEN_TENTACLESTRIKESAOE", "BOSSKRAKEN_TENTACLE", "BOSSKRAKEN_TENTACLETHROW"]);
+        // Dagon's two passives each have their own picture (Slimy Scales' from the game, 2026-12-08)
+        assert.deepEqual(["Thick Skin", "Slimy Scales"].map(n => kraken.find(a => a.name === n).icon), ["BOSSKRAKEN_PASSIVE_MELEE", "BOSSKRAKEN_PASSIVE_RANGE"]);
+        ["BOSSKRAKEN_PASSIVE_MELEE", "BOSSKRAKEN_PASSIVE_RANGE"].forEach(i => {
+            assert.ok(fs.existsSync(path.join(ROOT, `images/${i}.jpg`)), i);
+            assert.ok(fs.existsSync(path.join(ROOT, `images/thumbs/${i}.jpg`)), "thumb " + i);
+        });
         ["BOSSICESNAKE_ICEARROWS", "BOSSICESNAKE_SUMMON"].forEach(i => assert.ok(fs.existsSync(path.join(ROOT, `images/${i}.jpg`)), i));
         const snake = B.bossAt(DATA, "iceSnake", 1).abilities;
         assert.deepEqual(["Frost Needles", "Summon Ice Guardians"].map(n => snake.find(a => a.name === n).icon),

@@ -186,7 +186,14 @@
         gull: { name: "Thieving Gull", hp: 8, speed: 115, r: 5, ai: "chase", touch: 4, gold: [0, 1], color: "#e8e8e0" },
         drowned: { name: "Drowned Sailor", hp: 30, speed: 34, r: 7, ai: "chase", touch: 11, gold: [1, 2], color: "#5a8a8a" },
         seaSerpent: { name: "Sea Serpent", hp: 26, speed: 26, r: 8, ai: "ranged", shot: { dmg: 10, speed: 160, every: 1.8, bolt: true }, gold: [1, 2], color: "#3a8aa8" },
-        wrecker: { name: "Wrecker", hp: 24, speed: 50, r: 7, carries: true, ai: "chase", touch: 11, gold: [1, 3], color: "#3a4a5a" }
+        wrecker: { name: "Wrecker", hp: 24, speed: 50, r: 7, carries: true, ai: "chase", touch: 11, gold: [1, 3], color: "#3a4a5a" },
+        // 🏝️ (2026-12-11, Story 3) the Pale Isles: the King's thralls (islanders with empty eyes — they carry nothing), his hounds,
+        // the mist's wraiths, the marble sentinels — and his archers (soldiers: they carry coin)
+        paleThrall: { name: "Pale Thrall", hp: 34, speed: 40, r: 7, ai: "chase", touch: 12, gold: [0, 1], color: "#d8d4c8" },
+        boneHound: { name: "Bone Hound", hp: 26, speed: 108, r: 7, ai: "chase", touch: 11, gold: [0, 1], color: "#e8e0d0" },
+        mistWraith: { name: "Mist Wraith", hp: 24, speed: 30, r: 7, ai: "ranged", shot: { dmg: 12, speed: 170, every: 1.7, bolt: true }, gold: [0, 1], color: "#c8d0e0" },
+        marbleSentinel: { name: "Marble Sentinel", hp: 60, speed: 22, r: 9, ai: "guard", touch: 15, gold: [0, 1], color: "#e8e8f0" },
+        paleArcher: { name: "Pale Archer", hp: 26, speed: 36, r: 7, carries: true, ai: "ranged", shot: { dmg: 11, speed: 180, every: 1.8 }, gold: [1, 3], color: "#9aa0b0" }
     };
     const ELITE = { hp: 4, size: 1.4, dmg: 1.5, drops: 4 };
     // crates and barrels in the buildings: break them for loot
@@ -219,6 +226,11 @@
         tidecaller: { name: "The Tidecaller", icon: "🌊", hp: 600, r: 16, speed: 26, attacks: ["iceNeedles", "summon", "poisonPuddles", "frostRing"], summon: "drowned", color: "#5a8a8a", art: "drowned", size: 48, tier: 2, quest: true },
         morrow: { name: "Captain Morrow", icon: "🏴‍☠️", hp: 640, r: 16, speed: 32, attacks: ["axeStorm", "summon", "charge", "hammerThrow"], summon: "wrecker", color: "#3a4a5a", art: "wrecker", size: 48, tier: 2, quest: true },
         maw: { name: "The Maw of the Deep", icon: "🐉", hp: 760, r: 19, speed: 20, attacks: ["iceNeedles", "summon", "spearLines", "frostRing", "charge"], summon: "seaSerpent", color: "#3a8aa8", art: "seaSerpent", size: 58, tier: 2, quest: true },
+        // 🏝️ Story 3's: the Pale Isles' three, and the Pale King
+        ferryman: { name: "The Bone Ferryman", icon: "⛴️", hp: 700, r: 16, speed: 28, attacks: ["iceNeedles", "summon", "spearLines", "charge"], summon: "paleThrall", color: "#d8d4c8", art: "paleThrall", size: 50, tier: 2, quest: true },
+        mistmother: { name: "The Mistmother", icon: "🌫️", hp: 760, r: 17, speed: 24, attacks: ["iceNeedles", "summon", "poisonPuddles", "reflectAura"], summon: "mistWraith", color: "#c8d0e0", art: "mistWraith", size: 56, tier: 2, quest: true },
+        marbleColossus: { name: "The Marble Colossus", icon: "🗿", hp: 820, r: 20, speed: 18, attacks: ["hammerThrow", "charge", "frostRing", "summon"], summon: "marbleSentinel", color: "#e8e8f0", art: "marbleSentinel", size: 62, tier: 2, quest: true },
+        paleKing: { name: "The Pale King", icon: "☠️", hp: 1000, r: 18, speed: 30, attacks: ["frostRing", "iceNeedles", "spearLines", "summon", "reflectAura", "charge"], summon: "paleArcher", color: "#e8e4f0", art: "paleKing", size: 56, tier: 2, quest: true },
         maren: { name: "Councillor Maren", icon: "👑", hp: 600, r: 15, speed: 34, attacks: ["emberRing", "iceNeedles", "summon", "reflectAura", "charge"], summon: "thug", color: "#6a2a8a", art: "councillor", size: 44, tier: 2, quest: true }
     };
     /* 👑 how strong a boss is, by its tier (× its land's toughness): a lesser one, a greater one, the land's own
@@ -335,6 +347,11 @@
         // ⛵ Story 2's: Saltmere's shore
         crabShell: { kind: "mat", icon: "🦀", name: "Crab shell", rarity: "common", from: "Rock crabs (Saltmere)" },
         seaPearl: { kind: "mat", icon: "🫧", name: "Sea pearl", rarity: "uncommon", from: "Rock crabs and sea serpents, now and then (Saltmere)" },
+        // 🏝️ Story 3's: the Pale Isles
+        boneDust: { kind: "mat", icon: "🦴", name: "Bone dust", rarity: "common", from: "Pale thralls and bone hounds (the Pale Isles)" },
+        wraithVeil: { kind: "mat", icon: "🌫️", name: "Wraith veil", rarity: "uncommon", from: "Mist wraiths (the Pale Isles)" },
+        paleMarble: { kind: "mat", icon: "🪨", name: "Pale marble", rarity: "uncommon", from: "Marble sentinels (the Pale Isles)" },
+        dawnLantern: { kind: "mat", icon: "🏮", name: "Dawn lantern", rarity: "rare", from: "The furnace — a riddle of Sister Ysra's" },
         truthglassLens: { kind: "mat", icon: "🔍", name: "Truthglass lens", rarity: "rare", from: "The furnace — a riddle of Orren's" },
         nightshade: { kind: "mat", icon: "🌙", name: "Nightshade draught", rarity: "rare", from: "The furnace — a riddle of Vesna's" },
         // materials you make in the furnace (for the better things)
@@ -482,6 +499,9 @@
         nightveil: { kind: "gear", slot: "armour", icon: "🌑", name: "Nightveil", rarity: "epic", add: { def: 10, speed: 10, crit: 5 } },
         shellArmour: { kind: "gear", slot: "armour", icon: "🦀", name: "Shell Armour", rarity: "uncommon", add: { def: 9, hp: 12 } },
         tideTrident: { kind: "gear", slot: "weapon", icon: "🔱", name: "Tidecaller's Trident", rarity: "rare", weapon: "lance", add: { dmg: 20, mana: 15 } },
+        // 🏝️ (2026-12-11, Story 3)
+        boneMail: { kind: "gear", slot: "armour", icon: "🦴", name: "Bone-Plate Mail", rarity: "uncommon", add: { def: 11, hp: 14 } },
+        ysraLantern: { kind: "gear", slot: "charm", icon: "🏮", name: "Ysra's Lantern", rarity: "rare", add: { luck: 6, mana: 12, def: 4 } },
         // (bags: no longer needed — your bag has no limit now. Ones you have can be sold.)
         satchel: { kind: "bag", icon: "👜", name: "Sturdy Satchel", rarity: "rare", slots: 5, desc: "Not needed any more — your bag has no limit. The shop will buy it." },
         threadPouch: { kind: "bag", icon: "👝", name: "Thread Pouch", rarity: "uncommon", slots: 3, desc: "Not needed any more — your bag has no limit. The shop will buy it." },
@@ -494,6 +514,11 @@
         // ⛵ (2026-12-06, Story 2) Saltmere's
         crabShell: "A rock crab's hard shell, off Saltmere's shore. Shell armour, with a bit of leather.",
         seaPearl: "A pearl from the Drowned Coast — the crabs and serpents keep them. Saltmere's council takes them as bribes; a trident takes one too.",
+        // 🏝️ (2026-12-11, Story 3) the Pale Isles'
+        boneDust: "Grey dust off the Pale King's thralls and hounds. Boatwrights mix it into pitch; with leather it makes bone-plate mail.",
+        wraithVeil: "A scrap of a mist wraith — cold, and lighter than air. Half of a riddle of Sister Ysra's.",
+        paleMarble: "White stone from a marble sentinel. It was a living thing once, they say on the isles.",
+        dawnLantern: "Dawn, held in glass. Sister Ysra's riddle, answered — it lights a way through the Mistmother's mist.",
         // 🏠 (2026-12, the story) the home regions' own
         inkPage: "A page torn from an animated tome, still faintly inked. Robes and scrolls in the furnace.",
         wispSpark: "A crackling spark left by a storm wisp — it never quite goes out. Staffs, and half of a riddle of Orren's.",
@@ -604,6 +629,7 @@
         ["inkPage", "silk", "apprenticeRobe", 0.85], ["wispSpark", "branch", "kaelStaff", 0.75], ["frostGuard", "golemCore", "towerMantle", 0.4],
         ["leather", "rustyBlade", "squireTabard", 0.85], ["leather", "boarTusk", "wolfhideCloak", 0.75], ["ironPlate", "boarTusk", "ashfordBulwark", 0.55], ["knightMail", "greatTusk", "oathkeeperPlate", 0.4],
         ["crabShell", "leather", "shellArmour", 0.8], ["ironLance", "seaPearl", "tideTrident", 0.5],
+        ["boneDust", "leather", "boneMail", 0.8], ["seaPearl", "wraithVeil", "dawnLantern", 0.7], ["dawnLantern", "paleMarble", "ysraLantern", 0.45],
         ["ratTail", "silk", "shadowCloak", 0.85], ["iron", "ratTail", "lockpickCharm", 0.75], ["fangDagger", "lanternGlass", "quietFangs", 0.6], ["silkCloak", "harbourSeal", "nightveil", 0.45]
     ];
     const recipeFor = (a, b) => RECIPES.find(r => (r[0] === a && r[1] === b) || (r[0] === b && r[1] === a)) || null;
@@ -663,7 +689,7 @@
     const HERO = { cap: 30, per: { hp: 3, mana: 2, dmg: 1 }, every: { def: 2, crit: 3 } };
     /* ⭐ a level gives you SKILL.perLevel points to spend (2026-12 — levels used to add stats by themselves):
        each point adds SKILL.per of a stat; some take only so many points (SKILL.max), and every stat
-       still stops at CAPS. Spent points can be taken back with a respec. */
+       still stops at CAPS. Spent points can be taken back, free, any time (2026-12-11). */
     const SKILL = { perLevel: 3, per: { hp: 6, mana: 6, dmg: 2, def: 1, crit: 1, speed: 2, luck: 2 }, max: { def: 15, crit: 15, speed: 10, luck: 10 } };
     const SKILL_KEYS = Object.keys(SKILL.per);
     // (`bonus`: points the story gave you — 📜 a quest's reward, on top of your levels')
@@ -747,6 +773,9 @@
         const qo = plainObj(older.quests), qn = plainObj(newer.quests); // 📜 a quest done on either device stays done
         if (Object.keys(plainObj(qo.done)).length || Object.keys(plainObj(qn.done)).length) out.quests = { ...qn, done: both(qo.done, qn.done) };
         if (plainObj(older.home).arrived || plainObj(newer.home).arrived) out.home = { ...plainObj(newer.home), arrived: true }; // (🏠 you've reached Hearthmoor — on either)
+        // 🔍 a part found, a tool made, a sealed place opened (and paid) on either device stays so
+        const lo = plainObj(older.lost), ln = plainObj(newer.lost), lk = ["found", "made", "open"];
+        if (lk.some(k => Object.keys(plainObj(lo[k])).length || Object.keys(plainObj(ln[k])).length)) out.lost = Object.fromEntries(lk.map(k => [k, both(lo[k], ln[k])]));
         const ho = plainObj(older.hero), hn = plainObj(newer.hero), lv = (h) => (Number(h.lv) || 0) * 1e6 + (Number(h.xp) || 0);
         if (lv(ho) > lv(hn)) out.hero = { ...ho };
         out.t = Math.max(ta, tb);
@@ -794,10 +823,28 @@
         const W = { common: 6, uncommon: 3, rare: 1 }, list = shopMats().filter(id => W[ITEMS[id].rarity]), total = list.reduce((a, id) => a + W[ITEMS[id].rarity], 0);
         return Array.from({ length: TRADE.bundle.n }, () => { let t = r() * total; for (const id of list) { t -= W[ITEMS[id].rarity]; if (t < 0) return id; } return list[list.length - 1]; });
     }
-    /* ================= 🏘️ the town (2026-12, stage 2): the tavern, the smithy, the market, the quest board ================= */
-    /* 🍺 the tavern: a night's sleep for TAVERN.rest 🔶 — HP and mana full, your progress saved (to your account,
-       signed in) and 🌙 well rested for your next trip (TAVERN.rested on top of your stats) */
-    const TAVERN = { rest: 10, rested: { hp: 20, mana: 20 } };
+    /* ================= 🏘️ the town (2026-12, stage 2): the smithy, the market, the quest board ================= */
+    /* 🙏 holy places (2026-12-11 — the tavern's gone: you come back to Hearthmoor with HP and mana full). Pray at one
+       once a day: HP and mana full, and its blessing (BLESSINGS, on top of your stats) for the rest of the day.
+       ⛪ the chapel in the meadow by Hearthmoor, 🛕 the Temple of the Tides in Saltmere, ⛩️ a wayside shrine by each
+       land's camp and in each home's courtyard (one shrine's favour at a time — each shrine still heals once a day). */
+    const HOLY = {
+        chapel: { icon: "⛪", name: "The Meadow Chapel", who: "Sister Maren", bless: "grace", says: "Rest a moment, child. The road is long — take a little light with you." },
+        temple: { icon: "🛕", name: "Temple of the Tides", who: "Tide-priest Corran", bless: "tide", says: "The sea gives and the sea takes. Today, it gives." },
+        shrine: { icon: "⛩️", name: "Wayside shrine", who: "", bless: "shrine", says: "A small stone shrine, moss on its roof. Someone left a candle burning." }
+    };
+    const BLESSINGS = {
+        grace: { icon: "🕊️", name: "Chapel's grace", add: { hp: 20, mana: 20 } },
+        tide: { icon: "🌊", name: "Blessing of the Tides", add: { luck: 10, speed: 10 } },
+        shrine: { icon: "⛩️", name: "Shrine's favour", add: { luck: 10, crit: 3 } }
+    };
+    // what a blessing gives, in words ("+20 ❤️ HP · +20 🔷 mana")
+    const blessText = (k) => Object.entries((BLESSINGS[k] || { add: {} }).add).map(([s2, v]) => `+${v}${(STAT_INFO[s2] && STAT_INFO[s2].unit) || ""} ${STAT_INFO[s2] ? STAT_INFO[s2].icon + " " + STAT_INFO[s2].name : s2}`).join(" · ");
+    // save.holy = { day, used: [places prayed at today], on: [blessings you have till you're back in Hearthmoor] }
+    function cleanHoly(v, day) {
+        const h = plainObj(v), ids = (a) => (Array.isArray(a) ? a.filter(x => typeof x === "string" && x.length < 40).slice(0, 40) : []);
+        return { day: String(day), used: h.day === String(day) ? ids(h.used) : [], on: h.day === String(day) ? ids(h.on).filter(k => Object.prototype.hasOwnProperty.call(BLESSINGS, k)) : [] };
+    }
     /* ⚒️ the smithy: anything you know the recipe for (but potions — that's the furnace's work), made for sure,
        for a fee (SMITH.fee of what the thing sells for, at least SMITH.min) — the furnace is free, but a gamble */
     const SMITH = { fee: 0.6, min: 8 };
@@ -909,7 +956,7 @@
             return { id: slot + ":" + i, kind, target: x.id, road: x.road, n: k, pay: Math.round(k * sellPrice(x.id) * 2.5) + 10 };
         });
     }
-    /* 🏆 The Keep's achievements (2026-12, stage 4) — the only way anything real leaves The Keep: each pays its
+    /* 🏆 The Keep's achievements (2026-12, stage 4) — with the 🌟 big daily / weekly rewards (keep-quests.js BONUS), how anything real leaves The Keep: each pays its
        reward to your account (🪙 tokens, ✨ stardust, 💗 hearts, or something to wear) once, ever. The server pays
        only when the progress kept on your account (keepSaves) shows it done (keepAchProgress), so the most there is
        to earn is this list. `stat`: what it counts (keepAchStats), `need`: how many. */
@@ -1012,6 +1059,8 @@
         mummy: [["bone", 0.4], ["cactus", 0.2]], sandworm: [["slime", 0.3], ["ore", 0.2]], iceWraith: [["frost", 0.3], ["iceShard", 0.15]], snowWolf: [["leather", 0.35], ["fang", 0.25]],
         crab: [["crabShell", 0.45], ["seaPearl", 0.06]], gull: [["feather", 0.4]], drowned: [["rustyBlade", 0.3], ["slime", 0.2]], seaSerpent: [["seaPearl", 0.12], ["iceShard", 0.15]], wrecker: [["leather", 0.3], ["axehead", 0.15]],
         tidecaller: [["seaPearl", 1], ["slime", 1], ["iceShard", 0.5]], morrow: [["axehead", 1], ["leather", 1], ["seaPearl", 0.6]], maw: [["seaPearl", 1], ["seaPearl", 1], ["frost", 1]],
+        paleThrall: [["boneDust", 0.4], ["rustyBlade", 0.1]], boneHound: [["boneDust", 0.45], ["fang", 0.2]], mistWraith: [["wraithVeil", 0.3], ["frost", 0.15]], marbleSentinel: [["paleMarble", 0.4], ["ore", 0.2]], paleArcher: [["leather", 0.3], ["feather", 0.25]],
+        ferryman: [["boneDust", 1], ["boneDust", 1], ["wraithVeil", 0.6]], mistmother: [["wraithVeil", 1], ["wraithVeil", 1], ["frost", 1]], marbleColossus: [["paleMarble", 1], ["paleMarble", 1], ["ironIngot", 0.5]], paleKing: [["paleMarble", 1], ["wraithVeil", 1], ["frost", 1]],
         harbourmaster: [["harbourSeal", 1], ["lanternGlass", 1], ["ratTail", 1]], hollowKnight: [["iron", 1], ["cog", 1], ["ironIngot", 0.4]], maren: [["emberCore", 1], ["frost", 1]]
     };
     function rollMats(type, r, luck) {
@@ -1166,7 +1215,7 @@
     const TOWN_ROAM = { x: 0.04, y: 0.05 }, TOWN_GAP = 0.015;
     const TOWNSFOLK = [
         { icon: "🧑‍🌾", fx: 0.32, fy: 0.72, says: ["The south road's crawling with bone raiders…", "Elda always knew what to do. We miss her.", "Rats in the wheat again. And scarecrows that walk!"] },
-        { icon: "👵", fx: 0.7, fy: 0.3, says: ["The town furnace fuses things, dear — try two together!", "Tired, dear? Hilde at the tavern has a warm bed."] },
+        { icon: "👵", fx: 0.7, fy: 0.3, says: ["The town furnace fuses things, dear — try two together!", "Worn out, dear? Sister Maren's chapel is just outside the north-west wall."] },
         { icon: "🧒", fx: 0.35, fy: 0.32, says: ["Try your weapon on the dummy!", "I want to be a Warden like Elda one day!"] },
         { icon: "🧺", trade: "peddler", name: "Pip the Peddler", fx: 0.42, fy: 0.62, says: ["Fresh stock every day!", "Wares, adventurer? Only shards!"] },
         { icon: "🧐", trade: "collector", name: "Mara the Collector", fx: 0.6, fy: 0.42, says: ["I pay double for what I'm after…", "Show me something rare, dear."] },
@@ -1197,6 +1246,15 @@
     // 🌼 the meadow's packs: how far out from the town's gate (0…1 of the way to the land) and how far to the side (−1…1)
     const MEADOW = { gap: 170, mult: 0.75, toward: 0.35, at: [[0.12, -0.3], [0.5, 0.45], [0.85, -0.2]] }; // (the first in sight a few steps out of the gate)
     const inCorner = (x, y) => { const S = WORLD.side, M = WORLD.mid; return (x < S || x >= S + M) && (y < S || y >= S + M); };
+    /* 🛣️ (2026-12-11, the user: "make them walk… in the map there is say Aurelspire… red dots on the ground to follow")
+       each class's home has its own road out of the meadow, at one of its corners (HOME_ROADS.at from the town's middle):
+       walk into it and you're on your home's road; your home's way out brings you back to it. No coach. */
+    const HOME_ROADS = {
+        aurelspire: { corner: [1, -1], gate: "north", dir: "north-east" },
+        ashford: { corner: [1, 1], gate: "east", dir: "south-east" },
+        murkwater: { corner: [-1, 1], gate: "west", dir: "south-west" },
+        at: 600
+    };
     function worldMap() {
         const S = WORLD.side, M = WORLD.mid, c = { x: WORLD.pw / 2, y: WORLD.ph / 2 }, half = WORLD.town / 2;
         const town = { ...c, half, gates: { north: { x: c.x, y: c.y - half - 18 }, south: { x: c.x, y: c.y + half + 18 }, west: { x: c.x - half - 18, y: c.y }, east: { x: c.x + half + 18, y: c.y } } };
@@ -1231,6 +1289,13 @@
                     types: Array.from({ length: i === 1 ? 2 : 1 + Math.floor(r() * 2) }, () => pick(r, R.zones[0].pool)), mult: (1 + (R.mult - 1) * MEADOW.toward) * MEADOW.mult });
             });
         });
+        // ⛪ the chapel: in the meadow off the town's north-west corner (no pack of the meadow's near it); ⛩️ a shrine by each land's camp
+        out.chapel = { id: "chapel", kind: "chapel", x: c.x - half - 150, y: c.y - half - 150 };
+        out.homeRoads = Object.keys(HOME_ROADS).filter(id => HOMES[id]).map(id => { const h = HOME_ROADS[id]; return { id, gate: h.gate, dir: h.dir, corner: h.corner, x: c.x + h.corner[0] * HOME_ROADS.at, y: c.y + h.corner[1] * HOME_ROADS.at }; });
+        out.shrines = out.camps.map(cp => ({ id: "shrine:" + cp.road, kind: "shrine", road: cp.road, ...freeSpot((x, y, pd) => worldBlocked(out, x, y, pd), cp.x + 4, cp.y - 62, 16) }));
+        // 🔍 the lost parts lying about, and the sealed places (2026-12-12)
+        out.clues = Object.keys(PARTS).filter(id => !PARTS[id].in).map(id => ({ id, ...lostSpot(out, PARTS[id]) }));
+        out.sealed = Object.keys(SEALED).map(id => ({ id, ...lostSpot(out, SEALED[id]) }));
         return out;
     }
     // is (x, y) somewhere you can't stand? (the world's edge, a cliff in a corner, the town's walls, a tree or a rock…)
@@ -1293,10 +1358,25 @@
                 bertie: { icon: "🤵", name: "Bertie the Land Agent", fx: 0.27, fy: 0.74, says: ["Property, my friend! Nothing beats a roof of your own.", "Rent comes in every day — like the tide."] },
                 morag: { icon: "👵", name: "Morag the Fishwife", fx: 0.72, fy: 0.74, says: ["Fresh fish! Well. Fresh-ish.", "The gulls steal half my catch."] },
                 tobin: { icon: "🧔", name: "Tobin the Lighthouse Keeper", fx: 0.62, fy: 0.84, says: ["The lighthouse went dark the night the fleet came.", "I saw lights out on the wreck. Lanterns. Crowns."] } },
-            lairs: [{ boss: "tidecaller", fx: 0.8, fy: 0.45 }, { boss: "morrow", fx: 0.2, fy: 0.2 }, { boss: "maw", fx: 0.55, fy: 0.08 }] }
+            lairs: [{ boss: "tidecaller", fx: 0.8, fy: 0.45 }, { boss: "morrow", fx: 0.2, fy: 0.2 }, { boss: "maw", fx: 0.55, fy: 0.08 }],
+            // ⚓ (2026-12-11, Story 3) the pier: Captain Rook's ship to the Pale Isles sails from its end (once Maren's in chains)
+            pier: { fx: 0.08, fy: 0.93, to: "paleIsles" } },
+        // 🏝️ (2026-12-11, Story 3) the Pale Isles — no class's home (`place`): Captain Rook's ship from Saltmere's pier, once Story 2's
+        // done; its ship goes back to Saltmere (`back`), not Hearthmoor. The Pale King's islands: white stone, mist, and his thralls.
+        paleIsles: { place: true, back: "saltmere", cls: null, name: "The Pale Isles", icon: "🏝️", sub: "the Pale King's islands, across the sea", style: "pale", mult: 2.8,
+            hub: { fx: 0.5, fy: 0.86, name: "Ysra's lantern chapel" },
+            zones: [{ name: "🌫️ The misty shore", pool: ["paleThrall", "boneHound", "paleThrall"], node: "herb", node2: "shroom", colors: ["#a6a8a6", "#a0a2a0"] },
+                { name: "🗿 The marble gardens", pool: ["marbleSentinel", "mistWraith", "paleThrall", "boneHound"], node: "ore", node2: "moss", colors: ["#c4c4c0", "#bcbcb8"] },
+                { name: "🏰 The Pale King's causeway", pool: ["paleArcher", "marbleSentinel", "mistWraith"], node: "ore", node2: "herb", colors: ["#787886", "#727280"] }],
+            obstacles: { tree: 14, rock: 16, pond: 4, wall: 8 }, decor: { kinds: ["runestone", "crystal", "log"], n: 30 },
+            npcs: { warden: { icon: "💂‍♀️", name: "Warden Elda", fx: 0.42, fy: 0.81, says: ["Not a bird singing. I don't like it.", "The Frost King, Maren — and now their master. Let's finish it."] },
+                ysra: { icon: "🧝‍♀️", name: "Sister Ysra", fx: 0.5, fy: 0.78, says: ["Keep close to the light.", "The lantern's never gone out. Not once in a hundred years."] },
+                rook: { icon: "🧑‍✈️", name: "Captain Rook", fx: 0.6, fy: 0.84, says: ["Say the word and we sail home. Any time.", "My crew don't like the mist. Neither do I."] },
+                harl: { icon: "🧔", name: "Harl the Boatwright", fx: 0.27, fy: 0.74, says: ["Every boat on these isles, I built. Not many left.", "Pitch, planks and patience."] },
+                wenna: { icon: "👵", name: "Old Wenna", fx: 0.73, fy: 0.74, says: ["I remember when the stone was grass.", "Don't stare at the mist too long, dear."] } },
+            lairs: [{ boss: "ferryman", fx: 0.16, fy: 0.5 }, { boss: "mistmother", fx: 0.84, fy: 0.42 }, { boss: "marbleColossus", fx: 0.3, fy: 0.18 }, { boss: "paleKing", fx: 0.62, fy: 0.08 }] }
     };
-    /* 🏠 houses for sale (Saltmere — 2026-12-06): buy one with 🔶 and it's yours — sleep in it for free (HP and mana full: no
-       tavern needed) — and it pays rent: 🔶 `rent` for each day you play (paid when you first come in that day — not
+    /* 🏠 houses for sale (Saltmere — 2026-12-06): buy one with 🔶 and it's yours — sleep in it for free (HP and mana full) — and it pays rent: 🔶 `rent` for each day you play (paid when you first come in that day — not
        saved up for days you don't). No travelling straight to it — sail there like anyone. */
     const HOUSES = [
         { id: "hut", icon: "🛖", name: "Fisher's Hut", price: 400, rent: 12, fx: 0.2, fy: 0.82 },
@@ -1311,10 +1391,13 @@
         const Hm = HOMES[id]; if (!Hm) return null;
         const r = rng("kih-keep:home:" + id), W = HOME.pw, H = HOME.ph, at = (o) => ({ x: o.fx * W, y: o.fy * H });
         const hub = at(Hm.hub), exit = { x: W / 2, y: H - 14 };
-        const npcs = [...Object.entries(Hm.npcs).map(([nid, n]) => ({ id: nid, ...n, ...at(n) })), ...(Hm.place ? HOUSES.map(h => ({ id: "house:" + h.id, house: true, ...at(h) })) : [])]; // (🏠 houses kept clear too)
+        const houses = Hm.place && !Hm.back ? HOUSES : []; // (🏠 houses: Saltmere's — not the Pale Isles')
+        const npcs = [...Object.entries(Hm.npcs).map(([nid, n]) => ({ id: nid, ...n, ...at(n) })), ...houses.map(h => ({ id: "house:" + h.id, house: true, ...at(h) })),
+            ...(Hm.pier ? [{ id: "pier", house: true, ...at(Hm.pier) }] : [])]; // (🏠 houses and ⚓ the pier kept clear too)
         const lairs = Hm.lairs.map(l => ({ ...at(l), r: 100, boss: l.boss, home: id }));
         const obstacles = [], nodes = [], packs = [], props = [], decor = [];
-        const clearOf = (x, y, rad) => Math.hypot(x - hub.x, y - hub.y) > 150 && Math.abs(x - exit.x) > 60 + rad && lairs.every(l => Math.hypot(x - l.x, y - l.y) > l.r + rad) && npcs.every(n => Math.hypot(x - n.x, y - n.y) > rad + 40) &&
+        const pierAt = Hm.pier ? at(Hm.pier) : null; // (⚓ you step off the ship there: as clear as the hub)
+        const clearOf = (x, y, rad) => Math.hypot(x - hub.x, y - hub.y) > 150 && !(pierAt && Math.hypot(x - pierAt.x, y - pierAt.y) < 150) && Math.abs(x - exit.x) > 60 + rad && lairs.every(l => Math.hypot(x - l.x, y - l.y) > l.r + rad) && npcs.every(n => Math.hypot(x - n.x, y - n.y) > rad + 40) &&
             obstacles.every(o => Math.hypot(x - o.x, y - o.y) > rad + (o.r || Math.max(o.w, o.h) / 2) + 26) && nodes.every(n => Math.hypot(x - n.x, y - n.y) > rad + 30) && props.every(o => Math.hypot(x - o.x, y - o.y) > rad + 24);
         const place = (band, rad) => { for (let i = 0; i < 60; i++) { const x = 40 + r() * (W - 80), y = BANDS[band][0] * H + 30 + r() * ((BANDS[band][1] - BANDS[band][0]) * H - 60); if (clearOf(x, y, rad)) return { x, y }; } return null; };
         const add = (n, mk) => { for (let i = 0; i < n; i++) { const o = mk(i % 3); if (o) obstacles.push(o); } };
@@ -1329,7 +1412,8 @@
         });
         [[0, 4], [1, 4], [2, 4]].forEach(([band, n]) => { for (let i = 0; i < n; i++) { const p = place(band, 8); if (p && Hm.zones[band].node2) nodes.push({ kind: Hm.zones[band].node2, ...p }); } });
         for (let i = 0; i < Hm.decor.n; i++) { const p = place(i % 3, 6); if (p) decor.push({ kind: pick(r, Hm.decor.kinds), ...p, seed: Math.floor(r() * 1000) }); }
-        return { id, hub, exit, npcs: npcs.filter(n => !n.house), houses: Hm.place ? HOUSES.map(h => ({ ...h, ...at(h) })) : [], lairs, obstacles, nodes, props, packs, decor };
+        const holy = { id: (Hm.place && !Hm.back ? "temple:" : "shrine:") + id, kind: Hm.place && !Hm.back ? "temple" : "shrine", x: hub.x - 110, y: hub.y + 40 }; // (🛕 / ⛩️ in the courtyard — inside its clear ring)
+        return { id, hub, exit, holy, npcs: npcs.filter(n => !n.house), houses: houses.map(h => ({ ...h, ...at(h) })), pier: Hm.pier ? { to: Hm.pier.to, ...at(Hm.pier) } : null, lairs, obstacles, nodes, props, packs, decor };
     }
     // is (x, y) somewhere you can't stand on a home region's map?
     const homeBlocked = (map, x, y, pad) => { const p = pad || 0; return x < 8 + p || y < 8 + p || x > HOME.pw - 8 - p || y > HOME.ph - 8 - p || map.obstacles.some(o => o.r ? Math.hypot(x - o.x, y - o.y) < o.r + p : Math.abs(x - o.x) < o.w / 2 + p && Math.abs(y - o.y) < o.h / 2 + p); };
@@ -1340,6 +1424,56 @@
         return { x, y };
     }
 
+    /* 🔍 lost things (2026-12-12, the user: "make some parts where u need to create equipments in order to use… like those
+       detective games, e.g. find this to help u with the next lvl"): three tools, each made at ⚒️ the smithy from three parts
+       found about the four lands (🔍 your notebook — Quests › Clues — says where each lies); each tool opens one sealed place,
+       and what's inside leads on: the 🕳️ dark cave (needs the 🏮 lantern) holds the grappling hook's rope, the 🧗 high ledge
+       (the 🪝 hook) holds the last rune, the 🚪 rune door (the 🗝️ key) holds a treasure. Each pays once. */
+    const TOOLS = {
+        lantern: { name: "Miner's Lantern", icon: "🏮", parts: ["lampGlass", "lampWick", "lampOil"], fee: 50, opens: "darkCave" },
+        grapple: { name: "Grappling Hook", icon: "🪝", parts: ["ironHook", "longRope", "leatherGrip"], fee: 100, opens: "highLedge" },
+        runeKey: { name: "Rune Key", icon: "🗝️", parts: ["runeSun", "runeMoon", "runeStar"], fee: 150, opens: "runeDoor" }
+    };
+    // where a part lies: by a land's camp fire (by: "camp") or one of its bosses' lairs (by: the boss), `deg` round from it and
+    // `out` past it (past the lair's edge) — or inside a sealed place (in)
+    const PARTS = {
+        lampGlass: { name: "Cracked lamp glass", icon: "🫙", tool: "lantern", land: "south", by: "camp", deg: 150, out: 150, line: "A lamp's glass, cracked but whole — someone dropped it running from the raiders." },
+        lampWick: { name: "A lamp wick", icon: "🧵", tool: "lantern", land: "south", by: "impLord", deg: 200, out: 80, line: "A coil of wick, singed at one end. The imps like to steal anything that burns." },
+        lampOil: { name: "A flask of lamp oil", icon: "🛢️", tool: "lantern", land: "west", by: "camp", deg: 60, out: 150, line: "A stoppered flask, still full. Smells like a miner's lamp." },
+        ironHook: { name: "A bent iron hook", icon: "🔩", tool: "grapple", land: "west", by: "toadKing", deg: 300, out: 80, line: "An iron hook in the mud — a climber's, by the look of it." },
+        longRope: { name: "A long rope", icon: "🪢", tool: "grapple", in: "darkCave", line: "Coiled on a ledge deep in the cave — a long, strong rope. Someone climbed out of here once." },
+        leatherGrip: { name: "A leather grip", icon: "🧤", tool: "grapple", land: "east", by: "camp", deg: 120, out: 150, line: "A worn leather grip, half in the sand — made to wrap a hook's shaft." },
+        runeSun: { name: "The sun rune", icon: "☀️", tool: "runeKey", land: "east", by: "harrak", deg: 240, out: 80, line: "A gold stone with a sun cut in it. It's warm to the touch." },
+        runeMoon: { name: "The moon rune", icon: "🌙", tool: "runeKey", land: "north", by: "camp", deg: 330, out: 150, line: "A pale stone with a moon cut in it, cold as the snow it was under." },
+        runeStar: { name: "The star rune", icon: "✴️", tool: "runeKey", in: "highLedge", line: "Up on the ledge, in an old nest: a stone with a star cut in it. The last rune." }
+    };
+    // the sealed places: where (as a part's), which tool opens one, what you see while it's shut, what's inside (a part, and a reward)
+    const SEALED = {
+        darkCave: { name: "The dark cave", icon: "🕳️", tool: "lantern", land: "west", by: "broodMother", deg: 150, out: 90, shut: "A cave mouth, pitch black inside — you can't see a step in. A light would do it.",
+            opened: "Your lantern lights the cave: old bones, a miner's pick… and a rope coiled on a ledge.", holds: "longRope", pay: { gold: 250, xp: 150 } },
+        highLedge: { name: "The high ledge", icon: "🧗", tool: "grapple", land: "east", by: "colossus", deg: 300, out: 90, shut: "A cliff, far too sheer to climb — but there's a ledge up there. Something to throw and hold on to…",
+            opened: "The hook bites, and up you go. On the ledge: an old nest, and something glinting in it.", holds: "runeStar", pay: { gold: 400, xp: 250 } },
+        runeDoor: { name: "The rune door", icon: "🚪", tool: "runeKey", land: "north", by: "frozenChampion", deg: 210, out: 90, shut: "A stone door in the ice with three holes cut in it: a sun, a moon, a star.",
+            opened: "The three runes click in and the door grinds open: the Frost King's old treasure room.", pay: { gold: 700, xp: 400, gearFrom: "rare" } }
+    };
+    const COMPASS = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
+    const compassOf = (dx, dy) => COMPASS[((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8];
+    // where one of them lands on the world's map (map: worldMap's), off anything solid, out of every lair and in its own land
+    function lostSpot(map, w) {
+        const lm = w.by === "camp" ? map.camps.find(c => c.road === w.land) : map.lairs.find(l => l.boss === w.by); if (!lm) return null;
+        const d = w.by === "camp" ? w.out : lm.r + w.out, a = (w.deg * Math.PI) / 180;
+        const blocked = (x, y, pd) => worldBlocked(map, x, y, pd) || landAt(x, y) !== w.land || map.lairs.some(l => Math.hypot(x - l.x, y - l.y) < l.r + 40);
+        const at = freeSpot(blocked, lm.x + Math.cos(a) * d, lm.y + Math.sin(a) * d, 14);
+        return { x: at.x, y: at.y, road: w.land, by: w.by, dir: compassOf(at.x - lm.x, at.y - lm.y) };
+    }
+    // 🔍 the notebook's clue for where something lies (spot: lostSpot's)
+    const clueText = (spot) => `${REGIONS[spot.road].icon} ${REGIONS[spot.road].name}: ${spot.dir} of ${spot.by === "camp" ? "the camp fire" : `${BOSSES[spot.by].name}'s lair`}`;
+    // what you've found, made and opened (save.lost): only known ones, true or left out
+    const cleanLost = (v) => { const o = v && typeof v === "object" ? v : {}, pick = (src, ok) => Object.fromEntries(Object.keys(ok).filter(k => src && typeof src === "object" && src[k] === true).map(k => [k, true]));
+        return { found: pick(o.found, PARTS), made: pick(o.made, TOOLS), open: pick(o.open, SEALED) }; };
+    // can this tool be made now? (all its parts found, not made yet)
+    const toolReady = (lost, id) => !!TOOLS[id] && !lost.made[id] && TOOLS[id].parts.every(p => lost.found[p]);
+
     /* 📜 the stories. Story 1, "The Missing Warden": the roads open one after
        another (roadOpen); each boss leaves a clue (STORY[0].beats[road].after);
        the last road ends it. Lines: [icon, who, what they say]. */
@@ -1347,7 +1481,7 @@
         id: 1, title: "The Missing Warden", city: "Hearthmoor", roads: ROADS,
         intro: [["👴", "Elder Bram", "Thank the stars you've come. Our Warden — Elda, who kept Hearthmoor safe — vanished the night the four roads fell."],
             ["👴", "Elder Bram", "Monsters hold every road out of the city now. Folk say the bone raiders on the south road took her cloak. Start there."],
-            ["👴", "Elder Bram", "The town furnace, in the square's corner, fuses what you find — and Hilde's tavern has a bed when you're worn out. Go carefully."]],
+            ["👴", "Elder Bram", "The town furnace, in the square's corner, fuses what you find — and you'll always come back to us whole. Go carefully."]],
         beats: {
             south: { goal: "🌾 Take the south road — Captain Rattlebones holds the Farmlands",
                 after: [["🧥", "Elda's cloak", "Torn, but it's hers. A map is stitched into the lining — a path into the Spider Woods, west of the city."]] },
@@ -1367,16 +1501,16 @@
     const blockedAt = (map, x, y, pad) => x < 4 || y < 4 || x > WILDS.pw - 4 || y > WILDS.ph - 4 || map.obstacles.some(o => o.r ? Math.hypot(x - o.x, y - o.y) < o.r + (pad || 0) : Math.abs(x - o.x) < o.w / 2 + (pad || 0) && Math.abs(y - o.y) < o.h / 2 + (pad || 0));
 
     // (the story's own things — 2026-12 — aren't part of that old, retired list: it stays as it was)
-    const FIND_SKIP = new Set(["golemCore", "greatTusk", "harbourSeal", "truthglassLens", "nightshade", "ashfordBulwark", "oathboundBlade", "towerMantle", "oathkeeperPlate", "nightveil", "tideTrident"]);
+    const FIND_SKIP = new Set(["golemCore", "greatTusk", "harbourSeal", "truthglassLens", "nightshade", "ashfordBulwark", "oathboundBlade", "towerMantle", "oathkeeperPlate", "nightveil", "tideTrident", "dawnLantern", "ysraLantern"]);
     const findPays = (id) => Object.prototype.hasOwnProperty.call(ITEMS, id) && FIND_RARITIES.includes(ITEMS[id].rarity) && !FIND_SKIP.has(id);
     return {
         ITEMS, FIND_TOKENS, FIND_RARITIES, findPays, mergeSaves, SAVE_MAX, whereFound, TRADE, BOSS_MATS, tradeBuy, tradePays, peddlerStock, collectorWants, rollBundle, GEAR_SLOTS, RECIPES, recipeFor, fuse, FUSE_PITY, failLoses, DEATH_KEEP, deathLoss, CHEST, MAT_DROPS, rollMats, BAG, stackOf, cleanBag, bagCount, bagAdd, bagTake, bagFull, bagMoveAll, gearStats,
         RARITY_ORDER, GEAR_RARITY, RARITY_SHIFT, BONUS_STATS, KILL_XP, isGear, rarityTier, rollRarity, gearRoll, gearEntry, gearAdd, HERO, heroNext, heroEntry, heroAdd, heroStats, heroXp, rarityBonus, rarityBoost, FUSE_MAX, fuseChance, afterFail, recipeToLearn,
         WILDS, ROADS, BANDS, REGIONS, zoneAt, regionMap, blockedAt, STORY, roadOpen, nextRoad, SELL, sellPrice,
         WORLD, LANDS, landAt, landDepth, worldZoneAt, inCorner, worldMap, worldBlocked, MEADOW, TOWN_ROAM, TOWN_GAP, TOWNSFOLK, ELDA_AT, townRoam, GATE_FOLK, LAND_DECOR,
-        HOME, HOMES, HOUSES, ownedHouses, rentOf, homeOf, homeZoneAt, homeMap, homeBlocked, freeSpot, abilityAt,
+        HOME, HOMES, HOUSES, ownedHouses, rentOf, homeOf, homeZoneAt, homeMap, homeBlocked, freeSpot, abilityAt, TOOLS, PARTS, SEALED, COMPASS, compassOf, lostSpot, clueText, cleanLost, toolReady,
         CLASSES, CLASS_IDS, ABILITIES, SKILL, SKILL_KEYS, skillPoints, cleanAlloc, pointsLeft,
-        KEEP_ACH, KEEP_ACH_BY_ID, keepAchStats, keepAchTiers, keepAchClaimedOf, keepAchProgress, keepAchRewards, keepAchTotal, MAT_DESC, itemDesc, TAVERN, SMITH, smithMakes, smithFee, HAGGLE, HAGGLE_LUCK, luckShare, haggleStart, haggleAsk, haggleTake, haggleFor, MARKET, marketRate, haggleBuyStart, haggleOffer, haggleBuyFor, marketStock, BOARD, boardShows, boardTakes, boardSlot, boardNext, boardQuests,
+        KEEP_ACH, KEEP_ACH_BY_ID, keepAchStats, keepAchTiers, keepAchClaimedOf, keepAchProgress, keepAchRewards, keepAchTotal, MAT_DESC, itemDesc, HOME_ROADS, HOLY, BLESSINGS, blessText, cleanHoly, SMITH, smithMakes, smithFee, HAGGLE, HAGGLE_LUCK, luckShare, haggleStart, haggleAsk, haggleTake, haggleFor, MARKET, marketRate, haggleBuyStart, haggleOffer, haggleBuyFor, marketStock, BOARD, boardShows, boardTakes, boardSlot, boardNext, boardQuests,
         hashString, rng, TIER, BASE, STATS_BY_SLOT, CAPS, STAT_INFO, tierOf, WEAPONS, FIND_WEAPONS, HELD_WEAPON, weaponFor, statsOf,
         ENEMIES, ELITE, PROPS, BOSSES, BOSS_ORDER, BOSS_POWER, bossTier, THEMES, GRID, LOOT, POTION_SAVE_SAFE, rollDrop, rollProp, rollBoss
     };

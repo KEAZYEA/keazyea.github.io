@@ -36,6 +36,7 @@
     const go = (to) => ({ do: "go", to });
     const house = () => ({ do: "house" }); // (🏠 buy a house — any)
     const S2 = (fx, fy) => ({ home: "saltmere", fx, fy }); // (a place in ⛵ Saltmere)
+    const P3 = (fx, fy) => ({ home: "paleIsles", fx, fy }); // (a place on 🏝️ the Pale Isles)
     const H = (fx, fy) => ({ h: 1, fx, fy }), L = (land, fx, fy) => ({ land, fx, fy }), T = (fx, fy) => ({ town: 1, fx, fy }), M = (meadow, fx, fy) => ({ meadow, fx, fy });
 
     // who talks in a quest's lines: [icon, name] — a line can also be [icon, who, text] (someone else)
@@ -260,10 +261,45 @@
             reward: { gold: 150, xp: 150, gear: ["tideTrident", "rare"], title: "Saviour of Saltmere" } }
     ];
 
+    /* ================= 🏝️ Story 3 — "The Pale King" (every class; after The Drowned Crown) =================
+       Maren named him: the Pale King, across the sea — who made the Frost King and the Hollow Crown, and drinks the warmth out
+       of the world. Captain Rook's ship sails from the end of Saltmere's pier to his islands. 12 quests — and the end of the
+       Hollow Crown. */
+    const YSRA = ["🧝‍♀️", "Sister Ysra"], ROOK = ["🧑‍✈️", "Captain Rook"];
+    const STORY3 = [
+        { id: "p1", act: 5, title: "Across the Sea", giver: ELDA, ask: ["Maren named him: the Pale King, across the sea. He made the Frost King — and the Hollow Crown.", "Captain Rook's ship waits at the end of Saltmere's pier. We sail at dawn."],
+            steps: [go("paleIsles")], stepSays: { 0: "⛵ Sail to the Pale Isles — Captain Rook's ship, at the end of Saltmere's pier" }, done: ["Mist, white stone, and not a bird singing. The Pale Isles."], reward: { gold: 40, xp: 80 } },
+        { id: "p2", act: 5, title: "The Last Lantern", giver: ROOK, ask: ["There's one light left on these isles — the lantern chapel, up from the landing. A Sister keeps it. Talk to her."],
+            steps: [talk("ysra", "Sister Ysra")], done: [["🧝‍♀️", "Sister Ysra", "You came from the warm lands? Then hear me: the Pale King drinks the warmth out of the world. Every isle he touches turns to white stone — and its people to his thralls."]], reward: { xp: 80 } },
+        { id: "p3", act: 5, title: "Thralls on the Shore", giver: YSRA, ask: ["My people walk the shore with empty eyes. They're his now — give them rest. Fifteen."],
+            steps: [kill("paleThrall", 15)], done: ["They went quiet. Some of them smiled, at the end."], reward: { gold: 50, xp: 70 } },
+        { id: "p4", act: 5, title: "Rekindle the Beacons", giver: YSRA, ask: ["Three beacons once ringed this isle. Light them, and his mist will thin."],
+            steps: [spots([P3(0.14, 0.62), P3(0.5, 0.56), P3(0.86, 0.64)], "old beacons", "🔥")], done: ["The mist pulls back from the shore — and out on the water, a black boat: the Bone Ferryman, rowing the dead to the King."], reward: { xp: 80, items: { hpPot: 2 } } },
+        { id: "p5", act: 5, title: "Bone Hounds", giver: ROOK, ask: ["Bone hounds are sniffing round my ship. Twelve of them. My crew won't land till they're gone."],
+            steps: [kill("boneHound", 12)], done: ["My crew will land now. We're with you."], reward: { gold: 50, xp: 70 } },
+        { id: "p6", act: 5, title: "The Bone Ferryman", giver: YSRA, ask: ["The Ferryman carries every soul he takes across to the King's keep. Stop him, and the King starves a little."],
+            steps: [boss("ferryman")], done: ["His oar breaks — and a little lantern moth creeps out of his lamp and won't leave you."], reward: { gold: 100, pet: "lanternMoth" } },
+        { id: "p7", act: 5, title: "A Light That Sees", giver: YSRA, ask: ["Past the gardens the mist's too thick for any lamp. I need a dawn lantern — and only a furnace can make one. All I know is the old rhyme:",
+            "\"A tear the drowned sea keeps, a veil from one that never sleeps — fuse the two, and dawn will come.\""],
+            steps: [bring("dawnLantern", 1, { riddle: "A tear the drowned sea keeps, a veil from one that never sleeps — fuse the two, and dawn will come.", keep: true })], done: ["Dawn in a glass! Keep it — you'll carry it in."], reward: { gold: 50, xp: 100 } },
+        { id: "p8", act: 5, title: "The Marble Garden", giver: YSRA, ask: ["His sentinels keep my Sisters in cages in the marble garden. Break the cages."],
+            steps: [free(P3(0.62, 0.36), "Ysra's Sisters", ["marbleSentinel", "mistWraith"])], done: [["👵", "A freed Sister", "The Mistmother breathes the mist. While she lives, the King's keep stays hidden."]], reward: { xp: 90, gear: ["boneMail", "uncommon"] } },
+        { id: "p9", act: 5, title: "The Mistmother", giver: ELDA, ask: ["The Mistmother hides the King's keep. With your lantern we can find her. End her."],
+            steps: [boss("mistmother")], done: ["The mist tears open like a curtain. There — a causeway of white stone, and the King's keep at the end of it, with a giant at its gate."], reward: { gold: 100, xp: 120 } },
+        { id: "p10", act: 5, title: "Hold the Causeway", giver: ROOK, ask: ["My crew's laying planks over the broken causeway. Keep the King's archers off them till it's done."],
+            steps: [defend(P3(0.42, 0.3), 45, ["paleArcher", "boneHound"], "Rook's crew")], done: ["The planks are down. Only the Colossus stands between us and the keep."], reward: { gold: 60, xp: 100 } },
+        { id: "p11", act: 5, title: "The Marble Colossus", giver: ELDA, ask: ["The Colossus guards the King's gate. Bring it down."],
+            steps: [boss("marbleColossus")], done: ["It falls in a hundred white pieces. The gate stands open."], reward: { gold: 100, xp: 150 } },
+        { id: "p12", act: 5, title: "The Pale King", giver: ELDA, ask: ["This is where it ends — the head the Hollow Crown was made for. Ysra's coming with her lantern. So am I."],
+            steps: [boss("paleKing")],
+            done: [["☠️", "The Pale King", "Warmth always fades, little hero. I only hurried it along…"], ["🧝‍♀️", "Sister Ysra", "Not tonight. Look — the stone's turning back to grass."], ["💂‍♀️", "Warden Elda", "The Frost King, Maren, and now him. The Hollow Crown is broken — for good. Let's go home."]],
+            reward: { gold: 150, xp: 200, gear: ["ysraLantern", "rare"], title: "The Last Light" } }
+    ];
+
     /* ================= ❗ side quests (talk to whoever asks — each has a few, one after another) ================= */
     const SIDE_GIVERS = {
         // in the home regions (their npcs)
-        bertie: { home: "saltmere" }, morag: { home: "saltmere" },
+        bertie: { home: "saltmere" }, morag: { home: "saltmere" }, harl: { home: "paleIsles" }, wenna: { home: "paleIsles" },
         mirelle: { home: "aurelspire" }, tomas: { home: "aurelspire" }, hanne: { home: "ashford" }, milla: { home: "ashford" }, mags: { home: "murkwater" }, joss: { home: "murkwater" },
         // at each land's camp (the page stands them there)
         odo: { land: "south", icon: "👨‍🌾", name: "Farmer Odo", says: ["Always something going wrong on the farm.", "You look like you can swing a sword."] },
@@ -292,6 +328,10 @@
         side("ts1", "bertie", "A Roof of Your Own", "A house of your own — sleep free, and it pays rent every day! Buy any of them and I'll throw in a housewarming gift.", [house()], "Welcome home! Here — for the mantelpiece.", { gold: 40, items: { hpPot: 2 } }),
         side("ts2", "morag", "Fish for Supper", "Eight rock crabs, dearie — they've been at my nets.", [kill("crab", 8)], "Crab supper for everyone!", { gold: 30, items: { hpPot: 1 } }),
         side("ts3", "morag", "Gull Trouble", "Ten thieving gulls. Ten! They take my fish right out of the basket.", [kill("gull", 10)], "Peace and quiet at last.", { gold: 35 }),
+        // 🏝️ the Pale Isles' (2026-12-11)
+        side("ps1", "harl", "Planks and Pitch", "My boats need bone dust for the pitch — don't ask. Six of it.", [bring("boneDust", 6)], "Good thick pitch. Here.", { gold: 40 }),
+        side("ps2", "wenna", "Wenna's Ring", "My wedding ring's out in the marble garden, by the old well.", [spots([P3(0.78, 0.5)], "Wenna's ring", "💍")], "Forty years I've worn it. Thank you, dear.", { gold: 35, items: { hpPot: 1 } }),
+        side("ps3", "wenna", "Wraiths at the Window", "Eight mist wraiths moan at my window every night.", [kill("mistWraith", 8)], "I'll sleep tonight.", { gold: 40, items: { mpPot: 1 } }),
         side("ls1", "odo", "Rats Everywhere", "Fifteen rats in the grain store.", [kill("fieldRat", 15)], "The grain's safe.", { gold: 25 }),
         side("ls2", "odo", "Flowers for the Festival", "Five wild flowers for the harvest festival?", [bring("flower", 5)], "Beautiful.", { items: { hpPot: 1 }, xp: 20 }),
         side("ls3", "odo", "Odo's Pitchfork", "I left my pitchfork in the orchard. Daft of me.", [spots([L("south", 0.3, 0.5)], "Odo's pitchfork", "🔱")], "Thank you kindly.", { gold: 20 }),
@@ -332,20 +372,25 @@
     HIDDEN.forEach(q => { if (q.hidden.home) q.home = q.hidden.home; }); // (a home region's: only there)
 
     /* ================= 📅 the weekly contract (the same for everyone each week) ================= */
-    /* ================= ☀️ daily quests (2026-12-07): three a day, the same for everyone (picked from DAILY by the day),
-       small pay each — claimed in 📜 Quests. Counted as things happen (the page sends the same events as the week's). */
+    /* ================= ☀️ daily quests (2026-12-07): the same for everyone each day (picked from DAILY by the day),
+       each pays a little — claimed in 📜 Quests. Counted as things happen (the page sends the same events as the week's).
+       (2026-12-12, the user: "add more daily quest, but also increase the rewards. but they must complete all to get the main
+       reward and smaller rewards for each tasks": five a day, each pays more, and 🌟 all five done pays BONUS.day on your account) */
     const DAILY = [
-        { id: "d-kill", icon: "⚔️", name: "Beat 25 monsters", ev: "kill", n: 25, pay: { gold: 25, xp: 30 } },
-        { id: "d-kill2", icon: "⚔️", name: "Beat 50 monsters", ev: "kill", n: 50, pay: { gold: 40, xp: 50 } },
-        { id: "d-gather", icon: "🌿", name: "Gather 8 things that grow", ev: "gather", n: 8, pay: { gold: 20, xp: 30 } },
-        { id: "d-made", icon: "⚗️", name: "Make 2 things (furnace or smithy)", ev: "made", n: 2, pay: { gold: 30, xp: 30 } },
-        { id: "d-boss", icon: "👑", name: "Beat a boss", ev: "boss", n: 1, pay: { gold: 40, xp: 60 } },
-        { id: "d-deal", icon: "🤝", name: "Strike 2 deals at the market", ev: "deal", n: 2, pay: { gold: 25, xp: 30 } },
-        { id: "d-crate", icon: "📦", name: "Break 6 crates or barrels", ev: "crate", n: 6, pay: { gold: 20, xp: 20 } },
-        { id: "d-quest", icon: "📜", name: "Finish a quest (story, side or the board's)", ev: "quest", n: 1, pay: { gold: 30, xp: 40 } }
+        { id: "d-kill", icon: "⚔️", name: "Beat 25 monsters", ev: "kill", n: 25, pay: { gold: 40, xp: 45 } },
+        { id: "d-kill2", icon: "⚔️", name: "Beat 50 monsters", ev: "kill", n: 50, pay: { gold: 60, xp: 75 } },
+        { id: "d-gather", icon: "🌿", name: "Gather 8 things that grow", ev: "gather", n: 8, pay: { gold: 30, xp: 45 } },
+        { id: "d-made", icon: "⚗️", name: "Make 2 things (furnace or smithy)", ev: "made", n: 2, pay: { gold: 45, xp: 45 } },
+        { id: "d-boss", icon: "👑", name: "Beat a boss", ev: "boss", n: 1, pay: { gold: 60, xp: 90 } },
+        { id: "d-deal", icon: "🤝", name: "Strike 2 deals at the market", ev: "deal", n: 2, pay: { gold: 40, xp: 45 } },
+        { id: "d-crate", icon: "📦", name: "Break 6 crates or barrels", ev: "crate", n: 6, pay: { gold: 30, xp: 30 } },
+        { id: "d-quest", icon: "📜", name: "Finish a quest (story, side or the board's)", ev: "quest", n: 1, pay: { gold: 45, xp: 60 } },
+        { id: "d-elite", icon: "💪", name: "Beat an elite (the big gold-ringed one)", ev: "elite", n: 1, pay: { gold: 50, xp: 70 } },
+        { id: "d-pray", icon: "🙏", name: "Pray at a chapel, temple or shrine", ev: "pray", n: 1, pay: { gold: 30, xp: 40 } },
+        { id: "d-potion", icon: "🧪", name: "Drink 2 potions", ev: "potion", n: 2, pay: { gold: 25, xp: 30 } }
     ];
-    const DAILY_N = 3;
-    // the day's three (a day: "YYYY-MM-DD", Singapore time — the page's day): the same for everyone, never two alike
+    const DAILY_N = 5;
+    // the day's five (a day: "YYYY-MM-DD", Singapore time — the page's day): the same for everyone, never two alike
     function dailies(day) {
         const r = D.rng("kih-keep:daily:" + day), pool = [...DAILY], out = [];
         while (out.length < DAILY_N && pool.length) { const q = pool.splice(Math.floor(r() * pool.length), 1)[0]; if (!out.some(x => x.ev === q.ev)) out.push(q); }
@@ -364,6 +409,19 @@
     // the week (Monday-start, UTC): a number, and which contract
     const weekNo = (ms) => Math.floor((Math.floor(ms / 86400000) + 3) / 7); // (1970-01-05 was a Monday: day 4)
     const weekly = (ms) => { const wk = weekNo(ms); return { wk, c: WEEKLY[((wk % WEEKLY.length) + WEEKLY.length) % WEEKLY.length] }; };
+    /* 🌟 the big rewards (2026-12-12): every one of the day's dailies done → BONUS.day; the week's contract done → BONUS.week —
+       on your account (✨ stardust, 💗 hearts, 🪙 tokens), paid by the server (api/progress.js keepBonus) once a day / once a week,
+       when the progress kept on your account shows it all done (bonusReady — the same check on the page and the server) */
+    const BONUS = { day: { tokens: 0, stardust: 150, hearts: 2 }, week: { tokens: 2, stardust: 500, hearts: 5 } };
+    const sgtDayOf = (ms) => new Date(ms + 8 * 3600000).toISOString().slice(0, 10);
+    // which day / week a big reward is for (the key it's paid against)
+    const bonusKey = (which, ms) => (which === "day" ? sgtDayOf(ms) : which === "week" ? "w" + weekNo(ms) : null);
+    function bonusReady(save, which, ms) {
+        const Qs = save && typeof save === "object" && save.quests && typeof save.quests === "object" ? save.quests : null; if (!Qs) return false;
+        if (which === "day") { const day = sgtDayOf(ms), d = Qs.daily; return !!d && typeof d === "object" && d.day === day && !!d.n && typeof d.n === "object" && dailies(day).every(q => (Number(d.n[q.id]) || 0) >= q.n); }
+        if (which === "week") { const w = weekly(ms), k = Qs.week; return !!k && typeof k === "object" && k.wk === w.wk && (Number(k.n) || 0) >= w.c.n; }
+        return false;
+    }
 
     /* ================= 🐾 the monster codex ================= */
     const CODEX = { tiers: [10, 50, 100], gold: [10, 25, 50], mats: 3 }; // (the last tier: 3 of its own material too)
@@ -374,16 +432,17 @@
         sparkWisp: { icon: "⚡", name: "Spark Wisp", dmg: 6, cls: "mage" }, stormOwl: { icon: "🦉", name: "Storm Owl", dmg: 7, cls: "mage" },
         hound: { icon: "🐕", name: "Ashford Hound", dmg: 6, cls: "knight" }, falcon: { icon: "🦅", name: "Falcon", dmg: 7, cls: "knight" },
         alleyCat: { icon: "🐈‍⬛", name: "Alley Cat", dmg: 6, cls: "assassin" }, raven: { icon: "🐦‍⬛", name: "Raven", dmg: 7, cls: "assassin" },
-        seaOtter: { icon: "🦦", name: "Sea Otter", dmg: 8, cls: null } // (⛵ Story 2's — anyone's)
+        seaOtter: { icon: "🦦", name: "Sea Otter", dmg: 8, cls: null }, // (⛵ Story 2's — anyone's)
+        lanternMoth: { icon: "🦋", name: "Lantern Moth", dmg: 8, cls: null } // (🏝️ Story 3's — anyone's)
     };
 
     const LINES = { mage: MAGE, knight: KNIGHT, assassin: ASSASSIN };
-    MAGE.forEach(q => { q.line = "mage"; }); KNIGHT.forEach(q => { q.line = "knight"; }); ASSASSIN.forEach(q => { q.line = "assassin"; }); CROWN.forEach(q => { q.line = "all"; }); STORY2.forEach(q => { q.line = "all"; });
+    MAGE.forEach(q => { q.line = "mage"; }); KNIGHT.forEach(q => { q.line = "knight"; }); ASSASSIN.forEach(q => { q.line = "assassin"; }); CROWN.forEach(q => { q.line = "all"; }); STORY2.forEach(q => { q.line = "all"; }); STORY3.forEach(q => { q.line = "all"; });
     SIDES.forEach(q => { q.line = "side"; }); HIDDEN.forEach(q => { q.line = "hidden"; });
-    const QUESTS = [...MAGE, ...KNIGHT, ...ASSASSIN, ...CROWN, ...STORY2, ...SIDES, ...HIDDEN];
+    const QUESTS = [...MAGE, ...KNIGHT, ...ASSASSIN, ...CROWN, ...STORY2, ...STORY3, ...SIDES, ...HIDDEN];
     const BY_ID = Object.assign(Object.create(null), Object.fromEntries(QUESTS.map(q => [q.id, q])));
-    // a class's story, in order: its Act 1 and Act 2, then The Hollow Crown
-    const storyOf = (cls) => (LINES[cls] ? [...LINES[cls], ...CROWN, ...STORY2] : []);
+    // a class's story, in order: its Act 1 and Act 2, then The Hollow Crown, ⛵ Story 2 and 🏝️ Story 3
+    const storyOf = (cls) => (LINES[cls] ? [...LINES[cls], ...CROWN, ...STORY2, ...STORY3] : []);
     const isStory = (q) => !!q && (q.line === "all" || own(LINES, q.line));
     const act1Last = (cls) => (LINES[cls] ? LINES[cls].filter(q => q.act === 1).pop() : null);
 
@@ -500,7 +559,7 @@
             case "defend": return `🛡️ Guard ${step.who} for ${step.secs}s`;
             case "deals": return `🤝 Strike ${step.n} deals at the market (${n}/${step.n})`;
             case "cast": return `✨ Use your ability ${step.n} times (${n}/${step.n})`;
-            case "go": return step.to === "saltmere" ? "⛵ Sail to Saltmere" : `🛣️ Go to ${step.to === "hearthmoor" ? "Hearthmoor" : step.to}`;
+            case "go": return step.to === "saltmere" ? "⛵ Sail to Saltmere" : step.to === "paleIsles" ? "⛵ Sail to the Pale Isles" : `🛣️ Go to ${step.to === "hearthmoor" ? "Hearthmoor" : step.to}`;
             case "house": return "🏠 Buy a house in Saltmere (from Bertie's plots — 🔶)";
             default: return "";
         }
@@ -521,6 +580,6 @@
         return out;
     }
 
-    return { DAILY, DAILY_N, dailies, QUESTS, BY_ID, MAGE, KNIGHT, ASSASSIN, CROWN, STORY2, SIDES, SIDE_GIVERS, HIDDEN, WEEKLY, WEEKLY_PAY, weekNo, weekly, CODEX, codexKinds, codexTiers, codexPay, PETS, LINES,
+    return { DAILY, DAILY_N, dailies, QUESTS, BY_ID, MAGE, KNIGHT, ASSASSIN, CROWN, STORY2, STORY3, SIDES, SIDE_GIVERS, HIDDEN, WEEKLY, WEEKLY_PAY, weekNo, weekly, BONUS, sgtDayOf, bonusKey, bonusReady, CODEX, codexKinds, codexTiers, codexPay, PETS, LINES,
         storyOf, isStory, act1Last, clean, blockedBy, nextStory, roadHomeOpen, sideOf, start, event, tick, stepText, rewardOf, placeOf, popcount };
 });

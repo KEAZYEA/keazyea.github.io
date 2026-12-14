@@ -1735,11 +1735,14 @@
                     function winnerLine(list, label, emoji) {
                         if (!list.length) return "";
                         // ranked: 1st place first, with its medal
+                        // a value for the inline onclick: a real JS string (JSON) made safe for the
+                        // attribute. The browser undoes the HTML escaping before running the
+                        // onclick, so escaping alone (the old way) let a name like ');alert(1);// out.
+                        const jsArg = v => escapeHtml(JSON.stringify(String(v)));
                         const items = list.slice().sort((a, b) => (a.place || 0) - (b.place || 0)).map(w => {
-                            const safeName = escapeHtml(w.name).replace(/'/g, "\\'");
                             return `<span style="display:inline-block; margin:2px 0;">${w.place ? `<b title="${window.KIHPrize.placeLabel(w.place)}">${window.KIHPrize.placeMedal(w.place)}</b> ` : ""}${everyone ? deviceEmoji(w.platform) + " " : ""}${escapeHtml(w.name)}
                                 <code id="secretCode_${g.id}_${w.uid}" style="background:#2a2a4a; padding:2px 6px; border-radius:4px; font-size:0.78rem;">…</code>
-                                <button onclick="handleResendSecretCode('${g.id}', '${w.uid}', '${safeName}', '${w.platform}')" style="font-size:0.7rem; padding:2px 8px; margin-left:2px; border-radius:4px; border:1px solid gray; background:#2a2a4a; color:white; cursor:pointer;">✉️ Resend</button>
+                                <button onclick="handleResendSecretCode(${jsArg(g.id)}, ${jsArg(w.uid)}, ${jsArg(w.name)}, ${jsArg(w.platform)})" style="font-size:0.7rem; padding:2px 8px; margin-left:2px; border-radius:4px; border:1px solid gray; background:#2a2a4a; color:white; cursor:pointer;">✉️ Resend</button>
                                 <button class="prize-tokens-btn" data-uid="${escapeHtml(w.uid)}" data-name="${escapeHtml(w.name || "")}" title="Send tokens as (part of) the prize" style="font-size:0.7rem; padding:2px 8px; margin-left:2px; border-radius:4px; border:1px solid #aa7a1e; background:#2a2a4a; color:white; cursor:pointer;">🪙 Tokens</button></span>`;
                         }).join(", ");
                         return `<p class="promo-sub" style="margin:0 0 4px;">${emoji} ${label}: ${items}</p>`;

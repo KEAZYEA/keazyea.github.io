@@ -585,6 +585,9 @@
             [near(rg, rt), RARITY_SHORT[guess.rarity] || cap(guess.rarity), toward(rg, rt)],
             [eq(guess.faction, target.faction), guess.faction, ""],
             [eq(guess.attack, target.attack), guess.attack, ""],
+            // 💥 hits an area or one at a time — tells look-alikes apart (the
+            // legendary Mage heroes differ only in HP, attack and this)
+            [eq(!!guess.splash, !!target.splash), guess.splash ? "Yes" : "No", ""],
             [near(guess.hpMax, target.hpMax), shortNum(guess.hpMax), toward(guess.hpMax, target.hpMax)],
             [near(guess.atkMax, target.atkMax), shortNum(guess.atkMax), toward(guess.atkMax, target.atkMax)]
         ];
@@ -598,8 +601,16 @@
         const list = Array.isArray(rows) ? rows.filter(r => r && unitByKey(units, r.key) && Array.isArray(r.cells)) : [];
         const tried = new Set(list.map(r => r.key));
         const same = (a, b) => a.length === b.length && a.every((c, i) => b[i] && c[0] === b[i][0] && (c[2] || "") === (b[i][2] || ""));
-        return units.filter(u => !tried.has(u.key) && list.every(r => same(unitleCells(unitByKey(units, r.key), u), r.cells)));
+        return units.filter(u => !tried.has(u.key) && list.every(r => same(unitleShown(unitleCells(unitByKey(units, r.key), u), r.cells.length), r.cells)));
     }
+    // The column names, in order. A run's clues come from the server: while a
+    // deploy rolls out, one still on the 6 clues from before 💥 Splash can
+    // answer a page that has it — the page then shows those 6 under their own
+    // names (unitleCols) instead of leaving the last column empty.
+    const UNITLE_COLS = ["Type", "Rarity", "Faction", "Fights", "Splash", "Max HP", "Max ATK"];
+    const UNITLE_SPLASH = UNITLE_COLS.indexOf("Splash");
+    const unitleCols = (n) => (n === UNITLE_COLS.length - 1 ? UNITLE_COLS.filter((_, i) => i !== UNITLE_SPLASH) : UNITLE_COLS);
+    const unitleShown = (cells, n) => (n === UNITLE_COLS.length - 1 ? cells.filter((_, i) => i !== UNITLE_SPLASH) : cells);
 
     /* ---------------- Higher or Lower ---------------- */
     const HILO_STATS = [
@@ -1028,7 +1039,7 @@
         BLUR_GUESSES, BLUR_HINTS, BLUR_ZOOM, BLUR_AMOUNT, blurPuzzle, blurView, blurHint, blurCrop,
         TRIVIA_COUNT, TRIVIA_KINDS, triviaQuestion, triviaSet, quoteNamesUnit,
         HANG_MAX_WRONG, HANG_LETTERS, hangTarget, hangState, hangMask, hangClue, nameLetters,
-        UNITLE_TRIES, unitleTarget, unitleCells, unitleFits, shortNum,
+        UNITLE_TRIES, unitleTarget, unitleCells, unitleFits, UNITLE_COLS, unitleCols, shortNum,
         HILO_STATS, HILO_DAILY_ROUNDS, hiloRound, hiloRounds, hiloWinner,
         dailyPuzzle, dailyResult
     };

@@ -98,6 +98,26 @@
             #unitPickers .slider-row span { flex: none; white-space: nowrap; }
             #compareCard .bc-skill-img { width: 56px; height: 56px; }
         }
+        /* 🕸️ the stat hexagon: where a unit stands among all troops (or heroes) at its level */
+        .th-radar { max-width: 380px; margin: 10px auto 4px; text-align: center; }
+        .th-radar svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .th-radar .rg { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; }
+        .th-radar .rg.mid { stroke: rgba(255, 255, 255, 0.32); stroke-dasharray: 4 3; }
+        .th-radar .rg.edge { stroke: rgba(255, 255, 255, 0.4); stroke-width: 1.5; }
+        .th-radar .rs { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; }
+        .th-radar .rshape { stroke-width: 2; stroke-linejoin: round; }
+        .th-radar .rdot { stroke: #1a1a2e; stroke-width: 2; }
+        .th-radar .rname { fill: #b9b9d0; font-size: 13px; }
+        .th-radar .rval { fill: #f2f2f7; font-size: 16px; font-weight: 700; }
+        .th-radar .rhit { fill: transparent; cursor: pointer; }
+        .th-radar .rax:focus { outline: none; }
+        .th-radar .rax.on .rname { fill: #ffd76b; }
+        .th-radar .rax.on .rval { fill: #fff; }
+        .th-radar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 14px; color: #e6e6f0; margin-top: 2px; }
+        .th-radar-legend i { display: inline-block; width: 16px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+        .th-radar-legend i.dash { border-top-style: dashed; }
+        .th-radar-cap { font-size: 13px; color: #b9b9d0; line-height: 1.4; margin: 6px auto 0; max-width: 360px; min-height: 2.8em; }
+        .th-radar-cap b { color: #f2f2f7; }
     </style>
 </head>
 
@@ -1332,6 +1352,137 @@ function unlockBackgroundScroll() {
     </div>`;
             }
 
+            /* 🕸️ The stat hexagon. Each corner is one stat; how far out the
+               point sits is where the unit ranks among every troop (or every
+               hero) at the same level — the outer edge is the best of them,
+               the dashed line half of them, the middle the lowest. Ranking
+               (not raw size) keeps one huge number (Range 999, a boss-sized
+               health) from squashing everyone else into the middle.
+               Attack Speed is seconds between attacks, so lower ranks higher.
+               Health and Attack are kept per unit in the game's files (Count
+               says how many come in a squad), so here they're the whole
+               squad's: Archers are 3 × 600 health = 1,800. */
+            const RADAR_AXES = [
+                { key: "health", label: "Health", squad: true },
+                { key: "attack", label: "Attack", squad: true },
+                { key: "defense", label: "Defense" },
+                { key: "moveSpeed", label: "Move Speed" },
+                { key: "attackRange", label: "Range" },
+                { key: "aspd", label: "Attack Speed", lowerBetter: true }
+            ];
+            const RADAR_COLORS = [{ c: "#338ced", dash: "" }, { c: "#e76624", dash: "6 4" }];
+            const radarEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            const radarNum = v => typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 3 }) : "—";
+
+            // a level's number for one corner: Health and Attack for the whole squad (× Count)
+            const radarSquad = row => (typeof row.count === "number" && row.count > 1 ? row.count : 1);
+            function radarVal(row, axis) {
+                if (!row || typeof row[axis.key] !== "number") return undefined;
+                return axis.squad ? row[axis.key] * radarSquad(row) : row[axis.key];
+            }
+
+            // where `unit` at `level` stands on one stat among `pool` (other units at the same level)
+            function radarRank(unit, level, axis, pool) {
+                let own = unit.levels[level - 1];
+                let v = radarVal(own, axis);
+                if (v === undefined) return { v: undefined, score: 0, beats: 0, ties: 0, n: 0 };
+                let count = axis.squad ? radarSquad(own) : 1, each = own[axis.key];
+                let others = [];
+                pool.forEach(u => {
+                    if (u.key === unit.key) return;
+                    let ov = radarVal(u.levels[level - 1], axis);
+                    if (ov !== undefined) others.push(ov);
+                });
+                let beats = others.filter(p => axis.lowerBetter ? p > v : p < v).length;
+                let ties = others.filter(p => p === v).length;
+                let n = others.length;
+                // mid-rank: ties share the middle of their places; 1 = best of all, 0 = lowest
+                let score = n === 0 ? 1 : (beats + ties / 2) / n;
+                return { v, score, beats, ties, n, count, each };
+            }
+
+            // a troop is ranked with troops, a hero with heroes; a troop with a hero (in Compare) with both
+            function radarPool(units) {
+                let kinds = new Set(units.map(u => heroList.some(h => h.key === u.key) ? "hero" : "troop"));
+                if (kinds.size > 1) return { list: troopList.concat(heroList), word: "troops and heroes" };
+                return kinds.has("hero") ? { list: heroList, word: "heroes" } : { list: troopList, word: "troops" };
+            }
+
+            // sides: [{ unit, level, slot? }] — one for a unit's card, two in Compare
+            // (slot 1 = Compare's right side: orange, dashed — also when it's there alone)
+            function renderStatRadar(sides) {
+                sides = sides.filter(s => s && s.unit && s.unit.levels && s.unit.levels[s.level - 1]);
+                if (!sides.length) return "";
+                const W = 380, H = 280, cx = 190, cy = 140, R = 92, IN = 0.1;
+                const pool = radarPool(sides.map(s => s.unit));
+                const ang = i => (-90 + i * 60) * Math.PI / 180;
+                const pt = (i, f) => [cx + Math.cos(ang(i)) * R * f, cy + Math.sin(ang(i)) * R * f];
+                const ring = f => RADAR_AXES.map((a, i) => pt(i, f).map(n => n.toFixed(1)).join(",")).join(" ");
+                const fr = s => IN + (1 - IN) * s; // the lowest still sits a little off the middle
+                const ranks = sides.map(s => RADAR_AXES.map(a => radarRank(s.unit, s.level, a, pool.list)));
+                const single = sides.length === 1;
+
+                let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${radarEsc(sides.map((s, k) =>
+                    `${s.unit.displayName} (Lvl ${s.level}): ` + RADAR_AXES.map((a, i) => `${a.label} ${radarNum(ranks[k][i].v)}`).join(", ")).join("; ") + `. Ranked against all ${pool.word} at the same level.`)}">`;
+                [0.25, 0.75].forEach(f => svg += `<polygon class="rg" points="${ring(fr(f))}"/>`);
+                svg += `<polygon class="rg mid" points="${ring(fr(0.5))}"/><polygon class="rg edge" points="${ring(1)}"/>`;
+                RADAR_AXES.forEach((a, i) => { let [x, y] = pt(i, 1); svg += `<line class="rs" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
+                // fills first, then every outline and point on top, so one shape never hides the other's line
+                const shapes = sides.map((s, k) => ranks[k].map((r, i) => pt(i, fr(r.score))));
+                const ptsAttr = pts => pts.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ");
+                const colOf = k => RADAR_COLORS[sides[k].slot || k] || RADAR_COLORS[0];
+                shapes.forEach((pts, k) => svg += `<polygon class="rfill" points="${ptsAttr(pts)}" fill="${colOf(k).c}" fill-opacity="${single ? 0.28 : 0.18}"/>`);
+                shapes.forEach((pts, k) => {
+                    let col = colOf(k);
+                    svg += `<polygon class="rshape" points="${ptsAttr(pts)}" fill="none" stroke="${col.c}"${col.dash ? ` stroke-dasharray="${col.dash}"` : ""}/>`;
+                    pts.forEach(([x, y]) => svg += `<circle class="rdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${col.c}"/>`);
+                });
+                RADAR_AXES.forEach((a, i) => {
+                    let [x, y] = pt(i, 1), c = Math.cos(ang(i)), sn = Math.sin(ang(i));
+                    let anchor = Math.abs(c) < 0.01 ? "middle" : c > 0 ? "start" : "end";
+                    let lx = x + c * 10, ny, vy;
+                    if (sn < -0.9) { ny = y - 28; vy = y - 10; }       // top: name, value above the corner
+                    else if (sn > 0.9) { ny = y + 20; vy = y + 38; }   // bottom: below it
+                    else { ny = y - 4; vy = y + 14; }                  // sides: beside it
+                    let tip = sides.map((s, k) => {
+                        let r = ranks[k][i];
+                        if (r.v === undefined) return `<b>${radarEsc(s.unit.displayName)}</b>: —`;
+                        return `<b>${radarEsc(s.unit.displayName)}</b> ${radarNum(r.v)}${r.count > 1 ? ` (${r.count} × ${radarNum(r.each)})` : ""}: better than ${r.beats} of the other ${r.n} ${pool.word}` + (r.ties ? `, level with ${r.ties}` : "");
+                    }).join("<br>");
+                    let head = `<b>${a.label}</b>` + (a.lowerBetter ? " (lower = faster)" : "") + "<br>";
+                    svg += `<g class="rax" data-tip="${radarEsc(head + tip)}" tabindex="0" onclick="radarTap(this)" onmouseenter="radarTap(this)" onfocus="radarTap(this)">`
+                        + `<circle class="rhit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="26"/>`
+                        + `<text class="rname" x="${lx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="${anchor}">${a.label}</text>`
+                        + (single ? `<text class="rval" x="${lx.toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="${anchor}">${radarNum(ranks[0][i].v)}</text>` : "")
+                        + `</g>`;
+                });
+                svg += `</svg>`;
+
+                let legend = single ? "" : `<div class="th-radar-legend">${sides.map((s, k) =>
+                    `<span><i class="${colOf(k).dash ? "dash" : ""}" style="border-top-color:${colOf(k).c}"></i>${radarEsc(s.unit.displayName)} (Lvl ${s.level})</span>`).join("")}</div>`;
+                let cap = single
+                    ? `Where ${radarEsc(sides[0].unit.displayName)} stands among all ${pool.list.length} ${pool.word} at level ${sides[0].level}: the outer edge is the best of them, the dashed line half of them. Tap a stat.`
+                    : `Each side against all ${pool.list.length} ${pool.word} at its own level: the outer edge is the best of them, the dashed line half of them. Tap a stat.`;
+                // a squad of several: say Health and Attack are all of them together
+                const hp = RADAR_AXES.indexOf(RADAR_AXES.find(a => a.key === "health")), at = RADAR_AXES.indexOf(RADAR_AXES.find(a => a.key === "attack"));
+                if (single && ranks[0][hp].count > 1) {
+                    let r = ranks[0];
+                    cap += ` Health and Attack are all ${r[hp].count} units together (${r[hp].count} × ${radarNum(r[hp].each)} health, ${r[at].count} × ${radarNum(r[at].each)} attack).`;
+                } else if (!single && ranks.some(r => r[hp].count > 1)) {
+                    cap += ` Health and Attack count every unit in a squad.`;
+                }
+                return `<div class="th-radar">${legend}${svg}<div class="th-radar-cap">${cap}</div></div>`;
+            }
+
+            // tap / hover a corner: its numbers in the line under the chart
+            function radarTap(g) {
+                let box = g.closest(".th-radar");
+                if (!box) return;
+                box.querySelectorAll(".rax.on").forEach(e => { if (e !== g) e.classList.remove("on"); });
+                g.classList.add("on");
+                box.querySelector(".th-radar-cap").innerHTML = g.getAttribute("data-tip");
+            }
+
             /* ================================================================
                SECTION 6: DATA LOADING
                Loads every JSON data file on startup, wires up troopList /
@@ -2028,6 +2179,7 @@ function goBackToCompareTab() {
       ` : ""}
     </h3>
         ${renderRoleBadges(selectTroop.key, selectTroop.meta)}
+        ${renderStatRadar([{ unit: selectTroop, level: parseInt(troopsLevel) }])}
     <table>
   `;
 
@@ -2768,6 +2920,7 @@ let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "
         <td></td>
         <td class="ta-center">${renderRoleBadges(selectright.key, selectright.meta)}</td>
       </tr>
+      <tr><td colspan="3">${renderStatRadar([{ unit: selectleft, level: parseInt(leftLevel) }, { unit: selectright, level: parseInt(rightLevel) }])}</td></tr>
   `;
 
                     // FIX: keys that are metadata, not real stats — skip them in the table
@@ -2979,6 +3132,7 @@ ${desc ? `
       </tr>
       
       <tr><td colspan="2" style="text-align:center; padding-bottom:8px;">${renderRoleBadges(selected.key, selected.meta)}</td></tr>
+      <tr><td colspan="2">${renderStatRadar([{ unit: selected, level: parseInt(level), slot: isLeft ? 0 : 1 }])}</td></tr>
   `;
 
                     // stat rows

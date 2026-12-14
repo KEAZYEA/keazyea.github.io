@@ -175,16 +175,72 @@
         });
         return out;
     }
-    /* 🎁 what a finished match pays, by your place — for your first DAILY_REWARDS matches a day (the
-       server pays it, api/games.js; starting again mid-match uses one of them and pays nothing) */
+    /* 🎁 what a finished match pays, by your place (the server pays it, api/games.js). Every match pays —
+       no limit a day (2026-12-12) — but less as the day goes on: your first FULL_PAY matches a day (Singapore
+       time) pay all of it, then each one PAY_STEP% less, down to PAY_FLOOR%. And your tier multiplies it
+       (TIER_PAY: Bronze ×1 … Champion ×2), Casual or Ranked. Starting again mid-match counts as a match
+       (it pays nothing). ✨ and 💗 are rounded; 🪙 and 🧰 rounded down. */
     const REWARDS = {
         1: { tokens: 2, stardust: 250, draws: 1 }, 2: { tokens: 1, stardust: 180 }, 3: { stardust: 120, hearts: 3 }, 4: { stardust: 80 },
         5: { stardust: 50 }, 6: { stardust: 25 }, 7: { stardust: 25 }, 8: { stardust: 25 }
     };
-    const DAILY_REWARDS = 3;
-    const rewardFor = (place) => ({ tokens: 0, stardust: 0, hearts: 0, draws: 0, ...(REWARDS[place] || {}) });
+    const FULL_PAY = 3, PAY_STEP = 10, PAY_FLOOR = 20;
+    const TIER_PAY = [100, 120, 140, 160, 180, 200]; // % — Bronze … Champion
+    // the % a match pays, when `before` matches have been played today already (0: your first)
+    const payPct = (before) => { const n = Math.max(0, Math.floor(Number(before) || 0)); return n < FULL_PAY ? 100 : Math.max(PAY_FLOOR, 100 - PAY_STEP * (n - FULL_PAY + 1)); };
+    const tierPay = (tier) => TIER_PAY[Math.max(0, Math.min(TIER_PAY.length - 1, Math.floor(Number(tier) || 0)))];
+    // what finishing in `place` pays: the `before`+1th match today, at `tier`
+    function rewardFor(place, before, tier) {
+        const base = { tokens: 0, stardust: 0, hearts: 0, draws: 0, ...(REWARDS[place] || {}) }, k = payPct(before) * tierPay(tier);
+        return { tokens: Math.floor(base.tokens * k / 10000), stardust: Math.round(base.stardust * k / 10000), hearts: Math.round(base.hearts * k / 10000), draws: Math.floor(base.draws * k / 10000) };
+    }
     // "🪙 2 · ✨ 250 · 🧰 1 chest draw"
     const rewardText = (r) => [r.tokens ? `🪙 ${r.tokens}` : "", r.stardust ? `✨ ${r.stardust}` : "", r.hearts ? `💗 ${r.hearts}` : "", r.draws ? `🧰 ${r.draws} chest draw${r.draws === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+    /* 🏆 ranks (2026-12-11): a 🏆 Ranked match moves your rank points (RP) by where you finish; Casual ones don't.
+       Six tiers — the higher yours, the sharper the bots (their skill). A season is a calendar month (Singapore
+       time): a new one starts you a tier lower (at its start), never below Bronze. When a season ends, the best
+       tier you reached in it pays once (SEASON_PRIZES) — if you played at least SEASON_MIN ranked matches in it. */
+    const RANK_POINTS = [40, 30, 20, 10, -5, -15, -25, -30]; // 1st … 8th
+    const TIERS = [
+        { id: "bronze", name: "Bronze", icon: "🥉", at: 0, skill: 0.25 },
+        { id: "silver", name: "Silver", icon: "🥈", at: 200, skill: 0.4 },
+        { id: "gold", name: "Gold", icon: "🥇", at: 450, skill: 0.55 },
+        { id: "platinum", name: "Platinum", icon: "💠", at: 750, skill: 0.7 },
+        { id: "diamond", name: "Diamond", icon: "💎", at: 1100, skill: 0.82 },
+        { id: "champion", name: "Champion", icon: "👑", at: 1500, skill: 0.92 }
+    ];
+    const SEASON_PRIZES = { silver: { stardust: 100 }, gold: { stardust: 200 }, platinum: { stardust: 300, tokens: 1 }, diamond: { stardust: 400, tokens: 3 }, champion: { stardust: 500, tokens: 5 } };
+    const SEASON_MIN = 5;
+    const RP_MAX = 99999;
+    const rpOf = (v) => Math.max(0, Math.min(RP_MAX, Math.floor(Number(v) || 0)));
+    const tierOf = (rp) => { let t = 0; TIERS.forEach((T, i) => { if (rpOf(rp) >= T.at) t = i; }); return t; };
+    const seasonOf = (dayKey) => String(dayKey).slice(0, 7); // "2026-12-11" → "2026-12"
+    const rankPoints = (place) => RANK_POINTS[Math.max(1, Math.min(PLAYERS, Math.floor(place) || PLAYERS)) - 1];
+    // a new season's start: the tier below the one you ended in, at its start
+    const seasonStartRp = (rp) => TIERS[Math.max(0, tierOf(rp) - 1)].at;
+    const seasonPrize = (best) => ({ tokens: 0, stardust: 0, hearts: 0, draws: 0, ...(SEASON_PRIZES[(TIERS[best] || {}).id] || {}) });
+    const prizeIsEmpty = (r) => !r.tokens && !r.stardust && !r.hearts && !r.draws;
+    // your rank (as saved), made sure of and made current for `season`; `ended`: the season that just ended, and its prize (or null)
+    function rankFor(saved, season) {
+        const r = saved && typeof saved === "object" && typeof saved.season === "string" && /^\d{4}-\d{2}$/.test(saved.season) ? saved : null;
+        if (!r) return { rank: { season, rp: 0, best: 0, played: 0 }, ended: null };
+        const rp = rpOf(r.rp), played = Math.max(0, Math.floor(Number(r.played) || 0)), best = Math.max(tierOf(rp), Math.min(TIERS.length - 1, Math.max(0, Math.floor(Number(r.best) || 0))));
+        if (r.season >= season) return { rank: { season: r.season, rp, best, played }, ended: null }; // (this season — or a clock that's behind: left as it is)
+        const start = seasonStartRp(rp), prize = played >= SEASON_MIN ? seasonPrize(best) : null;
+        return { rank: { season, rp: start, best: tierOf(start), played: 0 }, ended: { season: r.season, best, played, prize: prize && !prizeIsEmpty(prize) ? prize : null } };
+    }
+    // after a ranked match, finished in `place`
+    function rankAfter(rank, place) {
+        const rp = rpOf(rank.rp + rankPoints(place));
+        return { season: rank.season, rp, best: Math.max(rank.best, tierOf(rp)), played: rank.played + 1 };
+    }
+    // the bots' skill for a ranked match at this many RP
+    const rankSkill = (rp) => TIERS[tierOf(rp)].skill;
+    // how far to the next tier: { tier, next (or null), into, span }
+    function rankProgress(rp) {
+        const t = tierOf(rp), next = TIERS[t + 1] || null;
+        return { tier: t, next: next ? t + 1 : null, into: rpOf(rp) - TIERS[t].at, span: next ? next.at - TIERS[t].at : 0 };
+    }
     const sellValue = (cat, unit) => { const c = cat[unit.k].cost; return unit.s === 1 ? c : c * Math.pow(3, unit.s - 1) - 1; };
     const copiesOf = (s) => Math.pow(3, s - 1);
 
@@ -631,7 +687,7 @@
 
     return {
         hashString, rng, VERSION, PLAYERS, START_HP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
-        REWARDS, DAILY_REWARDS, rewardFor, rewardText, TRAITS, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
+        REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, SEASON_PRIZES, SEASON_MIN, tierOf, seasonOf, rankPoints, seasonStartRp, seasonPrize, rankFor, rankAfter, rankSkill, rankProgress, TRAITS, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
         newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, TICKS
     };
 });
