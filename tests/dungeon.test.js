@@ -634,7 +634,9 @@ describe("🏰 the page", () => {
         assert.doesNotMatch(page + read("help-guide.js") + read("dungeon-core.js"), /furnace at your house|nap in your|your bed at home|The house by the square is yours/, "nothing still sends you home");
         assert.doesNotMatch(page, /"storage"|function chest\(|renderStorage/, "the chest's gone");
         assert.match(page, /if \(save\.chest && Array\.isArray\(save\.chest\.items\)\) D\.cleanBag\(save\.chest, D\.CHEST\.slots\)\.items\.forEach\(x => D\.bagAdd\(save\.inv, x\.id, x\.n, D\.isGear\(x\.id\) \? x : undefined\)\);\s*delete save\.chest;/, "what was in it: into your bag");
-        assert.match(page, /const cells = Array\.from\(\{ length: Math\.max\(15, Math\.ceil\(\(b\.items\.length \+ 1\) \/ 5\) \* 5\) \}/, "🎒 the bag draws what's in it and a row to spare (not 100,000 boxes)");
+        // (2026-12-14: ⚔️ gear and 🧪 the rest apart — the empty boxes after the rest: a row or so, never more than the bag has room for)
+        assert.match(page, /const empties = Math\.max\(0, Math\.min\(b\.slots - b\.items\.length, Math\.max\(10, Math\.ceil\(\(rest\.length \+ 1\) \/ 5\) \* 5\) - rest\.length\)\);/, "🎒 the bag draws what's in it and a row to spare (not 100,000 boxes)");
+        assert.match(page, /\$\{rest\.map\(cell\)\.join\(""\)\}\$\{`<span class="cell empty"><\/span>`\.repeat\(empties\)\}/, "…after what's in it");
     });
     test("🛒 the shop and 🪞 the wardrobe are your account's: the Store's prices, bought and worn through the server", () => {
         assert.match(page, /const r = await window\.AppState\.buyItem\(id, deal\);/);
@@ -1073,7 +1075,7 @@ describe("🏘️ the town (stage 2): 🏛️ the Hall of Heroes, ⚒️ the smi
         assert.match(page, /makeHeroImg\(\); startLobby\(\); loadMe\(\);/, "the page opens on the town with no gate — so a new hero isn't marked arrived before their home loads");
         assert.doesNotMatch(page, /if \(cls\(\) && save\.home && !save\.home\.arrived\) \{ save\.home = \{ \.\.\.save\.home, arrived: true \}/, "never marked arrived just by the town loading");
         assert.match(page, /function wayTo\(place\) \{ const w = wayTo0\(place\); return w && !w\.msg \? \{ \.\.\.w, way: true \} : w; \}/, "a way-point");
-        assert.match(page, /if \(guideCarry\) \{ const gc = guideCarry; setTimeout\(\(\) => \{ if \(G && !G\.over && plan === p && !G\.guide && guideCarry === gc\) guideQuest\(gc\.only, true\); \}, 1300\); \}/, "🧭 the trail picks up again on the next map");
+        assert.match(page, /if \(guideCarry\) \{ const gc = guideCarry; setTimeout\(\(\) => \{ if \(G && !G\.over && plan === p && !G\.guide && guideCarry === gc\) guideFollowOn\(\); \}, 1300\); \}/, "🧭 the trail picks up again on the next map");
         assert.match(page, /ctx\.fillStyle = "#ff3b4a"; ctx\.beginPath\(\); ctx\.arc\(x, y, 2\.8,/, "🔴 red dots");
         assert.match(page, /hudSet\("walletGold", "t", \(gold\(\) \+ \(plan\.mode === "wilds" \? Math\.max\(0, G\.loot\.gold\) : 0\)\)\.toLocaleString\("en-US"\)\);/, "🔶 your shards on screen out of town too — never 0 at a gate");
         assert.match(page, /\.wallet \{ display: flex; \}/);

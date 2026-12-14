@@ -320,6 +320,11 @@
         .bag-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
         .cell { position: relative; aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--ink); cursor: pointer; padding: 0; font-family: inherit; }
         .cell.empty { border-style: dashed; background: transparent; cursor: default; }
+        .cell .worn { position: absolute; right: 3px; bottom: 1px; font-size: .6rem; font-weight: 900; color: #7ddc92; text-shadow: 0 1px 2px #000; }
+        .gslot.on { outline: 2px solid #ffd24a; outline-offset: 1px; } .gslot .spare { position: absolute; right: 4px; top: 2px; font-size: .62rem; font-weight: 900; color: #7ddc92; }
+        .slot-box { border: 1px solid var(--line); border-radius: 14px; padding: 8px; margin: -4px 0 12px; background: rgba(255, 255, 255, 0.03); display: grid; gap: 6px; }
+        .slot-box > small { font-size: .7rem; color: var(--dim); }
+        .bag-h { font-size: .78rem; font-weight: 800; color: var(--dim); margin: 10px 0 6px; }
         .cell .n { position: absolute; right: 3px; bottom: 1px; font-size: .68rem; font-weight: 900; text-shadow: 0 1px 2px #000; }
         .cell .lv, .gslot .lv, .fslot .lv { position: absolute; left: 3px; top: 2px; font-size: .6rem; font-weight: 900; color: #ffe27a; text-shadow: 0 1px 2px #000; }
         .lv.rar-common { color: #c9c3e6; } .lv.rar-uncommon { color: #7ddc92; } .lv.rar-rare { color: #6ab4ff; } .lv.rar-epic { color: #c99bff; } .lv.rar-legendary { color: #ffc43c; }
@@ -603,7 +608,10 @@
                 const pr = r.prize || {}; sfx("win", 0);
                 const cards = r.paid.map((x, i) => { const a = D.KEEP_ACH_BY_ID[x.id]; return `<div class="rv" style="animation-delay:${0.1 + i * 0.3}s"><span class="rv-ic">${a.icon}</span><b>${esc(a.name)}</b><small>Tier ${x.to - x.from > 1 ? `${x.from + 1}–${x.to}` : x.to}: ${rewardText(D.keepAchRewards(a, x.from, x.to))}</small></div>`; }).join("");
                 openSheet(`<div class="sheet-hero"><span class="big rv-box">🏆</span><span><small>Achievements</small><b>You received ${[pr.tokens ? `🪙 ${pr.tokens}` : "", pr.stardust ? `✨ ${pr.stardust}` : "", pr.hearts ? `💗 ${pr.hearts}` : "", ...(pr.items || []).map(x => x === "kp_warden" ? "🛡️ the Warden's Crest" : "🎁"), ...gearGot.map(x => `${iconOf(x.id, 16)} ${esc(D.ITEMS[x.id].name)}`)].filter(Boolean).join(" · ") || "it"}!</b></span></div>
-                    <div class="reveal">${cards}</div><p class="sub" style="text-align:center">On your account${(pr.items || []).includes("kp_warden") ? " — wear the Crest in 🧍 Character (+10 ✨ with every daily login)" : ""}${gearGot.length ? ` · ⚔️ the gear's in your 🎒 bag` : ""}.</p>`, [{ label: "🎉 Wonderful", main: true, id: "achOk", go: () => closeSheet() }]);
+                    <div class="reveal">${cards}</div><p class="sub" style="text-align:center">On your account${(pr.items || []).includes("kp_warden") ? " — wear the Crest in 🧍 Character (+10 ✨ with every daily login)" : ""}${gearGot.length ? ` · ⚔️ the gear's in your 🎒 bag` : ""}.</p>`,
+                    // (⚔️ gear just won: put it on from here — 2026-12-14, the user: "when i get the achievements should have an equip button")
+                    [...gearGot.map((x, i) => ({ label: `${D.GEAR_SLOTS.find(s => s.id === D.ITEMS[x.id].slot).icon} Equip ${D.ITEMS[x.id].name}`, main: true, id: "achEquip" + i, go: () => equipItem(x.id) })),
+                        { label: "🎉 Wonderful", main: !gearGot.length, id: "achOk", go: () => closeSheet() }]);
             }
         } catch (e) {
             // (a server from before achievements doesn't know the claim yet: say so plainly — your progress is kept)
@@ -924,7 +932,7 @@
         if (ev.kind !== "bag") questBag();
         questThings();
         if (G && plan) { if (plan.mode === "lobby") { $("questTag").textContent = `📜 ${lobbyGoal()}`; } else if (G.wild) updateWildsTags(true); }
-        if (G && G.guide && G.guide.quest) guideFollowOn(); // (🧭 following it: on to its next step)
+        guideFollowOn(); // (🧭 following your quests: on to its next step — or, done, the next quest)
         if (r.finished.length) pumpQuests(); // (done: said at once, if nothing's in the way)
     }
     // (what a step wants you to bring: have you got it now?)
@@ -970,7 +978,7 @@
         openSheet(`<div class="sheet-hero" style="--c1:#3a2a6a;--c2:#120c22"><span class="big">${q.giver[0] || "📜"}</span><span><small>📜 ${esc(actName(q))} · new quest</small><b>${esc(q.title)}</b></span></div>
             ${lines.map(([ic, who, text]) => `<p class="talk"><b>${esc(who)}:</b> ${esc(text)}</p>`).join("")}
             <p class="sub" style="text-align:left;margin:6px 0 2px"><b>To do:</b> ${esc(Q.stepText(q, st || { s: 0, n: 0, bits: 0 }))}</p>
-            <p class="sub" style="text-align:left;margin:0 0 14px"><b>Pays:</b> ${rewardWords(R).join(" · ")}</p>`, [{ label: "📜 Let's go", main: true, id: "questGoBtn", go: () => closeSheet() }]);
+            <p class="sub" style="text-align:left;margin:0 0 14px"><b>Pays:</b> ${rewardWords(R).join(" · ")}</p>`, [{ label: "📜 Let's go", main: true, id: "questGoBtn", go: () => { closeSheet(); guideFollowOn(); } }]);
     }
     // the next quest sheet, when nothing else is in the way
     function pumpQuests() {
@@ -1048,7 +1056,17 @@
     function questThings() {
         if (!G || !plan || !cls()) return;
         const Qs = quests(), want = new Map();
-        if (G.wild && G.wild.home) G.wild.map.npcs.forEach(n => { if (!n.after || Qs.done[n.after] || (Qs.on[n.after] && Qs.on[n.after].s >= 1)) want.set("n:" + n.id, () => ({ kind: "qnpc", npc: n.id, icon: n.icon, name: n.name, says: n.says, x: G.wild.ox + n.x, y: G.wild.oy + n.y, said: -99, line: 0, wait: 1, walk: 0, face: 1 })); });
+        // 🔓 someone you've freed (Tam, Kael, Wren) waits where their cage was till you've had your word, then heads home —
+        // not off to the start at once (and while you're still guarding them they're in the fight, not at home)
+        const freedAt = (n) => {
+            const st = n.after && !Qs.done[n.after] && Qs.on[n.after], q = st && Q.BY_ID[n.after]; if (!q) return null;
+            const f = q.steps.slice(0, st.s).map(x => x.do).lastIndexOf("free"); if (f < 0) return null;
+            const now = q.steps[st.s]; return (now && now.do === "talk" && now.npc === n.id && locPx(q.steps[f].at)) || "away";
+        };
+        if (G.wild && G.wild.home) G.wild.map.npcs.forEach(n => {
+            const at = freedAt(n); if (at === "away") return;
+            if (at || !n.after || Qs.done[n.after] || (Qs.on[n.after] && Qs.on[n.after].s >= 1)) want.set("n:" + n.id + (at ? ":freed" : ""), () => ({ kind: "qnpc", npc: n.id, icon: n.icon, name: n.name, says: n.says, x: at ? at.x : G.wild.ox + n.x, y: at ? at.y + 14 : G.wild.oy + n.y, said: -99, line: 0, wait: 1, walk: 0, face: 1 }));
+        });
         Object.entries(Qs.on).forEach(([qid, st]) => {
             const q = Q.BY_ID[qid], step = q.steps[st.s], key = qid + ":" + st.s;
             if (step.do === "spots") step.at.forEach((at, i) => { if (st.bits & (1 << i)) return; const p = locPx(at); if (p) want.set(`s:${key}:${i}`, () => ({ kind: "qspot", q: qid, i, icon: step.icon, label: step.label, x: p.x, y: p.y })); });
@@ -1059,6 +1077,7 @@
         Q.HIDDEN.forEach(q => { if (Qs.found[q.id] || Qs.done[q.id]) return; const p = locPx(q.hidden.home ? { ...q.hidden, home: q.hidden.home } : q.hidden); if (p) want.set("h:" + q.id, () => ({ kind: "qhidden", q: q.id, icon: q.icon, x: p.x, y: p.y })); });
         // away with what's no longer wanted (a lair mid-fight stays till it's over)
         const keep = (t) => !t.qkey || want.has(t.qkey) || (G.boss && G.boss.lair === t);
+        G.things.forEach(t => { if (t.kind === "qnpc" && /:freed$/.test(t.qkey) && !keep(t) && want.has("n:" + t.npc)) toast(`🏠 ${esc(t.name)} heads home — you'll find them there`, 2200); });
         G.things = G.things.filter(keep); if (G.lairs) G.lairs = G.lairs.filter(keep);
         G.enemies = G.enemies.filter(e => !e.qkey || want.has(e.qkey));
         if (G.defend && !want.has(G.defend.key)) G.defend = null;
@@ -1361,7 +1380,9 @@
         $("mapGuide").onclick = () => { setGuide(f); closeBigMap(); };
     }
     // (`quest`: it's for a quest — `only` that one, or your story — and moves on with it; `quiet`: no toast)
-    let guideCarry = null; // (🧭 the quest you're being led to — on the next map too, until you get there)
+    /* (🧭 following your quests — on the next map too, and on past each step and each quest: 2026-12-14, the user: "for a
+       quest keep auto guiding after the quest is done, else they will have to keep pressing". Till you pick somewhere else.) */
+    let guideCarry = null;
     function setGuide(f, quest, only, quiet) { guideCarry = quest ? { only: only || null } : null; G.guide = { x: f.x, y: f.y, label: f.label, icon: f.icon, ent: f.ent || null, quest: !!quest, only: only || null, way: !!f.way }; G.trail = null; if (!quiet) toast(`🧭 Follow the dotted trail — ${f.icon} ${esc(f.label)}`, 1800); }
     // 📜 where your quest wants you next (on this map) — or, if it's elsewhere, where
     function questTarget() {
@@ -1472,11 +1493,17 @@
     function guideQuest(only, quiet) {
         const t = questGuideTarget(only);
         if (t && t.msg) { if (quiet) G.guide = null; else toast(`📜 ${esc(t.msg)}`, 2600); return false; }
-        if (t) { setGuide(t, true, only, quiet); return true; }
-        return false;
+        if (!t) return false;
+        // (on its own, to where you're standing already: nothing to follow — it picks up again when the quest moves)
+        if (quiet && G.player && Math.hypot(t.x - G.player.x, t.y - G.player.y) < 40) { G.guide = null; return false; }
+        setGuide(t, true, only, quiet); return true;
     }
-    // (a quest moved on while you were following it: the trail goes on to its next step)
-    function guideFollowOn() { const gd = G && G.guide; if (gd && gd.quest) guideQuest(gd.only, true); }
+    // (a quest moved on — or was done, or a new one began — while you were following: the trail goes on, on its own)
+    function guideFollowOn() {
+        if (!G || G.over || !plan || !guideCarry) return;
+        if (guideCarry.only && !quests().on[guideCarry.only]) guideCarry.only = null; // (that one's done: on to your next)
+        guideQuest(guideCarry.only, true);
+    }
     function guideToQuest() {
         if (guideQuest()) return closeBigMap();
         const ns = cls() && Q.nextStory(quests(), cls(), story().cleared), st = ns && quests().on[ns.q.id], step = st && ns.q.steps[st.s];
@@ -1585,9 +1612,9 @@
     // 🧭 the arrow: at the edge of the screen pointing the way (with how far), or over the place once it's on screen — gone when you're there
     function drawGuide() {
         const gd = G.guide; if (!gd || !G.player) return;
-        if (gd.ent) { if (gd.ent.dead || G.enemies.indexOf(gd.ent) < 0) { G.guide = null; if (gd.quest) guideQuest(gd.only, true); return; } gd.x = gd.ent.x; gd.y = gd.ent.y; } // (⚔️ following it)
+        if (gd.ent) { if (gd.ent.dead || G.enemies.indexOf(gd.ent) < 0) { G.guide = null; if (gd.quest) guideFollowOn(); return; } gd.x = gd.ent.x; gd.y = gd.ent.y; } // (⚔️ following it)
         const p = G.player, d = Math.hypot(gd.x - p.x, gd.y - p.y);
-        if (d < 40) { G.guide = null; if (!gd.way) guideCarry = null; toast(gd.way ? `🧭 ${gd.icon} ${esc(gd.label)} — go on through` : `🧭 You're there — ${gd.icon} ${esc(gd.label)}`, 1500); return; }
+        if (d < 40) { G.guide = null; if (!gd.way && !gd.quest) guideCarry = null; toast(gd.way ? `🧭 ${gd.icon} ${esc(gd.label)} — go on through` : `🧭 You're there — ${gd.icon} ${esc(gd.label)}`, 1500); return; }
         const vw = innerWidth / scale, vh = innerHeight / scale, sx = gd.x - camX, sy = gd.y - camY, m = 26;
         if (sx > m && sx < vw - m && sy > m && sy < vh - m) { emoji("⬇️", gd.x, gd.y - 24 + Math.sin(G.time * 6) * 3, 12); return; }
         const cx = vw / 2, cy = vh / 2, a = Math.atan2(sy - cy, sx - cx), tx = Math.cos(a), ty = Math.sin(a);
@@ -1698,7 +1725,7 @@
         enterFloor();
         G.start = { x: G.player.x, y: G.player.y }; // (📍 where you came in — ☰ → Back to the start)
         setTimeout(payRent, 1500); // (🏠 a house's rent, once a day)
-        if (guideCarry) { const gc = guideCarry; setTimeout(() => { if (G && !G.over && plan === p && !G.guide && guideCarry === gc) guideQuest(gc.only, true); }, 1300); } // (🧭 the trail picks up again here)
+        if (guideCarry) { const gc = guideCarry; setTimeout(() => { if (G && !G.over && plan === p && !G.guide && guideCarry === gc) guideFollowOn(); }, 1300); } // (🧭 the trail picks up again here)
         if (healed) setTimeout(() => { if (G && !G.over && plan === p) toast(`❤️ Back in ${home ? esc(STORY1.city) : esc(D.HOMES[myHome()].name)} — HP and mana full`, 1800); }, 2600);
         const pl = G.player; camX = pl.x - innerWidth / scale / 2; camY = pl.y - innerHeight / scale / 2;
         running = true; paused = false; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); // (one loop — the last place's stops)
@@ -2404,21 +2431,29 @@
             <p class="sub">It changes your look too — everyone sees it on your profile.</p>`,
             [{ label: "👕 Wear it", main: true, id: "bestGo", go: () => { closeSheet(); wearOutfit(next); } }, NOT_NOW]);
     }
-    // 🎒 the bag (B, or the 🎒 button): what you wear from the Keep, then your slots
+    /* 🎒 the bag (B, or the 🎒 button): what you wear from the Keep — tap ⚔️ 🛡️ 💍 for what you have for it — then
+       ⚔️ your gear (things to wear) apart from 🧪 what monsters drop and potions (2026-12-14, the user: "wont it be better
+       if i click on the sword armor and then it shows the sword and armour… u separate wearable equipments from the
+       other monster drops") */
+    let bagSlot = null;
     function renderBag() {
-        const b = inv(), g = gear();
-        const cells = Array.from({ length: Math.max(15, Math.ceil((b.items.length + 1) / 5) * 5) }, (_, i) => {
-            const x = b.items[i];
-            if (!x) return `<span class="cell empty"></span>`;
-            const it = D.ITEMS[x.id];
-            return `<button type="button" class="cell r-${rarOf(x)}" ${D.isGear(x.id) ? `data-bi="${i}"` : `data-iinfo="${x.id}"`} aria-label="${D.isGear(x.id) ? rarOf(x) + " " : ""}${esc(it.name)}${x.n > 1 ? " ×" + x.n : ""}">${iconOf(x.id, 30)}${lvTag(x)}${x.n > 1 ? `<span class="n">${x.n}</span>` : ""}</button>`;
-        }).join("");
+        const b = inv(), g = gear(), all = b.items.map((x, i) => ({ x, i }));
+        const cell = ({ x, i }) => { const it = D.ITEMS[x.id]; return `<button type="button" class="cell r-${rarOf(x)}" ${D.isGear(x.id) ? `data-bi="${i}"` : `data-iinfo="${x.id}"`} aria-label="${D.isGear(x.id) ? rarOf(x) + " " : ""}${esc(it.name)}${x.n > 1 ? " ×" + x.n : ""}">${iconOf(x.id, 30)}${lvTag(x)}${x.n > 1 ? `<span class="n">${x.n}</span>` : ""}</button>`; };
+        const gearIn = all.filter(o => D.isGear(o.x.id)), rest = all.filter(o => !D.isGear(o.x.id));
+        const empties = Math.max(0, Math.min(b.slots - b.items.length, Math.max(10, Math.ceil((rest.length + 1) / 5) * 5) - rest.length));
+        const sl = bagSlot && D.GEAR_SLOTS.find(x => x.id === bagSlot);
+        let box = "";
+        if (sl) { const e = g[sl.id], mine = gearIn.filter(o => D.ITEMS[o.x.id].slot === sl.id);
+            box = `<div class="slot-box" id="bagSlotBox"><b>${sl.icon} ${esc(sl.name)}</b>${e || mine.length ? `<div class="bag-grid">${e ? `<button type="button" class="cell r-${rarOf(e)}" data-gs="${sl.id}" aria-label="wearing ${esc(D.ITEMS[e.id].name)}">${iconOf(e.id, 30)}${lvTag(e)}<span class="worn">on</span></button>` : ""}${mine.map(cell).join("")}</div>
+                <small>${mine.length ? "Tap one to see it — ⚖️ against what you wear — and Equip it" : "Wearing it — none other in your bag"}</small>` : `<small>No ${esc(sl.name.toLowerCase())} yet — fuse one in 🔥 the furnace, or win one from quests and 🏆 achievements</small>`}</div>`; }
         $("panelCard").innerHTML = panelTop(`🎒 Bag · ${b.items.length}`)
             + foundRow()
             + `<button type="button" class="ghost-btn" data-p="ach" style="margin:0 0 6px">🏆 Achievements${me.signedIn && achReadyTiers() ? ` — ${achReadyTiers()} to claim` : ""}</button>`
             + `<button type="button" class="ghost-btn" data-p="skills" style="margin:0 0 10px">⭐ Skills${ptsLeft() ? ` — ${ptsLeft()} points to spend` : ""}</button>`
-            + `<div class="gear-row">${D.GEAR_SLOTS.map(sl => { const e = g[sl.id]; return `<button type="button" class="gslot${e ? " full r-" + rarOf(e) : ""}" ${e ? `data-gs="${sl.id}"` : `data-p="nogear" data-sl="${sl.id}"`}>${lvTag(e)}<span class="ic">${e ? D.ITEMS[e.id].icon : sl.icon}</span><small>${e ? esc(D.ITEMS[e.id].name) : `${sl.name}: none`}</small></button>`; }).join("")}</div>`
-            + `<div class="bag-grid">${cells}</div>`
+            + `<div class="gear-row">${D.GEAR_SLOTS.map(sl => { const e = g[sl.id], n = gearIn.filter(o => D.ITEMS[o.x.id].slot === sl.id).length; return `<button type="button" class="gslot${e ? " full r-" + rarOf(e) : ""}${bagSlot === sl.id ? " on" : ""}" data-bslot="${sl.id}">${lvTag(e)}${n ? `<span class="spare">+${n}</span>` : ""}<span class="ic">${e ? D.ITEMS[e.id].icon : sl.icon}</span><small>${e ? esc(D.ITEMS[e.id].name) : `${sl.name}: none`}</small></button>`; }).join("")}</div>`
+            + box
+            + (gearIn.length ? `<h3 class="bag-h">⚔️ Gear — things to wear · ${gearIn.length}</h3><div class="bag-grid" id="bagGear">${gearIn.map(cell).join("")}</div>` : "")
+            + `<h3 class="bag-h">🧪 Monster drops, materials &amp; potions · ${rest.length}</h3><div class="bag-grid" id="bagMats">${rest.map(cell).join("")}${`<span class="cell empty"></span>`.repeat(empties)}</div>`
             + `<p class="note">Tap anything to see it. Monsters drop materials, and more grow along the roads — fuse them in 🔥 the town furnace. The Store's things aren't in here: you wear those at 🪞 the wardrobe.</p>`;
     }
     // ⚔️ the weapon you found, at the top of your bag — and ✋ back to your own
@@ -2773,6 +2808,7 @@
         if (b.dataset.wshow) { wardShow = b.dataset.wshow; return renderWardrobe(); }
         if (b.dataset.bi) { const x = inv().items[+b.dataset.bi]; return x && itemSheet(x.id, false, x); }
         if (b.dataset.gs) { const e = gear()[b.dataset.gs]; return e && itemSheet(e.id, true, e); }
+        if (b.dataset.bslot) { bagSlot = bagSlot === b.dataset.bslot ? null : b.dataset.bslot; return renderBag(); }
         if (b.dataset.p === "codex") return openPanel("codex");
         if (b.dataset.p === "fusion") return openPanel("fusion");
         if (b.dataset.p === "nogear") return toast("Fuse gear in 🔥 the town furnace, then equip it from your bag", 1600);
