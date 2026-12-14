@@ -44,6 +44,9 @@
  *                                    here with warband-core.js (one that isn't
  *                                    allowed refuses them all), then the round
  *                                    played: the bots, every fight, the ❤️ lost
+ *   wbForfeit   { runId }         -> 🏳️ give up the match you're in: 8th, paying
+ *                                    nothing (one of today's matches all the same;
+ *                                    🏆 a ranked one costs 8th's RP)
  *   wbGet                         -> the match you're in (or none)
  *   wbBoard                       -> 🏆 this season's Warband ranks: the top 50
  *                                    (name, tier, RP, ranked matches) and your place
@@ -727,6 +730,34 @@ async function wbStart(db, uid, body, now) {
   return wbView(runId, st, { resumed: false, ranked, rank: r.rank, lastSeason: r.lastSeason, cat: wbCatalog(), today: await wbToday(db, uid, now) }); // (the units, so the page's rules are exactly these)
 }
 
+/* 🏳️ giving up the match you're in: you finish 8th, as when starting again — it counts as one of today's
+   matches and pays nothing (so giving up can't collect rewards fast); 🏆 a ranked one costs 8th's RP. One
+   transaction, so a second tap can't give it up twice. */
+async function wbForfeit(db, uid, body, now) {
+  const { runId } = body;
+  if (!isRunId(runId)) throw new HttpError(400, "Missing match.");
+  const runRef = db.collection("warbandRuns").doc(runId), pRef = db.collection("warbandPlayers").doc(uid);
+  const dayRef = wbDayRef(db, uid, now), refs = { wallet: db.collection("tokenWallets").doc(uid), inv: db.collection("inventories").doc(uid) };
+  return db.runTransaction(async (tx) => {
+    const [snap, daySnap, wallet, inv, pSnap] = await tx.getAll(runRef, dayRef, refs.wallet, refs.inv, pRef);
+    if (!snap.exists || snap.data().uid !== uid) throw new HttpError(404, "That match doesn't exist.");
+    if (snap.data().over) throw new HttpError(409, "This match is over.");
+    const st = JSON.parse(snap.data().state), me = st.players[0], ranked = snap.data().ranked === true;
+    me.alive = false; me.place = W.PLAYERS; st.over = true;
+    const used = Math.max(0, daySnap.exists ? daySnap.data().count || 0 : 0), pays = [];
+    const pData = pSnap.exists ? pSnap.data() : {}, before = W.rankFor(pData.rank, W.seasonOf(dayKeyFor(now))).rank;
+    // 🏆 ranked: 8th's RP (and if a new season began meanwhile, the old one's prize is paid first — the only pay here)
+    const step = ranked ? wbRankStep(pData, now, W.PLAYERS, pays) : null;
+    if (pays.length) wbPayWrites(tx, now, refs, { wallet, inv }, pays);
+    tx.set(dayRef, { uid, count: used + 1, updatedAt: now }, { merge: true });
+    const rankOut = step ? { before: before.rp, rank: step.rank, change: step.rank.rp - before.rp, ...(step.ended ? { ended: step.ended } : {}) } : null;
+    tx.set(pRef, { active: null, last: { runId, place: W.PLAYERS, at: now, reward: null, ranked, forfeit: true, ...(step ? { rp: step.rank.rp } : {}) },
+      ...(step ? { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}) } : {}), updatedAt: now }, { merge: true });
+    tx.update(runRef, { state: JSON.stringify(st), over: true, place: W.PLAYERS, reward: null, forfeit: true, updatedAt: now });
+    return wbView(runId, st, { over: true, forfeit: true, ranked, place: W.PLAYERS, reward: null, today: used + 1, ...(rankOut ? { rankResult: rankOut } : {}) });
+  });
+}
+
 async function wbRound(db, uid, body, now) {
   const { runId } = body;
   if (!isRunId(runId)) throw new HttpError(400, "Missing match.");
@@ -835,6 +866,7 @@ module.exports = async (req, res) => {
       case "leaderboard": result = await leaderboard(db, await verifyCaller(admin, req, false, body), now); break;
       case "wbStart": result = await wbStart(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbRound": result = await wbRound(db, await verifyCaller(admin, req, true, body), body, now); break;
+      case "wbForfeit": result = await wbForfeit(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbGet": result = await wbGet(db, await verifyCaller(admin, req, true, body), now); break;
       case "wbBoard": result = await wbBoard(db, await verifyCaller(admin, req, true, body), now); break;
       default: throw new HttpError(400, "Unknown action.");

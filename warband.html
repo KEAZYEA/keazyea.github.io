@@ -154,14 +154,28 @@
         .place { font-size: 3.2rem; font-weight: 900; color: var(--gold); line-height: 1; }
         .won { padding: 12px 14px; border-radius: 16px; background: linear-gradient(180deg, rgba(255, 226, 122, 0.22), rgba(255, 176, 46, 0.12)); border: 2px solid #ffd24a; font-weight: 900; font-size: 1.05rem; color: #ffe27a; animation: bump .6s ease-out; }
         .won small { display: block; margin-top: 3px; font-size: .74rem; color: var(--dim); font-weight: 700; }
-        .won.season { font-size: .9rem; }
+        .won.season { font-size: .84rem; padding: 8px 12px; border-width: 1px; animation: none; }
+        .screen.start { gap: 12px; max-width: 460px; width: 100%; margin: 0 auto; }
+        .screen.start .tagline { font-size: .86rem; margin-top: -4px; }
+        .screen.start .practice { color: #ffb8f0; }
+        .screen.start .rw { font-size: .78rem; padding: 7px 10px; }
+        .links.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .links.three .big { padding-left: 4px; padding-right: 4px; font-size: .86rem; line-height: 1.2; overflow-wrap: normal; min-width: 0; }
         .won.none { border-color: var(--line); background: var(--panel); color: var(--dim); font-size: .9rem; animation: none; }
         .rank { padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(140, 170, 255, 0.16), rgba(90, 110, 200, 0.08)); border: 1px solid rgba(160, 185, 255, 0.5); text-align: left; }
         .rank .rk-top { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 1.05rem; }
-        .rank .rk-top .ic { font-size: 1.6rem; line-height: 1; }
         .rank .rk-top .rp { margin-left: auto; color: #ffe27a; }
-        .rank .bar { height: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); margin: 7px 0 5px; overflow: hidden; }
-        .rank .bar b { display: block; height: 100%; background: linear-gradient(90deg, #8fb0ff, #ffe27a); }
+        .ladder { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin: 2px 0 8px; }
+        .rung { flex: 1 1 0; max-width: 46px; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); font-size: 1.3rem; line-height: 1; padding: 0; cursor: pointer; filter: grayscale(.85); opacity: .55; transition: transform .15s, box-shadow .15s; }
+        .rung.past { filter: none; opacity: .85; }
+        .rung.on { filter: none; opacity: 1; border-color: #ffe27a; background: rgba(255, 226, 122, 0.16); box-shadow: 0 0 14px rgba(255, 226, 122, 0.55); transform: scale(1.12); }
+        .rung.open { outline: 2px solid #8fb0ff; outline-offset: 2px; filter: none; opacity: 1; }
+        .rank .stars { color: #ffe27a; letter-spacing: 2px; font-size: 1.05rem; text-shadow: 0 0 8px rgba(255, 226, 122, 0.5); }
+        .rank .stars i { font-style: normal; color: rgba(255, 255, 255, 0.18); text-shadow: none; }
+        .rank .hint { opacity: .75; margin-top: 2px; }
+        .tier-info { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(143, 176, 255, 0.4); font-size: .8rem; line-height: 1.45; }
+        .tier-info ul { margin: 4px 0 0; padding-left: 0; list-style: none; }
+        .big.forfeit { background: linear-gradient(180deg, #8e2424, #6a1a1a); border-color: #c44; }
         .rank small { display: block; color: var(--dim); font-size: .74rem; line-height: 1.45; }
         .rank-tag { color: #c9d4ff; font-weight: 900; }
         .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -237,7 +251,7 @@
         .cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
         .cx-grid .card { min-height: 0; }
         .cx-unit { display: flex; gap: 10px; align-items: center; }
-        .cx-model { position: relative; width: 150px; height: 170px; flex-shrink: 0; border-radius: 14px; overflow: hidden; background: #1c1836; border: 1px solid var(--line); }
+        .cx-model { position: relative; width: min(55%, 240px); min-width: 160px; aspect-ratio: 1 / 0.95; flex-shrink: 0; border-radius: 14px; overflow: hidden; background: #1c1836; border: 1px solid var(--line); }
         .cx-model .u { width: 100%; height: 100%; }
         .cx-unit h3 { margin: 0 0 4px; font-size: 1rem; }
         .cx-stats { width: 100%; border-collapse: collapse; font-size: .78rem; margin: 6px 0; }
@@ -247,7 +261,6 @@
         .cx-trait { padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); margin-bottom: 8px; }
         .cx-trait p { margin: 4px 0; }
         .cx-trait .mini .u { width: 34px; height: 34px; }
-        .pay-line { display: block; margin-top: 3px; font-size: .74rem; color: var(--dim); font-weight: 700; }
         @media (prefers-reduced-motion: reduce) { .label, .num, .ring, .puff, .fu .fig.lunge, .fu .mark { animation-duration: .01s !important; } }
     </style>
 </head>
@@ -275,6 +288,7 @@
     let view3d = null, previewView = null, fightSpeed = 1; // ⚔️ the fight in 3D; 📖 a unit turning in the troop book; ⏩ 1× or 2×
     // 🏆 your rank this season; the season before's ending; a season that's just ended (shown once); this match ranked?; what the last one did to your rank
     let rank = null, lastSeason = null, seasonEnded = null, ranked = false, rankResult = null;
+    let tierOpen = null, forfeited = false; // 🏆 the rank you've tapped on the ladder (its rewards showing); 🏳️ the match just given up
     const me = () => match.players[0];
     const opp = () => (match && W.opponentOf(match, 0)) || null;
 
@@ -293,6 +307,12 @@
         return {
             warbandGet: async () => (st && !st.over ? view() : { ok: true, runId: null, match: null, cat: localCat }),
             warbandStart: async () => { id = Math.random().toString(16).slice(2, 14); st = W.newMatch(localCat, id, { name: "You", skill: 0.3, roundKey: key }); return view(); },
+            warbandForfeit: async (runId) => {
+                if (!st || runId !== id) throw fail(404, "That match doesn't exist.");
+                if (st.over) throw fail(409, "This match is over.");
+                Object.assign(st.players[0], { alive: false, place: W.PLAYERS }); st.over = true;
+                return view({ over: true, forfeit: true, place: W.PLAYERS, reward: null });
+            },
             warbandRound: async (runId, round, actions) => {
                 if (!st || runId !== id) throw fail(404, "That match doesn't exist.");
                 if (round !== st.round) throw fail(409, "That round's been played already.");
@@ -339,8 +359,25 @@
     }
     async function startMatch(fresh, wantRanked) {
         if (busy) return; busy = true; render();
-        try { take(await A.warbandStart(!!fresh, !LOCAL && !!wantRanked)); seasonEnded = null; mode = "plan"; }
+        try { take(await A.warbandStart(!!fresh, !LOCAL && !!wantRanked)); seasonEnded = null; forfeited = false; mode = "plan"; }
         catch (e) { toast(e.message); }
+        busy = false; render();
+    }
+
+    /* 🏳️ giving up: asked first — 8th, no reward (and 🏆 8th's RP in a ranked match) */
+    function forfeitSheet() {
+        if (mode !== "plan" || busy) return;
+        sheet(`<h2>🏳️ Forfeit this match?</h2><p>You finish <b>8th</b>, with <b>no reward</b>. It still counts as one of today's matches${ranked && !LOCAL ? `, and 🏆 Ranked takes 8th's <b>−${Math.abs(W.RANK_POINTS[W.PLAYERS - 1])} RP</b>` : ""}.</p>
+            <button class="big forfeit" style="width:100%" data-do="forfeit-yes">🏳️ Forfeit</button>`);
+    }
+    async function forfeit() {
+        if (mode !== "plan" || busy) return;
+        busy = true; closeSheet();
+        try { const r = await A.warbandForfeit(runId); take(r); forfeited = true; mode = "over"; }
+        catch (e) {
+            toast(e.message || "Couldn't reach the server — try again.");
+            if (e.status === 409 || e.status === 404) { try { const g = await A.warbandGet(); if (g.match) take(g); else mode = "start"; } catch (e2) { } }
+        }
         busy = false; render();
     }
 
@@ -429,11 +466,21 @@
         const r = rank || { rp: 0, best: 0, played: 0 }, g = W.rankProgress(r.rp), days = seasonDaysLeft();
         const ended = seasonEnded ? `<div class="won season${seasonEnded.prize ? "" : " none"}" id="seasonEnded">🏁 ${esc(monthName(seasonEnded.season))}'s season is over — you reached ${tierHtml(seasonEnded.best)}${seasonEnded.prize ? `<small>🎁 Season prize: ${esc(W.rewardText(seasonEnded.prize))} — paid</small>` : `<small>${seasonEnded.played < W.SEASON_MIN ? `No prize — it needs ${W.SEASON_MIN} ranked matches in a season (you played ${seasonEnded.played})` : "No prize for 🥉 Bronze — reach 🥈 Silver for one"}</small>`}</div>` : "";
         const last = !seasonEnded && lastSeason ? `<small>Last season (${esc(monthName(lastSeason.season))}): ${tierHtml(lastSeason.best)}${lastSeason.prize ? ` · ${esc(W.rewardText(lastSeason.prize))}` : ""}</small>` : "";
-        return `${ended}<div class="rank" id="rankCard"><div class="rk-top"><span class="ic">${W.TIERS[g.tier].icon}</span>${W.TIERS[g.tier].name}<span class="rp">${Math.round(r.rp)} RP</span></div>
-            <div class="bar"><b style="width:${g.next == null ? 100 : Math.round(100 * g.into / g.span)}%"></b></div>
-            <small>${g.next == null ? "The top tier" : `${g.span - g.into} RP to ${tierHtml(g.next)}`} · season ends in ${days} day${days === 1 ? "" : "s"}${r.played ? ` · ${r.played} ranked match${r.played === 1 ? "" : "es"} played` : ""}</small>
-            <small>🏆 Ranked: ${pointsLine()} RP. The higher your tier, the sharper the bots.</small>
-            <small>🎁 Season prize, for the best tier you reach (${W.SEASON_MIN}+ ranked matches): ${prizeLine()}. A new month starts you a tier lower.</small>${last}</div>`;
+        const stars = W.rankStars(r.rp);
+        return `${ended}<div class="rank" id="rankCard"><div class="ladder" id="rankLadder">${W.TIERS.map((T, i) => `<button type="button" class="rung${i === g.tier ? " on" : i < g.tier ? " past" : ""}${tierOpen === i ? " open" : ""}" data-tier="${i}" aria-expanded="${tierOpen === i}" aria-label="${T.name}: what it gives">${T.icon}</button>`).join("")}</div>
+            <div class="rk-top"><span class="nm">${W.TIERS[g.tier].name}</span><span class="stars" id="rankStars" aria-label="${stars} of ${W.RANK_STARS} stars">${"★".repeat(stars)}<i>${"★".repeat(W.RANK_STARS - stars)}</i></span><span class="rp">${Math.round(r.rp)} RP</span></div>
+            <small>${g.next == null ? "The top tier" : `${g.span - g.into} RP to ${tierHtml(g.next)}`} · season ends in ${days} day${days === 1 ? "" : "s"}${r.played ? ` · ${r.played} ranked match${r.played === 1 ? "" : "es"} played` : ""}</small>${last}
+            ${tierOpen == null ? `<small class="hint">Tap a rank to see what it gives.</small>` : tierInfoHtml(tierOpen, r.rp)}</div>`;
+    }
+    // 🏆 one rank's rewards (tapped on the ladder): its 🎁 pay, its season prize, its bots, its stars
+    function tierInfoHtml(i, rp) {
+        const T = W.TIERS[i], mine = W.tierOf(rp), prize = W.SEASON_PRIZES[T.id], step = W.starRp(i);
+        const where = i === mine ? "you're here" : i < mine ? "✅ reached" : `${T.at - Math.round(rp)} RP to go`;
+        return `<div class="tier-info" id="tierInfo"><b>${T.icon} ${T.name}</b> · from ${T.at} RP · ${where}<ul>
+            <li>🎁 Every match pays <b>${mult(W.tierPay(i))}</b></li>
+            <li>🏁 Season prize: ${prize ? `<b>${esc(W.rewardText(W.seasonPrize(i)))}</b> (${W.SEASON_MIN}+ ranked matches)` : `none — reach ${tierHtml(1)} for one`}</li>
+            <li>🤖 Ranked bots: ${i === 0 ? "the easiest" : i === W.TIERS.length - 1 ? "the sharpest" : `sharper than ${tierHtml(i - 1)}'s`}</li>
+            <li>★ ${step ? `one every ${step} RP` : `all ${W.RANK_STARS} — the top`}</li></ul></div>`;
     }
     // after a ranked match: what it did to your rank
     function rankResultHtml() {
@@ -447,7 +494,7 @@
         return `<div class="top"><button class="icon-btn" data-do="back" aria-label="Back">←</button>
             <div class="stats">${ranked ? `<span class="rank-tag" title="A Ranked match: your RP move by where you finish">🏆 Ranked</span>` : ""}${LOCAL ? "" : `<button class="tier-chip" data-do="board" title="Your rank this season — tap for the season's board">${W.TIERS[myTier()].icon} ${rank ? Math.round(rank.rp) : 0} RP</button>`}<span>Round ${match.round}</span><span>❤️ ${Math.max(0, p.hp)}</span><span class="gold-pill" id="goldTop" title="Your gold — for buying, refreshing and XP">💰 ${p.gold}</span>
             <span class="xp">Lv ${p.level}${need ? `<i><b style="width:${Math.round(100 * p.xp / need)}%"></b></i>` : " (top)"}</span></div>
-            <button class="icon-btn" data-do="codex" aria-label="Troop book: every unit, team bonus and ability">📖</button><button class="icon-btn" data-do="help" aria-label="How to play">?</button></div>`;
+            <button class="icon-btn" data-do="forfeit" aria-label="Forfeit this match" title="Forfeit: give up this match (8th, no reward)">🏳️</button><button class="icon-btn" data-do="codex" aria-label="Troop book: every unit, team bonus and ability">📖</button><button class="icon-btn" data-do="help" aria-label="How to play">?</button></div>`;
     }
     function playersHtml() {
         const o = opp();
@@ -532,23 +579,19 @@
         if (mode === "error") { app.innerHTML = `<div class="screen"><h1>⚔️ Warband</h1><p>Couldn't load your match: ${esc(err || "")}</p><button class="big main" data-do="retry">Try again</button><button class="big" data-do="back">← Back</button></div>`; return; }
         if (mode === "signin") { app.innerHTML = `<div class="screen"><h1>⚔️ Warband</h1><p>Sign in to play — every match is played on our server, so nobody can fake a win.</p><button class="big" data-do="back">← Back</button></div>`; return; }
         if (mode === "start") {
-            app.innerHTML = `<div class="screen">${LOCAL ? `<p style="color:#ffb8f0">🧪 Practice on this computer — nothing's saved.</p>` : ""}<h1>⚔️ Warband</h1><p>You and 7 rivals, 100 ❤️ each. Last one standing wins — about 10 rounds.</p>
-                <ul><li>💰 Each round you get gold: buy troops and heroes from the shop.</li><li>✨ Three of the same merge into a ★2 — three ★2s into a ★3.</li>
-                <li>👀 You see who you'll fight next, and their team — set yours to beat it.</li>
-                <li>☄️5 over a unit: its own ability (Meteor Strike, Snowball, Healing Veil…) goes off in 5 s; heroes have their ⭐ talents too.</li>
-                <li>🛡️ Same faction (Human, Undead, Mage…) or attack type: team bonuses.</li>
-                <li>⚔️ Then your team fights theirs — lose and you lose ❤️.</li></ul>
-                ${LOCAL ? `<p>🧪 Practice pays no rewards.</p>` : `<p class="rw" id="rewardLine">🎁 <b>Rewards</b> for where you finish — 🥇 🪙 2 · ✨ 250 · 🧰 a chest draw … — every match, no limit.<span class="pay-line">${nextPayLine()}</span></p>`}
-                ${LOCAL ? `<button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Play"}</button>` : `${rankCardHtml()}
-                <div class="modes"><button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Casual"}<small>Bots as usual · no RP</small></button><button class="big ranked" data-do="ranked"${busy ? " disabled" : ""}>${busy ? "Starting…" : "🏆 Ranked"}<small>${tierHtml(W.tierOf(rank ? rank.rp : 0))} bots · RP</small></button></div>`}
-                <div class="links">${LOCAL ? "" : `<button class="big" data-do="board">🏆 Season ranks</button>`}<button class="big" data-do="codex"${LOCAL ? ' style="grid-column:1 / -1"' : ""}>📖 Troops &amp; bonuses</button></div>
+            app.innerHTML = `<div class="screen start"><h1>⚔️ Warband</h1><p class="tagline">You and 7 rivals — buy, merge, fight. Last one standing wins.</p>
+                ${LOCAL ? `<p class="practice">🧪 Practice on this computer — nothing's saved, no rewards.</p>
+                <button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Play"}</button>` : `${rankCardHtml()}
+                <div class="modes"><button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Casual"}<small>Bots as usual · no RP</small></button><button class="big ranked" data-do="ranked"${busy ? " disabled" : ""}>${busy ? "Starting…" : "🏆 Ranked"}<small>${tierHtml(W.tierOf(rank ? rank.rp : 0))} bots · RP</small></button></div>
+                <p class="rw" id="rewardLine">🎁 Every match pays, no limit · ${nextPayLine()}</p>`}
+                <div class="links${LOCAL ? "" : " three"}">${LOCAL ? "" : `<button class="big" data-do="board">🏆 Ranks</button>`}<button class="big" data-do="codex">📖 Troops</button><button class="big" data-do="help">❓ How to play</button></div>
                 <button class="big" data-do="back">← Back</button></div>`;
             return;
         }
         if (mode === "over") {
             const p = me();
-            app.innerHTML = `<div class="screen"><div class="place">${ORD(p.place)}</div><h1>${p.place === 1 ? "🏆 Victory!" : p.place <= 4 ? "Well fought!" : "Knocked out"}</h1>
-                <p>${p.place === 1 ? "Every rival beaten." : `You finished ${ORD(p.place)} of 8, after ${match.round} round${match.round === 1 ? "" : "s"}.`}</p>
+            app.innerHTML = `<div class="screen"><div class="place">${ORD(p.place)}</div><h1>${forfeited ? "🏳️ Forfeited" : p.place === 1 ? "🏆 Victory!" : p.place <= 4 ? "Well fought!" : "Knocked out"}</h1>
+                <p>${forfeited ? `You gave up in round ${match.round}: 8th, no reward${LOCAL ? "" : ` (match ${today || 1} today)`}.` : p.place === 1 ? "Every rival beaten." : `You finished ${ORD(p.place)} of 8, after ${match.round} round${match.round === 1 ? "" : "s"}.`}</p>
                 ${LOCAL ? "" : lastReward ? `<div class="won" id="won">🎁 You won ${esc(W.rewardText(lastReward) || "a little")}<small>${lastPay ? `Match ${today || 1} today: ${lastPay.pct}% · ${tierHtml(lastPay.tier)} ${mult(lastPay.tierPct)}` : ""}</small><small>${nextPayLine()}</small></div>` : ""}
                 ${LOCAL ? "" : rankResultHtml()}
                 ${playersHtml()}
@@ -853,7 +896,7 @@
     }
     function helpSheet() {
         sheet(`<h2>⚔️ How Warband works</h2><ul>
-            <li><b>About 10 rounds.</b> Each round you get 💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), and more on a winning or losing streak.</li>
+            <li><b>You and 7 rivals, 100 ❤️ each — last one standing wins, in about 10 rounds.</b> Each round you get 💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), and more on a winning or losing streak.</li>
             <li><b>Buy</b> from the shop (a unit costs its rarity: 1–5 💰). <b>🔄 Refresh</b> for a new shop (2 💰). <b>🔒 Lock</b> keeps the shop as it is for the next round (till you 🔓 unlock it). <b>⬆️ XP</b> (4 💰) levels you up: more units on the board, rarer ones in the shop.</li>
             <li><b>Three of the same</b> (same ★) merge into one a ★ higher: stronger in every way.</li>
             <li><b>👀 Your next opponent's team</b> is on the top half of the board — put your tanks where they'll hit, and your archers out of reach.</li>
@@ -864,7 +907,7 @@
             <h2>🎁 Rewards</h2><p>${payRule()} Starting again mid-match counts as a match, and pays nothing. What each place pays (all of it, at ×1):</p>
             <p>${Object.entries(W.REWARDS).map(([pl, r]) => `<b>${ORD(+pl)}</b>: ${esc(W.rewardText(W.rewardFor(+pl)))}`).join("<br>")}</p>
             ${LOCAL ? "" : `<h2>🏆 Ranked</h2><p>⚔️ Casual matches are as they always were. 🏆 Ranked ones move your rank points (RP) by where you finish: ${pointsLine()}. Starting again mid-match counts as 8th.</p>
-            <p>${W.TIERS.map(T => `${T.icon} <b>${T.name}</b> ${T.at} RP`).join(" · ")} — the higher your tier, the sharper the bots.</p>
+            <p>${W.TIERS.map(T => `${T.icon} <b>${T.name}</b> ${T.at} RP`).join(" · ")} — the higher your tier, the sharper the bots. Each tier has ${W.RANK_STARS} ★: one for each fifth of the way to the next (${W.TIERS.slice(0, -1).map((T, i) => `${T.icon} ${W.starRp(i)} RP`).join(" · ")}). Tap a rank on the ladder to see what it gives.</p>
             <p>A season is a calendar month. When it ends you start the next a tier lower, and the best tier you reached pays once (if you played ${W.SEASON_MIN} or more ranked matches): ${prizeLine()}. The 🎁 rewards above are paid in both modes. 🏆 Season ranks: everyone's place this month.</p>`}
             <h2>🛡️ Team bonuses</h2>${Object.entries(W.TRAITS).map(([k, T]) => `<p><b>${T.icon} ${T.name}</b> (${T.steps.join(" / ")}): ${esc(T.desc(T.vals.join(" / ")))}</p>`).join("")}
             <h2>⏱ What abilities do</h2>${Object.values(W.ABILITIES).map(a => `<p>${a.icon} ${esc(a.desc)}</p>`).join("")}`);
@@ -918,11 +961,15 @@
     function tap(el) {
         const dl = el.closest("[data-del]"); // ✕ on a unit (hovering, on a computer): that unit, gone — its 💰 back
         if (dl) { const [from, i] = dl.dataset.del.split(":"); sel = null; return act({ t: "sell", from, i: +i }); }
+        const rung = el.closest("[data-tier]"); // 🏆 a rank on the ladder: its rewards, shown (tap again to hide)
+        if (rung) { const i = +rung.dataset.tier; tierOpen = tierOpen === i ? null : i; return render(); }
         const b = el.closest("[data-do]");
         if (b) {
             const d = b.dataset.do;
             if (d === "back") return back();
             if (d === "help") return helpSheet();
+            if (d === "forfeit") return forfeitSheet();
+            if (d === "forfeit-yes") return forfeit();
             if (d === "close") return closeSheet();
             if (d === "retry") { mode = "loading"; render(); return boot(); }
             if (d === "start") return startMatch(false, false);

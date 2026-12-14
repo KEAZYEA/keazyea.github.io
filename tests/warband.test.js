@@ -525,6 +525,12 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         }
         assert.equal(W.payPct(-3), 100); assert.equal(W.tierPay(99), 200); assert.equal(W.tierPay("x"), 100);
     });
+    test("★ 5 stars a tier, one each fifth of the way to the next (40 … 80 RP a star); 👑 Champion: all 5", () => {
+        assert.deepEqual([0, 1, 2, 3, 4, 5].map(W.starRp), [40, 50, 60, 70, 80, null]);
+        const at = { 0: 0, 39: 0, 40: 1, 199: 4, 200: 0, 250: 1, 449: 4, 450: 0, 750: 0, 960: 3, 1099: 4, 1100: 0, 1180: 1, 1499: 4, 1500: 5, 2400: 5 };
+        Object.entries(at).forEach(([rp, n]) => assert.equal(W.rankStars(+rp), n, rp + " RP"));
+        for (let rp = 0; rp < 1500; rp++) { const g = W.rankProgress(rp); assert.equal(W.rankStars(rp), Math.floor(g.into * 5 / g.span), rp + " RP"); }
+    });
     test("🏆 the rank rules: RP by place, six tiers, a season a month (a tier lower to start), small season prizes", () => {
         assert.deepEqual(W.RANK_POINTS, [40, 30, 20, 10, -5, -15, -25, -30]);
         assert.deepEqual(W.TIERS.map(t => [t.name, t.at]), [["Bronze", 0], ["Silver", 200], ["Gold", 450], ["Platinum", 750], ["Diamond", 1100], ["Champion", 1500]]);
@@ -711,6 +717,43 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
             assert.deepEqual(r.body.rankResult.ended, { season: "2026-12", best: 2, played: 9, prize: W.seasonPrize(2) });
             assert.deepEqual(r.body.rankResult.rank, { season: "2027-01", rp: 240, best: 1, played: 1 }, "Silver's start (200), +40 for 1st");
             assert.equal(inv().stardust, 200 + 300, "🥇 Gold's ✨ 200 — and 1st place's ✨ 250 × 1.2 (the new season starts you at 🥈 Silver)");
+        });
+    });
+    test("🏳️ forfeit: 8th, nothing paid, one of today's matches; 🏆 ranked: 8th's RP — once, and only your own", async () => {
+        await withClock(at(2026, 12, 11), async () => {
+            db._data.set("tokenWallets/player1", { balance: 0, lifetimeEarned: 0 });
+            db._data.set("inventories/player1", { stardust: 0, freeDraws: 0, hearts: 0 });
+            db._data.set("warbandPlayers/player1", { rank: { season: "2026-12", rp: 500, best: 2, played: 3 } });
+            const s = await act({ action: "wbStart", ranked: true });
+            const f = await act({ action: "wbForfeit", runId: s.body.runId });
+            assert.equal(f.status, 200, JSON.stringify(f.body));
+            assert.deepEqual([f.body.over, f.body.forfeit, f.body.ranked, f.body.place, f.body.reward, f.body.today], [true, true, true, 8, null, 1]);
+            assert.deepEqual([f.body.match.players[0].place, f.body.match.players[0].alive], [8, false]);
+            assert.deepEqual(f.body.rankResult, { before: 500, rank: { season: "2026-12", rp: 470, best: 2, played: 4 }, change: -30 }, "🏆 8th's −30 RP");
+            assert.deepEqual(player().rank, { season: "2026-12", rp: 470, best: 2, played: 4 });
+            assert.deepEqual([player().active, player().last.place, player().last.forfeit, player().last.reward], [null, 8, true, null]);
+            const run = db._data.get("warbandRuns/" + s.body.runId);
+            assert.deepEqual([run.over, run.forfeit, run.place, run.reward, JSON.parse(run.state).players[0].place], [true, true, 8, null, 8]);
+            assert.deepEqual([inv().stardust, inv().freeDraws, inv().hearts, wallet().balance], [0, 0, 0, 0], "nothing paid");
+            // once only; no round after it; no match to come back to
+            assert.equal((await act({ action: "wbForfeit", runId: s.body.runId })).status, 409, "given up twice: refused");
+            assert.equal((await act({ action: "wbRound", runId: s.body.runId, round: 1, actions: [] })).status, 409);
+            assert.equal((await act({ action: "wbGet" })).body.match, null);
+            // ⚔️ casual: your rank stays as it is — but it's still one of today's matches
+            const c = await act({ action: "wbStart" });
+            const f2 = await act({ action: "wbForfeit", runId: c.body.runId });
+            assert.deepEqual([f2.status, f2.body.today, f2.body.rankResult, f2.body.ranked], [200, 2, undefined, false]);
+            assert.deepEqual(player().rank, { season: "2026-12", rp: 470, best: 2, played: 4 });
+            const m = await playOut(await act({ action: "wbStart" }));
+            assert.deepEqual([m.body.today, m.body.pay.pct], [3, 100], "the next is today's 3rd");
+            // someone else's, a made-up one, no sign-in
+            const o = await act({ action: "wbStart" });
+            db._data.set("users/player2", { name: "Bo" });
+            assert.equal((await act({ action: "wbForfeit", runId: o.body.runId }, "player2-token")).status, 404);
+            assert.equal((await act({ action: "wbForfeit", runId: "0".repeat(24) })).status, 404);
+            assert.equal((await act({ action: "wbForfeit", runId: "nope" })).status, 400);
+            assert.equal((await call("games.js", { body: { action: "wbForfeit", runId: o.body.runId } })).status, 401);
+            assert.equal(db._data.get("warbandRuns/" + o.body.runId).over, false, "…and it's still on");
         });
     });
     test("someone else's match, a made-up one, no sign-in — refused", async () => {

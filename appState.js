@@ -1120,6 +1120,7 @@ async function signOutUser() {
     // a round's moves (then the round's played), the match you're in (or none)
     const warbandStart = (fresh, ranked) => callGamesApi("wbStart", { ...(fresh ? { fresh: true } : {}), ...(ranked ? { ranked: true } : {}) }); // 🏆 ranked: a Ranked match (your RP move by your place)
     const warbandRound = (runId, round, actions) => callGamesApi("wbRound", { runId, round, actions });
+    const warbandForfeit = (runId) => callGamesApi("wbForfeit", { runId }); // 🏳️ give up this match: 8th, no reward
     const warbandGet = () => callGamesApi("wbGet");
     const warbandBoard = () => callGamesApi("wbBoard"); // 🏆 this season's Warband ranks: the top 50 and your place
     // Wakes the games server up while the page loads (errors don't matter).
@@ -6051,7 +6052,7 @@ async function maybeRefreshAd(containerId) {
         uploadChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandGet, warbandBoard, gamesPing, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gamesPing, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items

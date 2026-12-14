@@ -221,6 +221,18 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return this;
     };
     Model.prototype.done = function () {
+        // 📐 its shape: each bone's corners, once each (glows left out) — the troop book poses them
+        // to fit the model in its frame
+        const corner = new Set(), bonePts = {};
+        Object.values(this.g).forEach(x => {
+            if (x.blend === 2) return;
+            const q = x.geo.p, list = bonePts[x.bone] = bonePts[x.bone] || [];
+            for (let i = 0; i < q.length; i += 3) {
+                const v = [q[i], q[i + 1], q[i + 2]], key = x.bone + ":" + v.map(n => Math.round(n * 100)).join(",");
+                if (!corner.has(key)) { corner.add(key); list.push(v); }
+            }
+        });
+        this.bonePts = Object.keys(bonePts).length ? bonePts : { root: [[0, 0, 0], [0, this.height, 0]] };
         this.groups = Object.values(this.g).filter(x => x.geo.p.length).map(x => ({ bone: x.bone, col: x.col, em: x.em, blend: x.blend, alpha: x.alpha, mesh: this.eng.mesh(x.geo) }));
         delete this.g;
         // the bones in an order where each comes after its parent
@@ -922,11 +934,84 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     }
 
     /* ---------------- one unit, turning on a stand (📖 the troop book) ---------------- */
+    /* 📐 the troop book's camera: as close as it can be with the whole model, on its stand, inside
+       the frame — at every turn, and in every move it makes there (standing, every stage of its
+       attack and of its ability, wings up and down) — and centred top to bottom. */
+    const PV_FOV = 0.6, PV_PITCH = 0.3, PV_EDGE = 0.9, PV_TURNS = 32, PV_LUNGE = 0.3, SQUAD_AT = [[-0.2, 0.12], [0.2, 0.12], [0, -0.18]], SQUAD_K = 0.62;
+    // each bone's matrix in this pose, as the book draws it (one set per squad member)
+    function previewMats(M, s, pose) {
+        const root = at(0, (M.fly || 0) + pose.lift, 0); sc(root, s, s, s); tr(root, 0, 0, pose.lunge * PV_LUNGE);
+        const roots = M.squad ? SQUAD_AT.map(([ox, oz]) => sc(tr(cp(root), ox / SQUAD_K, 0, oz / SQUAD_K), SQUAD_K, SQUAD_K, SQUAD_K)) : [root];
+        return roots.map(Rt => { const mats = { root: Rt }; M.order.forEach(b => { const par = M.parent[b], pv = M.piv[b], pp = M.piv[par] || [0, 0, 0]; mats[b] = mul(tr(cp(mats[par]), pv[0] - pp[0], pv[1] - pp[1], pv[2] - pp[2]), boneTurn(M, b, pose)); }); return mats; });
+    }
+    // every corner of the model in this pose
+    function posedPoints(M, s, pose) {
+        const out = [];
+        previewMats(M, s, pose).forEach(mats => Object.keys(M.bonePts).forEach(b => { const m = mats[b]; if (m) M.bonePts[b].forEach(p => out.push([m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]])); }));
+        return out;
+    }
+    // the moves it makes in the book: standing, its wings and tail at each point of their swing; each
+    // stage of its attack and of its ability, with its wings all the way up and all the way down
+    function previewPoses(M) {
+        const u = { model: M, walk: 0, walkAmt: 0, seed: 1, atkAt: -9, castAt: -9, hitAt: -9, stunned: false, feared: false }, out = [];
+        const peaks = [(Math.PI / 2 - 1) / 7, (3 * Math.PI / 2 - 1) / 7, (Math.PI / 2 - 1) / 3, (3 * Math.PI / 2 - 1) / 3];
+        peaks.forEach(now => out.push(poseOf(u, now)));
+        for (let k = 0; k < 12; k++) out.push(poseOf(u, k * 0.3));
+        peaks.forEach(now => {
+            [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.75, 0.9].forEach(ka => out.push(poseOf({ ...u, atkAt: now - ka * 0.36 }, now)));
+            [0.2, 0.35, 0.5, 0.65, 0.8].forEach(kc => out.push(poseOf({ ...u, castAt: now - kc * 0.62 }, now)));
+        });
+        return out;
+    }
+    // As it turns, a point sweeps a ring round the middle: all that matters is how high it is and how
+    // far out. So: the farthest out at each height (every 2 cm), over every pose, and the stand's rim.
+    function previewRings(M, s) {
+        const far = new Map();
+        const add = (r, y) => { const k = Math.round(y * 50); if (!(far.get(k) >= r)) far.set(k, r); };
+        previewPoses(M).forEach(pose => posedPoints(M, s, pose).forEach(p => add(Math.hypot(p[0], p[2]), p[1])));
+        add(0.56, 0); add(0.5, -0.14);
+        return [...far].map(([k, r]) => [r * 1.02, k / 50]);
+    }
+    function previewCam(d, ty, yaw) { return [Math.sin(yaw) * Math.cos(PV_PITCH) * d, ty + Math.sin(PV_PITCH) * d, Math.cos(yaw) * Math.cos(PV_PITCH) * d]; }
+    // where a point lands on screen (-1…1 each way), or null if it's behind the camera
+    function ndcOf(m, p) {
+        const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+        if (w < 0.05) return null;
+        return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w, (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w];
+    }
+    function previewFit(M, s, aspect, rings) {
+        const P = persp(PV_FOV, aspect, 0.1, 80), rr = rings || previewRings(M, s);
+        const xyz = new Float64Array(PV_TURNS * rr.length * 3);
+        for (let t = 0, k = 0; t < PV_TURNS; t++) { const a = t / PV_TURNS * Math.PI * 2, c = Math.cos(a), n = Math.sin(a); for (const [r, y] of rr) { xyz[k++] = c * r; xyz[k++] = y; xyz[k++] = n * r; } }
+        const span = (d, ty) => {
+            const m = mul(P, lookAt(previewCam(d, ty, 0), [0, ty, 0], [0, 1, 0]));
+            let x = 0, lo = Infinity, hi = -Infinity;
+            for (let i = 0; i < xyz.length; i += 3) {
+                const X = xyz[i], Y = xyz[i + 1], Z = xyz[i + 2], w = m[3] * X + m[7] * Y + m[11] * Z + m[15];
+                if (w < 0.05) return null;
+                const sx = Math.abs((m[0] * X + m[4] * Y + m[8] * Z + m[12]) / w), sy = (m[1] * X + m[5] * Y + m[9] * Z + m[13]) / w;
+                if (sx > x) x = sx; if (sy < lo) lo = sy; if (sy > hi) hi = sy;
+            }
+            return { x, lo, hi };
+        };
+        const fits = (d, ty) => { const q = span(d, ty); return !!q && q.x <= PV_EDGE && q.lo >= -PV_EDGE && q.hi <= PV_EDGE; };
+        let y0 = Infinity, y1 = -Infinity; rr.forEach(([, y]) => { y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+        let ty = (y0 + y1) / 2, d = 3;
+        for (let pass = 0; pass < 3; pass++) {
+            let a = 0.3, b = 60;
+            for (let i = 0; i < 22; i++) { const mid = (a + b) / 2; if (fits(mid, ty)) b = mid; else a = mid; }
+            d = b;
+            const q = span(d, ty);
+            ty += (q.hi + q.lo) / 2 * d * Math.tan(PV_FOV / 2);   // centre it top to bottom
+        }
+        while (!fits(d, ty)) d *= 1.02;
+        return { d, ty };
+    }
     function preview(host, c, stars) {
         host.innerHTML = "";
         const canvas = document.createElement("canvas"); canvas.className = "w3-canvas"; host.appendChild(canvas);
         const eng = new Engine(canvas), S = sharedMeshes(eng), M = buildModel(eng, c);
-        let alive = true, raf = 0, t0 = performance.now(), yaw = 0.6, drag = null;
+        let alive = true, raf = 0, t0 = performance.now(), yaw = 0.6, drag = null, fit = null, rings = null;
         const stand = new Geo().cyl(0.5, 0.56, 0.14, 16, at(0, -0.07, 0)); const standM = eng.mesh(stand);
         canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, yaw }; });
         const up = () => { drag = null; }; window.addEventListener("pointerup", up);
@@ -940,23 +1025,21 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             if (!drag) yaw += 0.008;
             // now and then: an attack, or its ability
             const cyc = now % 4.5; if (cyc < 0.02) u.atkAt = now; if (Math.abs(cyc - 2.4) < 0.02) u.castAt = now;
-            const s = (M.scale || 1) * (1 + ((stars || 1) - 1) * 0.13), h = (M.height * s + (M.fly || 0));
-            const dd = 3.0 * Math.max(1, h * 0.95) * (M.wide ? 1.35 : 1);
-            const P = persp(0.6, r.width / Math.max(1, r.height), 0.1, 40), eye = [Math.sin(yaw) * dd, h * 0.75 + 0.9, Math.cos(yaw) * dd], vp = mul(P, lookAt(eye, [0, h * 0.5, 0], [0, 1, 0]));
+            const s = (M.scale || 1) * (1 + ((stars || 1) - 1) * 0.13), asp = r.width / Math.max(1, r.height);
+            if (!fit || fit.asp !== asp) { rings = rings || previewRings(M, s); fit = { asp, ...previewFit(M, s, asp, rings) }; }
+            const P = persp(PV_FOV, asp, 0.1, 80), eye = previewCam(fit.d, fit.ty, yaw), vp = mul(P, lookAt(eye, [0, fit.ty, 0], [0, 1, 0]));
             eng.bg = hex("#1c1836");
             eng.draw(standM, ID(), hex("#3a3258"), 0);
             eng.draw(S.thinRing, sc(at(0, 0.01, 0), 0.52, 1, 0.52), hex(M.trim), 1, 0.9, 2);
-            const pose = poseOf(u, now), root = at(0, (M.fly || 0) + pose.lift, 0); sc(root, s, s, s); tr(root, 0, 0, pose.lunge);
-            const roots = M.squad ? [[-0.2, 0.12], [0.2, 0.12], [0, -0.18]].map(([ox, oz]) => sc(tr(cp(root), ox / 0.62, 0, oz / 0.62), 0.62, 0.62, 0.62)) : [root];
-            roots.forEach(R => { const mats = { root: R }; M.order.forEach(b => { const par = M.parent[b], pv = M.piv[b], pp = M.piv[par] || [0, 0, 0]; mats[b] = mul(tr(cp(mats[par]), pv[0] - pp[0], pv[1] - pp[1], pv[2] - pp[2]), boneTurn(M, b, pose)); }); M.groups.forEach(g => eng.draw(g.mesh, mats[g.bone], g.col, g.em, g.alpha, g.blend)); });
+            previewMats(M, s, poseOf(u, now)).forEach(mats => M.groups.forEach(g => eng.draw(g.mesh, mats[g.bone], g.col, g.em, g.alpha, g.blend)));
             eng.frame(vp, eye);
             raf = requestAnimationFrame(frame);
         }
         raf = requestAnimationFrame(frame);
-        return { model: { body: M.body, weapon: M.weapon, squad: M.squad }, destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); eng.free(); host.innerHTML = ""; } };
+        return { model: { body: M.body, weapon: M.weapon, squad: M.squad }, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); eng.free(); host.innerHTML = ""; } };
     }
 
-    const api = { supported, fight, preview, weaponOf, bodyOf, _m: { mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc } };
+    const api = { supported, fight, preview, weaponOf, bodyOf, _m: { mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, buildModel, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);
