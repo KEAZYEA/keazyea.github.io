@@ -96,8 +96,10 @@ function memoryFirestore() {
             count: () => ({ get: async () => { const r = await colRef(c, filters, order, max).get(); return { data: () => ({ count: r.size }) }; } }),
             get: async () => {
                 let docs = [...data.keys()].filter(k => k.startsWith(c + "/") && !k.slice(c.length + 1).includes("/")).map(snap);
-                docs = docs.filter(d => filters.every(([f, v]) => d.data()[f] === v));
-                if (order) docs.sort((a, b) => (a.data()[order[0]] > b.data()[order[0]] ? 1 : -1) * (order[1] === "desc" ? -1 : 1));
+                // (a field can be a path into a map: "rank.rp"; ordering by one leaves out documents without it, like Firestore)
+                const field = (d, f) => f.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), d.data());
+                docs = docs.filter(d => filters.every(([f, v]) => field(d, f) === v));
+                if (order) docs = docs.filter(d => field(d, order[0]) !== undefined).sort((a, b) => (field(a, order[0]) > field(b, order[0]) ? 1 : -1) * (order[1] === "desc" ? -1 : 1));
                 return { docs: docs.slice(0, max), size: Math.min(docs.length, max), empty: !docs.length };
             }
         };

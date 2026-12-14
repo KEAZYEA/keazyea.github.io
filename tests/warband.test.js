@@ -507,19 +507,55 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         assert.deepEqual(W.rewardFor(8), { tokens: 0, stardust: 25, hearts: 0, draws: 0 });
         assert.equal(W.rewardText(W.rewardFor(1)), "🪙 2 · ✨ 250 · 🧰 1 chest draw");
         for (let p = 1; p < 8; p++) assert.ok(W.rewardFor(p).stardust >= W.rewardFor(p + 1).stardust, "a better place never pays less");
-        assert.equal(W.DAILY_REWARDS, 3);
+    });
+    test("🎁 no limit a day — the first 3 pay it all, then 10% less a match, never under 20%; your tier multiplies it (×1 … ×2)", () => {
+        assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 50].map(W.payPct), [100, 100, 100, 90, 80, 70, 60, 50, 40, 30, 20, 20, 20]);
+        assert.deepEqual(W.TIER_PAY, [100, 120, 140, 160, 180, 200], "Bronze ×1, Silver ×1.2, Gold ×1.4, Platinum ×1.6, Diamond ×1.8, Champion ×2");
+        assert.equal(W.TIER_PAY.length, W.TIERS.length);
+        assert.deepEqual(W.rewardFor(1, 2, 0), W.rewardFor(1), "the 3rd match today: all of it");
+        assert.deepEqual(W.rewardFor(1, 3, 0), { tokens: 1, stardust: 225, hearts: 0, draws: 0 }, "the 4th: 90% (🪙 and 🧰 rounded down)");
+        assert.deepEqual(W.rewardFor(8, 99, 0), { tokens: 0, stardust: 5, hearts: 0, draws: 0 }, "the 100th: still 20%");
+        assert.deepEqual(W.rewardFor(1, 0, 5), { tokens: 4, stardust: 500, hearts: 0, draws: 2 }, "👑 Champion: double");
+        assert.deepEqual(W.rewardFor(3, 4, 2), { tokens: 0, stardust: 134, hearts: 3, draws: 0 }, "🥇 Gold, 5th match: 120 × 80% × 1.4");
+        for (let n = 0; n < 15; n++) for (let t = 0; t < 6; t++) {
+            const r = W.rewardFor(1, n, t);
+            assert.ok(r.stardust > 0, "every match pays something");
+            if (n) assert.ok(r.stardust <= W.rewardFor(1, n - 1, t).stardust, "never more than the match before");
+            if (t) assert.ok(r.stardust >= W.rewardFor(1, n, t - 1).stardust, "a higher tier never pays less");
+        }
+        assert.equal(W.payPct(-3), 100); assert.equal(W.tierPay(99), 200); assert.equal(W.tierPay("x"), 100);
+    });
+    test("🏆 the rank rules: RP by place, six tiers, a season a month (a tier lower to start), small season prizes", () => {
+        assert.deepEqual(W.RANK_POINTS, [40, 30, 20, 10, -5, -15, -25, -30]);
+        assert.deepEqual(W.TIERS.map(t => [t.name, t.at]), [["Bronze", 0], ["Silver", 200], ["Gold", 450], ["Platinum", 750], ["Diamond", 1100], ["Champion", 1500]]);
+        for (let i = 1; i < W.TIERS.length; i++) assert.ok(W.TIERS[i].skill > W.TIERS[i - 1].skill, "each tier's bots sharper");
+        assert.deepEqual([W.tierOf(0), W.tierOf(199), W.tierOf(200), W.tierOf(1499), W.tierOf(1500), W.tierOf(-5), W.tierOf("x")], [0, 0, 1, 4, 5, 0, 0]);
+        assert.equal(W.seasonOf("2026-12-31"), "2026-12");
+        assert.deepEqual([W.seasonStartRp(0), W.seasonStartRp(260), W.seasonStartRp(1800)], [0, 0, 1100], "a tier lower, never below Bronze");
+        assert.deepEqual(W.seasonPrize(0), { tokens: 0, stardust: 0, hearts: 0, draws: 0 });
+        assert.deepEqual(W.seasonPrize(1), { tokens: 0, stardust: 100, hearts: 0, draws: 0 });
+        assert.deepEqual(W.seasonPrize(5), { tokens: 5, stardust: 500, hearts: 0, draws: 0 });
+        assert.ok(Object.values(W.SEASON_PRIZES).every(p => (p.tokens || 0) <= 5), "🪙 5 at most, once a month");
+        let r = W.rankFor(null, "2026-12").rank; [1, 1, 1, 1, 1].forEach(pl => { r = W.rankAfter(r, pl); });
+        assert.deepEqual(r, { season: "2026-12", rp: 200, best: 1, played: 5 });
+        r = W.rankAfter(r, 8); assert.deepEqual(r, { season: "2026-12", rp: 170, best: 1, played: 6 }, "dropping back keeps the best tier reached");
+        assert.deepEqual(W.rankFor({ season: "junk", rp: 5000 }, "2026-12").rank, { season: "2026-12", rp: 0, best: 0, played: 0 }, "a saved rank that makes no sense starts again");
+        assert.deepEqual(W.rankFor({ season: "2026-12", rp: 1e9, best: 99, played: -3 }, "2026-12").rank, { season: "2026-12", rp: 99999, best: 5, played: 0 });
+        assert.deepEqual(W.rankFor({ season: "2027-01", rp: 300, best: 1, played: 2 }, "2026-12").ended, null, "a clock that's behind: no new season");
+        assert.deepEqual(W.rankProgress(260), { tier: 1, next: 2, into: 60, span: 250 });
+        assert.equal(W.rankProgress(2000).next, null);
     });
     test("🎁 a match ends: its place's reward is paid, there and then — 1st: 🪙 (earned), ✨ and a 🧰 chest draw", async () => {
         db._data.set("tokenWallets/player1", { balance: 5, lifetimeEarned: 1 });
         db._data.set("inventories/player1", { stardust: 100, freeDraws: 0, hearts: 2 });
         const start = await act({ action: "wbStart" });
-        assert.equal(start.body.rewardsLeft, 3, "3 rewarded matches today");
+        assert.equal(start.body.today, 0, "no matches today yet");
         winNext(start.body.runId);
         const r = await act({ action: "wbRound", runId: start.body.runId, round: start.body.match.round, actions: [] });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         assert.deepEqual([r.body.over, r.body.place], [true, 1]);
         assert.deepEqual(r.body.reward, W.rewardFor(1));
-        assert.equal(r.body.rewardsLeft, 2);
+        assert.deepEqual([r.body.today, r.body.pay], [1, { pct: 100, tier: 0, tierPct: 100 }]);
         assert.deepEqual([wallet().balance, wallet().lifetimeEarned], [7, 3], "🪙 2 into the wallet, counted as earned");
         assert.deepEqual([inv().stardust, inv().freeDraws, inv().hearts], [350, 1, 2]);
         assert.deepEqual(db._data.get("warbandRuns/" + start.body.runId).reward, W.rewardFor(1));
@@ -527,32 +563,155 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         assert.equal((await act({ action: "wbRound", runId: start.body.runId, round: r.body.match.round, actions: [] })).status, 409);
         assert.equal(inv().stardust, 350);
     });
-    test("🎁 only the first 3 matches a day pay; starting again mid-match uses one (and pays nothing); a new day, 3 more", async () => {
+    test("🎁 every match pays — less after the day's first 3; starting again mid-match counts as one (and pays nothing); a new day, full pay again", async () => {
         const realNow = Date.now;
         try {
             Date.now = () => Date.UTC(2026, 11, 2, 4); // a Wednesday, noon in Singapore
             const m1 = await playOut(await act({ action: "wbStart" }));
-            assert.deepEqual([m1.body.place, m1.body.reward, m1.body.rewardsLeft], [8, W.rewardFor(8), 2], "fielding nobody: 8th — ✨ 25");
+            assert.deepEqual([m1.body.place, m1.body.reward, m1.body.today], [8, W.rewardFor(8), 1], "fielding nobody: 8th — ✨ 25");
             assert.equal(inv().stardust, 25);
-            // starting again mid-match: given up, 8th, nothing paid, one used
+            // starting again mid-match: given up, 8th, nothing paid, but it counts
             await act({ action: "wbStart" });
             const again = await act({ action: "wbStart", fresh: true });
-            assert.equal(again.body.rewardsLeft, 1, "the one given up used one");
+            assert.equal(again.body.today, 2, "the one given up counts");
             assert.equal(inv().stardust, 25, "…and paid nothing");
             const m3 = await playOut(again);
-            assert.deepEqual([m3.body.reward, m3.body.rewardsLeft], [W.rewardFor(8), 0]);
+            assert.deepEqual([m3.body.reward, m3.body.today, m3.body.pay.pct], [W.rewardFor(8), 3, 100], "the 3rd: still all of it");
             assert.equal(inv().stardust, 50);
             const m4 = await playOut(await act({ action: "wbStart" }));
-            assert.deepEqual([m4.body.over, m4.body.reward, m4.body.rewardsLeft], [true, null, 0], "the 4th: played, not paid");
-            assert.equal(inv().stardust, 50);
-            assert.equal((await act({ action: "wbGet" })).body.rewardsLeft, 0);
+            assert.deepEqual([m4.body.over, m4.body.reward, m4.body.today, m4.body.pay.pct], [true, { tokens: 0, stardust: 23, hearts: 0, draws: 0 }, 4, 90], "the 4th: paid — 90%");
+            assert.equal(inv().stardust, 73);
+            for (let n = 5; n <= 12; n++) {
+                const m = await playOut(await act({ action: "wbStart" }));
+                assert.deepEqual([m.body.today, m.body.pay.pct, m.body.reward.stardust], [n, W.payPct(n - 1), Math.round(25 * W.payPct(n - 1) / 100)], "match " + n);
+            }
+            assert.equal(inv().stardust, 73 + [80, 70, 60, 50, 40, 30, 20, 20].reduce((t, p) => t + Math.round(25 * p / 100), 0), "…down to 20%, and no lower");
+            assert.equal((await act({ action: "wbGet" })).body.today, 12);
             // the next day
             Date.now = () => Date.UTC(2026, 11, 3, 4);
-            assert.equal((await act({ action: "wbGet" })).body.rewardsLeft, 3, "a new day: 3 more");
-            const m5 = await playOut(await act({ action: "wbStart" }));
-            assert.deepEqual(m5.body.reward, W.rewardFor(8));
-            assert.equal(inv().stardust, 75);
+            assert.equal((await act({ action: "wbGet" })).body.today, 0, "a new day");
+            const before = inv().stardust, m5 = await playOut(await act({ action: "wbStart" }));
+            assert.deepEqual([m5.body.reward, m5.body.pay.pct], [W.rewardFor(8), 100]);
+            assert.equal(inv().stardust, before + 25);
         } finally { Date.now = realNow; }
+    });
+    test("🎁 your tier multiplies it: 💎 Diamond's 1st is ×1.8", async () => {
+        db._data.set("tokenWallets/player1", { balance: 0, lifetimeEarned: 0 });
+        db._data.set("inventories/player1", { stardust: 0, freeDraws: 0, hearts: 0 });
+        const season = W.seasonOf(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10));
+        db._data.set("warbandPlayers/player1", { rank: { season, rp: 1200, best: 4, played: 3 } });
+        const start = await act({ action: "wbStart" });
+        winNext(start.body.runId);
+        const r = await act({ action: "wbRound", runId: start.body.runId, round: start.body.match.round, actions: [] });
+        assert.deepEqual([r.body.place, r.body.reward, r.body.pay], [1, { tokens: 3, stardust: 450, hearts: 0, draws: 1 }, { pct: 100, tier: 4, tierPct: 180 }]);
+        assert.deepEqual([wallet().balance, inv().stardust, inv().freeDraws], [3, 450, 1]);
+    });
+    test("🏆 the season's board: the top players this month by RP, your place — older seasons and Casual-only players left out, no uids", async () => {
+        const season = W.seasonOf(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10));
+        const P = (rp, played, name, s = season) => ({ name, rank: { season: s, rp, best: W.tierOf(rp), played }, updatedAt: 1 });
+        db._data.set("warbandPlayers/a", P(900, 12, "Ana"));
+        db._data.set("warbandPlayers/b", P(1600, 30, "Bo"));
+        db._data.set("warbandPlayers/c", P(5000, 40, "Old Champ", "2020-01"));
+        db._data.set("warbandPlayers/d", { name: "Casual Dee", active: null });
+        db._data.set("warbandPlayers/e", P(900, 8, ""));
+        db._data.set("publicProfiles/e", { name: "Eve" });
+        db._data.set("warbandPlayers/player1", P(260, 6, "Me"));
+        const r = await act({ action: "wbBoard" });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.deepEqual(r.body.top.map(x => [x.place, x.name, x.rp, x.tier, x.played, !!x.me]), [[1, "Bo", 1600, 5, 30, false], [2, "Eve", 900, 3, 8, false], [3, "Ana", 900, 3, 12, false], [4, "Me", 260, 1, 6, true]],
+            "by RP (a tie: fewer matches first); last month's champion and a Casual-only player aren't on it; a name from the profile if none was saved");
+        assert.equal(r.body.you.place, 4);
+        assert.equal(r.body.you.rank.rp, 260);
+        assert.ok(!JSON.stringify(r.body).includes('"uid"'), "no uids");
+        assert.equal((await act({ action: "wbBoard" }, null)).status, 401, "signed in only");
+    });
+    test("📖 no match: the units still come (for the troop book)", async () => {
+        const g = await act({ action: "wbGet" });
+        assert.deepEqual([g.body.match, Object.keys(g.body.cat).length], [null, 75]);
+    });
+    test("🏆 a match started saves your name, for the board", async () => {
+        db._data.set("publicProfiles/player1", { name: "Zed" });
+        await act({ action: "wbStart" });
+        assert.equal(player().name, "Zed");
+    });
+    // 🏆 ranks
+    const player = () => db._data.get("warbandPlayers/player1") || {};
+    const at = (y, m, d) => Date.UTC(y, m - 1, d, 4); // (noon in Singapore)
+    async function withClock(ms, fn) { const realNow = Date.now; Date.now = () => ms; try { return await fn(); } finally { Date.now = realNow; } }
+    test("🏆 your rank: Bronze, 0 RP this season, to start — Casual matches keep it; a ranked one moves it by your place", async () => {
+        await withClock(at(2026, 12, 11), async () => {
+            const g = await act({ action: "wbGet" });
+            assert.deepEqual(g.body.rank, { season: "2026-12", rp: 0, best: 0, played: 0 });
+            const casual = await act({ action: "wbStart" });
+            assert.equal(casual.body.ranked, false); assert.equal(db._data.get("warbandRuns/" + casual.body.runId).ranked, false);
+            winNext(casual.body.runId);
+            const c = await act({ action: "wbRound", runId: casual.body.runId, round: casual.body.match.round, actions: [] });
+            assert.deepEqual([c.body.place, c.body.rankResult], [1, undefined], "Casual: 1st, and no RP");
+            assert.deepEqual(player().rank, { season: "2026-12", rp: 0, best: 0, played: 0 });
+            const ranked = await act({ action: "wbStart", ranked: true });
+            assert.equal(ranked.body.ranked, true); assert.equal(db._data.get("warbandRuns/" + ranked.body.runId).ranked, true);
+            assert.equal((await act({ action: "wbGet" })).body.ranked, true, "carried on later, it's still ranked");
+            winNext(ranked.body.runId);
+            const r = await act({ action: "wbRound", runId: ranked.body.runId, round: ranked.body.match.round, actions: [] });
+            assert.equal(r.body.place, 1);
+            assert.deepEqual(r.body.rankResult, { before: 0, rank: { season: "2026-12", rp: 40, best: 0, played: 1 }, change: 40 });
+            assert.deepEqual(player().rank, { season: "2026-12", rp: 40, best: 0, played: 1 });
+            assert.deepEqual([player().last.ranked, player().last.rp], [true, 40]);
+            assert.deepEqual(r.body.reward, W.rewardFor(1), "…and the day's reward, the same as Casual");
+        });
+    });
+    test("🏆 the bots in a ranked match are as sharp as your tier (Champion: about 0.92); Casual: about 0.3", async () => {
+        db._data.set("warbandPlayers/player1", { rank: { season: W.seasonOf(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)), rp: 1600, best: 5, played: 9 } });
+        const skills = (runId) => JSON.parse(db._data.get("warbandRuns/" + runId).state).players.slice(1).map(p => p.bot.skill);
+        const ranked = await act({ action: "wbStart", ranked: true });
+        skills(ranked.body.runId).forEach(k => assert.ok(Math.abs(k - 0.92) <= 0.151, `ranked, Champion: ${k}`));
+        const casual = await act({ action: "wbStart", fresh: true });
+        skills(casual.body.runId).forEach(k => assert.ok(Math.abs(k - 0.3) <= 0.151, `casual: ${k}`));
+        assert.equal(player().rank.rp, 1570, "giving up the ranked one (to start again) cost 8th's 30 RP");
+    });
+    test("🏆 giving up a ranked match is 8th for your rank too; RP never go below 0", async () => {
+        await withClock(at(2026, 12, 11), async () => {
+            db._data.set("warbandPlayers/player1", { rank: { season: "2026-12", rp: 20, best: 0, played: 3 } });
+            await act({ action: "wbStart", ranked: true });
+            await act({ action: "wbStart", ranked: true, fresh: true });
+            assert.deepEqual(player().rank, { season: "2026-12", rp: 0, best: 0, played: 4 });
+        });
+    });
+    test("🏆 a new month: a new season, a tier lower — and the last one's prize for the best tier you reached, paid once", async () => {
+        db._data.set("tokenWallets/player1", { balance: 5, lifetimeEarned: 1 });
+        db._data.set("inventories/player1", { stardust: 100 });
+        db._data.set("warbandPlayers/player1", { rank: { season: "2026-11", rp: 1200, best: 4, played: 6 } });
+        await withClock(at(2026, 12, 1), async () => {
+            const g = await act({ action: "wbGet" });
+            assert.deepEqual(g.body.rank, { season: "2026-12", rp: 750, best: 3, played: 0 }, "Diamond → Platinum's start");
+            assert.deepEqual(g.body.seasonEnded, { season: "2026-11", best: 4, played: 6, prize: W.seasonPrize(4) });
+            assert.deepEqual([wallet().balance, wallet().lifetimeEarned, inv().stardust], [8, 4, 500], "💎 Diamond: 🪙 3 (earned) + ✨ 400");
+            assert.equal(player().lastSeason.season, "2026-11");
+            const again = await act({ action: "wbGet" });
+            assert.equal(again.body.seasonEnded, undefined); assert.equal(again.body.lastSeason.season, "2026-11", "…said again, not paid again");
+            assert.deepEqual([wallet().balance, inv().stardust], [8, 500]);
+        });
+    });
+    test("🏆 a season's prize needs 5 ranked matches in it; Bronze pays nothing; a match that ends in the new month pays the old prize too", async () => {
+        db._data.set("warbandPlayers/player1", { rank: { season: "2026-11", rp: 800, best: 3, played: 4 } });
+        await withClock(at(2026, 12, 2), async () => {
+            const g = await act({ action: "wbGet" });
+            assert.deepEqual([g.body.rank.rp, g.body.seasonEnded.prize], [450, null], "4 matches: a tier lower, no prize");
+            assert.equal(inv().stardust, undefined);
+        });
+        // a ranked match started in December, finished in January (Gold, 9 matches)
+        let start;
+        await withClock(at(2026, 12, 31), async () => {
+            db._data.set("warbandPlayers/player1", { ...player(), rank: { season: "2026-12", rp: 500, best: 2, played: 9 } });
+            start = await act({ action: "wbStart", ranked: true });
+        });
+        await withClock(at(2027, 1, 1), async () => {
+            winNext(start.body.runId);
+            const r = await act({ action: "wbRound", runId: start.body.runId, round: start.body.match.round, actions: [] });
+            assert.deepEqual(r.body.rankResult.ended, { season: "2026-12", best: 2, played: 9, prize: W.seasonPrize(2) });
+            assert.deepEqual(r.body.rankResult.rank, { season: "2027-01", rp: 240, best: 1, played: 1 }, "Silver's start (200), +40 for 1st");
+            assert.equal(inv().stardust, 200 + 300, "🥇 Gold's ✨ 200 — and 1st place's ✨ 250 × 1.2 (the new season starts you at 🥈 Silver)");
+        });
     });
     test("someone else's match, a made-up one, no sign-in — refused", async () => {
         const start = await act({ action: "wbStart" });

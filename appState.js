@@ -330,6 +330,9 @@ async function signOutUser() {
     // 🏆 The Keep's achievements: claim (their rewards on your account, once each), and which you've claimed
     async function keepAch(ids) { return callProgressApi("keepAch", { ids }); }
     async function keepAchStatus() { return callProgressApi("keepAchStatus", {}); }
+    // 🌟 The Keep's big rewards: "day" (all of today's dailies) / "week" (the week's contract) — and which were last paid
+    async function keepBonus(which) { return callProgressApi("keepBonus", { which }); }
+    async function keepBonusStatus() { return callProgressApi("keepBonusStatus", {}); }
     async function buyHeartItem(id) {
         return callProgressApi("buyHeartItem", { id });
     }
@@ -1115,9 +1118,10 @@ async function signOutUser() {
     const gamesLeaderboard = () => callGamesApi("leaderboard");
     // ⚔️ Warband (played on the server): the match you're in or a new one (fresh: start again),
     // a round's moves (then the round's played), the match you're in (or none)
-    const warbandStart = (fresh) => callGamesApi("wbStart", fresh ? { fresh: true } : {});
+    const warbandStart = (fresh, ranked) => callGamesApi("wbStart", { ...(fresh ? { fresh: true } : {}), ...(ranked ? { ranked: true } : {}) }); // 🏆 ranked: a Ranked match (your RP move by your place)
     const warbandRound = (runId, round, actions) => callGamesApi("wbRound", { runId, round, actions });
     const warbandGet = () => callGamesApi("wbGet");
+    const warbandBoard = () => callGamesApi("wbBoard"); // 🏆 this season's Warband ranks: the top 50 and your place
     // Wakes the games server up while the page loads (errors don't matter).
     const gamesPing = () => callGamesApi("ping").catch(() => null);
 
@@ -6047,12 +6051,12 @@ async function maybeRefreshAd(containerId) {
         uploadChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandGet, gamesPing, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandGet, warbandBoard, gamesPing, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items
         trackProgress, getProgressStatus, claimAchievement, setShownBadges, setProfileLike, openItemChest, trickOrTreat, claimEventGift, buyEventItem, sendSpookyGift, openSpookyGift,
-        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, keepLoad, keepSave, keepStoryReward, keepAch, keepAchStatus, buyHeartItem,
+        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, keepLoad, keepSave, keepStoryReward, keepAch, keepAchStatus, keepBonus, keepBonusStatus, buyHeartItem,
         // profile
         getProfile, setProfile, isVipActive, isNoAdsActive, isBannedNow, shouldShowAds, listenToMyProfile,
         // unique names
