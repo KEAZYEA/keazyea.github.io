@@ -24,12 +24,13 @@ describe("📜 the story's quests: everything they name is real", () => {
         });
         assert.equal(new Set(Q.QUESTS.map(q => q.id)).size, Q.QUESTS.length, "no two quests share an id");
     });
-    test("each class: its own home region (not Hearthmoor) — 10 quests there, 12 out in the lands (3 a land, as Story 1 opens them), The Hollow Crown's 10, then ⛵ Story 2's 12", () => {
+    test("each class: its own home region (not Hearthmoor) — 10 quests there, 12 out in the lands (3 a land, as Story 1 opens them), The Hollow Crown's 10, then ⛵ Story 2's 12 and 🏝️ Story 3's 12", () => {
         CLASSES.forEach(c => {
             const home = D.homeOf(c), H = D.HOMES[home], line = Q.storyOf(c);
             assert.ok(H && H.cls === c, c);
-            assert.equal(line.length, 44, c);
-            assert.deepEqual(line.slice(32).map(q => q.id), Q.STORY2.map(q => q.id), `${c}: ⛵ Story 2 last`);
+            assert.equal(line.length, 56, c);
+            assert.deepEqual(line.slice(32, 44).map(q => q.id), Q.STORY2.map(q => q.id), `${c}: ⛵ Story 2`);
+            assert.deepEqual(line.slice(44).map(q => q.id), Q.STORY3.map(q => q.id), `${c}: 🏝️ Story 3 last`);
             assert.equal(line.filter(q => q.act === 1).length, 10, c);
             const act2 = line.filter(q => q.act === 2);
             assert.deepEqual(D.ROADS.map(r => act2.filter(q => q.needs.road === r).length), [3, 3, 3, 3], `${c}: 3 in each land`);
@@ -42,15 +43,18 @@ describe("📜 the story's quests: everything they name is real", () => {
             Object.values(H.npcs).forEach(n => assert.ok(!n.after || Q.BY_ID[n.after], `${home}: ${n.name}`));
         });
         assert.deepEqual(Object.keys(D.HOMES).filter(h => !D.HOMES[h].place).sort(), ["ashford", "aurelspire", "murkwater"]);
-        assert.deepEqual(Object.keys(D.HOMES).filter(h => D.HOMES[h].place), ["saltmere"], "⛵ Saltmere: a place of its own, no class's home");
+        assert.deepEqual(Object.keys(D.HOMES).filter(h => D.HOMES[h].place), ["saltmere", "paleIsles"], "⛵ Saltmere and 🏝️ the Pale Isles: places of their own, no class's home");
+        assert.deepEqual(Object.keys(D.HOMES).filter(h => D.HOMES[h].back), ["paleIsles"], "…the Pale Isles' ship goes back to Saltmere");
+        assert.equal(D.HOMES.paleIsles.back, "saltmere"); assert.equal(D.HOMES.saltmere.pier.to, "paleIsles");
         assert.ok(Object.values(D.HOMES).every(h => h.name !== "Hearthmoor"));
     });
     test("the riddles' answers are made in the furnace — from what the riddle hints at", () => {
         const riddles = Q.QUESTS.flatMap(q => q.steps.filter(s => s.riddle));
-        assert.equal(riddles.length, 3);
+        assert.equal(riddles.length, 4);
         assert.deepEqual(D.recipeFor("crystalShard", "wispSpark").slice(2), ["truthglassLens", 0.7], "clear as the garden grows it, quick as the storm");
         assert.equal(D.recipeFor("ironSword", "greatTusk")[2], "oathboundBlade", "the steel you earned, the Boar King's pride");
         assert.equal(D.recipeFor("ratTail", "shroom")[2], "nightshade", "a rat's tail and a toadstool's dream");
+        assert.deepEqual(D.recipeFor("seaPearl", "wraithVeil").slice(2), ["dawnLantern", 0.7], "a tear the drowned sea keeps, a veil from one that never sleeps");
     });
 });
 
@@ -64,7 +68,7 @@ describe("🎁 every quest pays — but not much (a few Epics at most, never a L
             assert.ok(rar.filter(r => r === "epic").length <= 2 && !rar.includes("legendary"), `${c}: ${rar}`);
             gear.forEach(([id, r]) => assert.ok(D.isGear(id) && D.RARITY_ORDER.includes(r), id));
             const gold = Q.storyOf(c).reduce((t, q) => t + (q.reward.gold || 0), 0);
-            assert.ok(gold < 2000, `${c}: 🔶 ${gold} in all`);
+            assert.ok(gold < 3000, `${c}: 🔶 ${gold} in all (three stories)`);
             const pts = Q.storyOf(c).reduce((t, q) => t + (q.reward.pts || 0), 0), ranks = Q.storyOf(c).filter(q => q.reward.rank).length;
             assert.deepEqual([pts, ranks], [4, 2], `${c}: a few skill points; the ability to rank III`);
         });
@@ -75,7 +79,7 @@ describe("🎁 every quest pays — but not much (a few Epics at most, never a L
     test("pets and titles: each class's own two pets, a title for each act's end", () => {
         CLASSES.forEach(c => {
             const pets = Q.storyOf(c).map(q => q.reward.pet).filter(Boolean);
-            assert.equal(pets.length, 3, c); pets.forEach(p => assert.ok(Q.PETS[p].cls === c || Q.PETS[p].cls === null, p)); // (two of your class's, ⛵ Story 2's sea otter for anyone)
+            assert.equal(pets.length, 4, c); pets.forEach(p => assert.ok(Q.PETS[p].cls === c || Q.PETS[p].cls === null, p)); // (two of your class's, ⛵ Story 2's sea otter and 🏝️ Story 3's lantern moth for anyone)
             assert.ok(Q.storyOf(c).filter(q => q.reward.title).length >= 3, c);
         });
         Object.values(Q.PETS).forEach(p => assert.ok(p.dmg >= 5 && p.dmg <= 8, p.name));
@@ -130,7 +134,8 @@ describe("⚙️ how quests go", () => {
         assert.match(Q.nextStory(S, "knight", { south: true, west: true, east: true }).blocked, /Story 1/);
         assert.equal(Q.nextStory(S, "knight", { north: true }).q.id, "h1");
         Q.CROWN.forEach(q => { S.done[q.id] = "story"; }); assert.equal(Q.nextStory(S, "knight", {}).q.id, "s1", "⛵ then Story 2");
-        Q.STORY2.forEach(q => { S.done[q.id] = "story"; }); assert.equal(Q.nextStory(S, "knight", {}), null, "all done");
+        Q.STORY2.forEach(q => { S.done[q.id] = "story"; }); assert.equal(Q.nextStory(S, "knight", {}).q.id, "p1", "🏝️ then Story 3");
+        Q.STORY3.forEach(q => { S.done[q.id] = "story"; }); assert.equal(Q.nextStory(S, "knight", {}), null, "all done");
         assert.deepEqual(Q.rewardOf(Q.BY_ID.h10, "assassin").gear, ["nightveil", "epic"], "the end: your class's own armour");
     });
     test("side quests: one giver's, one after another; hidden ones are found, then go like any other", () => {
@@ -176,13 +181,34 @@ describe("⛵ Story 2 — Saltmere · 🏠 houses", () => {
     });
 });
 
+describe("🏝️ Story 3 — the Pale Isles", () => {
+    test("12 quests, from Saltmere's pier to the Pale King beaten; small rewards (no Epic); the isles' own people, monsters and bosses", () => {
+        assert.equal(Q.STORY3.length, 12); assert.equal(Q.STORY3[0].steps[0].to, "paleIsles"); assert.ok(Q.STORY3.every(q => q.act === 5 && q.line === "all"));
+        assert.deepEqual(Q.STORY3.at(-1).steps.map(s => s.boss), ["paleKing"], "it ends with the Pale King");
+        assert.match(Q.STORY3.at(-1).done.map(l => l[2]).join(" "), /Hollow Crown is broken/, "…and the Hollow Crown with him");
+        assert.ok(Q.STORY3.every(q => !q.reward.gear || ["uncommon", "rare"].includes(q.reward.gear[1])));
+        assert.equal(Q.stepText(Q.BY_ID.p1, { s: 0, n: 0, bits: 0 }), "⛵ Sail to the Pale Isles — Captain Rook's ship, at the end of Saltmere's pier");
+        const H = D.HOMES.paleIsles, m = D.homeMap("paleIsles");
+        assert.deepEqual(m.lairs.map(l => l.boss), ["ferryman", "mistmother", "marbleColossus", "paleKing"]);
+        m.lairs.forEach(l => assert.ok(D.BOSSES[l.boss].quest && D.ENEMIES[D.BOSSES[l.boss].summon], l.boss));
+        assert.deepEqual([...new Set(H.zones.flatMap(z => z.pool))].sort(), ["boneHound", "marbleSentinel", "mistWraith", "paleArcher", "paleThrall"]);
+        assert.equal(m.houses.length, 0, "no houses for sale on the isles"); assert.equal(m.pier, null);
+        const sm = D.homeMap("saltmere"); assert.ok(sm.pier && !D.homeBlocked(sm, sm.pier.x, sm.pier.y, 14), "⚓ Saltmere's pier: somewhere you can stand");
+        sm.packs.forEach(pk => assert.ok(Math.hypot(pk.x - sm.pier.x, pk.y - sm.pier.y) >= 150, "…and no monsters waiting where you step off the ship"));
+        Q.STORY3.flatMap(q => q.steps).filter(s => s.npc).forEach(s => assert.ok(H.npcs[s.npc], s.npc));
+        assert.ok(D.recipeFor("dawnLantern", "paleMarble") && D.recipeFor("boneDust", "leather"), "the isles' gear can be made too");
+    });
+});
+
 describe("☀️ daily quests", () => {
-    test("three a day — the same for everyone, never two of a kind, a new three tomorrow; small pay; a saved day made sure of", () => {
+    test("five a day (2026-12-12: it was three) — the same for everyone, never two of a kind, a new five tomorrow; a little pay each; a saved day made sure of", () => {
+        assert.equal(Q.DAILY_N, 5);
         const a = Q.dailies("2026-12-07"), b = Q.dailies("2026-12-07");
         assert.deepEqual(a, b); assert.equal(a.length, Q.DAILY_N); assert.equal(new Set(a.map(q => q.ev)).size, a.length, "never two of a kind");
         const days = Array.from({ length: 14 }, (_, i) => Q.dailies(`2026-12-${String(i + 1).padStart(2, "0")}`).map(q => q.id).join());
         assert.ok(new Set(days).size > 5, "they change day to day");
-        Q.DAILY.forEach(q => { assert.ok(["kill", "gather", "made", "boss", "deal", "crate", "quest"].includes(q.ev) && q.n > 0, q.id); assert.ok(q.pay.gold <= 40 && q.pay.xp <= 60, q.id + ": small"); });
+        Q.DAILY.forEach(q => { assert.ok(["kill", "gather", "made", "boss", "deal", "crate", "quest", "elite", "pray", "potion"].includes(q.ev) && q.n > 0, q.id); assert.ok(q.pay.gold >= 25 && q.pay.gold <= 60 && q.pay.xp <= 90, q.id + ": a little — the big reward is for all of them (Q.BONUS)"); });
+        assert.ok(new Set(Q.DAILY.map(q => q.ev)).size >= Q.DAILY_N, "enough kinds for five never alike");
         assert.deepEqual(Q.clean({ daily: { day: "2026-12-07", n: { "d-kill": 5, zz: 3, "d-boss": -2 }, paid: { "d-kill": true, "d-made": "yes" } } }).daily, { day: "2026-12-07", n: { "d-kill": 5, "d-boss": 0 }, paid: { "d-kill": true } });
         assert.equal(Q.clean({ daily: { day: "yesterday" } }).daily, null);
     });

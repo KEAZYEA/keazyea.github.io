@@ -52,6 +52,10 @@
  *                                  account (and ⚔️ The Keep's gear, which the page puts in your bag) —
  *                                  when your kept progress (keepSaves) reaches it (D.keepAchProgress), once
  *   keepAchStatus {}           -> 🏆 how many tiers of each you've had paid ({ claimed: { id: tiers } })
+ *   keepBonus { which }        -> 🌟 The Keep's big rewards (Q.BONUS): "day" — every one of today's daily quests done;
+ *                                  "week" — the week's contract done (Q.bonusReady, on your kept progress) — ✨ 💗 🪙 on
+ *                                  your account, once a day / once a week (keepBonus/{uid})
+ *   keepBonusStatus {}         -> 🌟 which day / week each was last paid for ({ day, week })
  *   keepStoryReward { story }  -> 🏰 a story's reward on your account (Story 1: 🛡️ the Warden's Crest), once —
  *                                  when your kept progress (keepSaves) shows the story done
  *   keepFinds { ids }          -> 🏰 The Keep: D.FIND_TOKENS 🪙 for each of its rare-or-better
@@ -95,6 +99,7 @@
  *   keepSaves/{uid}          { json, t, size, updatedAt } — The Keep's progress (a JSON string: it pays nothing — the 🪙 for finds are keepFinds)
  *   keepFinds/{uid}          { ids: {itemId: at}, count, tokens } — The Keep's things already paid for
  *   keepAch/{uid}            { claimed: {achId: tiers paid}, tiers } — The Keep's achievements already paid
+ *   keepBonus/{uid}          { day: "YYYY-MM-DD", week: "w<n>" } — the day / week The Keep's big rewards were last paid for
  */
 
 const crypto = require("crypto");
@@ -104,6 +109,7 @@ const P = require("../progress-core.js");
 const C = require("../character-core.js");
 const G = require("../games-core.js");
 const D = require("../dungeon-core.js");
+const KQ = require("../keep-quests.js");
 
 const MIN_COMMENT_CHARS = 8; // same as the comment quest
 
@@ -1183,7 +1189,7 @@ async function keepStoryReward(db, uid, body, now) {
     return { ok: true, already: false, item: R.item, items: Object.keys(items), perks };
   });
 }
-/* 🏆 The Keep's achievements (D.KEEP_ACH) — the only way anything real leaves The Keep. Each pays its reward
+/* 🏆 The Keep's achievements (D.KEEP_ACH) — with the 🌟 big rewards (keepBonus), how anything real leaves The Keep. Each pays its reward
    (🪙 tokens, ✨ stardust, 💗 hearts, something to wear) once per account, ever (keepAch/{uid}.claimed), and
    only when the progress kept on your account (keepSaves) shows it done (D.keepAchProgress) — so the most
    anyone can earn is the list's rewards, once (D.keepAchTotal). 🪙 count as gifted, like the calendar's. */
@@ -1230,6 +1236,38 @@ async function keepAchStatus(db, uid) {
   const a = await db.collection("keepAch").doc(uid).get(), was = (a.exists && a.data().claimed) || {}, claimed = {};
   D.KEEP_ACH.forEach(x => { const n = D.keepAchClaimedOf(was, x); if (n) claimed[x.id] = n; });
   return { ok: true, claimed };
+}
+/* 🌟 The Keep's big rewards (2026-12-12, the user: "they must complete all to get the main reward"): every one of the
+   day's dailies done → KQ.BONUS.day, the week's contract done → KQ.BONUS.week — on your account, once a day (Singapore
+   time) / once a week (keepBonus/{uid}), only when the progress kept on your account shows it all done (KQ.bonusReady).
+   The most anyone gets: BONUS.day a day and BONUS.week a week. 🪙 count as gifted, like the achievements'. */
+async function keepBonus(db, uid, body, now) {
+  const which = body.which === "day" || body.which === "week" ? body.which : null;
+  if (!which) throw new HttpError(400, "Which reward?");
+  await assertNotBanned(db, uid);
+  const kept = await db.collection("keepSaves").doc(uid).get();
+  let save = null;
+  try { save = kept.exists ? JSON.parse(kept.data().json) : null; } catch (e) { save = null; }
+  if (!KQ.bonusReady(save, which, now)) throw new HttpError(400, which === "day" ? "Not all of today's daily quests are done yet — keep going." : "This week's contract isn't done yet — keep going.");
+  const key = KQ.bonusKey(which, now), R = KQ.BONUS[which];
+  const ref = db.collection("keepBonus").doc(uid), walletRef = db.collection("tokenWallets").doc(uid);
+  return db.runTransaction(async (tx) => {
+    const [b, inv, w] = await tx.getAll(ref, invRef(db, uid), walletRef);
+    const was = b.exists ? b.data() : {};
+    if (was[which] === key) return { ok: true, already: true, which, key };
+    const d = inv.exists ? inv.data() : {};
+    const extra = { stardust: Math.max(0, d.stardust || 0) + R.stardust, hearts: Math.max(0, d.hearts || 0) + R.hearts };
+    tx.set(invRef(db, uid), { ...extra, updatedAt: now }, { merge: true });
+    let balance = w.exists ? (w.data().balance || 0) : 0;
+    if (R.tokens) { balance += R.tokens; tx.set(walletRef, { balance, lifetimeGifted: FieldValue.increment(R.tokens), updatedAt: now }, { merge: true }); }
+    tx.set(ref, { [which]: key, updatedAt: now }, { merge: true });
+    return { ok: true, which, key, prize: { ...R }, balance, stardust: extra.stardust, hearts: extra.hearts };
+  });
+}
+// which day / week The Keep's big rewards were last paid for (your account's)
+async function keepBonusStatus(db, uid) {
+  const b = await db.collection("keepBonus").doc(uid).get(), d = b.exists ? b.data() : {};
+  return { ok: true, day: typeof d.day === "string" ? d.day : null, week: typeof d.week === "string" ? d.week : null };
 }
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -1279,6 +1317,8 @@ module.exports = async (req, res) => {
       case "keepStoryReward": result = await keepStoryReward(db, uid, body, now); break;
       case "keepAch": result = await keepAch(db, uid, body, now); break;
       case "keepAchStatus": result = await keepAchStatus(db, uid); break;
+      case "keepBonus": result = await keepBonus(db, uid, body, now); break;
+      case "keepBonusStatus": result = await keepBonusStatus(db, uid); break;
       default: throw new HttpError(400, "Unknown action.");
     }
     res.status(200).json(result);
