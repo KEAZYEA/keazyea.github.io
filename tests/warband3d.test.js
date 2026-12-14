@@ -45,3 +45,37 @@ test("the camera's sums: what it looks at lands in the middle of the screen; nea
     const t = M.tr(M.ID(), 1, 2, 3), p = M.xf(M.rx(t, Math.PI / 2), [0, 1, 0]);
     assert.ok(Math.abs(p[0] - 1) < 1e-6 && Math.abs(p[1] - 2) < 1e-6 && Math.abs(p[2] - 4) < 1e-6, "rotate, then move: " + p);
 });
+
+// 📐 the troop book frames each model: the whole of it — turning, attacking, using its ability, wings
+// beating — inside the frame, centred top to bottom, and as big as that allows (not small in a corner).
+// Checked against far more poses and angles than the fit itself looks at, so nothing slips out between.
+test("📐 the troop book: every model fits its frame in every move and at every turn, centred, filling it", () => {
+    const m = W3._m, eng = { mesh: (g) => g };
+    const base = { walk: 0, walkAmt: 0, seed: 1, atkAt: -9, castAt: -9, hitAt: -9, stunned: false, feared: false };
+    Object.values(cat).forEach((c, n) => {
+        const M = m.buildModel(eng, c), s = M.scale || 1, u = { ...base, model: M };
+        // a squad is three figures, in the book as in a fight
+        const one = Object.values(M.bonePts).reduce((t, l) => t + l.length, 0);
+        assert.equal(m.posedPoints(M, s, m.poseOf(u, 0)).length, one * (M.squad ? 3 : 1), c.name + (M.squad ? ": three figures" : ": one"));
+        const poses = [];
+        for (let k = 0; k < 36; k++) poses.push(m.poseOf(u, k * 0.1));
+        [(Math.PI / 2 - 1) / 7, (3 * Math.PI / 2 - 1) / 7].forEach(now => {
+            for (let k = 1; k < 20; k++) poses.push(m.poseOf({ ...u, atkAt: now - k * 0.05 * 0.36 }, now), m.poseOf({ ...u, castAt: now - k * 0.05 * 0.62 }, now));
+        });
+        // the farthest out at each height (every 1 cm), over all those poses
+        const far = new Map();
+        poses.forEach(pose => m.posedPoints(M, s, pose).forEach(p => { const k = Math.round(p[1] * 100), r = Math.hypot(p[0], p[2]); if (!(far.get(k) >= r)) far.set(k, r); }));
+        // three frame shapes for a few, the book's own for the rest
+        (n % 10 ? [1 / 0.95] : [1 / 0.95, 150 / 170, 1.4]).forEach(asp => {
+            const fit = m.previewFit(M, s, asp), view = m.mul(m.persp(m.PV_FOV, asp, 0.1, 80), m.lookAt(m.previewCam(fit.d, fit.ty, 0), [0, fit.ty, 0], [0, 1, 0]));
+            let x = 0, lo = Infinity, hi = -Infinity;
+            const at = (r, y) => { for (let t = 0; t < 64; t++) { const a = t / 64 * Math.PI * 2, q = m.ndcOf(view, [Math.cos(a) * r, y, Math.sin(a) * r]); assert.ok(q, `${c.name}: in front of the camera`); x = Math.max(x, Math.abs(q[0])); lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); } };
+            far.forEach((r, k) => at(r, k / 100));
+            at(0.56, 0); at(0.5, -0.14);   // its stand
+            const where = `${c.name} at ${asp.toFixed(2)}: x ±${x.toFixed(3)}, y ${lo.toFixed(3)}…${hi.toFixed(3)}`;
+            assert.ok(x <= 0.92 && lo >= -0.92 && hi <= 0.92, where + " — inside the frame");
+            assert.ok(Math.abs(hi + lo) / 2 < 0.03, where + " — centred top to bottom");
+            assert.ok(x >= 0.84 || hi - lo >= 1.68, where + " — as big as the frame allows");
+        });
+    });
+});

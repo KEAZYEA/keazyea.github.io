@@ -241,6 +241,11 @@
         const t = tierOf(rp), next = TIERS[t + 1] || null;
         return { tier: t, next: next ? t + 1 : null, into: rpOf(rp) - TIERS[t].at, span: next ? next.at - TIERS[t].at : 0 };
     }
+    // ★ 5 stars a tier: one for each fifth of the way to the next (40 RP a star in Bronze … 80 in Diamond —
+    // every tier's gap splits into fifths exactly); 👑 Champion, the top, has all 5
+    const RANK_STARS = 5;
+    const starRp = (t) => (TIERS[t + 1] ? (TIERS[t + 1].at - TIERS[t].at) / RANK_STARS : null);
+    function rankStars(rp) { const g = rankProgress(rp); return g.next == null ? RANK_STARS : Math.floor(g.into / starRp(g.tier)); }
     const sellValue = (cat, unit) => { const c = cat[unit.k].cost; return unit.s === 1 ? c : c * Math.pow(3, unit.s - 1) - 1; };
     const copiesOf = (s) => Math.pow(3, s - 1);
 
@@ -687,7 +692,7 @@
 
     return {
         hashString, rng, VERSION, PLAYERS, START_HP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
-        REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, SEASON_PRIZES, SEASON_MIN, tierOf, seasonOf, rankPoints, seasonStartRp, seasonPrize, rankFor, rankAfter, rankSkill, rankProgress, TRAITS, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
+        REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, SEASON_PRIZES, SEASON_MIN, tierOf, seasonOf, rankPoints, seasonStartRp, seasonPrize, rankFor, rankAfter, rankSkill, rankProgress, RANK_STARS, starRp, rankStars, TRAITS, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
         newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, TICKS
     };
 });
