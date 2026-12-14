@@ -148,7 +148,8 @@ const abilityAliasMap = {
     demonMageGolem: "vulkanGolem"
 };
 const imageAliasMap = {
-    demonMageGolem: "vulkanGolem"
+    demonMageGolem: "vulkanGolem",
+    tombSkeleton: "skeleton" // the tombstone's skeletons: the same model as the Skeleton (skeletonPlayerPrefab)
 };
 
 function cleanAbility(raw) {

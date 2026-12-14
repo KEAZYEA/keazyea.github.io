@@ -745,6 +745,18 @@ let troopsCameFromCompare = false;
             const manualSummonOverrides = {
                 hunter: "beast"
             };
+            // summoned units the game's files give no name
+            const hiddenUnitNames = { tomb: "Tombstone" };
+            // what a summoned thing leaves when it's destroyed — Morgana's tombstone: skeletons burst out.
+            // In the game's files it's a hidden unit (isDisplayed false) with its own <unit>_summon ability
+            // (tomb → tomb_summon → tombSkeleton); how many = that troop's Count at this level.
+            function getAfterDeathSummonKey(unitKey, level) {
+                let meta = unitKey && troopMeta[unitKey];
+                if (!meta || meta.isDisplayed) return null;
+                let own = getAbilitiesForUnit(unitKey, level || 1)
+                    .find(a => a.summonedTroopId && a.abilityInfoId === `${unitKey}_summon`);
+                return own ? own.summonedTroopId.replace(/_\d+$/, "") : null;
+            }
             const toggleMap = {
                 necromancer: "skeleton",
                 skeleton: "necromancer",
@@ -1800,7 +1812,7 @@ function switchTab(tab) {
                and the "summoned unit" sub-card it can embed.
                ================================================================ */
 
-            function buildSummonedUnitRows(unitKey, level, colspan) {
+            function buildSummonedUnitRows(unitKey, level, colspan, fromKey) {
                 let meta = troopMeta[unitKey];
                 if (!meta) return "";
 
@@ -1821,14 +1833,14 @@ function switchTab(tab) {
 
                 let nameKey = meta.name;
                 let locEntry = localization[nameKey];
-                let displayName = locEntry ? (en[locEntry.value] || nameKey) : (nameKey || unitKey);
+                let displayName = locEntry ? (en[locEntry.value] || nameKey) : (nameKey || hiddenUnitNames[unitKey] || unitKey);
 
                 let html = `
         <tr>
             <td colspan="${colspan}" class="img-row">
-                <img class="troop-img" src="images/${unitKey.toUpperCase()}.jpg" alt="${displayName}" />
+                <img class="troop-img" src="images/${(imageAliasMap[unitKey] || unitKey).toUpperCase()}.jpg" alt="${displayName}" />
                 <div class="ability-name">${displayName}</div>
-                <div class="desc-text-loose">Summoned Unit</div>
+                <div class="desc-text-loose">${fromKey ? `Comes out when the ${hiddenUnitNames[fromKey] || fromKey} is destroyed` : "Summoned Unit"}</div>
             </td>
         </tr>
     `;
@@ -1868,6 +1880,13 @@ function switchTab(tab) {
         </tr>
         ${desc ? `<tr id="${descId}" style="display:none;"><td colspan="2" class="desc-text">${desc}</td></tr>` : ""}
     `;
+                }
+
+                // what bursts out of it when it's destroyed (Morgana's tombstone → skeletons)
+                let after = !fromKey && getAfterDeathSummonKey(unitKey, level);
+                if (after) {
+                    html += `<tr><td colspan="${colspan}" class="section-header">💀 When the ${displayName} is destroyed</td></tr>`;
+                    html += buildSummonedUnitRows(after, level, colspan, unitKey);
                 }
 
                 return html;
@@ -2734,7 +2753,7 @@ let rightDisplay = rt.appliesTo ? formatStatValue("appliesTo", rt.appliesTo, "ri
             }
 
             // side-by-side summoned unit rows for the compare page (mirrors buildAbilityCompareRows layout)
-            function buildSummonedUnitCompareRows(leftUnitKey, leftLevel, rightUnitKey, rightLevel) {
+            function buildSummonedUnitCompareRows(leftUnitKey, leftLevel, rightUnitKey, rightLevel, nested) {
                 if (!leftUnitKey && !rightUnitKey) return "";
 
                 let leftMeta = leftUnitKey ? troopMeta[leftUnitKey] : null;
@@ -2754,8 +2773,10 @@ let rightDisplay = rt.appliesTo ? formatStatValue("appliesTo", rt.appliesTo, "ri
                     if (!unitKey || !meta) return "";
                     let nameKey = meta.name;
                     let locEntry = localization[nameKey];
-                    return locEntry ? (en[locEntry.value] || nameKey) : (nameKey || unitKey);
+                    return locEntry ? (en[locEntry.value] || nameKey) : (nameKey || hiddenUnitNames[unitKey] || unitKey);
                 }
+                const idTail = nested ? "-after" : "";
+                const tagLine = from => (from ? `Comes out when the ${hiddenUnitNames[from] || from} is destroyed` : "Summoned Unit");
 
                 let leftLevelEntry = getLevelEntry(leftUnitKey, leftLevel);
                 let rightLevelEntry = getLevelEntry(rightUnitKey, rightLevel);
@@ -2767,20 +2788,20 @@ let rightDisplay = rt.appliesTo ? formatStatValue("appliesTo", rt.appliesTo, "ri
             <td class="vtop-center">
                 ${leftUnitKey ? `
                     <div class="ability-image-slot">
-                        <img class="troop-img" src="images/${leftUnitKey.toUpperCase()}.jpg" alt="${leftDisplayName}" />
+                        <img class="troop-img" src="images/${(imageAliasMap[leftUnitKey] || leftUnitKey).toUpperCase()}.jpg" alt="${leftDisplayName}" />
                     </div>
                     <div class="ability-name">${leftDisplayName}</div>
-                    <div class="desc-text-loose">Summoned Unit</div>
+                    <div class="desc-text-loose">${tagLine(nested && nested.left)}</div>
                 ` : ""}
             </td>
             <td></td>
             <td class="vtop-center">
                 ${rightUnitKey ? `
                     <div class="ability-image-slot">
-                        <img class="troop-img" src="images/${rightUnitKey.toUpperCase()}.jpg" alt="${rightDisplayName}" />
+                        <img class="troop-img" src="images/${(imageAliasMap[rightUnitKey] || rightUnitKey).toUpperCase()}.jpg" alt="${rightDisplayName}" />
                     </div>
                     <div class="ability-name">${rightDisplayName}</div>
-                    <div class="desc-text-loose">Summoned Unit</div>
+                    <div class="desc-text-loose">${tagLine(nested && nested.right)}</div>
                 ` : ""}
             </td>
         </tr>
@@ -2805,7 +2826,7 @@ let rightDisplay = rt.appliesTo ? formatStatValue("appliesTo", rt.appliesTo, "ri
                     let leftDisplay = leftVal === "—" ? "—" : formatStatValue(key, leftVal, "left");
 let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "right");
                     let desc = statDescriptions[key];
-                    let descId = `desc-cmp-summon-${key}`;
+                    let descId = `desc-cmp-summon-${key}${idTail}`;
 
                     html += `
             <tr>
@@ -2844,7 +2865,7 @@ let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "
                     }
 
                     let desc = statDescriptions[key];
-                    let descId = `desc-cmp-summon-extra-${key}`;
+                    let descId = `desc-cmp-summon-extra-${key}${idTail}`;
                     extraRows += `
             <tr>
                 <td class="${colors.left}">${leftDisplay !== undefined ? leftDisplay : "—"}</td>
@@ -2865,6 +2886,16 @@ let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "
 
                 if (extraRows) {
                     html += `<tr><td colspan="3" class="section-header">📊 Extra Info</td></tr>${extraRows}`;
+                }
+
+                // what bursts out when it's destroyed (Morgana's tombstone → skeletons), side by side
+                if (!nested) {
+                    let leftAfter = getAfterDeathSummonKey(leftUnitKey, leftLevel), rightAfter = getAfterDeathSummonKey(rightUnitKey, rightLevel);
+                    if (leftAfter || rightAfter) {
+                        let whose = [leftAfter && leftDisplayName, rightAfter && rightDisplayName].filter(Boolean);
+                        html += `<tr><td colspan="3" class="section-header">💀 When the ${[...new Set(whose)].join(" / ")} is destroyed</td></tr>`;
+                        html += buildSummonedUnitCompareRows(leftAfter, leftLevel, rightAfter, rightLevel, { left: leftAfter && leftUnitKey, right: rightAfter && rightUnitKey });
+                    }
                 }
 
                 return html;
