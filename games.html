@@ -176,7 +176,7 @@
         /* Unitle */
         /* The unit's name sits on its own line above its row, so long hero
            names never squeeze into (and get chopped by) a narrow column. */
-        .unitle-head, .unitle-row { display: grid; grid-template-columns: 0.85fr repeat(6, minmax(0, 1fr)); gap: 3px; align-items: stretch; }
+        .unitle-head, .unitle-row { display: grid; grid-template-columns: 0.85fr repeat(var(--cols, 7), minmax(0, 1fr)); gap: 3px; align-items: stretch; }
         .unitle-name-line { font-size: 0.74rem; font-weight: 700; color: #c8c8e0; margin: 8px 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .unitle-head { font-size: 0.62rem; color: #9a9ab0; text-align: center; margin-bottom: 4px; }
         .unitle-row { margin-bottom: 4px; }
@@ -1422,10 +1422,10 @@
             }
             $("gameArea").innerHTML = `${g.daily ? dailyBar() : ""}${challengeBar(g)}<div class="game-card">
                 <div class="game-progress"><span>Guess ${Math.min(g.guesses.length + (done ? 0 : 1), C.UNITLE_TRIES)} of ${C.UNITLE_TRIES}</span><span>${g.daily ? "Today's unit" : "Free play"}</span></div>
-                <div class="unitle-head"><span>Unit</span><span>Type</span><span>Rarity</span><span>Faction</span><span>Fights</span><span>Max HP</span><span>Max ATK</span></div>
+                ${unitleHead(C.UNITLE_COLS.length)}
                 ${rows || `<p class="dim" style="text-align:center; font-size:0.9rem;">Make your first guess below.</p>`}
                 ${body}
-                <p class="unitle-legend">🟩 match · 🟥 no match · 🟨 close — ⬆️ the answer is higher / rarer, ⬇️ lower. HP and attack are at max level.</p>
+                ${unitleLegend(C.UNITLE_COLS.length)}
             </div>`;
         }
 
@@ -1437,7 +1437,7 @@
         function fitsHtml(rows, pick, redraw) {
             if (!rows.length) return "";
             const fits = C.unitleFits(UNITS, rows);
-            const list = fitsOpen && fits.length ? `<div class="suggestions fits">${fits.map(u => `<button type="button" onclick="${pick}('${u.key}')"><img src="${esc(thumb(u.img))}" alt="" loading="lazy" ${THUMB_FALLBACK}>${esc(u.name)}<small>❤️ ${C.shortNum(u.hpMax)} · ⚔️ ${C.shortNum(u.atkMax)}</small></button>`).join("")}</div>` : "";
+            const list = fitsOpen && fits.length ? `<div class="suggestions fits">${fits.map(u => `<button type="button" onclick="${pick}('${u.key}')"><img src="${esc(thumb(u.img))}" alt="" loading="lazy" ${THUMB_FALLBACK}>${esc(u.name)}<small>${u.splash ? "💥 · " : ""}❤️ ${C.shortNum(u.hpMax)} · ⚔️ ${C.shortNum(u.atkMax)}</small></button>`).join("")}</div>` : "";
             return `<button type="button" class="fits-btn" id="fitsBtn" onclick="fitsOpen = !fitsOpen; ${redraw};">🔎 <b>${fits.length}</b> ${fits.length === 1 ? "unit still fits" : "units still fit"} the clues — ${fitsOpen ? "hide them" : "show them"}</button>${list}`;
         }
         // Up to 6 names containing what's typed (not ones already guessed).
@@ -2038,10 +2038,18 @@
             return `<p class="game-q" style="text-align:center;">Which has more <b>${stat.label}</b>?</p><div class="hilo-pair">${card(v.a)}${card(v.b)}</div>${banner}`;
         }
 
+        // The column heads and legend, for as many clues as the rows have
+        // (C.unitleCols: 6 from a server still on the clues before 💥 Splash).
+        function unitleHead(n) {
+            return `<div class="unitle-head" style="--cols:${C.unitleCols(n).length}"><span>Unit</span>${C.unitleCols(n).map(c => `<span>${c}</span>`).join("")}</div>`;
+        }
+        function unitleLegend(n) {
+            return `<p class="unitle-legend">🟩 match · 🟥 no match · 🟨 close — ⬆️ the answer is higher / rarer, ⬇️ lower. ${C.unitleCols(n).includes("Splash") ? "Splash: hits an area. " : ""}HP and attack are at max level.</p>`;
+        }
         function unitleRowsHtml(rows) {
             return rows.map(r => {
                 const u = unitByKey(r.key);
-                return `<div class="unitle-name-line">${esc(u.name)}</div><div class="unitle-row"><div class="unitle-cell name"><img src="${esc(thumb(u.img))}" alt="" ${THUMB_FALLBACK}></div>
+                return `<div class="unitle-name-line">${esc(u.name)}</div><div class="unitle-row" style="--cols:${r.cells.length}"><div class="unitle-cell name"><img src="${esc(thumb(u.img))}" alt="" ${THUMB_FALLBACK}></div>
                     ${r.cells.map(([c, label, arrow]) => `<div class="unitle-cell ${c}"><span>${esc(label)}</span>${arrow ? `<span>${arrow}</span>` : ""}</div>`).join("")}</div>`;
             }).join("");
         }
@@ -2061,11 +2069,12 @@
                 ${ui.msg ? `<p class="guess-msg">${ui.msg}</p>` : ""}
                 <div class="suggestions" id="runUnitleSuggestions"></div>
                 ${ui.reveal ? "" : fitsHtml(rows, "runUnitlePick", "renderRun()")}`;
+            const cols = rows.length ? rows[0].cells.length : C.UNITLE_COLS.length;
             return `<div class="game-progress"><span>Unit ${ui.unitNo} · guess ${Math.min(rows.length + (ui.over || ui.holding ? 0 : 1), C.UNITLE_TRIES)} of ${C.UNITLE_TRIES}</span><span>${ui.over ? "" : "find it to keep going"}</span></div>
-                <div class="unitle-head"><span>Unit</span><span>Type</span><span>Rarity</span><span>Faction</span><span>Fights</span><span>Max HP</span><span>Max ATK</span></div>
+                ${unitleHead(cols)}
                 ${rows.length ? unitleRowsHtml(rows) : `<p class="dim" style="text-align:center; font-size:0.9rem;">Make your first guess below.</p>`}
                 ${solved}${input}
-                <p class="unitle-legend">🟩 match · 🟥 no match · 🟨 close — ⬆️ the answer is higher / rarer, ⬇️ lower. HP and attack are at max level.</p>`;
+                ${unitleLegend(cols)}`;
         }
         function showRunSuggestions(text) {
             const box = $("runUnitleSuggestions");

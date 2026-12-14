@@ -254,7 +254,61 @@ describe("🔎 Unitle: the units that still fit the clues (look-alike mages)", (
         assert.match(page, /const fits = C\.unitleFits\(UNITS, rows\);/);
         assert.match(page, /\$\{fitsHtml\(g\.guesses\.map\(k => \(\{ key: k, cells: C\.unitleCells\(unitByKey\(k\), t\) \}\)\), "makeUnitleGuess", "renderUnitle\(\)"\)\}/);
         assert.match(page, /\$\{ui\.reveal \? "" : fitsHtml\(rows, "runUnitlePick", "renderRun\(\)"\)\}/);
-        assert.match(page, /<small>❤️ \$\{C\.shortNum\(u\.hpMax\)\} · ⚔️ \$\{C\.shortNum\(u\.atkMax\)\}<\/small>/);
+        assert.match(page, /<small>\$\{u\.splash \? "💥 · " : ""\}❤️ \$\{C\.shortNum\(u\.hpMax\)\} · ⚔️ \$\{C\.shortNum\(u\.atkMax\)\}<\/small>/);
+    });
+});
+
+describe("💥 Unitle: a Splash column tells the look-alike legendary mages apart", () => {
+    const by = (s) => UNITS.find(u => u.name.startsWith(s));
+    test("the column after Fights: Yes / No, green when it matches, red when not", () => {
+        UNITS.forEach(g => UNITS.forEach(t => {
+            const c = G.unitleCells(g, t);
+            assert.equal(c.length, 7, "Type, Rarity, Faction, Fights, Splash, Max HP, Max ATK");
+            assert.deepEqual(c[4], [g.splash === t.splash ? "hit" : "miss", g.splash ? "Yes" : "No", ""], `${g.key} → ${t.key}`);
+        }));
+        assert.equal(by("Keyra").splash, true);
+        assert.equal(by("Ophelia").splash, false);
+        assert.deepEqual(G.unitleCells(by("Ophelia"), by("Keyra"))[4], ["miss", "No", ""]);
+        assert.deepEqual(G.unitleCells(by("Anavin") || by("Firetamer"), by("Keyra"))[4], ["hit", "Yes", ""]);
+    });
+    test("a guess among the 7 legendary Mage heroes leaves at most 3 of them (was up to 5)", () => {
+        const mages = UNITS.filter(u => u.type === "hero" && u.rarity === "legendary" && u.faction === "Mage" && u.attack === "Ranged");
+        assert.equal(mages.length, 7, mages.map(u => u.name).join(", "));
+        mages.forEach(g => mages.forEach(t => {
+            if (g === t) return;
+            const left = G.unitleFits(UNITS, [{ key: g.key, cells: G.unitleCells(g, t) }]).filter(u => mages.includes(u));
+            assert.ok(left.includes(t) && left.length <= 3, `${g.name} → ${t.name}: ${left.map(u => u.name).join(", ")}`);
+        }));
+    });
+    test("the page heads the column and explains it — daily, free play and runs", () => {
+        const page = read("games.html");
+        assert.match(page, /\.unitle-head, \.unitle-row \{ display: grid; grid-template-columns: 0\.85fr repeat\(var\(--cols, 7\), minmax\(0, 1fr\)\);/);
+        assert.deepEqual(G.UNITLE_COLS, ["Type", "Rarity", "Faction", "Fights", "Splash", "Max HP", "Max ATK"]);
+        assert.match(page, /\$\{unitleHead\(C\.UNITLE_COLS\.length\)\}/, "daily and free play: this page's own 7 clues");
+        assert.match(page, /\$\{unitleLegend\(C\.UNITLE_COLS\.length\)\}/);
+        assert.match(page, /const cols = rows\.length \? rows\[0\]\.cells\.length : C\.UNITLE_COLS\.length;/, "a run: as many as the server sent");
+        assert.match(page, /\$\{unitleHead\(cols\)\}/);
+        assert.match(page, /\$\{unitleLegend\(cols\)\}/);
+        assert.match(page, /<div class="unitle-row" style="--cols:\$\{r\.cells\.length\}">/);
+        assert.match(page, /\$\{C\.unitleCols\(n\)\.includes\("Splash"\) \? "Splash: hits an area\. " : ""\}HP and attack are at max level\.<\/p>/);
+        assert.equal(page.split("<span>Max ATK</span>").length - 1, 0, "no column list typed out by hand");
+    });
+    test("a server still on the 6 clues from before (mid-deploy): its 6 shown under their own names, and 🔎 still works", () => {
+        assert.deepEqual(G.unitleCols(7), G.UNITLE_COLS);
+        assert.deepEqual(G.unitleCols(6), ["Type", "Rarity", "Faction", "Fights", "Max HP", "Max ATK"]);
+        const old = (g, t) => G.unitleCells(g, t).filter((_, i) => i !== 4);
+        let n = 0;
+        for (const t of UNITS) for (const g of UNITS) {
+            if (g === t || (n++ % 7)) continue;
+            const fits = G.unitleFits(UNITS, [{ key: g.key, cells: old(g, t) }]);
+            assert.ok(fits.includes(t), `${g.key} → ${t.key}: the answer still fits`);
+            const want = old(g, t).map(c => c[0] + (c[2] || ""));
+            fits.forEach(u => assert.deepEqual(old(g, u).map(c => c[0] + (c[2] || "")), want, `${u.key}: the 6 clues as shown`));
+        }
+        const by = (s) => UNITS.find(u => u.name.startsWith(s));
+        const six = G.unitleFits(UNITS, [{ key: by("Ophelia").key, cells: old(by("Ophelia"), by("Keyra")) }]);
+        const seven = G.unitleFits(UNITS, [{ key: by("Ophelia").key, cells: G.unitleCells(by("Ophelia"), by("Keyra")) }]);
+        assert.ok(six.length > 0 && seven.every(u => six.includes(u)), "6 clues: never fewer than with Splash, never none");
     });
 });
 
