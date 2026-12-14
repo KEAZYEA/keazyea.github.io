@@ -38,18 +38,37 @@
     const ease = (k) => k * k * (3 - 2 * k);
     const hex = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 
-    /* ---------------- shapes: flat-shaded triangles (the low-poly look) ---------------- */
-    // each triangle's normal points away from `ctr` (a point inside the shape), so the winding never matters
+    /* ---------------- shapes: triangles — boxes and fins flat, round things lit round ---------------- */
+    // each triangle's normal points away from `ctr` (a point inside the shape), its corners turned to face that way too
+    // (the shader lights a triangle's back as its front, mirrored — so a face wound inward would light like the inside)
     function Geo() { this.p = []; this.n = []; }
     Geo.prototype.tri = function (a, b, c, m, ctr) {
         if (m) { a = xf(m, a); b = xf(m, b); c = xf(m, c); }
         let n = nrm(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]));
-        if (ctr) { const q = m ? xf(m, ctr) : ctr, mid = [(a[0] + b[0] + c[0]) / 3 - q[0], (a[1] + b[1] + c[1]) / 3 - q[1], (a[2] + b[2] + c[2]) / 3 - q[2]]; if (dot(n, mid) < 0) n = [-n[0], -n[1], -n[2]]; }
+        if (ctr) { const q = m ? xf(m, ctr) : ctr, mid = [(a[0] + b[0] + c[0]) / 3 - q[0], (a[1] + b[1] + c[1]) / 3 - q[1], (a[2] + b[2] + c[2]) / 3 - q[2]]; if (dot(n, mid) < 0) { n = [-n[0], -n[1], -n[2]]; [b, c] = [c, b]; } }
         this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
         for (let i = 0; i < 3; i++) this.n.push(n[0], n[1], n[2]);
         return this;
     };
     Geo.prototype.quad = function (a, b, c, d, m, ctr) { return this.tri(a, b, c, m, ctr).tri(a, c, d, m, ctr); };
+    // round shapes are lit round: a normal at each corner (turned as m turns them — through m's inverse-transpose,
+    // so a stretched ball still lights right), and the corners in the order that faces the way those normals do
+    function normalMat(m) {
+        const a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], i = m[10];
+        const C = [e * i - f * h, f * g - d * i, d * h - e * g, c * h - b * i, a * i - c * g, b * g - a * h, b * f - c * e, c * d - a * f, a * e - b * d];
+        const sg = a * C[0] + b * C[1] + c * C[2] < 0 ? -1 : 1;
+        return (n) => nrm([sg * (C[0] * n[0] + C[1] * n[1] + C[2] * n[2]), sg * (C[3] * n[0] + C[4] * n[1] + C[5] * n[2]), sg * (C[6] * n[0] + C[7] * n[1] + C[8] * n[2])]);
+    }
+    Geo.prototype.triS = function (a, b, c, na, nb, nc, m) {
+        if (m) { const N = normalMat(m); a = xf(m, a); b = xf(m, b); c = xf(m, c); na = N(na); nb = N(nb); nc = N(nc); }
+        else { na = nrm(na); nb = nrm(nb); nc = nrm(nc); }
+        const f = cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+        if (dot(f, [na[0] + nb[0] + nc[0], na[1] + nb[1] + nc[1], na[2] + nb[2] + nc[2]]) < 0) { [b, c] = [c, b]; [nb, nc] = [nc, nb]; }
+        this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+        this.n.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
+        return this;
+    };
+    Geo.prototype.quadS = function (a, b, c, d, na, nb, nc, nd, m) { return this.triS(a, b, c, na, nb, nc, m).triS(a, c, d, na, nc, nd, m); };
     // a box w × h × d, centred
     Geo.prototype.box = function (w, h, d, m) {
         const x = w / 2, y = h / 2, z = d / 2, C = [0, 0, 0];
@@ -62,9 +81,9 @@
         const y = h / 2;
         for (let i = 0; i < seg; i++) {
             const a = (i / seg) * Math.PI * 2, b = ((i + 1) / seg) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
-            const C = [0, 0, 0];
-            if (rt > 0) this.quad([rb * ca, -y, rb * sa], [rb * cb, -y, rb * sb], [rt * cb, y, rt * sb], [rt * ca, y, rt * sa], m, C);
-            else this.tri([rb * ca, -y, rb * sa], [rb * cb, -y, rb * sb], [0, y, 0], m, C);
+            const s = rb - rt, na = [ca * h, s, sa * h], nb = [cb * h, s, sb * h];
+            if (rt > 0) this.quadS([rb * ca, -y, rb * sa], [rb * cb, -y, rb * sb], [rt * cb, y, rt * sb], [rt * ca, y, rt * sa], na, nb, nb, na, m);
+            else { const mid = (a + b) / 2; this.triS([rb * ca, -y, rb * sa], [rb * cb, -y, rb * sb], [0, y, 0], na, nb, [Math.cos(mid) * h, s, Math.sin(mid) * h], m); }
             this.tri([0, -y, 0], [rb * ca, -y, rb * sa], [rb * cb, -y, rb * sb], m, [0, 1, 0]);
             if (rt > 0) this.tri([0, y, 0], [rt * ca, y, rt * sa], [rt * cb, y, rt * sb], m, [0, -1, 0]);
         }
@@ -75,7 +94,7 @@
         const P = (i, j) => { const th = (j / rings) * Math.PI, ph = (i / seg) * Math.PI * 2; return [r * Math.sin(th) * Math.cos(ph), r * Math.cos(th), r * Math.sin(th) * Math.sin(ph)]; };
         for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
             const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
-            if (j === 0) this.tri(a, c, d, m, [0, 0, 0]); else if (j === rings - 1) this.tri(a, b, c, m, [0, 0, 0]); else this.quad(a, b, c, d, m, [0, 0, 0]);
+            if (j === 0) this.triS(a, c, d, a, c, d, m); else if (j === rings - 1) this.triS(a, b, c, a, b, c, m); else this.quadS(a, b, c, d, a, b, c, d, m);
         }
         return this;
     };
@@ -84,8 +103,8 @@
         arc = arc || Math.PI * 2;
         for (let i = 0; i < seg; i++) for (let j = 0; j < sides; j++) {
             const p = (ii, jj) => { const u = (ii / seg) * arc, v = (jj / sides) * Math.PI * 2; return [(R + r * Math.cos(v)) * Math.cos(u), r * Math.sin(v), (R + r * Math.cos(v)) * Math.sin(u)]; };
-            const u = ((i + 0.5) / seg) * arc;
-            this.quad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), m, [R * Math.cos(u), 0, R * Math.sin(u)]);
+            const q = (ii, jj) => { const u = (ii / seg) * arc, v = (jj / sides) * Math.PI * 2; return [Math.cos(v) * Math.cos(u), Math.sin(v), Math.cos(v) * Math.sin(u)]; };
+            this.quadS(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1), m);
         }
         return this;
     };
@@ -185,8 +204,15 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         [/royal|baron|general|isabella|paladin|inquisitor|tiberius|cleric|lirael|merida/i, { trim: "#ffd24a" }]
     ];
     const SQUAD = /^(archers|assassins|axe throwers|bombers|iron guards|storm mistresses|infantry)$/i;
-    // what it fights with
+    // what it fights with: from its picture in the game first, then from its name and how it fights
+    const WEAPON_OF = {
+        elevateArcher: "bow", demonMage: "spell", demonFat: "spell", mountainsChampion: "claws", ringleaderHero: "hammer", clericHero: "spell",
+        general: "mace", hunter: "musket", infantry: "sword", drunkTank: "mug", eliteWarrior: "sword", doubleShield: "shields", butcher: "cleaver",
+        fireMage: "spell", waterMage: "spell", bardHero: "violin", charmer: "spell", iceMage: "spell", stormSpearman: "pike", airMage: "spell",
+        lightningElemental: "spell", undeadWarrior: "mace", undeadPirate: "sword", gravedigger: "claws", undeadHeadless: "sword", imp: "spell", flyingMonster: "claws"
+    };
     function weaponOf(c) {
+        if (WEAPON_OF[c.key]) return WEAPON_OF[c.key];
         const n = c.name, k = c.ability.kind, ranged = c.attack === "Ranged";
         const R = [[/arbalist/i, "crossbow"], [/archer|huntress|merida|magic archer/i, "bow"], [/axe thrower/i, "throwaxe"], [/spearthrower/i, "spear"], [/lancer/i, "lance"],
             [/bomber|pyrotechnic|alchemist/i, "bomb"], [/assassin/i, "daggers"], [/monk/i, "fists"], [/butcher|bonebreaker|chieftain|headless|brutallus/i, "axe"],
@@ -200,16 +226,17 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     // what it is
     function bodyOf(c) {
         const n = c.name;
+        if (c.key === "undeadPirate") return "biped";   // Drake, Terror of the Seas: a pirate captain, not a dragon
         if (/dragon|drake/i.test(n)) return "dragon";
         if (/phoenix/i.test(n)) return "bird";
         if (/golem/i.test(n)) return "golem";
         if (/spider/i.test(n)) return "spider";
         if (/toad/i.test(n)) return "toad";
         if (/catapult/i.test(n)) return "siege";
-        if (/elemental/i.test(n)) return "elemental";
+        if (/elemental/i.test(n) && c.key !== "lightningElemental") return "elemental";
         return "biped";
     }
-    const PROJ = { bow: "arrow", crossbow: "bolt", throwaxe: "axe", spear: "spear", bomb: "bomb", staff: "orb" };
+    const PROJ = { bow: "arrow", crossbow: "bolt", musket: "bolt", throwaxe: "axe", spear: "spear", bomb: "bomb", mug: "bomb", staff: "orb", spell: "orb" };
 
     // a model: its parts grouped by bone and colour (each group: one mesh), and where each bone turns
     function Model(eng) { this.eng = eng; this.g = {}; this.piv = { root: [0, 0, 0] }; this.parent = {}; this.height = 1; }
@@ -221,6 +248,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return this;
     };
     Model.prototype.done = function () {
+        // a person's head drawn a little bigger than life (it's the face you tell them apart by)
+        if (this.headK) Object.values(this.g).forEach(x => { if (x.bone === "head") for (let i = 0; i < x.geo.p.length; i++) x.geo.p[i] *= this.headK; });
         // 📐 its shape: each bone's corners, once each (glows left out) — the troop book poses them
         // to fit the model in its frame
         const corner = new Set(), bonePts = {};
@@ -243,85 +272,327 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return this;
     };
 
-    // a person: legs, body, head, arms, and what they hold
-    function biped(M, c, P, w, opt) {
-        opt = opt || {};
-        const big = opt.big || 1, robe = w === "staff" || opt.robe, headless = /headless/i.test(c.name), fac = c.faction;
-        const hip = 0.42, sh = 0.22 * big;
-        M.bone("legL", "root", [-0.09 * big, hip, 0]).bone("legR", "root", [0.09 * big, hip, 0]).bone("body", "root", [0, hip, 0])
-            .bone("head", "body", [0, 0.78, 0]).bone("armL", "body", [-sh - 0.02, 0.72, 0]).bone("armR", "body", [sh + 0.02, 0.72, 0])
-            .bone("wL", "armL", [-sh - 0.02, 0.38, 0]).bone("wR", "armR", [sh + 0.02, 0.38, 0]);
-        // legs (under a robe: the robe instead, and short legs that hardly show)
-        if (robe) M.add("body", P.cloth, 0, g => g.cyl(0.17 * big, 0.3 * big, 0.42, 8, at(0, -0.2, 0)).cyl(0.31 * big, 0.31 * big, 0.04, 8, at(0, -0.4, 0)), 0);
+    /* ---- 🧍 people: each one's look, from its picture in the game ----
+       b: build — W wide, A arms, G legs, belly, fem, skel (bones) · sk skin · hr hair [style, colour] · bd beard [style, colour]
+       hd what's on its head (and its colours hc, hc2) · fc face (skull, beast…) · eye glowing eyes
+       top chest · arm sleeves · fore forearms · glove hands · leg legs · boot feet · robe / coat (to the ground / the knee)
+       tabard, plate (over the chest) · sh shoulders (and pad colour) · cape · back (quiver, barrel, wings…) · tail
+       wc weapon colour · scale */
+    const STEEL = "#b4bccb", GOLD = "#e0b445", DARK = "#2b2230", LEATHER = "#6a4a2e", WOOD = "#7a5232", BONE = "#e6dfc6";
+    const LOOKS = {
+        // 😈 Demon
+        demonTank: { b: { W: 1.3, A: 1.45, G: 1.3 }, sk: "#b02a22", hd: "hornsBig", hc: "#2a1a1a", eye: "#ffb83a", top: "skin", leg: "#2c1b1f", boot: "#1c1214", sh: "spikes", pad: "#3d2c2c", back: "bat", tail: 1, wc: "#4a4048", scale: 1.2 },
+        demonMage: { b: { fem: 1 }, sk: "#c23a2e", hr: ["long", "#1a1214"], hd: "hornsBack", hc: "#2a1a1a", eye: "#ffb83a", top: "#1c1214", arm: "skin", leg: "#2c1b1f", tail: 1, magic: "#ff7a1a" },
+        demonFat: { b: { W: 1.3, A: 1.35, G: 1.2, belly: 1 }, sk: "#b02a22", hd: "hornsRam", hc: "#3a2a22", eye: "#ffb83a", top: "skin", leg: "#2c1b1f", sh: "chains", pad: "#6a6a72", cracks: "#ff8a2a", magic: "#ff7a1a", scale: 1.15 },
+        // 😇 Elevate
+        elevateArcher: { b: { fem: 1 }, hr: ["bun", "#e8c87a"], hd: "tiara", hc: GOLD, top: GOLD, arm: "#f5f1e4", leg: "#f5f1e4", boot: GOLD, sh: "pads", pad: GOLD, back: "angel", wc: GOLD },
+        elevateSupport: { b: { fem: 1 }, hr: ["long", "#f4f4f4"], hd: "haloSpikes", hc: "#fff0a8", eye: "#fffbe0", top: "#c9a040", robe: "#f5f1e4", arm: "#f5f1e4", sh: "pads", pad: GOLD, back: "angel", wc: GOLD, magic: "#fff0a8" },
+        elevateTank: { b: { W: 1.2, A: 1.25, G: 1.15 }, hd: "full", hc: GOLD, hc2: "#fff0a8", plume: "#f5f1e4", top: GOLD, arm: GOLD, leg: "#c9a040", boot: GOLD, sh: "big", pad: GOLD, cape: "#f5f1e4", back: "angel", wc: GOLD },
+        // 🛡️ Human
+        humanAdept: { b: { W: 1.45, A: 1.6, G: 1.45 }, hr: ["short", "#d8c8b0"], bd: ["huge", "#d8c8b0"], hd: "goggles", hc: "#c98a3a", top: "#3f6fd6", arm: "#3f6fd6", fore: STEEL, glove: STEEL, leg: "#3f6fd6", boot: STEEL, sh: "big", pad: STEEL, furnace: "#ff8a2a", wc: WOOD, scale: 1.1 },
+        alchemist: { b: { fem: 1 }, hr: ["ponytail", "#2a1f1c"], top: "#2f6f5a", leg: "#3a3030", boot: LEATHER, sh: "scarf", pad: "#2f8a7a", wc: "#7cff9a" },
+        archer: { hd: "hood", hc: "#2f5aa8", top: LEATHER, arm: "#2f5aa8", fore: LEATHER, leg: "#3a3a48", boot: LEATHER, back: "quiver" },
+        assasin: { hd: "hoodMask", hc: "#2f4a8a", top: "#2a3a6a", arm: "#2a3a6a", fore: DARK, leg: "#23284a", boot: DARK, belt: LEATHER },
+        axeThrowers: { b: { fem: 1 }, hr: ["long", "#c8401e"], hd: "foxHood", hc: "#e0702a", top: "#3a5ab8", arm: "skin", leg: LEATHER, boot: "#4a3020" },
+        baronBenua: { b: { W: 1.15, A: 1.1, belly: 0.6 }, hr: ["short", "#5a3a22"], bd: ["short", "#5a3a22"], top: "#2f6a3a", coat: "#2f6a3a", arm: "#2f6a3a", leg: "#3a2a22", sh: "ruff", pad: "#f4f0e8", belt: GOLD, wc: STEEL },
+        bomber: { hd: "morion", hc: STEEL, top: "#d8dce4", arm: "stripes", leg: "#3a3a48", boot: DARK, back: "bombs" },
+        mountainsChampion: { b: { W: 1.3, A: 1.4, G: 1.25 }, sk: "#6a4a32", fc: "bear", top: "skin", leg: "#5a3e2a", boot: "#4a3222", sh: "fur", pad: "#5a3e2a", scale: 1.1 },
+        butcher: { b: { W: 1.3, A: 1.35, G: 1.15, belly: 1 }, hr: ["bald", "#3a2a1a"], bd: ["mustache", "#3a2a1a"], top: "#e8e4dc", overalls: "#3a5ab8", arm: "skin", leg: "#3a5ab8", boot: DARK, scale: 1.1 },
+        ringleaderHero: { b: { W: 1.2, A: 1.3, G: 1.15 }, sk: "#7a5034", hr: ["dreads", "#2a1f1c"], bd: ["short", "#2a1f1c"], top: "skin", leg: "#6a4a32", boot: LEATHER, sh: "collar", pad: GOLD, wc: "#6a6a72" },
+        clericHero: { hr: ["short", "#8a5a32"], top: "#f0f0f0", robe: "#2f5aa8", arm: "#2f5aa8", sh: "collar", pad: GOLD, magic: "#ffe27a" },
+        general: { hr: ["short", "#eeeeee"], bd: ["long", "#eeeeee"], hd: "crown", hc: GOLD, top: STEEL, arm: STEEL, leg: "#6a6a78", boot: DARK, sh: "big", pad: GOLD, cape: "#8a1f2a", scarf: "#a8263a", wc: GOLD },
+        hunter: { b: { fem: 1 }, hr: ["short", "#d8d8e0"], top: "#c8a888", coat: "#c8a888", arm: "#c8a888", leg: "#5a4a3a", boot: LEATHER, sh: "fur", pad: "#f0f0f4" },
+        infantry: { hd: "kettle", hc: STEEL, top: STEEL, tabard: "#3f6fd6", arm: "#3f6fd6", fore: STEEL, leg: "#3a3a48", boot: DARK },
+        lordInquisitor: { hd: "inquisitor", hc: "#7a1f1f", hc2: GOLD, top: "#7a1f1f", robe: "#5a1616", arm: "#7a1f1f", glove: DARK, wc: GOLD },
+        ironGuards: { hd: "full", hc: STEEL, top: STEEL, arm: STEEL, leg: "#7a8290", boot: DARK, tabard: "#3f6fd6", sh: "pads", pad: STEEL, tower: 1 },
+        nun: { b: { fem: 1 }, hd: "plumeHood", hc: "#3a4a8a", hc2: GOLD, top: "#f0f0f0", tabard: "#3a4a8a", arm: "#3a4a8a", leg: "#3a4a8a", sh: "pad1", pad: GOLD },
+        lancer: { hd: "full", hc: STEEL, hc2: DARK, top: STEEL, arm: STEEL, leg: STEEL, boot: "#7a8290", sh: "big", pad: STEEL, scarf: "#3f6fd6" },
+        accurateMerida: { b: { fem: 1 }, hr: ["ponytail", "#c8401e"], top: "#7a4a2a", arm: "skin", leg: "#5a3a22", boot: LEATHER, back: "quiver", wc: "#3e8a3a" },
+        monk: { hd: "hood", hc: "#3a4a9a", top: "skin", arm: "skin", fore: "#e8e4dc", leg: "#3a4a9a", boot: LEATHER, belt: "#3a4a9a" },
+        drunkTank: { b: { W: 1.3, A: 1.3, G: 1.15, belly: 1 }, hr: ["short", "#c8601e"], bd: ["huge", "#c8601e"], top: "#f0ece0", vest: "#3a4a6a", arm: "#f0ece0", leg: "#4a3a2a", boot: LEATHER, back: "barrel", scale: 1.1 },
+        paladin: { hd: "winged", hc: GOLD, top: GOLD, arm: GOLD, leg: "#c9a040", boot: GOLD, sh: "big", pad: GOLD, cape: "#2f5aa8", wc: GOLD },
+        pyrotechnician: { hr: ["spiky", "#a83a1e"], hd: "goggles", hc: "#c98a3a", top: "#a8322a", arm: "#a8322a", glove: DARK, leg: "#3a3a48", boot: DARK, back: "bombs" },
+        eliteWarrior: { hd: "full", hc: STEEL, plume: "#8a1f2a", top: STEEL, arm: STEEL, leg: STEEL, boot: "#7a8290", sh: "big", pad: STEEL, cape: "#5a3a8a" },
+        swordmasterHero: { hr: ["long", "#1a1a22"], top: "#4a4038", plate: GOLD, arm: "#4a4038", leg: "#3a3028", boot: DARK, sh: "pads", pad: "#6a6058" },
+        doubleShield: { b: { W: 1.25, A: 1.35, G: 1.2 }, hd: "wideHelm", hc: GOLD, bd: ["short", "#6a3a22"], top: "skin", plate: GOLD, arm: "skin", fore: GOLD, leg: "#6a4a32", boot: GOLD, sh: "big", pad: GOLD, wc: GOLD },
+        // 🔮 Mage
+        druid: { b: { W: 1.2, A: 1.25, G: 1.15 }, hd: "bearHood", hc: "#e8e8ec", bd: ["long", "#4a2a1a"], top: "#5a4a3a", arm: "skin", leg: "#4a3a2a", boot: "#3a2a1a", sh: "fur", pad: "#e8e8ec", wc: WOOD },
+        sandMage: { b: { W: 1.2, belly: 1 }, hd: "hood", hc: "#c8a060", bd: ["long", "#f0f0f0"], top: "#c8a060", robe: "#b08a4a", arm: "#c8a060", magic: "#7fe3ff" },
+        forestQueen: { b: { fem: 1 }, hr: ["braids", "#a8602a"], hd: "leafCrown", hc: "#6aa83a", top: "#3e6a2a", robe: "#2f5a22", arm: "#3e6a2a", wc: "#5a3a22", magic: "#8cff6a" },
+        fireMage: { b: { fem: 1 }, hr: ["long", "#d0441e"], hd: "tiara", hc: GOLD, top: "#f0e8dc", robe: "#f0e8dc", arm: "#f0e8dc", sh: "pads", pad: "#ff8a2a", magic: "#ff7a1a" },
+        waterMage: { b: { fem: 1 }, hr: ["ponytail", "#2a6a8a"], top: "#5a6a8a", arm: "skin", leg: "#2a3040", boot: DARK, magic: "#6fd8ff" },
+        bardHero: { b: { fem: 1 }, hr: ["short", "#e8e8e0"], flower: "#ff7aa8", top: "#3a6a3a", arm: "#3a6a3a", leg: "#2f4a2a", boot: LEATHER, magic: "#c8ff5a" },
+        magicArcher: { b: { fem: 1 }, hr: ["long", "#e8c87a"], feather: "#ff8a3a", top: "#3a5ab8", arm: "#3a5ab8", leg: "#2a3a6a", boot: LEATHER, back: "quiver", wc: "#7fe3ff" },
+        charmer: { b: { fem: 1 }, hd: "hood", hc: "#6a4a2a", hr: ["braids", "#8a3a9a"], top: "#5a2a6a", arm: "skin", leg: "#3a2a3a", boot: LEATHER, magic: "#c060ff" },
+        shaman: { sk: "#7a5034", hd: "skullMask", hc: BONE, hr: ["dreads", "#2a1f1c"], top: "#3a3a7a", arm: "skin", leg: "#3a3a5a", boot: LEATHER, wc: WOOD, magic: "#7fe3ff" },
+        iceMage: { sk: "#c8e0f0", hr: ["spiky", "#a8e8ff"], bd: ["long", "#a8e8ff"], top: "#2f6aa8", arm: "#2f6aa8", leg: "#24406a", boot: "#c4f2ff", sh: "ice", pad: "#c4f2ff", magic: "#6fd8ff" },
+        mageStudent: { hr: ["short", "#6a4a2a"], hd: "wizard", hc: "#2a3a6a", top: "#2a3a8a", robe: "#2a3a8a", arm: "#2a3a8a", sh: "ruff", pad: "#f0f0f0", magic: "#7fe3ff" },
+        stormSpearman: { b: { fem: 1 }, hd: "hood", hc: "#3a4050", top: "#4a5060", arm: "#4a5060", leg: "#30343e", boot: DARK, wc: "#c4f2ff" },
+        airMage: { hr: ["huge", "#f4f4f4"], bd: ["huge", "#f4f4f4"], top: "#5a3a8a", robe: "#4a2a7a", arm: "#5a3a8a", sh: "beads", pad: "#8a5a32", magic: "#a8e6ff" },
+        lightningElemental: { b: { W: 1.2, A: 1.25, G: 1.15 }, hd: "hornedHelm", hc: GOLD, eye: "#a8e6ff", top: "#3a3a4a", plate: GOLD, arm: GOLD, leg: "#3a3a4a", boot: GOLD, sh: "big", pad: GOLD, aura: "#a8e6ff", magic: "#a8e6ff" },
+        // 💀 Undead
+        undeadJavelin: { b: { skel: 1 }, hd: "kettle", hc: STEEL, top: STEEL, tabard: "#3a4a8a", eye: "#7cff9a" },
+        undeadInfantry: { b: { skel: 1 }, hd: "openHelm", hc: STEEL, top: STEEL, tabard: "#3a4a8a", eye: "#7cff9a", sh: "pads", pad: STEEL },
+        undeadWarrior: { sk: "#c8c8b8", hd: "hood", hc: "#1c1c24", eye: "#7cff9a", top: "#2a2a34", robe: "#1c1c24", arm: "#2a2a34", wc: GOLD },
+        darkKnight: { b: { W: 1.2, A: 1.25, G: 1.15 }, hd: "hood", hc: "#5a1e1e", fc: "dark", eye: "#7cff9a", top: "#3a3028", plate: "#8a6a2a", arm: "#3a3028", leg: "#2a2420", boot: DARK, sh: "big", pad: "#4a3a2a", gem: "#3aff8a", cape: "#5a1e1e" },
+        undeadPirate: { fc: "skull", eye: "#7cff9a", hd: "tricorn", hc: "#1a1a22", feather: "#c8282a", bd: ["long", "#f0f0e8"], top: "#2a2a3a", coat: "#2a2a3a", arm: "#2a2a3a", leg: "#3a3028", boot: DARK, belt: GOLD, back: "tentacles", wc: STEEL },
+        gravedigger: { b: { W: 1.15, A: 1.2 }, sk: "#5a5070", fc: "ghoul", hc: "#c8b060", eye: "#ffe27a", top: "skin", leg: "#3a3448", boot: "#3a3448", spines: "#c8b060" },
+        undeadHeadless: { top: "#3a4a8a", plate: GOLD, arm: GOLD, leg: "#3a4a8a", boot: GOLD, sh: "big", pad: GOLD, wc: "#7cfff0" },
+        skeletonWarrior: { b: { skel: 1, W: 1.15 }, top: "#3a3a40", arm: "#3a3a40", sh: "spikes", pad: "#3a3a40", eye: "#3aff8a", aura: "#3aff8a", wc: "#6a6a72" },
+        imp: { sk: "#6a5aa8", hd: "horns", hc: "#2a1f3a", eye: "#ffb83a", top: "skin", arm: "skin", leg: "skin", boot: "#4a3a7a", back: "bat", tail: 1, magic: "#ff7a1a" },
+        debafferOnMaunt: { b: { skel: 1 }, hd: "hood", hc: "#5a3a8a", eye: "#c060ff", top: "#3a2a4a", robe: "#2a1e3a", sh: "big", pad: "#4a3a5a", magic: "#c060ff" },
+        darknessMage: { b: { fem: 1 }, hr: ["long", "#1a3a3a"], eye: "#3aff8a", top: "#5a2a5a", robe: "#3a1a3a", arm: "skin", glove: "#3a1a3a", magic: "#3aff8a" },
+        cursedGiant: { b: { W: 1.35, A: 1.45, G: 1.35 }, hd: "spikeHelm", hc: "#1e1e26", eye: "#c060ff", top: "#2a2a32", arm: "#2a2a32", leg: "#2a2a32", boot: "#1e1e26", sh: "spikes", pad: "#1e1e26", gem: "#c060ff", aura: "#c060ff", wc: "#3a3a48", scale: 1.25 },
+        necromancer: { sk: "#c0c0b8", hd: "hood", hc: "#3a4a6a", top: "#5a5a62", robe: "#3a4a6a", arm: "#5a5a62", book: "#4a2a1a", magic: "#7cff9a" },
+        flyingMonster: { b: { W: 1.15, A: 1.2 }, sk: "#4a4a5a", fc: "wolf", eye: "#ffe27a", top: "skin", leg: "#3a3a48", boot: "#3a3a48", back: "bat", wingCol: "#2a2a3a" },
+        undeadPestilence: { hr: ["wild", "#5a3a22"], bd: ["short", "#5a3a22"], top: "#4a3a2a", coat: "#3a2a1a", arm: "#3a2a1a", leg: "#2a2a2a", boot: DARK, sh: "fur", pad: "#3a2a1a", ruff: 1, rat: 1, wc: STEEL },
+        cactus: { b: { W: 1.3, A: 1.4, G: 1.3 }, hd: "hornedHelm", hc: "#6a4a32", eye: "#c060ff", top: "#6a4a32", arm: "#6a4a32", leg: "#5a3e2a", boot: "#4a3222", sh: "spikes", pad: "#5a3e2a", gem: "#c060ff", wc: "#5a3e2a", scale: 1.15 },
+        undeadMage: { hd: "woodMask", hc: "#5a4430", hc2: "#1c1c1c", eye: "#ff8a2a", top: "#3a3a3a", robe: "#2a2a2a", arm: "#3a3a3a", wc: WOOD, magic: "#ff8a2a" },
+        undeadGunner: { b: { skel: 1 }, hd: "hood", hc: "#3a4aa8", hr: ["long", "#a8a8b8"], eye: "#7cff9a", top: "#3a4aa8", plate: GOLD, arm: "#3a4aa8", sh: "pads", pad: GOLD, wc: GOLD }
+    };
+    // a bent cone: n pieces from m, each turned a little further (cx forward/back, cz to the side), thinner and thinner
+    function chain(g, m, len, r, n, cx, cz) {
+        for (let i = 0; i < n; i++) {
+            g.cyl(r * (1 - (i + 1) / (n + 0.3)), r * (1 - i / (n + 0.3)), len, 6, tr(cp(m), 0, len / 2, 0));
+            tr(m, 0, len, 0); rx(m, cx); rz(m, cz);
+        }
+        return g;
+    }
+    // a horn: from (x, y, z), leaning out to the side, curling (curl) as it goes
+    const horn = (g, side, x, y, z, len, r, lean, curl) => chain(g, rz(at(x, y, z), -side * lean), len, r, 3, curl, -side * 0.15);
+    // a person: legs, body, head, arms, what they wear and what they hold
+    function biped(M, c, P, w, L) {
+        L = L || {};
+        const B = L.b || {}, W = (B.W || 1) * (B.fem ? 0.9 : 1), A = (B.A || 1) * (B.fem ? 0.88 : 1), G = (B.G || 1) * (B.fem ? 0.92 : 1), skel = !!B.skel, fem = !!B.fem;
+        const headless = c.key === "undeadHeadless", fac = c.faction;
+        const sk = L.sk || (skel ? BONE : P.skin), col = (x, d) => (x === "skin" ? sk : x || d);
+        const top = col(L.top, fac === "Human" ? P.metal : P.cloth), arm = L.arm === "stripes" ? "#f0f0f0" : col(L.arm, top), fore = col(L.fore, L.arm === "stripes" ? "#c8282a" : arm);
+        const leg = col(L.leg, P.cloth), boot = col(L.boot, "#3a2a22"), glove = col(L.glove, sk);
+        const robe = L.robe, hip = 0.42, sh = 0.2 * W, add = (b, c2, fn, em, blend, alpha) => M.add(b, c2, em || 0, fn, blend || 0, alpha);
+        M.bone("legL", "root", [-0.085 * W, hip, 0]).bone("legR", "root", [0.085 * W, hip, 0]).bone("body", "root", [0, hip, 0])
+            .bone("head", "body", [0, 0.78, 0]).bone("armL", "body", [-sh - 0.03, 0.75, 0]).bone("armR", "body", [sh + 0.03, 0.75, 0])
+            .bone("wL", "armL", [-sh - 0.03, 0.41, 0]).bone("wR", "armR", [sh + 0.03, 0.41, 0]);
+        // legs: thigh, shin, boot (bones, for a skeleton)
         ["legL", "legR"].forEach(b => {
-            M.add(b, robe ? P.cloth : fac === "Human" ? P.metal : P.cloth, 0, g => g.box(0.13 * big, 0.36, 0.14, at(0, -0.18, 0)));
-            M.add(b, fac === "Undead" ? P.skin : "#3a2a22", 0, g => g.box(0.15 * big, 0.08, 0.2, at(0, -0.38, 0.02)));
+            if (skel) add(b, sk, g => g.cyl(0.024, 0.022, 0.17, 5, at(0, -0.09, 0)).ball(0.036, 5, 4, at(0, -0.19, 0)).cyl(0.022, 0.02, 0.15, 5, at(0, -0.28, 0)).box(0.09, 0.04, 0.15, at(0, -0.39, 0.03)));
+            else {
+                add(b, leg, g => g.cyl(0.07 * G, 0.058 * G, 0.2, 10, at(0, -0.1, 0)).ball(0.057 * G, 8, 5, at(0, -0.19, 0)).cyl(0.056 * G, 0.048 * G, 0.14, 10, at(0, -0.26, 0)));
+                add(b, boot, g => g.cyl(0.058 * G, 0.06 * G, 0.1, 10, at(0, -0.34, 0)).box(0.11 * G, 0.06, 0.19, at(0, -0.39, 0.03)));
+            }
         });
-        // body
-        M.add("body", fac === "Human" && !robe ? P.metal : P.cloth, 0, g => g.box(0.36 * big, 0.34, 0.22 * big, at(0, 0.2, 0)));
-        M.add("body", P.trim, 0, g => g.box(0.38 * big, 0.05, 0.24 * big, at(0, 0.04, 0)));
-        if (fac === "Human" && !robe) M.add("body", P.cloth, 0, g => g.box(0.2 * big, 0.3, 0.02, at(0, 0.17, 0.115 * big)));
-        if (fac === "Undead") M.add("body", P.skin, 0, g => { for (let i = 0; i < 3; i++) g.box(0.3 * big, 0.025, 0.02, at(0, 0.12 + i * 0.07, 0.115 * big)); });
-        if (fac === "Demon" || opt.spikes) M.add("body", P.metal, 0, g => g.cyl(0, 0.06, 0.16, 5, rz(at(-sh, 0.36, 0), 0.6)).cyl(0, 0.06, 0.16, 5, rz(at(sh, 0.36, 0), -0.6)));
-        // a cape for heroes (legendary and mythic)
-        if (/legendary|mythic/.test(c.rarity) && !robe) M.add("body", P.cloth, 0, g => g.box(0.32 * big, 0.5, 0.02, rx(at(0, 0.08, -0.13 * big), 0.12)));
+        // body: hips, chest (wide at the shoulders), a belly, the neck
+        const chest = col(L.top, top);
+        if (skel) {
+            add("body", sk, g => { g.cyl(0.025, 0.025, 0.3, 5, at(0, 0.2, -0.02)).cyl(0.11 * W, 0.09 * W, 0.06, 7, sc(at(0, 0.02, 0), 1, 1, 0.7)); for (let i = 0; i < 4; i++) g.ring(0.1 * W - i * 0.008, 0.014, 10, 3, sc(at(0, 0.17 + i * 0.055, 0), 1, 1, 0.75)); });
+            if (L.top) add("body", chest, g => g.cyl(0.19 * W, 0.15 * W, 0.16, 8, sc(at(0, 0.3, 0), 1, 1, 0.72)));
+        } else {
+            add("body", col(L.overalls, leg), g => g.cyl(0.15 * W * (fem ? 1.05 : 1), 0.14 * W * (fem ? 1.08 : 1), 0.13, 14, sc(at(0, 0.03, 0), 1, 1, 0.76)));
+            add("body", chest, g => g.cyl(0.2 * W, (fem ? 0.13 : 0.15) * W, 0.3, 14, sc(at(0, 0.23, 0), 1, 1, 0.68)).ball(0.2 * W, 14, 5, sc(at(0, 0.38, 0), 1, 0.28, 0.68)));
+            if (B.belly) add("body", col(L.overalls || L.vest, chest), g => g.ball(0.17 * W, 12, 8, sc(at(0, 0.15, 0.045 * B.belly), 1, 0.95, 0.88)));
+            add("body", sk, g => g.cyl(0.045, 0.05, 0.07, 6, at(0, 0.39, 0)));
+        }
+        const front = (y) => (0.15 + 0.05 * (y - 0.08) / 0.3) * W * 0.68 + 0.006 + (B.belly && y < 0.3 ? 0.06 * B.belly : 0);
+        if (L.plate) add("body", L.plate, g => g.box(0.26 * W, 0.18, 0.03, at(0, 0.27, front(0.27))).box(0.3 * W, 0.04, 0.2 * W * 0.68 * 2 + 0.02, at(0, 0.37, 0)));
+        if (L.tabard) add("body", L.tabard, g => g.box(0.18 * W, 0.42, 0.02, at(0, 0.12, front(0.2) + 0.006)).box(0.2 * W, 0.42, 0.02, at(0, 0.12, -front(0.2) - 0.006)));
+        if (L.vest && !B.belly) add("body", L.vest, g => g.box(0.09 * W, 0.28, 0.02, at(-0.08 * W, 0.24, front(0.24) + 0.01)).box(0.09 * W, 0.28, 0.02, at(0.08 * W, 0.24, front(0.24) + 0.01)));
+        if (L.overalls) add("body", L.overalls, g => [-1, 1].forEach(x => g.box(0.035, 0.16, 0.03, rx(at(x * 0.09 * W, 0.33, front(0.33) + 0.004), -0.25)).box(0.035, 0.2, 0.03, rx(at(x * 0.09 * W, 0.3, -front(0.3) - 0.004), 0.1))));
+        if (L.belt !== null && !skel) add("body", L.belt || LEATHER, g => g.cyl(0.152 * W, 0.152 * W, 0.04, 14, sc(at(0, 0.095, 0), 1, 1, B.belly ? 1.05 : 0.78)).box(0.05, 0.045, 0.02, at(0, 0.095, 0.152 * W * (B.belly ? 1.05 : 0.78) + 0.005)));
+        if (L.robe) add("body", L.robe, g => g.cyl(0.16 * W, 0.3 * W, 0.42, 16, at(0, -0.2, 0)).cyl(0.31 * W, 0.31 * W, 0.03, 16, at(0, -0.405, 0)));
+        if (L.coat) add("body", L.coat, g => g.cyl(0.17 * W, 0.24 * W, 0.3, 16, at(0, -0.1, 0)));
+        if (L.furnace) add("body", L.furnace, g => g.box(0.16, 0.1, 0.02, at(0, 0.2, front(0.2) + 0.01)), 1);
+        if (L.gem) add("body", L.gem, g => g.ball(0.04, 6, 4, at(0, 0.26, front(0.26) + 0.03)), 1);
+        if (L.cracks) add("body", L.cracks, g => g.box(0.02, 0.18, 0.02, rz(at(-0.06, 0.16, front(0.16) + 0.05), 0.4)).box(0.02, 0.14, 0.02, rz(at(0.07, 0.2, front(0.2) + 0.04), -0.5)), 1);
+        if (L.aura) add("body", L.aura, g => g.ring(0.26 * W, 0.012, 14, 3, at(0, 0.02, 0)).ring(0.22 * W, 0.01, 12, 3, rx(at(0, 0.3, 0), 0.25)), 1, 2, 0.8);
+        if (L.spines) add("body", L.spines, g => { for (let i = 0; i < 4; i++) g.cyl(0, 0.035, 0.12, 5, rx(at(0, 0.12 + i * 0.08, -0.12 * W), -0.9)); });
+        // shoulders
+        const shL = [-sh - 0.03, 0.34], pad = L.pad || P.metal;
+        if (L.sh === "pads" || L.sh === "big" || L.sh === "spikes" || L.sh === "ice") {
+            const r = L.sh === "pads" ? 0.075 : 0.1;
+            add("body", pad, g => [-1, 1].forEach(s => g.ball(r * W, 7, 5, sc(at(s * -shL[0], shL[1], 0), 1.15, 0.75, 1.1))));
+            if (L.sh === "big") add("body", L.hc2 || GOLD, g => [-1, 1].forEach(s => g.ring(r * W * 1.1, 0.012, 10, 3, sc(at(s * -shL[0], shL[1] - 0.02, 0), 1, 1, 1))));
+            if (L.sh === "spikes" || L.sh === "ice") add("body", L.sh === "ice" ? "#c4f2ff" : "#d8d0c0", g => [-1, 1].forEach(s => { g.cyl(0, 0.035, 0.16, 5, rz(at(s * (-shL[0] + 0.02), shL[1] + 0.09, 0), -s * 0.5)); g.cyl(0, 0.03, 0.12, 5, rz(at(s * (-shL[0] - 0.03), shL[1] + 0.06, -0.04), -s * 0.9)); }), L.sh === "ice" ? 0.4 : 0);
+        }
+        if (L.sh === "pad1") add("body", pad, g => g.ball(0.09 * W, 7, 5, sc(at(-shL[0], shL[1], 0), 1.2, 0.8, 1.15)));
+        if (L.sh === "fur") add("body", pad, g => g.ring(0.14 * W, 0.06, 12, 5, sc(at(0, 0.37, 0), 1, 1, 0.8)));
+        if (L.sh === "ruff" || L.ruff) add("body", L.ruff ? "#f4f0e8" : pad, g => g.ring(0.075, 0.035, 12, 4, at(0, 0.405, 0)));
+        if (L.sh === "collar") add("body", pad, g => g.ring(0.13 * W, 0.03, 12, 4, sc(at(0, 0.37, 0), 1, 0.7, 0.8)));
+        if (L.sh === "scarf" || L.scarf) add("body", L.scarf || pad, g => g.ring(0.075, 0.04, 12, 5, at(0, 0.385, 0)).box(0.07, 0.2, 0.03, rz(at(0.04, 0.26, front(0.26) + 0.03), 0.15)));
+        if (L.sh === "chains") add("body", pad, g => { [-1, 1].forEach(s => g.box(0.05, 0.07, 0.02, rz(at(s * 0.05, 0.3, front(0.3) + 0.02), s * 0.8))); g.ring(0.14 * W, 0.04, 12, 4, sc(at(0, 0.38, 0), 1, 0.8, 0.85)); });
+        if (L.sh === "beads") add("body", pad, g => { for (let i = 0; i < 9; i++) { const a = Math.PI * (0.15 + 0.7 * i / 8); g.ball(0.025, 5, 3, at(Math.cos(a) * 0.1, 0.36 - Math.sin(a) * 0.1, front(0.3) + 0.01)); } });
+        if (L.cape) add("body", L.cape, g => g.box(0.34 * W, 0.6, 0.02, rx(at(0, 0.03, -0.15 * W - 0.01), 0.12)).box(0.3 * W, 0.04, 0.12 * W, at(0, 0.335, -0.09 * W)));
+        // what's on its back
+        if (L.back === "quiver") add("body", LEATHER, g => g.cyl(0.04, 0.04, 0.3, 6, rz(at(0.06, 0.27, -0.16 * W), 0.45))).add("body", "#f0f0f0", 0, g => { for (let i = 0; i < 3; i++) g.fin([0, 0, 0], [0.03, 0.06, 0], [-0.01, 0.06, 0], at(0.14 + i * 0.015, 0.45 - i * 0.01, -0.16 * W - 0.01 * i)); });
+        if (L.back === "barrel") add("body", WOOD, g => g.cyl(0.14, 0.14, 0.32, 10, rz(at(0, 0.3, -0.24 * W), Math.PI / 2))).add("body", "#55575f", 0, g => g.ring(0.142, 0.012, 12, 3, rz(at(-0.1, 0.3, -0.24 * W), Math.PI / 2)).ring(0.142, 0.012, 12, 3, rz(at(0.1, 0.3, -0.24 * W), Math.PI / 2)));
+        if (L.back === "bombs") add("body", DARK, g => { [-1, 1].forEach(s => g.ball(0.055, 6, 4, at(s * 0.11 * W, 0.06, 0.1 * W))); });
+        if (L.back === "tentacles") add("body", "#7a5a7c", g => { for (let i = 0; i < 5; i++) { const a = -1.1 + i * 0.55; chain(g, rz(rx(at(Math.sin(a) * 0.1, 0.24, -0.14 * W), -1.6), a * 1.1), 0.1, 0.075, 6, 0.42, 0); } });
+        if (L.rat) add("body", "#4a4a4a", g => g.ball(0.05, 6, 4, sc(at(-shL[0] + 0.02, shL[1] + 0.07, -0.02), 1, 0.8, 1.5)).cyl(0, 0.02, 0.09, 4, rx(at(-shL[0] + 0.02, shL[1] + 0.08, 0.08), Math.PI / 2)).cyl(0.005, 0.012, 0.16, 4, rx(at(-shL[0] + 0.02, shL[1] + 0.03, -0.12), -1.2)));
+        if (L.back === "angel" || L.back === "bat") {
+            M.bone("wingL", "body", [-0.07, 0.72, -0.13 * W]).bone("wingR", "body", [0.07, 0.72, -0.13 * W]);
+            [["wingL", -1], ["wingR", 1]].forEach(([b, s]) => {
+                if (L.back === "angel") {
+                    const bar = (t) => [s * 0.52 * t, 0.3 * t, -0.1 * t];
+                    add(b, "#fffaf0", g => { for (let i = 0; i < 9; i++) { const t = 0.12 + i * 0.11, r = bar(t), tip = [s * (0.1 + 0.62 * t), -0.34 + 0.5 * t * t, -0.06 - 0.06 * t]; g.fin(r, [r[0] + s * 0.09, r[1] + 0.04, r[2]], tip).fin(r, tip, [tip[0] - s * 0.1, tip[1] + 0.07, tip[2]]); } }, 0.45);
+                    add(b, "#efe2bd", g => { for (let i = 0; i < 5; i++) { const t = 0.3 + i * 0.16, r = bar(t); g.fin(r, [r[0] + s * 0.06, r[1] + 0.02, r[2] + 0.01], [s * (0.05 + 0.5 * t), r[1] - 0.17, r[2] + 0.015]); } }, 0.35);
+                    add(b, L.pad || GOLD, g => g.cyl(0.018, 0.026, 0.6, 6, rz(at(s * 0.26, 0.15, -0.05), -s * 1.05)), 0.2);
+                } else {
+                    const wc = L.wingCol || "#3a1c22";
+                    add(b, wc, g => g.fin([0, 0, 0], [s * 0.58, 0.32, -0.12], [s * 0.46, -0.08, -0.1]).fin([0, 0, 0], [s * 0.46, -0.08, -0.1], [s * 0.36, -0.3, -0.06]).fin([0, 0, 0], [s * 0.36, -0.3, -0.06], [s * 0.1, -0.28, -0.04]));
+                    add(b, sk, g => g.box(0.6, 0.03, 0.03, rz(at(s * 0.28, 0.15, -0.06), s * 0.5)).box(0.03, 0.4, 0.03, rz(at(s * 0.5, -0.02, -0.08), s * 0.2)));
+                }
+            });
+        }
+        if (L.tail) { M.bone("tail", "body", [0, 0.5, -0.12 * W]); add("tail", sk, g => chain(g, rx(at(0, 0, 0), -2.2), 0.12, 0.035, 4, 0.4, 0)); }
         // head
-        if (headless) M.add("head", P.trim, 1, g => g.cyl(0.02, 0.09, 0.2, 6, at(0, 0.1, 0)), 2, 0.9);
-        else {
-            M.add("head", P.skin, 0, g => g.ball(0.125, 7, 5, at(0, 0.12, 0)));
-            if (P.eye) M.add("head", P.eye, 1, g => g.box(0.035, 0.025, 0.02, at(-0.045, 0.13, 0.115)).box(0.035, 0.025, 0.02, at(0.045, 0.13, 0.115)));
-            else M.add("head", "#1a1420", 0, g => g.box(0.025, 0.03, 0.02, at(-0.045, 0.13, 0.115)).box(0.025, 0.03, 0.02, at(0.045, 0.13, 0.115)));
-            if (robe && fac !== "Undead") M.add("head", P.cloth, 0, g => g.cyl(0, 0.16, 0.3, 7, rx(at(0, 0.32, -0.02), -0.15)).cyl(0.2, 0.2, 0.02, 9, at(0, 0.2, 0)));
-            else if (robe) M.add("head", P.cloth, 0, g => g.ball(0.15, 7, 4, sc(at(0, 0.15, -0.02), 1, 1.05, 1.05)));
-            else if (fac === "Human") M.add("head", P.metal, 0, g => g.ball(0.135, 7, 3, at(0, 0.15, 0)).box(0.03, 0.09, 0.02, at(0, 0.11, 0.13)));
-            else if (fac === "Demon") M.add("head", "#1c1214", 0, g => g.cyl(0, 0.04, 0.18, 5, rz(at(-0.1, 0.27, 0), 0.5)).cyl(0, 0.04, 0.18, 5, rz(at(0.1, 0.27, 0), -0.5)));
-            else if (fac === "Elevate") M.add("head", P.metal, 1, g => g.ring(0.13, 0.018, 12, 4, at(0, 0.34, 0)), 2, 0.95);
-            else if (fac === "Mage") M.add("head", "#5a3a26", 0, g => g.ball(0.135, 7, 3, at(0, 0.16, -0.01)));
+        const H = L.hc || P.metal, H2 = L.hc2 || DARK, eye = L.eye || (fac === "Undead" && !L.hr ? P.eye : null);
+        if (headless) add("head", P.trim === "#7cff9a" ? "#7cfff0" : P.trim, g => g.cyl(0.02, 0.09, 0.22, 7, at(0, 0.1, 0)).cyl(0.01, 0.05, 0.14, 5, at(0.03, 0.2, -0.02)), 1, 2, 0.9);
+        else if (skel || L.fc === "skull") {
+            add("head", BONE, g => g.ball(0.112, 8, 6, sc(at(0, 0.13, 0), 0.92, 1, 1)).box(0.11, 0.05, 0.09, at(0, 0.045, 0.04)));
+            add("head", "#1a1420", g => g.box(0.04, 0.035, 0.02, at(-0.042, 0.13, 0.1)).box(0.04, 0.035, 0.02, at(0.042, 0.13, 0.1)).box(0.025, 0.03, 0.02, at(0, 0.09, 0.105)));
+        } else if (L.fc === "bear" || L.fc === "wolf") {
+            const wolf = L.fc === "wolf";
+            add("head", sk, g => g.ball(0.13, 8, 6, sc(at(0, 0.12, 0), 1, 0.95, 1)).box(0.1, 0.08, 0.14, at(0, 0.08, wolf ? 0.16 : 0.12)));
+            add("head", wolf ? "#d88a9a" : sk, g => wolf ? [-1, 1].forEach(s => g.cyl(0, 0.06, 0.22, 4, rz(at(s * 0.09, 0.3, -0.02), -s * 0.35))) : [-1, 1].forEach(s => g.ball(0.045, 6, 4, at(s * 0.09, 0.24, -0.01))));
+            add("head", DARK, g => g.box(0.04, 0.03, 0.03, at(0, 0.11, wolf ? 0.235 : 0.195)));
+            add("head", "#f0f0e8", g => [-1, 1].forEach(s => g.cyl(0, 0.012, 0.04, 4, at(s * 0.03, 0.03, wolf ? 0.2 : 0.17))));
+        } else if (L.fc === "ghoul") {
+            add("head", sk, g => g.ball(0.12, 8, 6, sc(at(0, 0.1, 0.05), 0.85, 0.75, 1.4)).box(0.1, 0.04, 0.12, at(0, 0.02, 0.12)));
+            add("head", H, g => { for (let i = 0; i < 3; i++) g.cyl(0, 0.03, 0.12, 5, rx(at(0, 0.18, -0.02 - i * 0.07), -0.5 - i * 0.3)); [-1, 1].forEach(s => g.cyl(0, 0.03, 0.12, 5, rz(at(s * 0.1, 0.14, 0), -s * 1.1))); });
+            add("head", "#f0f0e8", g => { for (let i = -2; i <= 2; i++) g.cyl(0, 0.008, 0.03, 3, rx(at(i * 0.018, 0.035, 0.18), Math.PI)); });
+        } else {
+            add("head", sk, g => g.ball(0.112, 9, 7, sc(at(0, 0.12, 0), 0.94, 1.05, 1)).box(0.028, 0.045, 0.04, at(0, 0.105, 0.112)));
+            if (!eye) add("head", L.fc === "dark" ? "#120c10" : "#1a1420", g => g.box(0.026, 0.028, 0.02, at(-0.042, 0.13, 0.102)).box(0.026, 0.028, 0.02, at(0.042, 0.13, 0.102)));
         }
-        if (fac === "Elevate" || opt.wings) {
-            M.bone("wingL", "body", [-0.08, 0.3, -0.12]).bone("wingR", "body", [0.08, 0.3, -0.12]);
-            const wc = fac === "Demon" || opt.wings === "bat" ? "#3a1c22" : "#fffaf0";
-            M.add("wingL", wc, fac === "Elevate" ? 0.35 : 0, g => g.fin([0, 0, 0], [-0.55, 0.3, -0.12], [-0.4, -0.25, -0.08]).fin([0, 0, 0], [-0.4, -0.25, -0.08], [-0.15, -0.3, -0.04]));
-            M.add("wingR", wc, fac === "Elevate" ? 0.35 : 0, g => g.fin([0, 0, 0], [0.55, 0.3, -0.12], [0.4, -0.25, -0.08]).fin([0, 0, 0], [0.4, -0.25, -0.08], [0.15, -0.3, -0.04]));
+        if (eye && !headless) add("head", eye, g => g.box(0.034, 0.022, 0.02, at(-0.042, 0.13, L.fc === "bear" || L.fc === "wolf" ? 0.122 : L.fc === "ghoul" ? 0.14 : 0.106)).box(0.034, 0.022, 0.02, at(0.042, 0.13, L.fc === "bear" || L.fc === "wolf" ? 0.122 : L.fc === "ghoul" ? 0.14 : 0.106)), 1);
+        // hair and beard
+        const [hs, hcol] = L.hr || [], [bs, bcol] = L.bd || [];
+        if (hs && hs !== "bald") {
+            add("head", hcol, g => {
+                if (hs !== "huge") g.ball(0.121, 9, 5, sc(at(0, 0.148, -0.018), 1, 0.86, 1));
+                if (hs === "long") g.box(0.2, 0.32, 0.06, at(0, -0.01, -0.08)).box(0.05, 0.22, 0.05, at(-0.095, 0.05, -0.01)).box(0.05, 0.22, 0.05, at(0.095, 0.05, -0.01));
+                if (hs === "ponytail") g.ball(0.04, 6, 4, at(0, 0.2, -0.1)).cyl(0.02, 0.045, 0.3, 6, rx(at(0, 0.06, -0.16), 0.3));
+                if (hs === "braids") [-1, 1].forEach(s => g.cyl(0.022, 0.032, 0.32, 5, at(s * 0.1, -0.04, 0.03)));
+                if (hs === "bun") g.ball(0.06, 7, 5, at(0, 0.21, -0.09));
+                if (hs === "wild") g.ball(0.16, 9, 6, sc(at(0, 0.16, -0.085), 1.15, 0.95, 1.0));
+                if (hs === "huge") g.ball(0.2, 9, 6, sc(at(0, 0.2, -0.06), 1.45, 0.85, 1)).ball(0.12, 7, 5, sc(at(-0.2, 0.12, -0.04), 1, 0.7, 1)).ball(0.12, 7, 5, sc(at(0.2, 0.12, -0.04), 1, 0.7, 1));
+                if (hs === "spiky") for (let i = 0; i < 6; i++) { const a = (i / 5 - 0.5) * 2.2; g.cyl(0, 0.035, 0.14, 4, rz(rx(at(Math.sin(a) * 0.08, 0.22, -0.02), -0.25), -a * 0.6)); }
+                if (hs === "dreads") { g.ball(0.07, 6, 4, at(0, 0.24, -0.02)); for (let i = 0; i < 7; i++) { const a = Math.PI * (0.1 + 0.8 * i / 6); g.cyl(0.015, 0.02, 0.24, 4, at(Math.cos(a) * 0.11, 0.02, -Math.sin(a) * 0.1)); } }
+            }, hs === "spiky" && hcol === "#a8e8ff" ? 0.35 : 0);
         }
-        // arms and hands
-        ["armL", "armR"].forEach(b => {
-            M.add(b, fac === "Human" && !robe ? P.metal : P.cloth, 0, g => g.box(0.1 * big, 0.3, 0.11 * big, at(0, -0.15, 0)));
-            M.add(b, w === "fists" ? P.metal : P.skin, 0, g => g.ball(w === "fists" ? 0.07 : 0.055, 6, 4, at(0, -0.33, 0)));
+        if (bs) add("head", bcol, g => {
+            if (bs === "mustache") g.box(0.12, 0.025, 0.03, at(0, 0.075, 0.11));
+            else { g.ball(0.072, 7, 5, sc(at(0, 0.045, 0.07), 1.15, 0.95, 0.8)); g.box(0.12, 0.025, 0.03, at(0, 0.08, 0.11)); }
+            if (bs === "long") g.cyl(0.065, 0.015, 0.2, 6, at(0, -0.06, 0.08));
+            if (bs === "huge") g.cyl(0.1, 0.02, 0.3, 7, at(0, -0.08, 0.08)).ball(0.09, 7, 5, sc(at(0, 0.03, 0.07), 1.3, 0.9, 0.9));
         });
-        weapon(M, w, P);
+        if (L.flower) add("head", L.flower, g => g.ball(0.035, 6, 4, at(0.09, 0.2, 0.04)), 0.3);
+        if (L.feather && L.hd !== "tricorn") add("head", L.feather, g => g.fin([0, 0, 0], [0.02, 0.18, -0.06], [0.05, 0.02, -0.02], at(0.1, 0.18, -0.02)));
+        // what's on its head
+        const hd = L.hd;
+        if (hd === "kettle") add("head", H, g => g.cyl(0.2, 0.2, 0.015, 12, at(0, 0.2, 0)).ball(0.13, 9, 5, sc(at(0, 0.2, 0), 1, 0.72, 1)));
+        if (hd === "full" || hd === "winged" || hd === "spikeHelm" || hd === "openHelm") {
+            const open = hd === "openHelm";
+            add("head", H, g => g.cyl(0.132, 0.125, open ? 0.12 : 0.22, 9, at(0, open ? 0.19 : 0.13, 0)).ball(0.132, 9, 4, sc(at(0, 0.24, 0), 1, 0.55, 1)));
+            if (!open) add("head", H2 === DARK && hd !== "full" ? DARK : "#14101a", g => g.box(0.18, 0.022, 0.02, at(0, 0.15, 0.128)).box(0.022, 0.09, 0.02, at(0, 0.11, 0.128)));
+            if (L.plume) add("head", L.plume, g => g.box(0.035, 0.1, 0.26, at(0, 0.32, -0.03)));
+            if (hd === "winged") add("head", L.hc2 || "#fff0a8", g => [-1, 1].forEach(s => g.fin([0, 0, 0], [s * 0.04, 0.22, -0.1], [s * 0.02, 0.02, -0.16], at(s * 0.135, 0.16, 0)).fin([0, 0, 0], [s * 0.05, 0.16, -0.02], [s * 0.04, 0.22, -0.1], at(s * 0.135, 0.16, 0))), 0.2);
+            if (hd === "spikeHelm") add("head", H, g => { for (let i = -2; i <= 2; i++) g.cyl(0, 0.03, 0.14, 4, rz(at(i * 0.05, 0.3, -0.01), -i * 0.25)); });
+        }
+        if (hd === "hornedHelm") add("head", H, g => horn(horn(g.cyl(0.132, 0.125, 0.2, 9, at(0, 0.14, 0)).ball(0.132, 9, 4, sc(at(0, 0.24, 0), 1, 0.55, 1)), -1, -0.12, 0.2, 0, 0.12, 0.045, 1.0, -0.45), 1, 0.12, 0.2, 0, 0.12, 0.045, 1.0, -0.45));
+        if (hd === "hood" || hd === "hoodMask" || hd === "inquisitor" || hd === "plumeHood") {
+            add("head", H, g => g.ball(0.15, 10, 7, sc(at(0, 0.14, -0.07), 1.02, 1.06, 1.05)).ring(0.105, 0.025, 12, 4, sc(rx(at(0, 0.13, 0.055), Math.PI / 2), 1, 1, 1.2)).cyl(0, 0.07, 0.14, 6, rx(at(0, 0.12, -0.22), -1.3)).cyl(0.12, 0.16, 0.08, 10, sc(at(0, 0.0, -0.03), 1, 1, 0.7)));
+            if (hd === "hoodMask") add("head", "#1a1a2a", g => g.box(0.17, 0.07, 0.03, at(0, 0.065, 0.1)));
+            if (hd === "inquisitor") add("head", H2, g => g.box(0.16, 0.2, 0.03, at(0, 0.11, 0.108)).cyl(0, 0.04, 0.08, 4, at(0, 0.24, 0.1)), 0.15).add("head", "#14101a", 0, g => g.box(0.12, 0.02, 0.02, at(0, 0.14, 0.125)));
+            if (hd === "plumeHood") add("head", H2, g => g.ball(0.13, 9, 5, sc(at(0, 0.18, 0), 1, 0.6, 1)).fin([0, 0, 0], [0, 0.15, -0.08], [0, 0.01, -0.17], at(0, 0.23, 0.05)).fin([0, 0, 0], [0.02, 0.13, 0.04], [0, 0.15, -0.08], at(0, 0.23, 0.05)), 0.15);
+        }
+        if (hd === "wizard") add("head", H, g => g.cyl(0.25, 0.25, 0.015, 12, at(0, 0.2, 0)).cyl(0, 0.13, 0.36, 9, rx(at(0, 0.38, -0.04), -0.3)));
+        if (hd === "crown") add("head", H, g => { g.ring(0.112, 0.018, 12, 4, at(0, 0.21, 0)); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.cyl(0, 0.022, 0.07, 4, at(Math.cos(a) * 0.112, 0.25, Math.sin(a) * 0.112)); } }, 0.15);
+        if (hd === "tiara") add("head", H, g => g.ring(0.118, 0.01, 14, 3, rx(at(0, 0.19, 0.0), 0.15)).cyl(0, 0.022, 0.08, 4, at(0, 0.25, 0.1)), 0.2);
+        if (hd === "leafCrown") add("head", H, g => { g.ring(0.118, 0.012, 14, 3, at(0, 0.2, 0)); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; g.fin([0, 0, 0], [0.03, 0.08, 0], [-0.03, 0.08, 0], ry(at(Math.cos(a) * 0.118, 0.2, Math.sin(a) * 0.118), -a)); } });
+        if (hd === "tricorn") add("head", H, g => g.cyl(0.21, 0.21, 0.05, 3, ry(at(0, 0.22, -0.01), Math.PI / 2)).ball(0.125, 9, 5, sc(at(0, 0.22, 0), 1, 0.7, 1))).add("head", L.feather || "#c8282a", 0, g => g.fin([0, 0, 0], [0.04, 0.18, -0.1], [0.06, 0.02, -0.04], at(0.1, 0.26, -0.03)));
+        if (hd === "morion" || hd === "wideHelm") add("head", H, g => g.ball(0.13, 9, 5, sc(at(0, 0.19, 0), 1, 0.85, 1)).cyl(0.17, 0.2, 0.03, 12, sc(at(0, 0.16, 0), 0.8, 1, 1.15)).box(0.025, 0.09, 0.26, at(0, 0.27, 0)), hd === "wideHelm" ? 0.1 : 0);
+        if (hd === "goggles") add("head", H, g => [-1, 1].forEach(s => g.ring(0.03, 0.01, 10, 3, rx(at(s * 0.045, 0.165, 0.1), Math.PI / 2)))).add("head", "#bfe8ff", 0.4, g => [-1, 1].forEach(s => g.cyl(0.03, 0.03, 0.01, 8, rx(at(s * 0.045, 0.165, 0.1), Math.PI / 2))));
+        if (hd === "hornsBig") add("head", H, g => [-1, 1].forEach(s => horn(g, s, s * 0.09, 0.2, -0.02, 0.11, 0.05, 1.5, 0.5)));
+        if (hd === "hornsBack" || hd === "horns") add("head", H, g => [-1, 1].forEach(s => horn(g, s, s * 0.07, 0.2, 0, hd === "horns" ? 0.07 : 0.09, 0.035, 0.4, -0.55)));
+        if (hd === "hornsRam") add("head", H, g => [-1, 1].forEach(s => { horn(g, s, s * 0.1, 0.17, -0.02, 0.08, 0.05, 2.2, 0.75); })).add("head", "#6a6a72", 0, g => g.ring(0.118, 0.02, 12, 4, at(0, 0.18, 0)));
+        if (hd === "foxHood") add("head", H, g => g.ball(0.135, 9, 5, sc(at(0, 0.2, -0.03), 1, 0.65, 1.1)).box(0.08, 0.06, 0.1, at(0, 0.22, 0.12)).box(0.22, 0.34, 0.04, at(0, 0.0, -0.13)).cyl(0, 0.04, 0.09, 4, at(-0.08, 0.3, -0.02)).cyl(0, 0.04, 0.09, 4, at(0.08, 0.3, -0.02)));
+        if (hd === "bearHood") add("head", H, g => g.ball(0.15, 9, 5, sc(at(0, 0.21, -0.03), 1, 0.65, 1.1)).box(0.1, 0.07, 0.1, at(0, 0.22, 0.13)).ball(0.04, 6, 4, at(-0.1, 0.29, -0.04)).ball(0.04, 6, 4, at(0.1, 0.29, -0.04)).box(0.28, 0.42, 0.05, at(0, -0.05, -0.14))).add("head", DARK, 0, g => g.box(0.04, 0.03, 0.02, at(0, 0.24, 0.18)));
+        if (hd === "haloSpikes") add("head", H, g => { g.ring(0.15, 0.012, 16, 3, rx(at(0, 0.22, -0.1), -1.2)); for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.4; g.cyl(0, 0.018, 0.2, 4, rz(at(Math.sin(a) * 0.13, 0.22 + Math.cos(a) * 0.1, -0.12), -a)); } }, 1, 2, 0.9);
+        if (hd === "skullMask") add("head", H, g => { g.ball(0.12, 8, 5, sc(at(0, 0.16, 0.05), 1, 0.9, 1.05)).box(0.08, 0.06, 0.08, at(0, 0.08, 0.13)); [-1, 1].forEach(s => horn(g, s, s * 0.08, 0.24, 0.02, 0.08, 0.035, 1.3, 0.4)); })
+            .add("head", "#1a1420", 0, g => g.box(0.035, 0.03, 0.02, at(-0.04, 0.17, 0.165)).box(0.035, 0.03, 0.02, at(0.04, 0.17, 0.165)));
+        if (hd === "woodMask") add("head", H, g => g.box(0.2, 0.28, 0.07, at(0, 0.12, 0.08))).add("head", H2, 0, g => [-1, 1].forEach(s => horn(g, s, s * 0.08, 0.25, 0.06, 0.09, 0.04, 0.5, -0.2)));
+        // arms (bones, for a skeleton) and hands
+        ["armL", "armR"].forEach(b => {
+            if (skel) { add(b, sk, g => g.cyl(0.022, 0.02, 0.17, 5, at(0, -0.09, 0)).ball(0.03, 5, 4, at(0, -0.18, 0)).cyl(0.02, 0.018, 0.15, 5, at(0, -0.26, 0)).ball(0.04, 6, 4, at(0, -0.34, 0))); if (L.arm) add(b, arm, g => g.ball(0.06, 6, 4, sc(at(0, -0.02, 0), 1.1, 0.8, 1.1))); return; }
+            add(b, arm, g => g.ball(0.058 * A, 9, 6, at(0, -0.01, 0)).cyl(0.056 * A, 0.048 * A, 0.18, 10, at(0, -0.09, 0)));
+            add(b, fore, g => g.ball(0.049 * A, 8, 5, at(0, -0.18, 0)).cyl(0.05 * A, 0.042 * A, 0.15, 10, at(0, -0.255, 0)));
+            add(b, glove, g => g.ball(w === "fists" || w === "claws" ? 0.062 * A : 0.048 * A, 7, 5, sc(at(0, -0.345, 0), 1, 1.1, 1)));
+        });
+        weapon(M, w, P, L);
         M.height = 0.95;
         M.kind = "biped";
+        M.headK = 1.14;
+        if (L.scale) M.scale = L.scale;
     }
     // what's in its hands: the right hand's on bone wR, the left's on wL (both at the hand)
-    function weapon(M, w, P) {
-        const steel = "#d8dde8", wood = "#7a5232", dark = "#2b2230";
-        if (w === "sword" || w === "swordShield") M.add("wR", steel, 0, g => g.box(0.05, 0.012, 0.5, at(0, 0, 0.3)).box(0.012, 0.012, 0.012, at(0, 0, 0)))
-            .add("wR", P.trim, 0, g => g.box(0.18, 0.035, 0.035, at(0, 0, 0.05)).box(0.03, 0.03, 0.1, at(0, 0, -0.02)));
-        if (w === "swordShield") M.add("wL", P.metal, 0, g => g.box(0.3, 0.36, 0.04, at(0, 0.05, 0.1))).add("wL", P.trim, 0, g => g.box(0.08, 0.2, 0.05, at(0, 0.05, 0.11)));
-        if (w === "axe") M.add("wR", wood, 0, g => g.box(0.04, 0.04, 0.6, at(0, 0, 0.22))).add("wR", steel, 0, g => g.box(0.03, 0.24, 0.16, at(0, 0.08, 0.46)));
-        if (w === "hammer") M.add("wR", wood, 0, g => g.box(0.04, 0.04, 0.6, at(0, 0, 0.22))).add("wR", P.metal, 0, g => g.box(0.24, 0.16, 0.16, at(0, 0, 0.5)));
-        if (w === "lance") M.add("wR", P.metal, 0, g => g.cyl(0.01, 0.05, 1.0, 6, rx(at(0, 0, 0.45), Math.PI / 2))).add("wR", P.trim, 0, g => g.cyl(0.08, 0.08, 0.06, 7, rx(at(0, 0, 0.02), Math.PI / 2)));
+    function weapon(M, w, P, L) {
+        L = L || {};
+        const steel = "#d8dde8", wood = WOOD, dark = DARK, wc = L.wc, trim = L.pad || P.trim, magic = P.magic || P.trim;
+        if (w === "sword" || w === "swordShield") M.add("wR", wc || steel, wc && /^#7c/.test(wc) ? 0.8 : 0, g => g.box(0.05, 0.012, 0.52, at(0, 0, 0.32)).cyl(0, 0.025, 0.06, 4, rx(at(0, 0, 0.61), Math.PI / 2)))
+            .add("wR", trim, 0, g => g.box(0.18, 0.035, 0.035, at(0, 0, 0.05)).box(0.03, 0.03, 0.1, at(0, 0, -0.02)).ball(0.025, 5, 3, at(0, 0, -0.08)));
+        if (w === "swordShield") {
+            const sh = L.wc === WOOD ? WOOD : P.metal;
+            if (L.tower) M.add("wL", sh, 0, g => g.box(0.3, 0.5, 0.04, at(0, 0.02, 0.1))).add("wL", L.hc2 || "#3f6fd6", 0, g => g.box(0.2, 0.36, 0.05, at(0, 0.02, 0.11)));
+            else M.add("wL", sh, 0, g => g.cyl(0.18, 0.18, 0.04, 12, rx(at(0, 0.03, 0.1), Math.PI / 2))).add("wL", trim, 0, g => g.ring(0.18, 0.018, 14, 3, rx(at(0, 0.03, 0.1), Math.PI / 2)).ball(0.04, 6, 4, at(0, 0.03, 0.13)));
+        }
+        if (w === "shields") ["wL", "wR"].forEach(b => M.add(b, wc || GOLD, 0.1, g => g.cyl(0.17, 0.17, 0.04, 12, rx(at(0, 0.03, 0.1), Math.PI / 2))).add(b, "#8a6a2a", 0, g => g.ring(0.17, 0.018, 14, 3, rx(at(0, 0.03, 0.1), Math.PI / 2)).cyl(0, 0.05, 0.08, 6, rx(at(0, 0.03, 0.15), Math.PI / 2))));
+        if (w === "axe") M.add("wR", wood, 0, g => g.box(0.04, 0.04, 0.62, at(0, 0, 0.22))).add("wR", wc || steel, 0, g => g.box(0.03, 0.26, 0.17, at(0, 0.08, 0.46)).box(0.03, 0.14, 0.1, at(0, -0.06, 0.46)));
+        if (w === "cleaver") M.add("wR", wood, 0, g => g.box(0.04, 0.04, 0.2, at(0, 0, 0.06))).add("wR", steel, 0, g => g.box(0.02, 0.2, 0.34, at(0, 0.06, 0.32)));
+        if (w === "hammer") M.add("wR", wood, 0, g => g.box(0.04, 0.04, 0.62, at(0, 0, 0.22))).add("wR", wc || P.metal, 0, g => g.box(0.26, 0.17, 0.17, at(0, 0, 0.5)).box(0.04, 0.04, 0.06, at(0, 0, 0.62)));
+        if (w === "mace") M.add("wR", wc || GOLD, 0.1, g => g.cyl(0.02, 0.025, 0.6, 6, rx(at(0, 0, 0.22), Math.PI / 2)).ball(0.08, 7, 5, at(0, 0, 0.52))).add("wR", "#f0f0f0", 0, g => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.cyl(0, 0.025, 0.07, 4, rx(ry(at(0, 0, 0.52), a), Math.PI / 2 - 0.0)); } });
+        if (w === "lance") M.add("wR", wc || P.metal, 0, g => g.cyl(0.01, 0.05, 1.0, 6, rx(at(0, 0, 0.45), Math.PI / 2))).add("wR", trim, 0, g => g.cyl(0.08, 0.08, 0.06, 7, rx(at(0, 0, 0.02), Math.PI / 2)));
+        if (w === "pike") M.add("wR", "#3a3a48", 0, g => g.box(0.03, 0.03, 0.9, at(0, 0, 0.2))).add("wR", wc || steel, 0.5, g => g.cyl(0, 0.05, 0.2, 4, rx(at(0, 0, 0.74), Math.PI / 2)));
         if (w === "spear") M.add("wR", wood, 0, g => g.box(0.03, 0.03, 0.8, at(0, 0, 0.2))).add("wR", steel, 0, g => g.cyl(0, 0.04, 0.14, 4, rx(at(0, 0, 0.66), Math.PI / 2)));
-        if (w === "daggers") ["wR", "wL"].forEach(b => M.add(b, steel, 0, g => g.box(0.03, 0.01, 0.22, at(0, 0, 0.13))).add(b, dark, 0, g => g.box(0.06, 0.02, 0.02, at(0, 0, 0.02))));
+        if (w === "daggers") ["wR", "wL"].forEach(b => M.add(b, steel, 0, g => g.box(0.03, 0.01, 0.16, at(0, 0, 0.1)).box(0.03, 0.01, 0.1, rx(at(0, 0.03, 0.21), -0.6))).add(b, dark, 0, g => g.box(0.06, 0.02, 0.02, at(0, 0, 0.02))));
+        if (w === "claws") ["wR", "wL"].forEach(b => M.add(b, "#e8e2d0", 0, g => { for (let i = -1; i <= 1; i++) g.cyl(0, 0.014, 0.12, 4, rx(at(i * 0.03, -0.02, 0.07), Math.PI / 2 + 0.3)); }));
         if (w === "throwaxe") M.add("wR", wood, 0, g => g.box(0.03, 0.03, 0.3, at(0, 0, 0.1))).add("wR", steel, 0, g => g.box(0.02, 0.14, 0.1, at(0, 0.05, 0.22)));
-        if (w === "bomb") M.add("wR", dark, 0, g => g.ball(0.08, 6, 4, at(0, 0, 0.04))).add("wR", "#ffb02e", 1, g => g.box(0.02, 0.06, 0.02, at(0, 0.09, 0.04)));
-        // held up straight (the bone keeps them upright): staff, bow, crossbow
-        if (w === "staff") M.add("wR", wood, 0, g => g.cyl(0.022, 0.028, 1.0, 6, at(0, 0.18, 0.02))).add("wR", P.magic || P.trim, 1, g => g.ball(0.07, 6, 4, at(0, 0.72, 0.02)));
-        if (w === "bow") M.add("wL", wood, 0, g => g.ring(0.32, 0.02, 9, 4, rz(at(0, 0, -0.3), Math.PI / 2), Math.PI).box(0.004, 0.64, 0.004, at(0, 0, -0.3)));
-        if (w === "crossbow") M.add("wR", wood, 0, g => g.box(0.06, 0.06, 0.45, at(0, 0, 0.15))).add("wR", steel, 0, g => g.box(0.5, 0.03, 0.03, at(0, 0, 0.3)));
+        if (w === "bomb") M.add("wR", wc || dark, wc ? 0.4 : 0, g => g.ball(0.075, 7, 5, at(0, 0, 0.04)).cyl(0.02, 0.025, 0.05, 6, at(0, 0.08, 0.04))).add("wR", "#ffb02e", 1, g => g.box(0.02, 0.05, 0.02, at(0, 0.12, 0.04)));
+        if (w === "mug") M.add("wR", "#e8a23a", 0.3, g => g.cyl(0.065, 0.06, 0.15, 9, at(0, 0.04, 0.06))).add("wR", "#f8f4e8", 0, g => g.cyl(0.07, 0.07, 0.035, 9, at(0, 0.13, 0.06)).ring(0.04, 0.01, 8, 3, rz(at(-0.07, 0.04, 0.06), Math.PI / 2)));
+        if (w === "violin") M.add("wL", "#9a4a1a", 0, g => g.ball(0.1, 8, 5, sc(at(0, 0.06, 0.12), 0.75, 1.1, 0.35)).box(0.03, 0.2, 0.02, at(0, 0.24, 0.12))).add("wR", "#d8c8a8", 0, g => g.box(0.008, 0.008, 0.5, at(0, 0, 0.22))).add("wL", L.magic || "#c8ff5a", 0.6, g => g.ring(0.13, 0.008, 12, 3, rx(at(0, 0.08, 0.12), 1.2)), 2, 0.7);
+        if (L.book) M.add("wL", L.book, 0, g => g.box(0.2, 0.24, 0.05, at(0, 0.04, 0.09))).add("wL", "#f0ead8", 0, g => g.box(0.18, 0.22, 0.03, at(0, 0.04, 0.12)));
+        // held up straight (the bone keeps them upright): staff, bow, crossbow, musket
+        if (w === "staff") M.add("wR", wc || wood, 0, g => g.cyl(0.022, 0.028, 1.0, 6, at(0, 0.18, 0.02)).ring(0.05, 0.012, 8, 3, at(0, 0.64, 0.02))).add("wR", magic, 1, g => g.ball(0.07, 7, 5, at(0, 0.73, 0.02)));
+        if (w === "spell") M.add("wR", magic, 1, g => g.ball(0.07, 7, 5, at(0, 0, 0.06))).add("wR", magic, 1, g => g.ring(0.1, 0.008, 12, 3, rx(at(0, 0, 0.06), 0.7)).ring(0.09, 0.008, 12, 3, rz(at(0, 0, 0.06), 0.9)), 2, 0.6);
+        if (w === "bow") M.add("wL", wc || wood, 0, g => g.ring(0.32, 0.02, 9, 4, rz(at(0, 0, -0.3), Math.PI / 2), Math.PI).box(0.004, 0.64, 0.004, at(0, 0, -0.3)));
+        if (w === "crossbow") M.add("wR", wc === GOLD ? "#5a3a22" : wood, 0, g => g.box(0.06, 0.06, 0.45, at(0, 0, 0.15))).add("wR", wc || steel, 0, g => g.box(0.5, 0.03, 0.03, at(0, 0, 0.3)).ring(0.24, 0.012, 10, 3, sc(at(0, 0, 0.22), 1, 1, 0.4), Math.PI));
+        if (w === "musket") M.add("wR", wood, 0, g => g.box(0.05, 0.07, 0.32, at(0, -0.01, 0.06))).add("wR", "#55575f", 0, g => g.cyl(0.018, 0.018, 0.5, 6, rx(at(0, 0.02, 0.44), Math.PI / 2)));
     }
-    // a golem: huge, blocky, slow
+    // a golem: huge and slow — the battle golem armour with a sword, the stone one a heap of boulders with blue crystals,
+    // the lava one dark rock split by glowing cracks
     function golem(M, c, P) {
-        const lava = /lava/i.test(c.name), stone = lava ? "#3b2b26" : /battle/i.test(c.name) ? "#8f7148" : "#8a8a92", glow = lava ? "#ff7a1a" : "#7fe3ff";
-        M.bone("legL", "root", [-0.16, 0.34, 0]).bone("legR", "root", [0.16, 0.34, 0]).bone("body", "root", [0, 0.34, 0])
-            .bone("head", "body", [0, 0.86, 0.04]).bone("armL", "body", [-0.4, 0.78, 0]).bone("armR", "body", [0.4, 0.78, 0]).bone("wL", "armL", [-0.4, 0.3, 0]).bone("wR", "armR", [0.4, 0.3, 0]);
-        ["legL", "legR"].forEach(b => M.add(b, stone, 0, g => g.box(0.2, 0.34, 0.24, at(0, -0.17, 0))));
-        M.add("body", stone, 0, g => g.box(0.62, 0.5, 0.42, at(0, 0.3, 0)).box(0.4, 0.2, 0.34, at(0, 0.02, 0)));
-        M.add("body", glow, 1, g => g.box(0.12, 0.12, 0.02, at(0, 0.32, 0.215)).box(0.4, 0.02, 0.02, at(0, 0.12, 0.215)));
-        M.add("head", stone, 0, g => g.box(0.24, 0.2, 0.24, at(0, 0.08, 0.02)));
-        M.add("head", glow, 1, g => g.box(0.15, 0.03, 0.02, at(0, 0.1, 0.145)));
-        ["armL", "armR"].forEach(b => M.add(b, stone, 0, g => g.box(0.18, 0.42, 0.2, at(0, -0.2, 0)).box(0.24, 0.2, 0.26, at(0, -0.48, 0.02))));
+        const lava = /lava/i.test(c.name), battle = /battle/i.test(c.name);
+        const stone = lava ? "#3b2b26" : battle ? "#9aa3b2" : "#7d8290", deep = lava ? "#271b17" : battle ? "#5c6472" : "#5d626e", glow = lava ? "#ff7a1a" : "#4ac0ff";
+        M.bone("legL", "root", [-0.17, 0.34, 0]).bone("legR", "root", [0.17, 0.34, 0]).bone("body", "root", [0, 0.34, 0])
+            .bone("head", "body", [0, 0.86, 0.04]).bone("armL", "body", [-0.42, 0.78, 0]).bone("armR", "body", [0.42, 0.78, 0]).bone("wL", "armL", [-0.42, 0.3, 0]).bone("wR", "armR", [0.42, 0.3, 0]);
+        if (battle) {
+            ["legL", "legR"].forEach(b => { M.add(b, stone, 0, g => g.cyl(0.11, 0.09, 0.2, 8, at(0, -0.1, 0)).box(0.18, 0.1, 0.26, at(0, -0.29, 0.03))); M.add(b, deep, 0, g => g.ball(0.07, 6, 4, at(0, -0.2, 0.04))); });
+            M.add("body", stone, 0, g => g.cyl(0.3, 0.22, 0.42, 9, sc(at(0, 0.3, 0), 1, 1, 0.72)).cyl(0.2, 0.2, 0.14, 9, sc(at(0, 0.04, 0), 1, 1, 0.75)));
+            M.add("body", deep, 0, g => g.box(0.36, 0.05, 0.36, at(0, 0.12, 0)).ball(0.15, 8, 5, sc(at(-0.36, 0.48, 0), 1.2, 0.8, 1.1)).ball(0.15, 8, 5, sc(at(0.36, 0.48, 0), 1.2, 0.8, 1.1)));
+            M.add("body", glow, 1, g => g.cyl(0, 0.05, 0.1, 4, rx(at(0, 0.34, 0.22), Math.PI / 2)));
+            M.add("head", stone, 0, g => g.cyl(0.13, 0.12, 0.2, 9, at(0, 0.1, 0.02)).ball(0.13, 9, 4, sc(at(0, 0.2, 0.02), 1, 0.5, 1)));
+            M.add("head", glow, 1, g => g.box(0.16, 0.025, 0.02, at(0, 0.12, 0.15)));
+            ["armL", "armR"].forEach(b => M.add(b, stone, 0, g => g.cyl(0.09, 0.08, 0.24, 8, at(0, -0.12, 0)).cyl(0.1, 0.09, 0.2, 8, at(0, -0.34, 0)).ball(0.09, 7, 5, at(0, -0.47, 0.02))));
+            weapon(M, "sword", P, { pad: deep });
+        } else {
+            ["legL", "legR"].forEach(b => M.add(b, stone, 0, g => g.ball(0.15, 7, 5, sc(at(0, -0.12, 0), 1, 1.2, 1)).box(0.24, 0.12, 0.28, at(0, -0.28, 0.03))));
+            M.add("body", stone, 0, g => g.ball(0.38, 9, 7, sc(at(0, 0.3, 0), 1, 0.85, 0.82)).ball(0.18, 7, 5, at(-0.36, 0.5, -0.02)).ball(0.18, 7, 5, at(0.36, 0.5, -0.02)));
+            M.add("body", deep, 0, g => g.ball(0.16, 7, 5, at(-0.2, 0.06, -0.12)).ball(0.14, 7, 5, at(0.22, 0.1, -0.14)).ball(0.13, 7, 5, at(0, 0.5, -0.2)));
+            if (lava) M.add("body", glow, 1, g => { g.ball(0.1, 7, 5, at(0, 0.3, 0.27)); [[-0.12, 0.42, 0.6], [0.14, 0.2, -0.7], [-0.16, 0.14, 0.9], [0.18, 0.44, -0.3]].forEach(([x, y, a]) => g.box(0.025, 0.2, 0.02, rz(at(x, y, 0.29), a))); });
+            else M.add("body", glow, 0.9, g => { g.cyl(0, 0.07, 0.16, 5, rx(at(0, 0.3, 0.3), Math.PI / 2)); [[-0.36, 0.66, 0.3], [0.38, 0.66, -0.3], [-0.12, 0.62, 0.5], [0.16, 0.6, -0.5]].forEach(([x, y, a]) => g.cyl(0, 0.05, 0.18, 5, rz(at(x, y, -0.06), a))); });
+            M.add("head", stone, 0, g => g.ball(0.14, 8, 5, sc(at(0, 0.06, 0.04), 1.1, 0.85, 1)));
+            M.add("head", glow, 1, g => g.box(0.04, 0.03, 0.02, at(-0.05, 0.08, 0.17)).box(0.04, 0.03, 0.02, at(0.05, 0.08, 0.17)));
+            ["armL", "armR"].forEach(b => M.add(b, stone, 0, g => g.ball(0.12, 7, 5, sc(at(0, -0.14, 0), 1, 1.3, 1)).ball(0.17, 8, 5, at(0, -0.44, 0.03))));
+            if (lava) ["armL", "armR"].forEach(b => M.add(b, glow, 1, g => g.box(0.02, 0.16, 0.02, rz(at(0.05, -0.42, 0.17), 0.5))));
+        }
         M.height = 1.1; M.kind = "biped"; M.scale = 0.95;
     }
     // a dragon (and a rider on it): body, neck and head, four legs, wings, a tail
@@ -362,10 +633,12 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         M.height = 0.95; M.kind = "quad"; M.fly = 0.35; M.mouth = [0, 0.86, 0.38]; M.legs = 0; M.wide = true;
     }
     function spider(M, c, P) {
-        const body = "#2a1f2e", glow = "#ff5a2a";
+        const body = "#2a1f2e", glow = "#4ae0ff";
         M.bone("body", "root", [0, 0.28, 0]).bone("head", "body", [0, 0.3, 0.2]);
-        M.add("body", body, 0, g => g.ball(0.24, 7, 5, sc(at(0, 0.04, -0.14), 1, 0.85, 1.2)));
-        M.add("body", glow, 1, g => g.ball(0.12, 6, 4, at(0, 0.18, -0.2)));
+        M.add("body", body, 0, g => g.ball(0.14, 7, 5, sc(at(0, 0.02, 0.02), 1, 0.8, 1.1)));
+        M.add("body", glow, 0.55, g => g.ball(0.3, 9, 7, sc(at(0, 0.2, -0.26), 1.05, 0.9, 1.1)));
+        M.add("body", "#2a7a9a", 0, g => { for (let i = 0; i < 4; i++) g.ring(0.31 - Math.abs(i - 1.5) * 0.05, 0.012, 12, 3, rx(at(0, 0.2, -0.26 - 0.12 + i * 0.08), Math.PI / 2)); });
+        M.add("body", "#ffffff", 1, g => g.box(0.02, 0.2, 0.02, rz(at(0.08, 0.4, -0.2), 0.4)).box(0.02, 0.16, 0.02, rz(at(-0.1, 0.36, -0.3), -0.5)), 2, 0.8);
         M.add("head", body, 0, g => g.ball(0.13, 6, 4, at(0, 0, 0.04))).add("head", "#ff3030", 1, g => g.box(0.03, 0.03, 0.02, at(-0.04, 0.03, 0.15)).box(0.03, 0.03, 0.02, at(0.04, 0.03, 0.15)));
         for (let i = 0; i < 8; i++) {
             const side = i < 4 ? -1 : 1, z = 0.12 - (i % 4) * 0.1;
@@ -378,13 +651,16 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         M.height = 0.6; M.kind = "spider"; M.legs = 8;
     }
     function toad(M, c, P) {
-        const skin = "#4f8a3a", belly = "#d8d08a";
+        const skin = "#5a6a8e", belly = "#c8c0a0";
         M.bone("body", "root", [0, 0.3, 0]).bone("head", "body", [0, 0.42, 0.2]);
         [[-0.22, 0.18], [0.22, 0.18], [-0.26, -0.15], [0.26, -0.15]].forEach(([x, z], i) => { M.bone("leg" + i, "root", [x, 0.26, z]); M.add("leg" + i, skin, 0, g => g.box(0.13, 0.26, 0.16, at(0, -0.13, 0.02))); });
         M.add("body", skin, 0, g => g.ball(0.36, 8, 5, sc(at(0, 0.1, -0.05), 1.1, 0.8, 1.1)));
         M.add("body", belly, 0, g => g.ball(0.28, 7, 4, sc(at(0, 0.02, 0.08), 1.05, 0.7, 1)));
+        M.add("body", "#3a4462", 0, g => { for (let i = 0; i < 5; i++) [-1, 1].forEach(s => g.cyl(0, 0.04, 0.12, 4, rz(rx(at(s * (0.08 + i * 0.03), 0.34 - i * 0.03, -0.05 - i * 0.07), -0.4), -s * 0.4))); });
+        M.add("body", "#7d8db0", 0, g => { for (let i = 0; i < 7; i++) { const a = i * 2.4; g.ball(0.035, 5, 3, at(Math.cos(a) * 0.3, 0.16 + (i % 3) * 0.06, Math.sin(a) * 0.25 - 0.05)); } });
         M.add("head", skin, 0, g => g.ball(0.22, 7, 4, sc(at(0, 0, 0.06), 1.2, 0.7, 1))).add("head", "#ffe27a", 0.5, g => g.ball(0.07, 6, 4, at(-0.13, 0.12, 0.08)).ball(0.07, 6, 4, at(0.13, 0.12, 0.08)))
-            .add("head", "#101010", 0, g => g.box(0.03, 0.05, 0.02, at(-0.13, 0.13, 0.15)).box(0.03, 0.05, 0.02, at(0.13, 0.13, 0.15)));
+            .add("head", "#101010", 0, g => g.box(0.03, 0.05, 0.02, at(-0.13, 0.13, 0.15)).box(0.03, 0.05, 0.02, at(0.13, 0.13, 0.15)))
+            .add("head", "#c8282a", 0, g => g.ring(0.045, 0.012, 10, 3, rx(at(0, -0.03, 0.24), Math.PI / 2 - 0.3)));
         M.height = 0.75; M.kind = "quad"; M.scale = 1.15; M.hop = true; M.mouth = [0, 0.7, 0.45];
     }
     function siege(M, c, P) {
@@ -402,8 +678,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         const col = "#bfe8ff";
         M.bone("body", "root", [0, 0.35, 0]).bone("spin", "body", [0, 0.35, 0]).bone("head", "body", [0, 0.72, 0])
             .bone("armL", "body", [-0.28, 0.6, 0]).bone("armR", "body", [0.28, 0.6, 0]);
-        M.add("body", col, 0.4, g => g.cyl(0.18, 0.03, 0.5, 7, at(0, 0.1, 0)), 1, 0.85);
-        M.add("spin", "#ffffff", 0.9, g => g.ring(0.3, 0.02, 14, 3, at(0, -0.05, 0)).ring(0.22, 0.02, 12, 3, rx(at(0, 0.15, 0), 0.4)), 2, 0.8);
+        M.add("body", col, 0.4, g => g.cyl(0.2, 0.03, 0.55, 9, at(0, 0.08, 0)).cyl(0.3, 0.2, 0.16, 10, at(0, 0.43, 0)), 1, 0.85);
+        M.add("spin", "#ffffff", 0.9, g => { for (let i = 0; i < 5; i++) g.ring(0.07 + i * 0.06, 0.016, 14, 3, rz(at(0, -0.32 + i * 0.16, 0), (i % 2 ? 0.25 : -0.25))); }, 2, 0.8);
         M.add("head", col, 0.5, g => g.ball(0.15, 7, 5, at(0, 0.06, 0)), 1, 0.9).add("head", "#ffffff", 1, g => g.box(0.04, 0.03, 0.02, at(-0.05, 0.08, 0.14)).box(0.04, 0.03, 0.02, at(0.05, 0.08, 0.14)));
         ["armL", "armR"].forEach(b => M.add(b, col, 0.5, g => g.ball(0.08, 6, 4, at(0, -0.2, 0)).ball(0.06, 6, 4, at(0, -0.06, 0)), 1, 0.85));
         M.height = 0.95; M.kind = "float"; M.fly = 0.15; M.legs = 0;
@@ -411,8 +687,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
 
     // a unit's model (made once per unit, then reused)
     function buildModel(eng, c) {
-        const P = { ...FACTION[c.faction] || FACTION.Human };
+        const P = { ...FACTION[c.faction] || FACTION.Human }, look = LOOKS[c.key];
         TINTS.forEach(([re, t]) => { if (re.test(c.name)) Object.assign(P, t); });
+        if (look && look.magic) P.magic = look.magic;
         if (!P.magic) P.magic = P.trim;
         const M = new Model(eng), body = bodyOf(c), w = weaponOf(c);
         M.weapon = w; M.proj = PROJ[w] || null; M.magic = P.magic; M.trim = P.trim;
@@ -423,7 +700,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         else if (body === "toad") toad(M, c, P);
         else if (body === "siege") siege(M, c, P);
         else if (body === "elemental") elemental(M, c, P);
-        else biped(M, c, P, w, { big: /brutallus|butcher|bonebreaker|tiberius|chieftain/i.test(c.name) ? 1.25 : 1, wings: /imp/i.test(c.name) ? "bat" : /brutallus/i.test(c.name) ? "bat" : null });
+        else biped(M, c, P, w, look);
         if (body === "dragon" || body === "bird") M.proj = "fire";
         if (body === "siege") M.proj = /cursed/i.test(c.name) ? "skull" : "rock";
         M.body = body;
@@ -433,7 +710,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return M.done();
     }
     // the pose: how far each bone's turned (x: forward and back, z: out to the side)
-    const IDLE = { sword: [-0.25, 0], swordShield: [-0.25, -0.5], axe: [-0.3, 0], hammer: [-0.3, 0], lance: [-0.15, 0], spear: [-0.25, 0], daggers: [-0.4, -0.4], fists: [-0.5, -0.5], throwaxe: [-0.2, 0], bomb: [-0.3, 0], staff: [-0.35, 0], bow: [-0.1, -1.05], crossbow: [-1.1, -0.9] };
+    const IDLE = { sword: [-0.25, 0], swordShield: [-0.25, -0.5], axe: [-0.3, 0], hammer: [-0.3, 0], lance: [-0.15, 0], spear: [-0.25, 0], daggers: [-0.4, -0.4], fists: [-0.5, -0.5], throwaxe: [-0.2, 0], bomb: [-0.3, 0], staff: [-0.35, 0], bow: [-0.1, -1.05], crossbow: [-1.1, -0.9],
+        mace: [-0.3, 0], cleaver: [-0.3, 0], pike: [-0.15, 0], claws: [-0.45, -0.45], shields: [-0.45, -0.45], violin: [-0.9, -1.2], musket: [-1.1, -0.9], mug: [-0.7, 0], spell: [-0.5, 0] };
     function poseOf(u, now) {
         const M = u.model, w = M.weapon, P = { lean: 0, sway: 0, nod: 0, look: 0, aLx: 0, aLz: 0.07, aRx: 0, aRz: -0.07, legs: 0, flap: 0, tail: 0, arm: -0.9, lunge: 0, lift: 0, spin: now * 2.5 };
         const idle = IDLE[w] || [-0.2, 0];
@@ -449,8 +727,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         const ka = (now - u.atkAt) / 0.36;
         if (ka >= 0 && ka < 1) {
             if (M.kind === "biped" && !M.ranged) {
-                if (w === "lance" || w === "spear") { const s = ka < 0.4 ? ease(ka / 0.4) : 1 - ease((ka - 0.4) / 0.6); P.aRx = lerp(idle[0], -1.45, s); P.lunge = 0.32 * s; P.lean = 0.2 * s; }
-                else if (w === "daggers" || w === "fists") { const s = Math.sin(ka * Math.PI); const alt = Math.sin(ka * Math.PI * 2) > 0; P.aRx = lerp(idle[0], -1.5, alt ? s : 0); P.aLx = lerp(idle[1], -1.5, alt ? 0 : s); P.lunge = 0.18 * s; }
+                if (w === "lance" || w === "spear" || w === "pike") { const s = ka < 0.4 ? ease(ka / 0.4) : 1 - ease((ka - 0.4) / 0.6); P.aRx = lerp(idle[0], -1.45, s); P.lunge = 0.32 * s; P.lean = 0.2 * s; }
+                else if (w === "daggers" || w === "fists" || w === "claws" || w === "shields") { const s = Math.sin(ka * Math.PI); const alt = Math.sin(ka * Math.PI * 2) > 0; P.aRx = lerp(idle[0], -1.5, alt ? s : 0); P.aLx = lerp(idle[1], -1.5, alt ? 0 : s); P.lunge = 0.18 * s; }
                 else {
                     if (ka < 0.35) { const e = ease(ka / 0.35); P.aRx = lerp(idle[0], -2.6, e); P.lean = -0.12 * e; }
                     else if (ka < 0.6) { const e = ease((ka - 0.35) / 0.25); P.aRx = lerp(-2.6, -0.15, e); P.lean = lerp(-0.12, 0.32, e); P.lunge = 0.2 * e; }
@@ -459,8 +737,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             } else if (M.kind === "biped") {
                 const s = Math.sin(ka * Math.PI);
                 if (w === "bow") { P.aLx = -1.55; P.aRx = lerp(-1.5, -1.2, ka); P.aRz = -0.3 * s; }
-                else if (w === "crossbow") { P.aLx = -1.4; P.aRx = -1.4; P.lean = -0.1 * s; }
-                else if (w === "staff") { P.aRx = lerp(idle[0], -1.5, s); P.lean = 0.12 * s; }
+                else if (w === "crossbow" || w === "musket") { P.aLx = -1.4; P.aRx = -1.4; P.lean = -0.1 * s; }
+                else if (w === "staff" || w === "spell") { P.aRx = lerp(idle[0], -1.5, s); P.lean = 0.12 * s; }
                 else { P.aRx = ka < 0.4 ? lerp(idle[0], -2.9, ease(ka / 0.4)) : lerp(-2.9, -0.4, ease((ka - 0.4) / 0.6)); P.lean = 0.2 * s; }
             } else if (M.kind === "siege") { P.arm = ka < 0.3 ? lerp(-0.9, 1.1, ease(ka / 0.3)) : lerp(1.1, -0.9, ease((ka - 0.3) / 0.7)); }
             else { const s = Math.sin(ka * Math.PI); P.nod = M.ranged ? -0.45 * s : 0.5 * s; P.lunge = (M.ranged ? 0.05 : 0.22) * s; P.lean = 0.15 * s; P.aRx = -1.2 * s; P.aLx = -1.2 * s; }
@@ -487,8 +765,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         else if (b === "head") { rx(m, P.nod); ry(m, P.look); }
         else if (b === "armL") { rx(m, P.aLx); rz(m, P.aLz); }
         else if (b === "armR") { rx(m, P.aRx); rz(m, P.aRz); }
-        else if (b === "wL") { if (M.weapon === "bow" || M.weapon === "swordShield") rx(m, -P.aLx * (M.weapon === "bow" ? 1 : 0.8)); }
-        else if (b === "wR") { if (M.weapon === "staff") rx(m, -P.aRx * 0.85); if (M.weapon === "crossbow") rx(m, -P.aRx); }
+        else if (b === "wL") { if (M.weapon === "bow" || M.weapon === "swordShield" || M.weapon === "shields") rx(m, -P.aLx * (M.weapon === "bow" ? 1 : 0.8)); }
+        else if (b === "wR") { if (M.weapon === "staff") rx(m, -P.aRx * 0.85); if (M.weapon === "crossbow" || M.weapon === "musket") rx(m, -P.aRx); if (M.weapon === "shields") rx(m, -P.aRx * 0.8); }
         else if (b === "legL") rx(m, P.legs);
         else if (b === "legR") rx(m, -P.legs);
         else if (b === "wingL") rz(m, P.flap);
@@ -965,9 +1243,10 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     }
     // As it turns, a point sweeps a ring round the middle: all that matters is how high it is and how
     // far out. So: the farthest out at each height (every 2 cm), over every pose, and the stand's rim.
+    // (A point between two heights counts at both, so a sharp tip is never cut short.)
     function previewRings(M, s) {
-        const far = new Map();
-        const add = (r, y) => { const k = Math.round(y * 50); if (!(far.get(k) >= r)) far.set(k, r); };
+        const far = new Map(), put = (k, r) => { if (!(far.get(k) >= r)) far.set(k, r); };
+        const add = (r, y) => { put(Math.floor(y * 50), r); put(Math.ceil(y * 50), r); };
         previewPoses(M).forEach(pose => posedPoints(M, s, pose).forEach(p => add(Math.hypot(p[0], p[2]), p[1])));
         add(0.56, 0); add(0.5, -0.14);
         return [...far].map(([k, r]) => [r * 1.02, k / 50]);
@@ -1039,7 +1318,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return { model: { body: M.body, weapon: M.weapon, squad: M.squad }, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); eng.free(); host.innerHTML = ""; } };
     }
 
-    const api = { supported, fight, preview, weaponOf, bodyOf, _m: { mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, buildModel, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    const api = { supported, fight, preview, weaponOf, bodyOf, _m: { mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);
