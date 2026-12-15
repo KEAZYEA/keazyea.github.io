@@ -45,7 +45,7 @@
            raised and gold, a 🧭 Guide me pill on it, it presses in; a soft pulse till you've tapped it once; 🧭 Guiding while the dots are out */
         .tag.quest { color: #ffe27a; background: linear-gradient(180deg, rgba(92, 70, 18, 0.94), rgba(46, 34, 8, 0.94)); border: 1.5px solid rgba(255, 210, 74, 0.8);
             box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 4px 4px 4px 10px;
-            min-height: 30px; max-width: min(100%, 360px, 48vw); line-height: 1.25; -webkit-tap-highlight-color: transparent; user-select: none; transition: transform .08s;
+            min-height: 30px; max-width: min(100%, 360px, calc(50vw - 44px)); line-height: 1.25; -webkit-tap-highlight-color: transparent; user-select: none; transition: transform .08s;
             /* (2026-12-15, the user: "dont make the quest so long such that it eats up 3/4 of the screen": narrower, two lines at most) */
             display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; position: relative; padding: 5px 94px 5px 10px; }
         .tag.quest::after { content: "🧭 Guide me"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: #ffd24a; color: #2a1d00; font-size: .68rem; font-weight: 900; }
@@ -56,6 +56,12 @@
         @media (prefers-reduced-motion: reduce) { .tag.quest.nudge { animation: none; } }
         .big-btn.claim-all { margin: 4px 0 8px; } /* 🎁 Claim all */
         .tag.quest.done { color: #7ddc92; border-color: rgba(125, 220, 146, 0.7); }
+        /* (2026-12-15, the user: "the quest is still too big and is covering my character": you stand in the middle of the screen,
+           so it stops short of the middle (the max-width above); on a narrower phone the pill is just 🧭, to leave the quest its room) */
+        @media (orientation: landscape) and (max-width: 760px) {
+            .tag.quest { padding-right: 42px; }
+            .tag.quest::after, .tag.quest.guiding::after { content: "🧭"; padding: 3px 8px; }
+        }
         #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 108px; height: 108px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); cursor: pointer; } /* (tap: around you ⇄ the whole world) */
         /* 🏘️ Head home: once the road's boss is down (no long walk back to the gate) */
         #homeBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); height: 48px; padding: 0 20px; border-radius: 16px; border: 2px solid #ffd24a; background: linear-gradient(180deg, #5ccf6e, #2e9a4a); color: #fff; font-weight: 900; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); touch-action: manipulation; z-index: 6; white-space: nowrap; animation: homePulse 1.6s ease-in-out infinite; }

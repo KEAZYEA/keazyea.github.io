@@ -1097,7 +1097,11 @@ describe("🏘️ the town (stage 2): 🏛️ the Hall of Heroes, ⚒️ the smi
         assert.match(page, /\$\("questTag"\)\.classList\.toggle\("guiding", questBtnWas\)/);
         assert.match(page, /@media \(prefers-reduced-motion: reduce\) \{ \.tag\.quest\.nudge \{ animation: none; \} \}/, "the pulse stops for reduced motion");
         assert.match(page, /if \(!localStorage\.getItem\(QUEST_TAPPED\)\) \$\("questTag"\)\.classList\.add\("nudge"\)/, "it pulses till you've tapped it once");
-        assert.match(page, /max-width: min\(100%, 360px, 48vw\)/, "not across the whole screen on a wide phone (2026-12-15: under half of it)");
+        assert.match(page, /max-width: min\(100%, 360px, calc\(50vw - 44px\)\)/, "not across the whole screen, and short of the middle — where you stand (2026-12-15)");
+        // a narrower phone: the pill's just 🧭 — set after the pill's own rules (the same weight: the later one counts)
+        const small = page.indexOf('.tag.quest::after, .tag.quest.guiding::after { content: "🧭"; padding: 3px 8px; }');
+        assert.ok(small > page.indexOf('.tag.quest.guiding::after { content: "🧭 Guiding";') && small > page.indexOf('.tag.quest::after { content: "🧭 Guide me";'), "the small 🧭 pill comes after the big one's rules");
+        assert.match(page, /@media \(orientation: landscape\) and \(max-width: 760px\) \{\r?\n\s+\.tag\.quest \{ padding-right: 42px; \}/);
         assert.match(page, /display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;/, "…two lines at most");
     });
     test("❤️ back in Hearthmoor (or your own home) — HP and mana full; somewhere else (2026-12-12: Saltmere, the Pale Isles) you come in as you are; out there it's potions, levels or 🙏 a holy place", () => {
