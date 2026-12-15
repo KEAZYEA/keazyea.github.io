@@ -753,11 +753,11 @@
             const k = keepProgress();
             setIntro("");
             $("gameArea").innerHTML = `<button type="button" class="keep-card" id="keepCard">
-                    <span class="keep-new">🧪 DEMO</span>
-                    <div class="keep-top"><div class="keep-art">🏰</div><div><div class="keep-name">The Keep</div><div class="keep-sub">An open-world adventure, as your own character — 📜 Story 1: The Missing Warden · a demo, still being built</div></div></div>
+                    <span class="keep-new" hidden></span>
+                    <div class="keep-top"><div class="keep-art">🏰</div><div><div class="keep-name">The Keep</div><div class="keep-sub">An open-world adventure, as your own character — 📜 the Hollow Crown saga</div></div></div>
                     <div class="keep-stats">${k.cls ? `<span>${k.cls}</span>` : ""}<span>⭐ Lv ${k.lv}</span><span>🗺️ ${k.cleared === 4 ? "Story 1 done ✅" : `👑 Bosses beaten · ${k.cleared}/4`}</span><span>🔶 ${k.shards.toLocaleString("en-US")} shards</span><span>📖 ${k.found} found</span></div>
                     <div class="keep-bar"><i style="width:${Math.round(k.cleared / 4 * 100)}%"></i></div>
-                    <span class="keep-go">⚔️ ${k.cls ? "Keep going" : "Play"} · 📱 sideways</span></button>
+                    <span class="keep-go">⚔️ ${k.cls ? "Continue" : "Play"}</span></button>
                 <button type="button" class="keep-card wb-card" id="wbCard"><span class="keep-new">NEW</span>
                     <div class="keep-top"><div class="keep-art">⚔️</div><div><div class="keep-name">Warband</div><div class="keep-sub">Buy troops and heroes, merge three into a stronger one, build team bonuses — outlast 7 rivals</div></div></div>
                     <div class="keep-stats"><span>👥 You vs 7</span><span>✨ 3 of a kind → ★2</span><span>🛡️ Team bonuses</span></div>
@@ -784,7 +784,7 @@
             keepAllowed().then(ok => {
                 const c = $("keepCard"); if (!c || ok) return;
                 c.classList.add("maint");
-                const tag = c.querySelector(".keep-new"); if (tag) tag.textContent = "🛠️ MAINTENANCE";
+                const tag = c.querySelector(".keep-new"); if (tag) { tag.textContent = "🛠️ MAINTENANCE"; tag.hidden = false; }
                 const go = c.querySelector(".keep-go"); if (go) go.textContent = "🛠️ Under maintenance — back soon";
             });
         }

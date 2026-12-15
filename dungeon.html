@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-    <title>The Keep (Demo)</title>
+    <title>The Keep</title>
     <meta name="description" content="The Keep: an open-world adventure you play as your own character — a city to call home, roads full of monsters, and a story to follow. The gear you wear is your loadout.">
     <link rel="icon" href="images/KIH.jpg">
     <style>
@@ -29,11 +29,12 @@
         .hero-lv { margin-top: 6px; font-size: .78rem; font-weight: 800; } .hero-lv small { display: block; color: var(--dim); font-weight: 700; margin-top: 1px; }
         .bar span { font-size: .68rem; font-weight: 800; min-width: 44px; }
         /* 🎒 under the map (top-right) — the top bar's full on a phone */
-        #bagBtn { position: absolute; right: 8px; top: calc(178px + env(safe-area-inset-top, 0px)); width: 46px; height: 46px; font-size: 1.35rem; border-radius: 14px; }
-        body.in-lobby #bagBtn { top: calc(62px + env(safe-area-inset-top, 0px)); }
+        /* (it's in the top row's markup; on a tall screen it sits on its own under the map — placed from the top row) */
+        #bagBtn { position: absolute; right: 0; top: 170px; width: 46px; height: 46px; font-size: 1.35rem; border-radius: 14px; margin: 0; }
+        body.in-lobby #bagBtn { top: 54px; }
         /* ⬅ back to Games (or Home): big, always there, under the 🎒 */
         .loot { display: flex; gap: 6px; padding: 5px 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: .76rem; font-weight: 800; }
-        .loot span { white-space: nowrap; } .loot span[hidden] { display: none; }
+        .loot span { white-space: nowrap; } .loot span[hidden], .loot[hidden] { display: none; } /* (+ this trip: only once you've found something) */
         /* a narrow phone: the loot as a little 2×2 grid, so ☰ stays on screen */
         @media (max-width: 420px) { .loot { display: grid; grid-template-columns: auto auto; gap: 1px 8px; padding: 4px 8px; font-size: .7rem; } .hud-top { gap: 6px; } }
         .loot b { margin-left: 2px; }
@@ -44,15 +45,15 @@
            raised and gold, a 🧭 Guide me pill on it, it presses in; a soft pulse till you've tapped it once; 🧭 Guiding while the dots are out */
         .tag.quest { color: #ffe27a; background: linear-gradient(180deg, rgba(92, 70, 18, 0.94), rgba(46, 34, 8, 0.94)); border: 1.5px solid rgba(255, 210, 74, 0.8);
             box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 4px 4px 4px 10px;
-            min-height: 30px; max-width: min(100%, 540px); line-height: 1.25; -webkit-tap-highlight-color: transparent; user-select: none; transition: transform .08s; }
-        .tag.quest::after { content: "🧭 Guide me"; flex: none; white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: #ffd24a; color: #2a1d00; font-size: .68rem; font-weight: 900; }
+            min-height: 30px; max-width: min(100%, 360px, 48vw); line-height: 1.25; -webkit-tap-highlight-color: transparent; user-select: none; transition: transform .08s;
+            /* (2026-12-15, the user: "dont make the quest so long such that it eats up 3/4 of the screen": narrower, two lines at most) */
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; position: relative; padding: 5px 94px 5px 10px; }
+        .tag.quest::after { content: "🧭 Guide me"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: #ffd24a; color: #2a1d00; font-size: .68rem; font-weight: 900; }
         .tag.quest:active { transform: translateY(2px); box-shadow: 0 0 0 rgba(0, 0, 0, 0.5); }
         .tag.quest.guiding::after { content: "🧭 Guiding"; background: #7ddc92; color: #0d2a14; }
         .tag.quest.nudge { animation: questNudge 2s ease-in-out infinite; }
         @keyframes questNudge { 0%, 100% { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(255, 210, 74, 0.6); } 60% { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 7px rgba(255, 210, 74, 0); } }
         @media (prefers-reduced-motion: reduce) { .tag.quest.nudge { animation: none; } }
-        .tag.demo { color: #ffb8f0; border-color: rgba(255, 140, 220, 0.45); } /* 🧪 always on screen: it's a demo */
-        .demo-note { margin: 6px 0 2px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 140, 220, 0.1); border: 1px solid rgba(255, 140, 220, 0.35); color: #ffd6f4; font-size: .78rem; text-align: left; }
         .big-btn.claim-all { margin: 4px 0 8px; } /* 🎁 Claim all */
         .tag.quest.done { color: #7ddc92; border-color: rgba(125, 220, 146, 0.7); }
         #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 108px; height: 108px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); cursor: pointer; } /* (tap: around you ⇄ the whole world) */
@@ -148,18 +149,33 @@
         body.in-lobby .loot, body.in-lobby #mini { display: none; }
         /* 📱 a phone held sideways (not tall): the right side's column — map, 🎒, ⬅ Games — reached down onto ⚔️ (it couldn't be
            pressed). ⬅ goes up into the top row beside ☰, 🎒 beside the map: the bottom right is the fight buttons' */
+        /* 📱 2026-12-15 (the user: "with the new chrome, the screen has gotten smaller, dont make things overlap… the skills attack are
+           on top of the map and the bag"): 🎒 up in the top row with 📜 🏆 ⏸; the map smaller on a short screen; the fight
+           buttons lower and tighter in the bottom corner — nothing reaches the map */
         @media (orientation: landscape) and (max-height: 430px) {
-            #bagBtn { top: calc(62px + env(safe-area-inset-top, 0px)); right: 124px; }
-            body.in-lobby #bagBtn { top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; }
-            .tags { right: 178px; }
-            body.in-lobby .tags { right: 62px; }
+            .hud-top { align-items: flex-start; }
+            .bars { flex-shrink: 0; } .bar span { white-space: nowrap; } /* (squeezed, "Lv 1 ✏️" wrapped and the box grew into the place's name) */
+            .stick-hint { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: 80px; height: 80px; }
+            #bagBtn, body.in-lobby #bagBtn { position: static; width: 38px; height: 38px; font-size: 1.1rem; border-radius: 12px; margin-left: auto; }
+            .hud-top .hud-btn:not(#bagBtn) { margin-left: 0; } /* (🎒 📜 🏆 ⏸ side by side at the right, evenly) */
+            #mini { top: calc(54px + env(safe-area-inset-top, 0px)); width: clamp(76px, 28vh, 108px); height: clamp(76px, 28vh, 108px); }
+            .tags { right: calc(clamp(76px, 28vh, 108px) + 16px); }
+            body.in-lobby .tags { right: 8px; }
+            body #atkBtn { right: 16px; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px; font-size: 1.6rem; }
+            body #skillBtn { right: 100px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; font-size: 1.2rem; }
+            body #dashBtn { right: 158px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; font-size: 1.15rem; }
+            body #useBtn { right: 158px; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; font-size: 1.2rem; }
+            .weapon-chip { right: 8px; transform: none; max-width: 130px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); } /* (right-aligned under ⚔️: centred, a long one ran off the edge) */
+            .boss-bar { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); width: min(30vw, 220px); }
+            #homeBtn { bottom: calc(40px + env(safe-area-inset-bottom, 0px)); height: 40px; font-size: .9rem; padding: 0 14px; }
             /* the ✅ Yes / ✖ No box: 215px up was off the top of a short screen (its question cut off, or under a message) —
                at the bottom instead, between the stick and the fight buttons */
-            .prompt { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 140px; right: 200px; width: auto; max-width: 340px; margin: 0 auto; transform: none; padding: 8px 10px 7px; }
+            .prompt { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 140px; right: 220px; width: auto; max-width: 340px; margin: 0 auto; transform: none; padding: 8px 10px 7px; }
             .prompt b { font-size: .88rem; line-height: 1.2; margin-bottom: 6px; }
             .prompt button { padding: 8px 6px; font-size: .88rem; }
             .prompt small { display: none; }
         }
+        @media (orientation: landscape) and (max-height: 430px) and (max-width: 620px) { .loot { display: none; } } /* (a small phone: 🔶 counts this trip's already — no room for both) */
         .wallet { display: flex; } /* (2026-12-11: everywhere — "the tokens shouldn't reset… after entering the gate") */
         .loot .trip { color: #8fe07a; }
         /* a sheet from the bottom: setting out, buying, a question */
@@ -442,14 +458,14 @@
             <div class="bar" id="lvBar" title="Your skill points — tap to change them (K)"><div class="bar-track xp-track"><i id="xpFill"></i></div><span id="lvText"></span></div>
         </div>
         <div class="wallet" id="wallet"><span title="Your shards — the Keep's own money, from the roads and from selling, for the shop's supplies">🔶 <b id="walletGold">0</b></span><span title="Your Stardust (your account's)">✨ <b id="walletSd">–</b></span></div>
-        <div class="loot" aria-label="What you've picked up this trip"><span class="trip" title="Shards found this trip (already counted in your 🔶)">+<b id="goldTxt">0</b> this trip</span></div>
+        <div class="loot" id="lootBox" hidden aria-label="What you've picked up this trip"><span class="trip" title="Shards found this trip (already counted in your 🔶)">+<b id="goldTxt">0</b> this trip</span></div>
+        <button type="button" class="hud-btn" id="bagBtn" aria-label="Your bag (B)" title="Your bag (B)">🎒</button>
         <button type="button" class="hud-btn" id="questBtn" aria-label="Quests" title="📜 Quests">📜<i id="questN" hidden></i></button>
         <button type="button" class="hud-btn" id="achBtn" aria-label="Achievements" title="🏆 Achievements">🏆<i id="achN" hidden></i></button>
         <button type="button" class="hud-btn" id="pauseBtn" aria-label="Pause">⏸</button>
     </div>
-    <div class="tags"><div class="tag demo" id="demoTag">🧪 Demo — still being built</div><div class="tag" id="floorTag"></div><div class="tag quest" id="questTag"></div><div class="tag" id="bagTag" hidden></div></div>
+    <div class="tags"><div class="tag" id="floorTag"></div><div class="tag quest" id="questTag"></div><div class="tag" id="bagTag" hidden></div></div>
     <canvas id="mini" width="168" height="168"></canvas>
-    <button type="button" class="hud-btn" id="bagBtn" aria-label="Your bag (B)" title="Your bag (B)">🎒</button>
     <button type="button" id="homeBtn" hidden aria-label="Head home">🏘️ Head home</button>
     <div class="boss-bar" id="bossBar" hidden><b id="bossName"></b><div><i id="bossFill"></i></div></div>
     <div class="toast" id="toast"></div>
@@ -468,7 +484,7 @@
     <div class="screen opening" id="opening" hidden></div>
     <div class="screen mapscreen" id="mapScreen" hidden><div class="map-card"><div class="map-top"><b id="mapTitle">🗺️ The map</b><button type="button" class="chip" id="mapQuest">📜 Guide me to my quest</button><button type="button" class="chip" id="mapClose" aria-label="Close the map">✖</button></div>
         <canvas id="bigMap"></canvas><div class="map-info" id="mapInfo"><small>📍 You're the yellow dot — tap a place to see what it is, and 🧭 to be guided there</small></div></div></div>
-    <div class="rotate" id="rotate"><div><span class="rot-ic">📱</span><b>Turn your phone sideways</b><small>The Keep plays in landscape</small></div></div>
+    <div class="rotate" id="rotate"><div><span class="rot-ic">📱</span><b>Rotate your phone</b><small>The Keep is played in landscape</small></div></div>
     <div class="screen" id="endScreen" hidden><div class="card" id="endCard"></div></div>
     <div class="screen" id="panelScreen" hidden><div class="card" id="panelCard"></div></div>
     <div class="screen" id="pauseScreen" hidden><div class="card" id="pauseCard"></div></div>
@@ -1077,7 +1093,7 @@
         Q.HIDDEN.forEach(q => { if (Qs.found[q.id] || Qs.done[q.id]) return; const p = locPx(q.hidden.home ? { ...q.hidden, home: q.hidden.home } : q.hidden); if (p) want.set("h:" + q.id, () => ({ kind: "qhidden", q: q.id, icon: q.icon, x: p.x, y: p.y })); });
         // away with what's no longer wanted (a lair mid-fight stays till it's over)
         const keep = (t) => !t.qkey || want.has(t.qkey) || (G.boss && G.boss.lair === t);
-        G.things.forEach(t => { if (t.kind === "qnpc" && /:freed$/.test(t.qkey) && !keep(t) && want.has("n:" + t.npc)) toast(`🏠 ${esc(t.name)} heads home — you'll find them there`, 2200); });
+        G.things.forEach(t => { if (t.kind === "qnpc" && /:freed$/.test(t.qkey) && !keep(t) && want.has("n:" + t.npc)) G.fx.push({ kind: "text", x: t.x, y: t.y - 22, text: `🏠 ${t.name} heads home`, color: "#ffe27a", t: 0, life: 2.4, big: true }); }); // (over them, not a message — one at the same moment, like ☀️ a daily done, would cover it)
         G.things = G.things.filter(keep); if (G.lairs) G.lairs = G.lairs.filter(keep);
         G.enemies = G.enemies.filter(e => !e.qkey || want.has(e.qkey));
         if (G.defend && !want.has(G.defend.key)) G.defend = null;
@@ -5203,7 +5219,7 @@
     let questBtnWas = null;
     const hudSet = (id, prop, v) => { const k = id + "." + prop; if (hudWas[k] === v) return; hudWas[k] = v; const el = hudEl[id] || (hudEl[id] = $(id)); if (prop === "w") el.style.width = v; else if (prop === "h") el.hidden = v; else el.textContent = v; };
     const pct = (a, b) => (Math.round(1000 * a / b) / 10) + "%";
-    let hudFrame = 0;
+    let hudFrame = 0, lootWas = null;
     function drawHud() {
         const p = G.player;
         hudSet("hpFill", "w", pct(p.hp, p.maxHp)); hudSet("hpText", "t", `${Math.ceil(p.hp)}/${p.maxHp}`);
@@ -5211,6 +5227,7 @@
         const h = hero(); hudSet("xpFill", "w", h.lv >= D.HERO.cap ? "100%" : pct(h.xp, D.heroNext(h.lv))); hudSet("lvText", "t", `⭐ Lv ${h.lv}${ptsLeft() ? " · " + ptsLeft() + " pts" : ""} ✏️`);
         if ((hudFrame & 31) === 0) paintSkillHint();
         hudSet("goldTxt", "t", String(Math.max(0, G.loot.gold)));
+        if (lootWas !== G.loot.gold > 0) { lootWas = G.loot.gold > 0; $("lootBox").hidden = !lootWas; }
         if (questBtnWas !== !!G.guide) { questBtnWas = !!G.guide; $("questTag").classList.toggle("guiding", questBtnWas); } // (🧭 Guiding while the dots are out)
         hudSet("walletGold", "t", (gold() + (plan.mode === "wilds" ? Math.max(0, G.loot.gold) : 0)).toLocaleString("en-US")); // (🔶 what you have, and this trip's — it never drops to 0 at a gate)
         const b = inv(), hpN = D.bagCount(b, "hpPot") + D.bagCount(b, "bigHp"), mpN = D.bagCount(b, "mpPot"), bt = [hpN ? `❤️×${hpN}` : "", mpN ? `🔷×${mpN}` : "", ...(plan.mode === "lobby" ? buffsReady() : G.buffs || []).map(k => BUFFS[k].icon)].filter(Boolean).join(" ");
@@ -5316,14 +5333,13 @@
     function pause() {
         if (!running || G.over) return;
         const lobby = plan.mode === "lobby", w = W();
-        const btns = [["big", "▶ Keep going", () => resume()], ["ghost", "👤 Your hero — skill points, gear, stats", () => { resume(); openPanel("profile"); }], ["ghost", `⭐ Skill points${ptsLeft() ? ` — ${ptsLeft()} to spend` : " — change them, free"}`, () => { resume(); openPanel("skills"); }]]; // (🏆 achievements: the cup beside ☰)
+        const btns = [["big", "▶ Resume", () => resume()], ["ghost", "👤 Your hero — skill points, gear, stats", () => { resume(); openPanel("profile"); }], ["ghost", `⭐ Skill points${ptsLeft() ? ` — ${ptsLeft()} to spend` : " — change them, free"}`, () => { resume(); openPanel("skills"); }]]; // (🏆 achievements: the cup beside ☰)
         btns.push(["ghost", "📍 Back to the start — where you came in", () => { resume(); backToStart(); }]);
         if (plan.mode === "wilds" && homeOk()) btns.push(["ghost", "🏘️ Head home (keep everything you found)", () => { $("pauseScreen").hidden = true; paused = frozenBy > 0; endRun(true); }]);
         btns.push(["exit", "🚪 Exit", () => leaveKeep()]); // (leaving keeps everything you have — only falling costs half; 2026-12-12, the user: "back to games… makes me think im going to games… change that to exit and make the padding red")
         $("pauseCard").innerHTML = `<h1>${lobby ? `☰ ${esc(STORY1.city)}` : "⏸ Paused"}</h1>
             ${lobby ? `<p class="sub">📜 ${esc(lobbyGoal())}</p>` : `<div class="pause-quest">${esc($("floorTag").textContent)}<br>${esc($("questTag").textContent)}</div>
             <p class="sub">${w.icon} ${esc(w.name)}${w.mana ? ` · 🔷 ${w.mana} mana a hit` : " · no mana needed"}</p>`}
-            <p class="demo-note">🧪 <b>This is a demo</b> — The Keep is still being built, so things in it may change.</p>
             <h2 style="margin:4px 0 0;font-size:1rem;text-align:left">🎮 Controls</h2>${CONTROLS}`
             + btns.map((b, i) => `<button type="button" class="${b[0] === "big" ? "big-btn" : b[0] === "exit" ? "exit-btn" : "ghost-btn"}" data-pb="${i}"${b[0] === "exit" ? ' id="exitGo"' : ""}>${b[1]}</button>`).join("");
         $("pauseCard").querySelectorAll("[data-pb]").forEach(el => el.addEventListener("click", () => btns[+el.dataset.pb][2]()));
@@ -5410,7 +5426,7 @@
             btns.push(["ghost", `🏘️ Back to ${esc(STORY1.city)}`, () => startLobby(road)]);
             }
             $("endCard").innerHTML = html + tally + btns.map((b, i) => `<button type="button" class="${b[0] === "big" ? "big-btn" : "ghost-btn"}" data-b="${i}">${b[1]}</button>`).join("")
-                + `<p class="note">🧪 This is a demo — The Keep is still being built. What you find stays in The Keep; 🏆 achievements will bring rewards to your account.</p>`;
+                + `<p class="note">What you find stays in The Keep; 🏆 achievements bring rewards to your account.</p>`;
             $("endCard").querySelectorAll("[data-b]").forEach(el => el.addEventListener("click", () => btns[+el.dataset.b][2]()));
             $("endScreen").hidden = false;
         }, won ? 600 : 900);
@@ -5428,7 +5444,7 @@
                 <ul><li>${W.icon} <b>${esc(W.name)}</b> — your weapon</li><li>${A.icon} <b>${esc(A.name)}</b> — ${esc(A.desc)}</li><li>🏠 You start: ${esc(c.home)}</li></ul>
                 <button type="button" class="big-btn" data-cls="${id}">Begin as ${/^[AEIOU]/.test(c.name) ? "an" : "a"} ${esc(c.name)}</button></div>`; };
         $("prologue").innerHTML = `<div class="pro-card"><div class="pro-story">${PROLOGUE.map((l, i) => `<p style="animation-delay:${i * 0.9}s">${esc(l)}</p>`).join("")}</div>
-            <div class="cls-list">${D.CLASS_IDS.map(card).join("")}</div><p class="note">More classes (a merchant, a healer…) come later. 🧪 The Keep is a demo — it starts fresh in this version.</p></div>`;
+            <div class="cls-list">${D.CLASS_IDS.map(card).join("")}</div><p class="note">More classes (a merchant, a healer…) come later.</p></div>`;
         $("prologue").hidden = false; document.body.classList.add("in-prologue"); freeze(true);
     }
     $("prologue").addEventListener("click", (e) => {

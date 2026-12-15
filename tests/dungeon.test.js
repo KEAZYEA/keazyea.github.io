@@ -573,12 +573,12 @@ describe("🏰 the page", () => {
         assert.match(page, /if \(G\.time - \(p\.lastAtk \|\| -99\) > D\.LOOT\.manaRegenDelay\) p\.mana = Math\.min\(p\.maxMana, p\.mana \+ D\.LOOT\.manaRegen \* dt\);/, "mana refills only once you stop attacking");
         ["D.chapterStage", "D.dailyStage", "D.endlessFloor", "D.starsFor", "D.wildsMap"].forEach(f => assert.ok(!page.includes(f), `no ${f} — the dungeon's gone`));
     });
-    test("progress is per player; names in a conversation are escaped; it says plainly it's an early version", () => {
+    test("progress is per player; names in a conversation are escaped; no 🧪 demo clutter", () => {
         assert.match(page, /const SAVE_KEY = \(\) => "kih_keep_v2:" \+ uid;/, "v2: the class game — a fresh start");
         assert.match(page, /box\.innerHTML = `<b>\$\{esc\(who\)\}<\/b><p>\$\{esc\(text\)\}<\/p>/);
-        assert.match(page, /<div class="tag demo" id="demoTag">🧪 Demo — still being built<\/div>/, "🧪 always on screen: it's a demo");
-        assert.match(page, /<p class="demo-note">🧪 <b>This is a demo<\/b> — The Keep is still being built/, "…and the ☰ menu says so");
-        assert.match(page, /🧪 This is a demo — The Keep is still being built\. What you find stays in The Keep; 🏆 achievements will bring rewards to your account\./);
+        // (2026-12-15, the user: "remove clutter, e.g. remove the demo": no 🧪 Demo tag, note or title any more)
+        assert.doesNotMatch(page, /demoTag|demo-note|<title>The Keep \(Demo\)|This is a demo|The Keep is a demo/, "no 🧪 demo on the screen, in ☰ or in the title");
+        assert.match(page, /<p class="note">What you find stays in The Keep; 🏆 achievements bring rewards to your account\.<\/p>/);
     });
     test("🏘️ it opens in Hearthmoor: four gates, the shop, the wardrobe, 🔥 the furnace, the Elder, 🏛️ the Hall of Heroes, the market, the smithy, the quest board — each asks ✅ Yes / No", () => {
         assert.match(page, /makeHeroImg\(\); startLobby\(\); loadMe\(\);/);
@@ -965,7 +965,7 @@ describe("🧙 who you are: a class, skill points, an ability (2026-12)", () => 
         assert.match(page, /if \(G\.skillCd > 0\) return;\s*if \(p\.mana < A\.mana\)/, "it waits, and needs the mana");
         assert.match(page, /\(G\.shieldT > 0 \? 1 - D\.ABILITIES\.shieldWall\.cut : 1\)/, "behind the Shield Wall: a quarter of the damage");
         assert.match(page, /@media \(orientation: portrait\) and \(pointer: coarse\) and \(max-width: 900px\) \{ \.rotate \{ display: flex; \} \}/);
-        assert.match(page, /<b>Turn your phone sideways<\/b>/);
+        assert.match(page, /<b>Rotate your phone<\/b><small>The Keep is played in landscape<\/small>/); // (2026-12-15: not "sideways")
         assert.match(page, /#skillBtn \{ right: 104px; bottom: calc\(116px/, "up-left of ⚔️, in the arc (2026-12-12: tidier controls)");
     });
     test("🕹️ the Games page's Keep card reads the same save as The Keep (and shows your class)", () => {
@@ -1097,7 +1097,8 @@ describe("🏘️ the town (stage 2): 🏛️ the Hall of Heroes, ⚒️ the smi
         assert.match(page, /\$\("questTag"\)\.classList\.toggle\("guiding", questBtnWas\)/);
         assert.match(page, /@media \(prefers-reduced-motion: reduce\) \{ \.tag\.quest\.nudge \{ animation: none; \} \}/, "the pulse stops for reduced motion");
         assert.match(page, /if \(!localStorage\.getItem\(QUEST_TAPPED\)\) \$\("questTag"\)\.classList\.add\("nudge"\)/, "it pulses till you've tapped it once");
-        assert.match(page, /max-width: min\(100%, 540px\)/, "not across the whole screen on a wide phone");
+        assert.match(page, /max-width: min\(100%, 360px, 48vw\)/, "not across the whole screen on a wide phone (2026-12-15: under half of it)");
+        assert.match(page, /display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;/, "…two lines at most");
     });
     test("❤️ back in Hearthmoor (or your own home) — HP and mana full; somewhere else (2026-12-12: Saltmere, the Pale Isles) you come in as you are; out there it's potions, levels or 🙏 a holy place", () => {
         const sr = between("function startRun(p) {", "\n    }\n");
@@ -1313,8 +1314,12 @@ describe("📱 a phone held sideways · ⬅ leaving keeps everything · 🛠️ 
     test("📱 sideways, not tall: nothing over ⚔️ — the ⬅ button's gone (☰ has it), 🎒 beside the map; the ✅ Yes / ✖ No box at the bottom, its question in sight", () => {
         assert.doesNotMatch(page, /id="backBtn"|#backBtn/, "no big ⬅ button over the fight buttons");
         const m = page.slice(page.indexOf("@media (orientation: landscape) and (max-height: 430px) {"), page.indexOf("        }", page.indexOf("@media (orientation: landscape) and (max-height: 430px) {")) + 9);
-        assert.match(m, /#bagBtn \{ top: calc\(62px \+ env\(safe-area-inset-top, 0px\)\); right: 124px; \}/);
-        assert.match(m, /\.prompt \{ bottom: calc\(8px \+ env\(safe-area-inset-bottom, 0px\)\); left: 140px; right: 200px; width: auto; max-width: 340px; margin: 0 auto; transform: none;/, "the question box: at the bottom, in the gap between the stick and the buttons");
+        // (2026-12-15: 🎒 up in the top row with 📜 🏆 ⏸ — on a short screen the fight buttons had climbed onto it and the map)
+        assert.match(m, /#bagBtn, body\.in-lobby #bagBtn \{ position: static; width: 38px; height: 38px;[^}]*margin-left: auto; \}/);
+        assert.match(page, /<button type="button" class="hud-btn" id="bagBtn" aria-label="Your bag \(B\)" title="Your bag \(B\)">🎒<\/button>\s*<button type="button" class="hud-btn" id="questBtn"/, "🎒 in the top row's markup");
+        assert.match(m, /#mini \{ top: calc\(54px \+ env\(safe-area-inset-top, 0px\)\); width: clamp\(76px, 28vh, 108px\); height: clamp\(76px, 28vh, 108px\); \}/, "the map: smaller on a short screen");
+        assert.match(m, /body #skillBtn \{ right: 100px; bottom: calc\(72px/, "the ability button lower (\"body\": the button's own rule comes later in the page)");
+        assert.match(m, /\.prompt \{ bottom: calc\(8px \+ env\(safe-area-inset-bottom, 0px\)\); left: 140px; right: 220px; width: auto; max-width: 340px; margin: 0 auto; transform: none;/, "the question box: at the bottom, in the gap between the stick and the buttons");
     });
     test("🚪 leaving (☰ → Exit, red — 2026-12-12: \"back to games… makes me think im going to games… change that to exit\") keeps everything — the trip's shards into your pouch, how full you are; the page put away keeps them too", () => {
         assert.match(page, /btns\.push\(\["exit", "🚪 Exit", \(\) => leaveKeep\(\)\]\);/, "in every place, the city and the world");
