@@ -1,0 +1,590 @@
+/* 🏯 Gatekeepers (gatekeepers-core.js + api/_gatekeepers.js): the maps, the waves, gold, placing / upgrading /
+   selling, the road (walking, holding, the gate), each ability, 🤖 auto and ✋ manual abilities, a match
+   played again from its moves, your units (levels, ★, breakthroughs, perks, merging), what a match pays,
+   the campaign (a new player can get through all 30 stages), and the server. Run: npm test */
+const { test, describe, beforeEach } = require("node:test");
+const assert = require("node:assert/strict");
+const { state, memoryFirestore, call } = require("./api-harness");
+const W = require("../warband-core.js");
+const GK = require("../gatekeepers-core.js");
+const { loadUnits } = require("../api/_units.js");
+const { ADMIN_UID } = require("../api/_lib.js");
+
+const cat = W.catalog(loadUnits());
+const byName = (n) => Object.values(cat).find(c => c.name === n).key;
+const SQUADS = {
+    cheap: ["Archers", "Infantry", "Catapult", "Sorcerer's Apprentice", "Bone Spearthrower", "Battle Golem"],
+    mid: ["Archers", "Bombers", "Magic Archer", "Royal Guard", "Paladin", "Alchemist"],
+    strong: ["Sigurd the Ice Mage", "Herald of Flame Harkon", "Huntress", "Bonebreaker", "Ophelia the Spellcaster", "Paladin"]
+};
+const squad = (n, lv, asc) => SQUADS[n].map(byName).map(k => ({ k, lv: lv || 1, asc: asc || 0 }));
+const ofKind = (kind, attack) => Object.values(cat).filter(c => c.ability.kind === kind && (!attack || c.attack === attack)).sort((a, b) => (a.key < b.key ? -1 : 1))[0].key;
+// a level with its waves set by hand: `foes` come out one by one (tick 1, 2…), nothing after them
+function lab(units, foes, opts) {
+    const o = opts || {};
+    const sq = units.map(k => (typeof k === "string" ? { k, lv: o.lv || 1, asc: o.asc || 0 } : k));
+    for (const c of Object.values(cat)) if (sq.length < GK.SQUAD && !sq.some(s => s.k === c.key)) sq.push({ k: c.key, lv: 1, asc: 0 });
+    const st = GK.newGame(cat, o.stage || 1, sq);
+    st.gold = 100000;
+    st.L.waves = [foes.map((f, i) => ({ at: f.at != null ? f.at : i * (o.gap != null ? o.gap : 1), k: f.k || byName("Bone Warrior"), hp: f.hp || 100000, boss: !!f.boss }))];
+    return st;
+}
+const run = (st, n, ev) => { for (let i = 0; i < n && (st.phase === "wave"); i++) GK.step(cat, st, ev); return st; };
+const padFor = (st, k, R) => { const m = st.L.map; R = R || GK.RANGE[cat[k].attack]; return m.pads.map((p, i) => [i, m.path.slice(0, 6).filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) <= R).length]).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]; };
+const T0 = Date.UTC(2026, 11, 15, 4, 0); // (noon in Singapore)
+
+describe("🗺️ maps, waves, a match", () => {
+    test("every map: a road from the left edge to the right that never doubles back or touches itself; pads beside it, none side by side", () => {
+        const ids = [...GK.STAGES.keys()].map(i => i + 1).concat(["d:2026-12-15", "d:2026-12-16", "d:2027-01-01"]);
+        ids.forEach(id => {
+            const L = GK.level(cat, id), m = L.map, P = m.path;
+            assert.equal(P[0][0], 0, `${id}: starts on the left edge`);
+            assert.equal(P[P.length - 1][0], GK.COLS - 1, `${id}: ends on the right edge`);
+            P.forEach(([c, r], i) => {
+                assert.ok(c >= 0 && c < GK.COLS && r >= 0 && r < GK.ROWS, `${id}: on the map`);
+                if (i) assert.equal(Math.abs(c - P[i - 1][0]) + Math.abs(r - P[i - 1][1]), 1, `${id}: each tile next to the last`);
+                if (i) assert.ok(c >= P[i - 1][0], `${id}: never back to the left`);
+                P.forEach(([c2, r2], j) => { if (Math.abs(i - j) > 1) assert.ok(Math.abs(c - c2) + Math.abs(r - r2) > 1, `${id}: tiles ${i} and ${j} touch`); });
+            });
+            assert.equal(m.pads.length, L.pads, `${id}: ${L.pads} pads`);
+            const road = new Set(P.map(p => p + ""));
+            m.pads.forEach((p, i) => {
+                assert.ok(!road.has(p + ""), `${id}: pad ${p} off the road`);
+                assert.ok(P.some(q => Math.abs(q[0] - p[0]) <= 1 && Math.abs(q[1] - p[1]) <= 1), `${id}: pad ${p} beside the road`);
+                m.pads.forEach((q, j) => { if (i !== j) assert.ok(Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) > 1, `${id}: pads ${p} and ${q} side by side`); });
+            });
+            assert.ok(m.route[0][0] < 0 && m.route[m.route.length - 1][0] > GK.COLS - 1);
+            assert.deepEqual(GK.posAt(m, 1.5), P[0]); assert.deepEqual(GK.posAt(m, m.length), m.route[m.route.length - 1]);
+            assert.equal(m.length, 1.5 + (P.length - 1) + 1.4, `${id}: the route's length`);
+        });
+    });
+    test("📅 the same level every time; today's map is the same for everyone (Singapore's day); 30 stages in 3 chapters", () => {
+        assert.deepEqual(GK.level(cat, 4), GK.level(cat, 4));
+        assert.deepEqual(GK.level(cat, "d:2026-12-15"), GK.level(cat, "d:2026-12-15"));
+        const days = ["2026-12-15", "2026-12-16", "2026-12-17"].map(d => JSON.stringify(GK.level(cat, "d:" + d).map.path));
+        assert.equal(new Set(days).size, 3);
+        assert.equal(GK.sgDay(Date.UTC(2026, 11, 14, 16, 30)), "2026-12-15"); // 00:30 in Singapore
+        assert.equal(GK.sgDay(Date.UTC(2026, 11, 14, 15, 30)), "2026-12-14");
+        assert.equal(GK.STAGES.length, 30);
+        assert.deepEqual([1, 10, 11, 20, 21, 30].map(n => GK.STAGES[n - 1].chapter), [1, 1, 2, 2, 3, 3]);
+        GK.CHAPTERS.forEach(C => assert.ok(["green", "ash", "frost"].includes(C.theme)));
+        assert.throws(() => GK.level(cat, 31), /No such stage/); assert.throws(() => GK.level(cat, 0), /No such stage/); assert.throws(() => GK.level(cat, "d:soon"), /No such stage/); assert.throws(() => GK.level(cat, "1.5"), /No such stage/);
+        // tougher stage by stage
+        for (let n = 2; n <= 30; n++) assert.ok(GK.STAGES[n - 1].hp > GK.STAGES[n - 2].hp && GK.STAGES[n - 1].waves >= GK.STAGES[n - 2].waves, `stage ${n} is tougher`);
+    });
+    test("🌊 the waves: the stage's own factions (where it has troops), tougher each wave, a 👑 hero at the end", () => {
+        GK.STAGES.forEach((S, i) => {
+            const L = GK.level(cat, i + 1), own = Object.values(cat).some(c => S.foes.includes(c.faction) && c.type !== "hero" && c.cost <= S.top);
+            assert.equal(L.waves.length, S.waves);
+            L.waves.forEach((w, j) => {
+                const last = j === L.waves.length - 1;
+                w.forEach((e, n) => { if (!(last && n === w.length - 1)) { if (own) assert.ok(S.foes.includes(cat[e.k].faction), `stage ${i + 1}: ${cat[e.k].name} isn't one of ${S.foes}`); assert.ok(cat[e.k].cost <= S.top && !e.boss); } });
+                if (j) assert.ok(w[0].hp / cat[w[0].k].hp > L.waves[j - 1][0].hp / cat[L.waves[j - 1][0].k].hp, "tougher each wave");
+            });
+            const boss = L.waves[L.waves.length - 1].slice(-1)[0];
+            assert.ok(boss.boss && cat[boss.k].type === "hero" && S.foes.includes(cat[boss.k].faction), `stage ${i + 1}: a hero of its own at the end`);
+        });
+    });
+    test("💰 placing, upgrading (▲) and selling: your squad only (1–6, each once), on a free pad, if you can pay", () => {
+        const sq = squad("mid");
+        assert.throws(() => GK.newGame(cat, 1, []), /at least one/);
+        assert.equal(GK.newGame(cat, 1, sq.slice(0, 2)).squad.length, 2, "a squad of 2 is fine");
+        assert.equal(GK.newGame(cat, 1, [...sq.slice(0, 3), sq[0]]).squad.length, 3, "no unit twice");
+        assert.equal(GK.newGame(cat, 1, [...sq, { k: byName("Huntress") }]).squad.length, 6, "6 at most");
+        assert.deepEqual(GK.cleanSquad(cat, [{ k: sq[0].k, lv: 500, asc: 9 }])[0], { k: sq[0].k, lv: 100, asc: 5 });
+        const st = GK.newGame(cat, 1, sq);
+        assert.equal(st.gold, GK.START_GOLD); assert.equal(st.lives, GK.START_LIVES);
+        const c = cat[sq[0].k], cost = GK.placeCost(c);
+        GK.place(cat, st, 0, 0);
+        assert.equal(st.gold, GK.START_GOLD - cost);
+        assert.throws(() => GK.place(cat, st, 1, 0), /on the map already/);
+        assert.throws(() => GK.place(cat, st, 0, 1), /already/);
+        assert.throws(() => GK.place(cat, st, 1, 6), /isn't in your squad/);
+        assert.throws(() => GK.place(cat, st, 99, 1), /No such pad/);
+        st.gold = 10; assert.throws(() => GK.place(cat, st, 1, 1), /Not enough gold/);
+        st.gold = 1000;
+        GK.upgrade(cat, st, 0); assert.equal(st.towers[0].star, 2); assert.equal(st.gold, 1000 - GK.upgradeCost(c, 1));
+        GK.upgrade(cat, st, 0); assert.equal(st.towers[0].star, 3);
+        assert.throws(() => GK.upgrade(cat, st, 0), /▲3 already/);
+        const spent = cost + GK.upgradeCost(c, 1) + GK.upgradeCost(c, 2), before = st.gold;
+        assert.equal(GK.sell(cat, st, 0), Math.floor(spent * GK.SELL_BACK));
+        assert.equal(st.gold, before + Math.floor(spent * GK.SELL_BACK)); assert.equal(st.towers.length, 0);
+        GK.place(cat, st, 2, 0); // (sold: it can go back on)
+        assert.ok(GK.placeCost(cat[byName("Archers")]) < GK.placeCost(cat[byName("Herald of Flame Harkon")]), "a dearer unit costs more");
+    });
+    test("🏰 an enemy at the gate costs a ❤️ (a 👑 boss five); none left: the level's lost; ★ by the ❤️ kept", () => {
+        const st = lab([], [{ hp: 9e9 }, { hp: 9e9, boss: true }], { gap: 1 });
+        const ev = []; GK.callWave(st, ev); run(st, 400, ev);
+        assert.deepEqual(ev.filter(e => e[0] === "leak").map(e => e[2]), [1, 5]);
+        assert.equal(st.lives, GK.START_LIVES - 6);
+        const st2 = lab([], [...Array(25)].map(() => ({ hp: 9e9 })), { gap: 3 });
+        GK.callWave(st2); run(st2, 2000);
+        assert.equal(st2.phase, "lost"); assert.equal(st2.lives, 0);
+        const won = (lives) => ({ phase: "won", lives });
+        assert.equal(GK.starsFor(won(20)), 3); assert.equal(GK.starsFor(won(19)), 2); assert.equal(GK.starsFor(won(15)), 2); assert.equal(GK.starsFor(won(14)), 1); assert.equal(GK.starsFor({ phase: "lost", lives: 0 }), 0);
+    });
+    test("🛑 a melee unit holds who reaches it — one at a time (two at ▲2), each once; never a boss; ➕ Hold firm: one more, longer", () => {
+        const melee = byName("Royal Guard");
+        const holdPad = (st) => st.L.map.pads.map((p, i) => [i, GK.posAt(st.L.map, 3)]).map(([i, q]) => [i, Math.hypot(st.L.map.pads[i][0] - q[0], st.L.map.pads[i][1] - q[1])]).sort((a, b) => a[1] - b[1])[0][0];
+        const st = lab([melee], [{ hp: 9e9 }, { hp: 9e9 }, { hp: 9e9, boss: true }], { gap: 40 });
+        const pad = holdPad(st);
+        GK.place(cat, st, pad, 0);
+        const ev = []; GK.callWave(st, ev);
+        let held = null, still = 0;
+        for (let i = 0; i < 400 && st.phase === "wave"; i++) {
+            const before = st.enemies.map(e => [e.id, e.d]);
+            GK.step(cat, st, ev);
+            const h = st.enemies.filter(e => e.holdBy);
+            assert.ok(h.length <= 1, "one at a time at ▲1");
+            assert.ok(!st.enemies.some(e => e.boss && e.holdBy), "never a boss");
+            h.forEach(e => { const b = before.find(x => x[0] === e.id); if (b && b[1] === e.d) { still++; held = e.id; } });
+        }
+        assert.ok(held && still >= 8, `held still for a moment (${still} ticks)`);
+        const holds = ev.filter(e => e[0] === "hold");
+        assert.equal(new Set(holds.map(e => e[2])).size, holds.length, "each enemy held once");
+        assert.equal(holds.length, 2, "both troops held, not the boss");
+        const most = (asc, tiers) => {
+            const s = lab([melee], [{ hp: 9e9 }, { hp: 9e9 }, { hp: 9e9 }, { hp: 9e9 }], { gap: 0, asc });
+            GK.place(cat, s, pad, 0); for (let i = 1; i < tiers; i++) GK.upgrade(cat, s, pad);
+            GK.callWave(s); let m = 0, longest = 0;
+            for (let i = 0; i < 300 && s.phase === "wave"; i++) { GK.step(cat, s); m = Math.max(m, s.enemies.filter(e => e.holdBy).length); s.enemies.forEach(e => { longest = Math.max(longest, e.holdT); }); }
+            return [m, longest];
+        };
+        assert.equal(most(0, 2)[0], 2, "two at ▲2");
+        const [m3, long3] = most(3, 1), [, long0] = most(0, 1);
+        assert.equal(m3, 2, "Hold firm (★★★★): one more at ▲1");
+        assert.ok(long3 > long0 * 1.4, `and longer (${long3} vs ${long0})`);
+    });
+    test("✨ abilities: a meteor hits a crowd, a stun stops them, fear sends them back, a war song speeds units up, healing brings a ❤️ back, a helper holds the road", () => {
+        const setup = (k, opts) => {
+            const st = lab([k], [{ hp: 9e9 }, { hp: 9e9 }, { hp: 9e9 }, { hp: 9e9 }], { gap: 0, ...(opts || {}) });
+            GK.place(cat, st, padFor(st, k), 0); st.towers[0].ab = 0;
+            const ev = []; GK.callWave(st, ev);
+            return { st, ev };
+        };
+        const firstSkill = (st, ev) => { for (let i = 0; i < 300; i++) { GK.step(cat, st, ev); const s = ev.find(e => e[0] === "skill"); if (s) return s; } return null; };
+        {   const { st, ev } = setup(ofKind("blast", "Ranged")); const s = firstSkill(st, ev);
+            assert.equal(s[2], "blast"); assert.ok(s[4].length >= 2, `a meteor hits ${s[4].length}`); }
+        {   const { st, ev } = setup(ofKind("stun", "Ranged")); const s = firstSkill(st, ev);
+            const hit = st.enemies.filter(e => s[4].some(h => h[0] === e.id));
+            assert.ok(hit.length && hit.every(e => e.stunT > 0));
+            const d = hit.map(e => e.d); GK.step(cat, st); assert.deepEqual(hit.map(e => e.d), d, "stunned: they don't move"); }
+        {   const k = ofKind("fear"); const { st, ev } = setup(k); let s = null, d0 = null;
+            for (let i = 0; i < 300 && !s; i++) { d0 = st.enemies.map(e => [e.id, e.d]); GK.step(cat, st, ev); s = ev.find(e => e[0] === "skill"); }
+            assert.equal(s[2], "fear"); run(st, 6);
+            assert.ok(st.enemies.some(e => { const b = d0.find(x => x[0] === e.id); return b && e.d < b[1] - 1; }), "scared back down the road"); }
+        {   const k = ofKind("rally"); const { st, ev } = setup(k); const s = firstSkill(st, ev);
+            assert.equal(s[2], "rally"); assert.ok(st.towers[0].hasteT > 0 && s[6].includes(st.towers[0].id));
+            const gaps = []; let last = null;
+            for (let i = 0; i < 40; i++) { const e2 = []; GK.step(cat, st, e2); if (e2.some(e => e[0] === "hit" && e[1] === st.towers[0].id && e[5] === "a")) { if (last != null) gaps.push(st.tick - last); last = st.tick; } }
+            assert.ok(gaps.length && Math.max(...gaps) < Math.round(GK.TPS / cat[k].aspd), `faster: ${gaps}`); }
+        {   const k = ofKind("heal"); const { st, ev } = setup(k); st.lives = 17; const s = firstSkill(st, ev);
+            assert.equal(s[2], "heal"); assert.equal(st.lives, 18); assert.equal(s[5], 18);
+            st.lives = GK.START_LIVES; st.towers[0].ab = 0; ev.length = 0; firstSkill(st, ev); assert.equal(st.lives, GK.START_LIVES, "never over 20"); }
+        {   const k = ofKind("summon"); const { st, ev } = setup(k); const s = firstSkill(st, ev);
+            assert.equal(s[2], "summon"); assert.equal(st.helpers.length, 1);
+            const h = st.helpers[0];
+            for (let i = 0; i < 50 && !st.enemies.some(e => h.d - e.d < 0.4); i++) GK.step(cat, st);
+            const at = st.enemies.filter(e => h.d - e.d < 0.45 && h.d - e.d > -0.05 && !e.stunT && !e.holdT).map(e => [e.id, e.d]);
+            run(st, 10);
+            assert.ok(at.length && at.every(([id, d]) => { const e = st.enemies.find(x => x.id === id); return !e || e.d === d; }), "they're held at the helper");
+            run(st, 6 * GK.TPS); assert.equal(st.helpers.length, 0, "it goes after 6 s"); }
+        {   const k = ofKind("volley", "Ranged"); const { st, ev } = setup(k); const s = firstSkill(st, ev);
+            assert.equal(s[2], "volley"); assert.equal(s[4].length, 3); }
+        // 🌟 awakened: the ability 50% stronger (a strike: its hit)
+        {   const k = ofKind("strike", "Ranged");
+            const hit = (asc) => { const { st, ev } = setup(k, { asc, lv: 100 }); const s = firstSkill(st, ev); return s[4][0][1]; };
+            const a4 = hit(4), a5 = hit(5); assert.ok(Math.abs(a5 / a4 - 1.5) < 0.02, `awakened: ${a5} vs ${a4}`); }
+        // every unit's ability means something here; ⏱️ Quick hands: 20% sooner
+        Object.values(cat).forEach(c => { assert.ok(GK.ABILITIES[c.ability.kind], c.name); assert.ok(GK.abCd(c, 0) >= 4 * GK.TPS); assert.equal(GK.abCd(c, 2), Math.round(GK.abCd(c, 0) * 0.8)); });
+    });
+    test("🌊 a wave's gold comes when it's all gone — even if the next was called early; calling early pays the seconds left", () => {
+        const st = GK.newGame(cat, 1, squad("mid"));
+        const ev = []; GK.callWave(st, ev);
+        while (st.queue.length) GK.step(cat, st, ev);
+        run(st, 5, ev);
+        const left = Math.floor((st.nextAt - st.tick) / GK.TPS), g = st.gold;
+        assert.equal(GK.callWave(st, ev), left); assert.equal(st.gold, g + left);
+        assert.equal(st.wave, 2);
+        run(st, 3000, ev);
+        assert.deepEqual(ev.filter(e => e[0] === "cleared").map(e => e[1]).slice(0, 2), [1, 2], "wave 1's pay too");
+        const busy = GK.newGame(cat, 1, squad("mid")); busy.queue = [{}];
+        assert.throws(() => GK.callWave(busy), /still coming/);
+    });
+    test("📈 a unit's level makes it hit harder (and its perks reach further): a stage lost at level 1 is won at level 40", () => {
+        assert.equal(GK.power(1, 0), 1); assert.ok(GK.power(30, 0) > 2 && GK.power(100, 4) / GK.power(100, 3) === 1.2);
+        const at = (lv, asc) => { const st = lab([{ k: byName("Archers"), lv, asc }], [{ hp: 9e9 }]); GK.place(cat, st, padFor(st, byName("Archers")), 0); st.towers[0].ab = 99999; const ev = []; GK.callWave(st, ev); run(st, 200, ev); return ev.find(e => e[0] === "hit" && e[5] === "a")[3]; };
+        assert.ok(at(40, 0) > at(1, 0) * 2.4, "level 40: well over twice the damage");
+        assert.equal(GK.newGame(cat, 1, [{ k: byName("Archers"), lv: 30, asc: 1 }]).squad[0].asc, 1);
+        const st = lab([{ k: byName("Archers"), lv: 30, asc: 1 }], [{ hp: 9e9 }]); GK.place(cat, st, 0, 0);
+        const st0 = lab([{ k: byName("Archers"), lv: 30, asc: 0 }], [{ hp: 9e9 }]); GK.place(cat, st0, 0, 0);
+        assert.ok(GK.aimOf(cat, st, st.towers[0]).f.range > GK.aimOf(cat, st0, st0.towers[0]).f.range, "🎯 Keen eye: further");
+        // ➕ piercing shots (a ranged unit at ★★★★): every 4th attack also hits 2 more, for 60%
+        const pierce = (asc) => { const k = byName("Archers"); assert.ok(!cat[k].splash); const s = lab([{ k, lv: 50, asc }], [{ hp: 9e9 }, { hp: 9e9 }, { hp: 9e9 }], { gap: 0 }); GK.place(cat, s, padFor(s, k), 0); s.towers[0].ab = 99999; const ev = []; GK.callWave(s, ev); run(s, 300, ev); const hits = ev.filter(e => e[0] === "hit" && e[1] === s.towers[0].id); return { a: hits.filter(e => e[5] === "a"), p: hits.filter(e => e[5] === "p") }; };
+        const p2 = pierce(2), p3 = pierce(3);
+        assert.equal(p2.p.length, 0, "no piercing before ★★★★");
+        assert.ok(p3.a.length >= 4 && p3.p.length === 2 * Math.floor(p3.a.length / 4), `piercing: ${p3.p.length} extra hits for ${p3.a.length} attacks`);
+        assert.ok(Math.abs(p3.p[0][3] / p3.a[0][3] - 0.6) < 0.05, `at 60% (${p3.p[0][3]} vs ${p3.a[0][3]})`);
+        const n = 20, starters = [GK.STARTERS[0], ...GK.START_TROOPS];
+        assert.ok(!GK.simulate(cat, n, starters.map(k => ({ k, lv: 1, asc: 0 }))).won, `stage ${n}: lost at level 1`);
+        assert.ok(GK.simulate(cat, n, starters.map(k => ({ k, lv: 40, asc: 2 }))).won, `stage ${n}: won at level 40`);
+    });
+});
+
+describe("🤖 auto / ✋ manual, and a match played again from its moves", () => {
+    test("✋ manual: a unit waits, ready, until you use it — then its countdown starts again; 🤖 auto: by itself", () => {
+        const k = ofKind("strike", "Ranged");
+        const mk = () => { const st = lab([k], [{ hp: 9e9 }, { hp: 9e9 }, { hp: 9e9 }], { gap: 0 }); GK.place(cat, st, padFor(st, k), 0); st.towers[0].ab = 0; return st; };
+        const auto = mk(), ev1 = []; GK.callWave(auto, ev1); run(auto, 80, ev1);
+        assert.ok(ev1.some(e => e[0] === "skill"), "auto: it used it");
+        const man = mk(); GK.setAuto(man, false); assert.equal(man.towers[0].auto, false);
+        const ev2 = []; assert.throws(() => GK.cast(cat, man, man.towers[0].id), /Start the first wave/);
+        GK.callWave(man, ev2);
+        let inReach = 0;
+        for (let i = 0; i < 300 && inReach < 20; i++) { GK.step(cat, man, ev2); if (GK.aimOf(cat, man, man.towers[0]).target) inReach++; }
+        assert.equal(inReach, 20, "enemies in its reach for 2 s");
+        assert.ok(!ev2.some(e => e[0] === "skill"), "manual: it waits");
+        assert.equal(man.towers[0].ab, 0, "…ready");
+        const t = man.towers[0];
+        GK.cast(cat, man, t.id, ev2);
+        assert.ok(ev2.some(e => e[0] === "skill" && e[1] === t.id), "used when you tap it");
+        assert.equal(t.ab, GK.abCd(cat[k], 0)); assert.equal(man.casts, 1);
+        assert.throws(() => GK.cast(cat, man, t.id), /Not ready/);
+        assert.throws(() => GK.cast(cat, man, 999), /No such unit/);
+        // one unit at a time; units placed after: as the switch is
+        GK.setMode(man, t.id, true); assert.equal(t.auto, true);
+        man.towers[0].ab = 0; man.gold = 9999; GK.place(cat, man, (padFor(man, k) + 1) % man.L.map.pads.length, 1); assert.equal(man.towers[1].auto, false);
+        // most abilities need an enemy in reach; a war song or a blessing doesn't
+        const st = lab([k], [{ hp: 9e9, at: 500 }], { gap: 0 }); GK.place(cat, st, 0, 0); st.towers[0].ab = 0; GK.setAuto(st, false); GK.callWave(st);
+        GK.step(cat, st); assert.throws(() => GK.cast(cat, st, st.towers[0].id), /No enemy in reach/);
+        const rk = ofKind("rally"); const st2 = lab([rk], [{ hp: 9e9, at: 500 }]); GK.place(cat, st2, 0, 0); st2.towers[0].ab = 0; GK.setAuto(st2, false); GK.callWave(st2); GK.step(cat, st2);
+        GK.cast(cat, st2, st2.towers[0].id); assert.ok(st2.towers[0].hasteT > 0);
+    });
+    test("📼 played again from its moves (places, upgrades, sells, calls, casts, switches), a match comes out exactly the same", () => {
+        for (const [id, q, opts] of [[1, "mid", {}], [3, "cheap", { manual: true }], [6, "strong", { manual: true }], ["d:2026-12-15", "mid", {}]]) {
+            const r = GK.simulate(cat, id, squad(q), opts);
+            const rp = GK.replay(cat, id, squad(q), r.log);
+            assert.deepEqual([rp.phase, rp.tick, rp.lives, rp.kills, rp.gold, rp.casts], [r.st.phase, r.st.tick, r.st.lives, r.st.kills, r.st.gold, r.st.casts], `${id}: the same`);
+            if (opts.manual) assert.ok(r.log.some(m => m[1] === "cast") && r.st.casts > 5, "with casts");
+        }
+        // a hand-made match: sell, switch one, cast — the same again
+        const sq = squad("mid"), st = GK.newGame(cat, 2, sq), log = [];
+        const mv = (m) => { try { GK.input(cat, st, [st.tick, ...m]); log.push([st.tick, ...m]); } catch (e) { /* (not made: not kept) */ } };
+        mv(["auto", false]); mv(["place", 0, 0]); mv(["place", 3, 1]); mv(["call"]);
+        for (let i = 0; i < 2500 && !GK.over(st); i++) {
+            if (i === 50) mv(["sell", 3]);
+            if (i === 60) mv(["place", 5, 2]);
+            if (i === 70) mv(["mode", st.towers[0].id, true]);
+            st.towers.forEach(t => { if (!t.auto && t.ab <= 0) mv(["cast", t.id]); });
+            if (i % 40 === 0) mv(["up", 0]);
+            GK.step(cat, st);
+        }
+        assert.ok(log.some(m => m[1] === "sell") && log.some(m => m[1] === "mode") && log.some(m => m[1] === "cast") && log.some(m => m[1] === "up"), JSON.stringify(log.map(m => m[1])));
+        const rp = GK.replay(cat, 2, sq, log);
+        assert.deepEqual([rp.tick, rp.lives, rp.kills, rp.gold, rp.casts, rp.towers.map(t => [t.pad, t.star, t.auto])], [st.tick, st.lives, st.kills, st.gold, st.casts, st.towers.map(t => [t.pad, t.star, t.auto])]);
+    });
+    test("📼 moves that couldn't be made are left out; junk is dropped; no moves: the units on the map (none) fight on — it's lost", () => {
+        const sq = squad("mid");
+        const idle = GK.replay(cat, 1, sq, []);
+        assert.equal(idle.phase, "lost");
+        const junk = GK.replay(cat, 1, sq, [[0, "place", 0, 0], [0, "place", 0, 1], [0, "place", 1, 0], [0, "nuke"], "x", [0, "place", "1", 1], [-5, "call"], [0, "gold", 9999], [0, "call"]]);
+        assert.equal(junk.towers.length, 1, "only the one move that could be made");
+        assert.deepEqual(GK.cleanLog([[0, "call"], [1.5, "call"], [0, "place", {}], null]), [[0, "call"]]);
+        assert.equal(GK.cleanLog([...Array(5000)].map(() => [0, "call"])).length, 4000);
+        // 💰 a place you couldn't pay for: not made, here either
+        const poor = GK.replay(cat, 1, squad("strong"), [[0, "place", 0, 0], [0, "place", 1, 1], [0, "place", 2, 2], [0, "place", 3, 3], [0, "call"]]);
+        assert.ok(poor.towers.length < 4);
+    });
+});
+
+describe("🧙 your account: the first hero, levels, ★, breakthroughs, merging", () => {
+    const fresh = (k) => { const p = GK.newAccount(); GK.pickStarter(cat, p, k || GK.STARTERS[1]); return p; };
+    test("🎬 the first hero: one of the three, once — with the three starting troops and 👑 200", () => {
+        const p = GK.newAccount();
+        assert.throws(() => GK.pickStarter(cat, p, byName("Herald of Flame Harkon")), /one of the three/);
+        GK.pickStarter(cat, p, "undeadGunner");
+        assert.deepEqual(p.units.map(u => u.k), ["undeadGunner", ...GK.START_TROOPS]);
+        assert.ok(p.units.every(u => u.lv === 1 && u.xp === 0 && u.asc === 0));
+        assert.equal(p.crowns, GK.START_CROWNS); assert.deepEqual(p.squad, p.units.map(u => u.id));
+        assert.throws(() => GK.pickStarter(cat, p, "general"), /already/);
+        GK.STARTERS.forEach(k => assert.equal(cat[k].type, "hero")); GK.STARTERS.forEach(k => assert.equal(cat[k].rarity, "rare"));
+    });
+    test("⬆ a level needs its XP and costs 👑; it stops at 30, 50, 70, 90 until it breaks through (✴️ + 👑): a ★ and a perk each; 100: awakened ★★★★★", () => {
+        const p = fresh(), u = p.units[0];
+        assert.throws(() => GK.levelUp(p, u.id, 1), /more XP/);
+        u.xp = GK.xpNeed(1); p.crowns = 0;
+        assert.throws(() => GK.levelUp(p, u.id, 1), /Not enough 👑/);
+        p.crowns = 10000;
+        assert.deepEqual(GK.levelUp(p, u.id, 1), { unit: u, levels: 1, crowns: GK.levelCost(1) });
+        assert.equal(u.lv, 2); assert.equal(u.xp, 0); assert.equal(p.crowns, 10000 - GK.levelCost(1));
+        assert.throws(() => GK.levelUp(p, "u999", 1), /don't have/);
+        // many at once: as many as the XP and 👑 allow, up to the cap
+        u.xp = 10 ** 7; p.crowns = 10 ** 7;
+        const r = GK.levelUp(p, u.id, 100);
+        assert.equal(u.lv, 30); assert.equal(r.levels, 28);
+        assert.throws(() => GK.levelUp(p, u.id, 1), /break through/);
+        assert.equal(GK.starsOf(u), 1);
+        const ladder = [];
+        for (let i = 0; i < 5; i++) {
+            const before = { s: p.stones, c: p.crowns };
+            p.stones = 0; assert.throws(() => GK.ascend(p, u.id), /gatestones/); p.stones = before.s + 1000;
+            const cost = GK.ASCEND[u.asc]; const s0 = p.stones, c0 = p.crowns;
+            GK.ascend(p, u.id);
+            assert.equal(p.stones, s0 - cost.stones); assert.equal(p.crowns, c0 - cost.crowns);
+            ladder.push([u.lv, GK.starsOf(u), GK.capOf(u.asc)]);
+            if (u.asc < 5) { assert.throws(() => GK.ascend(p, u.id), /Reach level/); GK.levelUp(p, u.id, 100); }
+        }
+        assert.deepEqual(ladder, [[30, 2, 50], [50, 3, 70], [70, 4, 90], [90, 4, 100], [100, 5, 100]]);
+        assert.throws(() => GK.ascend(p, u.id), /awakened already/); assert.throws(() => GK.levelUp(p, u.id, 1), /top level/);
+        assert.equal(GK.starsOf({ asc: 0 }), 1);
+        // perks: one for each breakthrough
+        const perks = GK.perksOf(cat[u.k], 3);
+        assert.deepEqual(perks.map(x => x.on), [true, true, true, false, false]);
+        assert.match(GK.perksOf(cat[byName("Archers")], 0)[2].desc, /Piercing/); assert.match(GK.perksOf(cat[byName("Infantry")], 0)[2].desc, /Hold firm/);
+        assert.ok(GK.xpNeed(50) > GK.xpNeed(10) && GK.levelCost(50) > GK.levelCost(10), "higher levels cost more");
+    });
+    test("🔥 merging: the others are gone (and out of the squad); it gets their XP — never itself, never your last unit", () => {
+        const p = fresh(), [a, b, c] = p.units;
+        b.lv = 5; b.xp = 7;
+        const want = GK.mergeXp(cat, b) + GK.mergeXp(cat, c);
+        assert.equal(GK.mergeXp(cat, b), GK.MERGE_BASE[cat[b.k].rarity] + Math.floor(0.8 * (GK.xpToReach(5) + 7)));
+        assert.deepEqual(GK.merge(cat, p, a.id, [b.id, c.id, b.id]), { unit: a, xp: want, gone: 2 });
+        assert.equal(a.xp, want); assert.equal(p.units.length, 2); assert.ok(!p.squad.includes(b.id) && !p.squad.includes(c.id));
+        assert.throws(() => GK.merge(cat, p, a.id, [a.id]), /itself/);
+        assert.throws(() => GK.merge(cat, p, a.id, []), /Pick a unit/);
+        assert.throws(() => GK.merge(cat, p, a.id, ["u99"]), /don't have/);
+        const only = GK.newAccount(); GK.addUnit(only, "archer"); GK.addUnit(only, "infantry");
+        assert.throws(() => GK.merge(cat, only, only.units[0].id, [only.units[0].id, only.units[1].id]), /itself/);
+        assert.ok(GK.mergeXp(cat, { k: byName("Herald of Flame Harkon"), lv: 1, xp: 0 }) > GK.mergeXp(cat, { k: "archer", lv: 1, xp: 0 }), "a rarer one gives more");
+    });
+    test("🧹 an account from the database: anything broken is cleaned, nothing made up", () => {
+        assert.deepEqual(GK.cleanAccount(null), GK.newAccount());
+        const p = GK.cleanAccount({ starter: "general", crowns: -5, stones: "7", units: [{ id: "u3", k: "archer", lv: 900, xp: -1, asc: 12 }, { k: "x" }, null], stars: { 1: 3, 2: 9, 99: 3, x: 1 }, squad: ["u3", "u8"], daily: { day: "2026-12-15", stars: 2, paid: "yes" }, match: { id: "m1", level: 3 } });
+        assert.equal(p.crowns, 0); assert.equal(p.stones, 7);
+        assert.deepEqual(p.units, [{ id: "u3", k: "archer", lv: 100, xp: 0, asc: 5 }]);
+        assert.equal(p.nextUid, 4); assert.deepEqual(p.stars, { 1: 3, 2: 3 }); assert.deepEqual(p.squad, ["u3"]);
+        assert.deepEqual(p.daily, { day: "2026-12-15", stars: 2, paid: false });
+    });
+});
+
+describe("🎁 a match on your account: started, played again, paid", () => {
+    const fresh = () => { const p = GK.newAccount(); GK.pickStarter(cat, p, GK.STARTERS[0]); return p; };
+    const play = (p, level, opts) => { const m = GK.startMatch(cat, p, level, p.squad, T0, "m" + Math.random()); const r = GK.simulate(cat, level, m.squad, opts); return { m, r, done: GK.finishMatch(cat, p, m.id, r.log, T0 + 3600e3, () => 0.5) }; };
+    test("⚔️ a match: on an open stage or today's map, with 1–6 of your units (each once)", () => {
+        const p = GK.newAccount();
+        assert.throws(() => GK.startMatch(cat, p, 1, [], T0, "m1"), /hero first/);
+        GK.pickStarter(cat, p, GK.STARTERS[0]);
+        assert.throws(() => GK.startMatch(cat, p, 2, p.squad, T0, "m1"), /Clear stage 1 first/);
+        assert.throws(() => GK.startMatch(cat, p, 31, p.squad, T0, "m1"), /No such stage/);
+        assert.throws(() => GK.startMatch(cat, p, "d:2026-12-14", p.squad, T0, "m1"), /not today's/);
+        assert.throws(() => GK.startMatch(cat, p, 1, [], T0, "m1"), /Pick 1–6/);
+        assert.throws(() => GK.startMatch(cat, p, 1, ["u99"], T0, "m1"), /don't have/);
+        GK.addUnit(p, GK.STARTERS[0]);
+        assert.throws(() => GK.startMatch(cat, p, 1, [p.units[0].id, p.units[4].id], T0, "m1"), /only be in the squad once/);
+        p.units[0].lv = 12; p.units[0].asc = 0;
+        const m = GK.startMatch(cat, p, 1, [p.units[0].id, p.units[1].id], T0, "m1");
+        assert.deepEqual(m, { id: "m1", level: 1, squad: [{ id: p.units[0].id, k: p.units[0].k, lv: 12, asc: 0 }, { id: p.units[1].id, k: p.units[1].k, lv: 1, asc: 0 }], at: T0 });
+        assert.deepEqual(p.squad, [p.units[0].id, p.units[1].id], "your squad, kept for next time");
+        assert.ok(GK.startMatch(cat, p, "d:2026-12-15", p.squad, T0, "m2"), "today's map");
+    });
+    test("🏆 the result is the server's own replay; ★★★ pays the most, then ★★, ★, a defeat a little — leaving nothing", () => {
+        const pay = (stars, won) => GK.rewardsFor({ stars: { 5: 3 }, daily: null }, { level: 5 }, won, stars, () => 0.9, T0);
+        const [s3, s2, s1, lost] = [pay(3, true), pay(2, true), pay(1, true), pay(0, false)];
+        assert.ok(s3.crowns > s2.crowns && s2.crowns > s1.crowns && s1.crowns > lost.crowns && lost.crowns > 0, "👑 by ★");
+        assert.ok(s3.xp > s2.xp && s2.xp > s1.xp && s1.xp > lost.xp && lost.xp > 0, "XP by ★");
+        assert.ok(s3.stones > 0 && s2.stones === 0 && lost.stones === 0, "✴️ for ★★★");
+        // a real match: won, paid, ★ kept, XP for the squad only, the first clear's unit
+        const p = fresh(), extra = GK.addUnit(p, "general");
+        const before = p.crowns, { done } = play(p, 1);
+        assert.ok(done.won && done.stars >= 1);
+        assert.equal(p.stars[1], done.stars); assert.equal(p.match, null);
+        assert.ok(done.rewards.first && done.rewards.units.includes(GK.DROPS[1]));
+        assert.equal(p.units.filter(u => u.k === GK.DROPS[1]).length, 1, "🎁 it joins you");
+        assert.equal(p.crowns, before + done.rewards.crowns);
+        assert.ok(p.units.slice(0, 4).every(u => u.xp === done.rewards.xp) && extra.xp === 0, "XP: the squad's");
+        assert.equal(p.stats.matches, 1); assert.equal(p.stats.wins, 1);
+        // the same stage again: no first-clear bonus, no new unit
+        const again = play(p, 1);
+        assert.ok(!again.done.rewards.first && !again.done.rewards.units.includes(GK.DROPS[1]));
+        assert.ok(again.done.rewards.crowns < done.rewards.crowns);
+        // a finished match can't be paid twice
+        assert.throws(() => GK.finishMatch(cat, p, again.m.id, again.r.log, T0 + 3600e3), /over/);
+        // a worse win later keeps the ★ you had
+        assert.equal(p.stars[1], 3);
+        const worse = play(p, 1, { idle: true });
+        assert.ok(worse.done.won && worse.done.stars < 3, `a ★${worse.done.stars} win`); assert.equal(p.stars[1], 3, "★★★ kept");
+        // 🏳️ leaving: nothing
+        const c0 = p.crowns, xp0 = p.units[0].xp, m = GK.startMatch(cat, p, 2, p.squad, T0, "mq");
+        assert.throws(() => GK.finishMatch(cat, p, "another", [], T0 + 3600e3), /over/, "only this match can be finished");
+        assert.equal(p.match.id, "mq");
+        GK.quitMatch(p, m.id);
+        assert.equal(p.crowns, c0); assert.equal(p.units[0].xp, xp0); assert.equal(p.match, null);
+        assert.throws(() => GK.quitMatch(p, m.id), /over/);
+        // 💀 a defeat: a little (no moves: nobody placed)
+        const p2 = fresh(), m2 = GK.startMatch(cat, p2, 1, p2.squad, T0, "ml"), c2 = p2.crowns;
+        const lostR = GK.finishMatch(cat, p2, m2.id, [], T0 + 3600e3, () => 0.5);
+        assert.ok(!lostR.won && lostR.rewards.crowns > 0 && lostR.rewards.crowns < done.rewards.crowns);
+        assert.equal(p2.crowns, c2 + lostR.rewards.crowns); assert.equal(p2.stars[1], undefined);
+    });
+    test("⏱️ a match can't be finished quicker than it can be played (⏩ 2×)", () => {
+        const p = fresh(), m = GK.startMatch(cat, p, 1, p.squad, T0, "mt"), r = GK.simulate(cat, 1, m.squad);
+        const need = r.st.tick / GK.TPS / GK.MAX_SPEED * 1000;
+        assert.throws(() => GK.finishMatch(cat, p, m.id, r.log, T0 + need * 0.5), /quicker/);
+        assert.ok(p.match, "still there to finish properly");
+        assert.ok(GK.finishMatch(cat, p, m.id, r.log, T0 + need).won);
+    });
+    test("📅 today's map pays its bonus once a day; again, a little", () => {
+        const p = fresh(); p.units.forEach(u => { u.lv = 25; });
+        const day = "d:" + GK.sgDay(T0);
+        const a = play(p, day);
+        assert.ok(a.done.won, "won at level 25");
+        assert.ok(a.done.rewards.dailyPaid && a.done.rewards.stones >= 5);
+        assert.deepEqual(p.daily, { day: GK.sgDay(T0), stars: a.done.stars, paid: true });
+        const b = play(p, day);
+        assert.ok(!b.done.rewards.dailyPaid && b.done.rewards.crowns < a.done.rewards.crowns / 2);
+        assert.equal(p.stars[GK.DAILY_LIKE], undefined, "(not a stage's ★)");
+    });
+    test("🗺️ the campaign: a new player — playing, levelling up and breaking through as they go — clears stage 1 first time and all 30 stages", () => {
+        const p = fresh(); let now = T0, n = 0, lost = false, firstTry = null;
+        const spend = () => {
+            for (let pass = 0; pass < 300; pass++) {
+                const us = GK.bestSquad(cat, p).map(id => p.units.find(u => u.id === id)).sort((a, b) => a.lv - b.lv);
+                const u = us.find(x => !GK.canAscend(p, x) || !GK.canLevel(p, x));
+                if (!u) break;
+                if (!GK.canAscend(p, u)) GK.ascend(p, u.id); else GK.levelUp(p, u.id, 1);
+            }
+        };
+        while (n < 600) {
+            spend();
+            const next = GK.STAGES.map((_, i) => i + 1).find(s => !p.stars[s]);
+            if (!next) break;
+            const lv = lost && next > 1 ? next - 1 : next;
+            const m = GK.startMatch(cat, p, lv, GK.bestSquad(cat, p), now, "c" + n), r = GK.simulate(cat, lv, m.squad);
+            now += 3600e3; n++;
+            const d = GK.finishMatch(cat, p, m.id, r.log, now, GK.rng("camp" + n));
+            if (next === 1 && firstTry == null) firstTry = d.won;
+            lost = lv === next && !d.won;
+        }
+        assert.equal(firstTry, true, "stage 1: won the first time");
+        assert.equal(Object.keys(p.stars).length, 30, `all 30 cleared (${Object.keys(p.stars).length} after ${n} matches)`);
+        assert.ok(n >= 60 && n <= 400, `it takes a while — ${n} matches`);
+        assert.ok(p.units.some(u => u.asc >= 2), "breakthroughs needed on the way");
+    });
+});
+
+describe("🏯 on the server (api/games.js → api/_gatekeepers.js): your account, and every match played again", () => {
+    let db;
+    // (🔒 not open yet: only the owner's account plays — so these play as the owner)
+    const ME = ADMIN_UID, KEY = "gkPlayers/" + ME;
+    const act = (body, token = "admin-token") => call("games.js", { token, body });
+    const doc = () => GK.cleanAccount(JSON.parse(db._data.get(KEY).data));
+    const backdate = (ms) => { const d = db._data.get(KEY), p = JSON.parse(d.data); p.match.at -= ms; db._data.set(KEY, { ...d, data: JSON.stringify(p) }); };
+    beforeEach(() => { db = memoryFirestore(); db._data.set("users/" + ME, { name: "Ezra" }); db._data.set("users/player1", { name: "Mo" }); state.db = db; });
+    test("🔒 not open yet: anyone but the owner is refused, whatever they ask — nothing kept for them", async () => {
+        const GKS = require("../api/_gatekeepers.js");
+        assert.equal(GKS.GK_OPEN, false);
+        for (const action of GKS.GK_ACTIONS) {
+            const r = await act({ action, k: GK.STARTERS[0], level: 1, squad: ["u1"], matchId: "abc", log: [], unit: "u1", fodder: ["u2"] }, "player-token");
+            assert.equal(r.status, 403, action); assert.match(r.body.error, /isn't open yet/);
+        }
+        assert.ok(![...db._data.keys()].some(k => k.startsWith("gkPlayers/")), "nothing saved");
+        assert.equal((await act({ action: "gkGet" })).status, 200, "the owner gets in");
+    });
+    test("signed in only; a new account has no hero yet — then you pick one", async () => {
+        assert.equal((await call("games.js", { body: { action: "gkGet" } })).status, 401);
+        const g = await act({ action: "gkGet" });
+        assert.equal(g.status, 200); assert.equal(g.body.me.starter, null); assert.deepEqual(g.body.me.units, []);
+        assert.equal((await act({ action: "gkPick", k: "fireMage" })).status, 400);
+        const r = await act({ action: "gkPick", k: GK.STARTERS[2] });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.equal(r.body.me.units.length, 4); assert.equal(doc().starter, GK.STARTERS[2]);
+        assert.equal((await act({ action: "gkPick", k: GK.STARTERS[0] })).status, 400, "once");
+        assert.equal((await act({ action: "gkNope" })).status, 400);
+    });
+    test("a match: started here, played in the page, played again here from its moves — and paid for that", async () => {
+        await act({ action: "gkPick", k: GK.STARTERS[0] });
+        assert.equal((await act({ action: "gkStart", level: 2, squad: doc().squad })).status, 400, "stage 2 isn't open");
+        assert.equal((await act({ action: "gkStart", level: "2", squad: doc().squad })).status, 400);
+        assert.equal((await act({ action: "gkStart", level: 1, squad: [] })).status, 400);
+        const s = await act({ action: "gkStart", level: 1, squad: doc().squad });
+        assert.equal(s.status, 200, JSON.stringify(s.body));
+        const m = s.body.match; assert.match(m.id, /^[0-9a-f]{24}$/);
+        const r = GK.simulate(cat, 1, m.squad);
+        // too soon: refused (and the match is still there)
+        const quick = await act({ action: "gkFinish", matchId: m.id, log: r.log });
+        assert.equal(quick.status, 400); assert.match(quick.body.error, /quicker/);
+        backdate(3600e3);
+        const f = await act({ action: "gkFinish", matchId: m.id, log: r.log });
+        assert.equal(f.status, 200, JSON.stringify(f.body));
+        assert.equal(f.body.result.won, true); assert.equal(f.body.result.stars, r.stars);
+        assert.equal(f.body.rewards.units[0].k, GK.DROPS[1]);
+        const p = doc();
+        assert.equal(p.stars[1], r.stars); assert.equal(p.crowns, GK.START_CROWNS + f.body.rewards.crowns); assert.equal(p.units.length, 5);
+        assert.equal((await act({ action: "gkFinish", matchId: m.id, log: r.log })).status, 400, "paid once");
+    });
+    test("a match can't be faked: the server's replay decides — moves that win nothing win nothing", async () => {
+        await act({ action: "gkPick", k: GK.STARTERS[0] });
+        const s = await act({ action: "gkStart", level: 1, squad: doc().squad });
+        backdate(3600e3);
+        const f = await act({ action: "gkFinish", matchId: s.body.match.id, log: [[0, "call"]], won: true, stars: 3 });
+        assert.equal(f.status, 200);
+        assert.equal(f.body.result.won, false, "nobody placed: lost, whatever the page says");
+        assert.equal(doc().stars[1], undefined);
+        assert.equal((await act({ action: "gkFinish", matchId: "nope!", log: [] })).status, 400);
+        assert.equal((await act({ action: "gkFinish", matchId: "abc", log: "x" })).status, 400);
+    });
+    test("🏳️ leaving pays nothing; ⬆ levels, ✴️ breakthroughs and 🔥 merges are made here", async () => {
+        await act({ action: "gkPick", k: GK.STARTERS[0] });
+        const s = await act({ action: "gkStart", level: 1, squad: doc().squad });
+        const c0 = doc().crowns;
+        assert.equal((await act({ action: "gkQuit", matchId: s.body.match.id })).status, 200);
+        assert.equal(doc().crowns, c0); assert.equal(doc().match, null);
+        const id = doc().units[0].id;
+        assert.equal((await act({ action: "gkLevel", unit: id, n: 1 })).status, 400, "no XP yet");
+        // (some XP and 👑, put there as a match would)
+        const d = db._data.get(KEY), p = JSON.parse(d.data); p.units[0].xp = 50000; p.crowns = 100000; p.stones = 50; db._data.set(KEY, { ...d, data: JSON.stringify(p) });
+        const l = await act({ action: "gkLevel", unit: id, n: 100 });
+        assert.equal(l.status, 200, JSON.stringify(l.body)); assert.equal(doc().units[0].lv, 30); assert.equal(l.body.levels, 29);
+        assert.equal((await act({ action: "gkAscend", unit: id })).status, 200); assert.equal(doc().units[0].asc, 1);
+        const other = doc().units[1].id, xp0 = doc().units[0].xp;
+        const mg = await act({ action: "gkMerge", unit: id, fodder: [other] });
+        assert.equal(mg.status, 200); assert.equal(doc().units.length, 3); assert.equal(doc().units[0].xp, xp0 + mg.body.xp);
+        assert.equal((await act({ action: "gkMerge", unit: id, fodder: [id] })).status, 400);
+        assert.equal((await act({ action: "gkLevel", unit: "../x" })).status, 400);
+    });
+    test("a bug is a bug (an error, nothing saved), not a refusal; a restricted account can't start a match", async () => {
+        await act({ action: "gkPick", k: GK.STARTERS[0] });
+        const real = GK.levelUp, before = db._data.get(KEY).data;
+        GK.levelUp = () => { throw new TypeError("boom"); };
+        try { assert.equal((await act({ action: "gkLevel", unit: doc().units[0].id, n: 1 })).status, 500); } finally { GK.levelUp = real; }
+        assert.equal(db._data.get(KEY).data, before, "nothing saved");
+        db._data.set("users/" + ME, { name: "Ezra", banned: true, banUntil: 0 });
+        assert.equal((await act({ action: "gkStart", level: 1, squad: doc().squad })).status, 403);
+        assert.equal(doc().match, null);
+    });
+});
+
+test("🎮 Games → ⚔️ Adventures opens it full screen, like Warband; its page loads what it needs and talks to the server", () => {
+    const fs = require("fs"), path = require("path"), read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    const games = read("games.html"), index = read("index.html"), page = read("gatekeepers.html"), app = read("appState.js"), api = read("api/games.js");
+    assert.match(games, /id="gkCard"/);
+    assert.match(games, /e\.target\.closest\("#gkCard"\)\) \{ openGatekeepers\(\); return; \}/);
+    assert.match(games, /window\.top\.openKeepHome\("gatekeepers"\)/);
+    assert.match(index, /page === "gatekeepers" \? `<iframe src="gatekeepers\.html" title="Gatekeepers"><\/iframe>`/);
+    // its ★ for the card: left by the page, read by Games
+    assert.match(games, /localStorage\.getItem\("kih_gatekeepers_card"\)/); assert.match(page, /localStorage\.setItem\("kih_gatekeepers_card"/);
+    assert.match(games, /const GK_STAGES = 30;/);
+    ["games-core.js", "warband-core.js", "warband3d.js", "gatekeepers-core.js"].forEach(f => assert.ok(page.includes(`<script src="${f}"></script>`), `gatekeepers.html loads ${f}`));
+    assert.ok(page.includes(`<script type="module" src="appState.js"></script>`));
+    assert.match(app, /const gatekeepers = \(action, payload\) => callGamesApi\(action, payload \|\| \{\}\);/);
+    assert.match(app, /warbandBoard, gatekeepers, gamesPing,/);
+    assert.match(api, /if \(GK_ACTIONS\.includes\(body\.action\)\) \{ result = await gkAction\(body\.action, db, await verifyCaller\(admin, req, true, body\), body, now, \{ HttpError, assertNotBanned \}\); break; \}/);
+    // 🔒 not open yet: the card only for the owner; the page (practice too) lets only the owner in
+    assert.match(app, /const GATEKEEPERS_OPEN = false;/);
+    assert.match(app, /function canPlayGatekeepers\(\) \{ const u = currentUser; return GATEKEEPERS_OPEN \|\| \(!!u && u\.uid === ADMIN_UID\); \}/);
+    assert.match(app, /canPlayKeep, canPlayGatekeepers,/);
+    assert.match(games, /id="gkCard" hidden>/);
+    assert.match(page, /if \(!c\.allowed\) return renderClosed\(\);/);
+    // ← back: closes the full screen (or Games, on its own)
+    assert.match(page, /window\.parent\.postMessage\(\{ kih: "keepClose" \}, location\.origin\)/);
+});

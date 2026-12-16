@@ -55,6 +55,7 @@
             background: linear-gradient(90deg, #f7c325, #ff8a50); color: #1a1a2e; font-size: 0.64rem; font-weight: 900; line-height: 1.5; }
         .qg-card.run-live::after { content: ""; position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #ff8a50; box-shadow: 0 0 6px rgba(255, 138, 80, 0.8); animation: livePulse 1.6s ease-in-out infinite; }
         .keep-card.wb-card { border-color: rgba(255, 90, 106, 0.55); background: radial-gradient(circle at 85% 20%, rgba(255, 90, 106, 0.32), transparent 45%), linear-gradient(160deg, #4a2040, #1d1838 70%); }
+        .keep-card.gk-card { border-color: rgba(111, 227, 154, 0.55); background: radial-gradient(circle at 85% 20%, rgba(111, 227, 154, 0.28), transparent 45%), linear-gradient(160deg, #1f3f38, #1d1838 70%); }
         .keep-top { display: flex; align-items: center; gap: 12px; padding: 14px 14px 8px; }
         .keep-art { flex-shrink: 0; width: 58px; height: 58px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
         .keep-name { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.02em; }
@@ -761,17 +762,22 @@
                 <button type="button" class="keep-card wb-card" id="wbCard"><span class="keep-new">NEW</span>
                     <div class="keep-top"><div class="keep-art">⚔️</div><div><div class="keep-name">Warband</div><div class="keep-sub">Buy troops and heroes, merge three into a stronger one, build team bonuses — outlast 7 rivals</div></div></div>
                     <div class="keep-stats"><span>👥 You vs 7</span><span>✨ 3 of a kind → ★2</span><span>🛡️ Team bonuses</span></div>
-                    <span class="keep-go">⚔️ Play</span></button>`;
+                    <span class="keep-go">⚔️ Play</span></button>
+                <button type="button" class="keep-card gk-card" id="gkCard" hidden><span class="keep-new">NEW</span>
+                    <div class="keep-top"><div class="keep-art">🏯</div><div><div class="keep-name">Gatekeepers</div><div class="keep-sub">Tower defence in 3D — collect heroes, level them up and hold the road across 30 stages</div></div></div>
+                    <div class="keep-stats"><span>🗺️ ${gkStars()}/${GK_STAGES * 3} ★</span><span>🧙 Heroes to collect</span><span>📅 A new map every day</span></div>
+                    <span class="keep-go">🏯 Play</span></button>`;
             markRunTabs();
             prefetchGames();
             markKeepMaint();
+            showGk();
         }
         // the big games' files, fetched while you look at the cards — so tapping one opens it sooner
         let prefetched = false;
         function prefetchGames() {
             if (prefetched) return;
             prefetched = true;
-            ["dungeon.html", "dungeon-core.js", "character-core.js", "progress-core.js", "warband.html", "warband-core.js"].forEach(href => {
+            ["dungeon.html", "dungeon-core.js", "character-core.js", "progress-core.js", "warband.html", "warband-core.js", "gatekeepers.html", "gatekeepers-core.js", "warband3d.js"].forEach(href => {
                 const l = document.createElement("link"); l.rel = "prefetch"; l.href = href; document.head.appendChild(l);
             });
         }
@@ -800,10 +806,28 @@
             try { if (window.top !== window && typeof window.top.openKeepHome === "function") { window.top.openKeepHome("warband"); return; } } catch (e) { }
             location.href = "warband.html";
         }
+        // 🏯 Gatekeepers: your ★ are kept on your account; gatekeepers.html leaves the last count here for this card
+        const GK_STAGES = 30;
+        function gkStars() {
+            let s = {};
+            try { s = JSON.parse(localStorage.getItem("kih_gatekeepers_card")) || {}; } catch (e) { }
+            return Math.max(0, Math.min(GK_STAGES * 3, Math.floor(Number(s && s.stars) || 0)));
+        }
+        // 🔒 not open yet (AppState.canPlayGatekeepers): its card shows only for the owner's account
+        async function gkAllowed() {
+            try { const A = await appStateReady(); if (A.waitForAuthReady) await A.waitForAuthReady(); return !!A.canPlayGatekeepers && A.canPlayGatekeepers() === true; } catch (e) { return false; }
+        }
+        function showGk() { gkAllowed().then(ok => { const c = $("gkCard"); if (c) c.hidden = !ok; }); }
+        async function openGatekeepers() {
+            if (!(await gkAllowed())) return;
+            try { if (window.top !== window && typeof window.top.openKeepHome === "function") { window.top.openKeepHome("gatekeepers"); return; } } catch (e) { }
+            location.href = "gatekeepers.html";
+        }
         $("gameArea").addEventListener("click", (e) => {
             if (tab !== "play") return;
             if (e.target.closest("#keepCard")) { openKeep(); return; }
             if (e.target.closest("#wbCard")) { openWarband(); return; }
+            if (e.target.closest("#gkCard")) { openGatekeepers(); return; }
         });
         appStateReady().then(AS => {
             const set = () => { const u = AS.getCurrentUser && AS.getCurrentUser(); keepUid = u ? u.uid : "guest"; if (tab === "play") renderPlay(); };

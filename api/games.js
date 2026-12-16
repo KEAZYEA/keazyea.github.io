@@ -48,6 +48,8 @@
  *                                    nothing (one of today's matches all the same;
  *                                    🏆 a ranked one costs 8th's RP)
  *   wbGet                         -> the match you're in (or none)
+ *   gk…  (gkGet, gkPick, gkStart, gkFinish, gkQuit, gkLevel, gkAscend, gkMerge)
+ *                                 -> 🏯 Gatekeepers on your account: see api/_gatekeepers.js
  *   wbBoard                       -> 🏆 this season's Warband ranks: the top 50
  *                                    (name, tier, RP, ranked matches) and your place
  *   leaderboard                   -> this week's top players, your place, the
@@ -97,6 +99,7 @@ const { getFirebaseAdmin, DAY_MS, dayKeyFor, dayStartMs, weekDayKeys, isBannedNo
 const { FieldValue } = require("firebase-admin/firestore");
 const G = require("../games-core.js");
 const W = require("../warband-core.js");
+const { gkAction, GK_ACTIONS } = require("./_gatekeepers");
 const P = require("../progress-core.js");
 const { loadUnits } = require("./_units");
 const jpeg = require("../vendor/jpeg-js");
@@ -869,7 +872,9 @@ module.exports = async (req, res) => {
       case "wbForfeit": result = await wbForfeit(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbGet": result = await wbGet(db, await verifyCaller(admin, req, true, body), now); break;
       case "wbBoard": result = await wbBoard(db, await verifyCaller(admin, req, true, body), now); break;
-      default: throw new HttpError(400, "Unknown action.");
+      default:
+        if (GK_ACTIONS.includes(body.action)) { result = await gkAction(body.action, db, await verifyCaller(admin, req, true, body), body, now, { HttpError, assertNotBanned }); break; }
+        throw new HttpError(400, "Unknown action.");
     }
     res.status(200).json(result);
   } catch (e) {
