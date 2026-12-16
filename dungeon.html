@@ -45,23 +45,19 @@
            raised and gold, a 🧭 Guide me pill on it, it presses in; a soft pulse till you've tapped it once; 🧭 Guiding while the dots are out */
         .tag.quest { color: #ffe27a; background: linear-gradient(180deg, rgba(92, 70, 18, 0.94), rgba(46, 34, 8, 0.94)); border: 1.5px solid rgba(255, 210, 74, 0.8);
             box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5); pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 4px 4px 4px 10px;
-            min-height: 30px; max-width: min(100%, 360px, calc(50vw - 44px)); line-height: 1.25; -webkit-tap-highlight-color: transparent; user-select: none; transition: transform .08s;
-            /* (2026-12-15, the user: "dont make the quest so long such that it eats up 3/4 of the screen": narrower, two lines at most) */
-            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; position: relative; padding: 5px 94px 5px 10px; }
-        .tag.quest::after { content: "🧭 Guide me"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: #ffd24a; color: #2a1d00; font-size: .68rem; font-weight: 900; }
+            min-height: 30px; max-width: min(100%, 230px, 36vw); line-height: 1.25; -webkit-tap-highlight-color: transparent; user-select: none; transition: transform .08s;
+            /* (2026-12-16, the user: "the mission that has guide me is still too long, and its still covering the player. it should only
+               take a small portion. and when u click on the quest then the full quest pops up": one short line, cut off with "…";
+               tapping it shows the whole quest, with 🧭 Guide me there) */
+            display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; position: relative; padding: 5px 40px 5px 10px; }
+        .tag.quest::after { content: "🧭"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 3px 9px; border-radius: 999px; background: #ffd24a; color: #2a1d00; font-size: .68rem; font-weight: 900; }
         .tag.quest:active { transform: translateY(2px); box-shadow: 0 0 0 rgba(0, 0, 0, 0.5); }
-        .tag.quest.guiding::after { content: "🧭 Guiding"; background: #7ddc92; color: #0d2a14; }
+        .tag.quest.guiding::after { content: "🧭"; background: #7ddc92; color: #0d2a14; }
         .tag.quest.nudge { animation: questNudge 2s ease-in-out infinite; }
         @keyframes questNudge { 0%, 100% { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(255, 210, 74, 0.6); } 60% { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 7px rgba(255, 210, 74, 0); } }
         @media (prefers-reduced-motion: reduce) { .tag.quest.nudge { animation: none; } }
         .big-btn.claim-all { margin: 4px 0 8px; } /* 🎁 Claim all */
         .tag.quest.done { color: #7ddc92; border-color: rgba(125, 220, 146, 0.7); }
-        /* (2026-12-15, the user: "the quest is still too big and is covering my character": you stand in the middle of the screen,
-           so it stops short of the middle (the max-width above); on a narrower phone the pill is just 🧭, to leave the quest its room) */
-        @media (orientation: landscape) and (max-width: 760px) {
-            .tag.quest { padding-right: 42px; }
-            .tag.quest::after, .tag.quest.guiding::after { content: "🧭"; padding: 3px 8px; }
-        }
         #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 108px; height: 108px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); cursor: pointer; } /* (tap: around you ⇄ the whole world) */
         /* 🏘️ Head home: once the road's boss is down (no long walk back to the gate) */
         #homeBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); height: 48px; padding: 0 20px; border-radius: 16px; border: 2px solid #ffd24a; background: linear-gradient(180deg, #5ccf6e, #2e9a4a); color: #fff; font-weight: 900; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); touch-action: manipulation; z-index: 6; white-space: nowrap; animation: homePulse 1.6s ease-in-out infinite; }
@@ -399,6 +395,7 @@
         .sheet-card p.talk { font-size: 1rem; line-height: 1.55; margin: 0 0 12px; }
         .facts span.ok { background: rgba(125, 220, 146, 0.14); border-color: rgba(125, 220, 146, 0.5); }
         .sheet-card .sub { text-align: left; margin-bottom: 8px; }
+        .sheet-card .quest-full { font-size: 1rem; line-height: 1.4; color: #ffe27a; }
         .sheet-card ul { list-style: none; margin: 0 0 12px; padding: 0; font-size: .88rem; line-height: 1.6; }
         .sheet-card .art { display: flex; justify-content: center; margin: 0 0 8px; }
         .sheet-card .art > * { width: 72px; height: 72px; border-radius: 16px; overflow: hidden; }
@@ -1321,6 +1318,9 @@
        🧭 Guide me: an arrow on the screen points the way (G.guide) till you're there. */
     let bigMap = null; // { k, ox, oy, feats: [{ x, y, icon, label, sub }] } — how the map's drawn now
     const mapDist = (x, y) => Math.round(Math.hypot(x - G.player.x, y - G.player.y) / 16); // (in steps: a tile's one)
+    /* (2026-12-16, the user: "when clicking the map it should only show the important locations e.g. this town, base town so u
+       know where u go — if u add all the humans in there it gets very cluttered"): the places — town, camps, your home, roads,
+       ships, bosses, holy places but not every wayside shrine, the house you own — and a person only when your quest wants them */
     function mapFeatures() {
         const out = [], add = (x, y, icon, label, sub, quest) => out.push({ x, y, icon, label, sub: sub || "", quest: !!quest });
         const Qs = cls() ? quests() : null;
@@ -1330,13 +1330,13 @@
             if (t.kind === "fire" && !t.camp && G.wild.home) add(t.x, t.y, "🔥", D.HOMES[G.wild.home].hub.name, "where you wake if you fall");
             if (t.kind === "exit" && t.home && D.HOMES[t.home].place) add(t.x, t.y, "⛵", `The ship to ${D.HOMES[t.home].back ? D.HOMES[D.HOMES[t.home].back].name : STORY1.city}`, "sail back whenever you like");
             if (t.kind === "pier") add(t.x, t.y, "⚓", "The pier", pierOpen() ? `⛵ Captain Rook's ship to ${midName(t.to)}` : "no ship for the Pale Isles yet");
-            if (t.kind === "house") { const H = D.HOUSES.find(h => h.id === t.house), own = ownsHouse(t.house); add(t.x, t.y, H.icon, H.name, own ? "🏠 yours — sleep here free" : `🏷️ for sale — 🔶 ${fmtN(H.price)} (🔶 ${H.rent} rent a day)`); }
+            if (t.kind === "house" && ownsHouse(t.house)) { const H = D.HOUSES.find(h => h.id === t.house); add(t.x, t.y, H.icon, H.name, "🏠 yours — sleep here free"); }
             if (t.kind === "exit" && t.home && !D.HOMES[t.home].place) add(t.x, t.y, "🛣️", `The road to ${STORY1.city}`, `walk out whenever you like — onto its road, ${homeDir()} of ${STORY1.city}`);
             if (t.kind === "hfurnace") add(t.x, t.y, "⚒️", "The furnace", "fuse things — Act 1's riddles are made here");
             if (t.kind === "homeRoad") { const Hm = D.HOMES[t.home], mine = t.home === myHome(); add(t.x, t.y, Hm.icon, `The road to ${Hm.name}`, mine ? "🏠 your homeland — walk through the arch" : "someone else's homeland", false); }
-            if (isHoly(t)) { const H = D.HOLY[t.kind], B = D.BLESSINGS[H.bless]; add(t.x, t.y, H.icon, H.name, holyNow().used.includes(t.id) ? "🙏 you've prayed here today" : `🙏 pray: HP and mana full, ${B.icon} ${D.blessText(H.bless)} for the day`); }
-            if (t.kind === "folk") add(t.x, t.y, t.icon, t.name, questWantsTalk(`${t.role}:${t.road}`) ? "💬 your quest wants a word" : t.role === "guard" ? "a gate's guard — what's out there" : "the land's scout", questWantsTalk(`${t.role}:${t.road}`));
-            if (t.kind === "qnpc") { const off = Q.SIDE_GIVERS[t.npc] && Q.sideOf(quests(), t.npc).next, want = questWantsTalk(t.npc); add(t.x, t.y, t.icon, t.name, want ? "💬 your quest wants a word" : off ? "❗ has a request" : "", want); }
+            if (isHoly(t) && t.kind !== "shrine") { const H = D.HOLY[t.kind], B = D.BLESSINGS[H.bless]; add(t.x, t.y, H.icon, H.name, holyNow().used.includes(t.id) ? "🙏 you've prayed here today" : `🙏 pray: HP and mana full, ${B.icon} ${D.blessText(H.bless)} for the day`); }
+            if (t.kind === "folk" && questWantsTalk(`${t.role}:${t.road}`)) add(t.x, t.y, t.icon, t.name, "💬 your quest wants a word", true);
+            if (t.kind === "qnpc" && questWantsTalk(t.npc)) add(t.x, t.y, t.icon, t.name, "💬 your quest wants a word", true);
             if (t.kind === "sealed") { const S = D.SEALED[t.place], T = D.TOOLS[S.tool], L = lostNow(); add(t.x, t.y, S.icon, S.name, L.open[t.place] ? "✅ opened" : L.made[S.tool] ? `🔓 your ${T.icon} ${T.name} opens it` : `🔒 needs a ${T.icon} ${T.name}`); }
             if (t.kind === "qspot") add(t.x, t.y, t.icon, `${t.label[0].toUpperCase()}${t.label.slice(1)}`, "📜 your quest — walk onto it", true);
             if (t.kind === "qdefend") add(t.x, t.y, "🛡️", `Guard ${t.who}`, "📜 your quest — stay close", true);
@@ -1378,6 +1378,8 @@
         const feats = mapFeatures();
         g.textAlign = "center"; g.textBaseline = "middle";
         feats.forEach(f => { if (f.quest) { g.fillStyle = "rgba(255,210,74,.35)"; g.beginPath(); g.arc(mx(f.x), my(f.y), 11, 0, Math.PI * 2); g.fill(); } g.font = `${f.icon === "🏘️" ? 20 : 15}px sans-serif`; g.fillText(f.icon, mx(f.x), my(f.y)); });
+        // 🏘️ the town's name under it — where you're going back to (2026-12-16)
+        feats.filter(f => f.icon === "🏘️").forEach(f => { g.font = "800 12px system-ui, sans-serif"; g.strokeStyle = "rgba(0,0,0,.7)"; g.lineWidth = 3; g.fillStyle = "#fff"; g.strokeText(f.label, mx(f.x), my(f.y) + 17); g.fillText(f.label, mx(f.x), my(f.y) + 17); });
         if (G.guide) { const T = guideTrail(), pts = T ? T.pts : [G.player, G.guide]; g.strokeStyle = "#ffd24a"; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(mx(q.x), my(q.y)) : g.moveTo(mx(q.x), my(q.y)))); g.stroke(); g.setLineDash([]); }
         const px = mx(G.player.x), py = my(G.player.y);
         g.fillStyle = "rgba(255,210,74,.3)"; g.beginPath(); g.arc(px, py, 12, 0, Math.PI * 2); g.fill();
@@ -5358,7 +5360,14 @@
     $("pauseBtn").addEventListener("click", () => { if (!$("pauseScreen").hidden) resume(); else pause(); });
     document.querySelector(".hud-top .bars").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("profile"); }); // (👤 tap your stats: your hero — skills and gear)
     $("bagBtn").addEventListener("click", () => { if (running && !G.over && $("pauseScreen").hidden) openPanel("bag"); });
-    $("questTag").addEventListener("click", (e) => { e.stopPropagation(); if (running && !G.over && !paused) { guideQuest(); questTapped(); } }); // 🧭 your quest: tap it, an arrow takes you there
+    // 📜 your quest: tap it — the whole of it (the tag shows one short line), and 🧭 Guide me: an arrow takes you there
+    function questSheet() {
+        openSheet(`<h2>📜 Your quest</h2><p class="sub quest-full">${esc($("questTag").textContent)}</p>`, [
+            { label: G.guide ? "🧭 Show me the way again" : "🧭 Guide me", main: true, id: "questGuide", go: () => { closeSheet(); guideQuest(); } },
+            { label: "📜 All your quests", id: "questAll", go: () => { closeSheet(); openPanel("quests"); } },
+            { label: "Close", id: "questClose", go: () => closeSheet() }]);
+    }
+    $("questTag").addEventListener("click", (e) => { e.stopPropagation(); if (running && !G.over && !paused) { questTapped(); questSheet(); } });
     // 📜 it pulses softly till you've tapped it once (on this device)
     const QUEST_TAPPED = "kih_keep_questTapped";
     function questTapped() { try { localStorage.setItem(QUEST_TAPPED, "1"); } catch (e) { } $("questTag").classList.remove("nudge"); }

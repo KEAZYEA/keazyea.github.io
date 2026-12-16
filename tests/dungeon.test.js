@@ -1091,18 +1091,28 @@ describe("🏘️ the town (stage 2): 🏛️ the Hall of Heroes, ⚒️ the smi
         assert.doesNotMatch(page, /onSafeGround\(\)\) return;/, "no blanket shield in hurtPlayer: nothing gets to you, but a fall still counts");
     });
     test("📜 your quest looks like a button (2026-12-12, the user: \"make the quest at the left look clickable so people know to press it to guide them\")", () => {
-        assert.match(page, /\.tag\.quest::after \{ content: "🧭 Guide me";/, "a 🧭 Guide me pill on it");
+        assert.match(page, /\.tag\.quest::after \{ content: "🧭";/, "a 🧭 on it");
         assert.match(page, /\.tag\.quest:active \{ transform: translateY\(2px\);/, "it presses in");
-        assert.match(page, /\.tag\.quest\.guiding::after \{ content: "🧭 Guiding";/, "🧭 Guiding while the dots are out");
+        assert.match(page, /\.tag\.quest\.guiding::after \{ content: "🧭"; background: #7ddc92;/, "🧭 green while the dots are out");
         assert.match(page, /\$\("questTag"\)\.classList\.toggle\("guiding", questBtnWas\)/);
         assert.match(page, /@media \(prefers-reduced-motion: reduce\) \{ \.tag\.quest\.nudge \{ animation: none; \} \}/, "the pulse stops for reduced motion");
         assert.match(page, /if \(!localStorage\.getItem\(QUEST_TAPPED\)\) \$\("questTag"\)\.classList\.add\("nudge"\)/, "it pulses till you've tapped it once");
-        assert.match(page, /max-width: min\(100%, 360px, calc\(50vw - 44px\)\)/, "not across the whole screen, and short of the middle — where you stand (2026-12-15)");
-        // a narrower phone: the pill's just 🧭 — set after the pill's own rules (the same weight: the later one counts)
-        const small = page.indexOf('.tag.quest::after, .tag.quest.guiding::after { content: "🧭"; padding: 3px 8px; }');
-        assert.ok(small > page.indexOf('.tag.quest.guiding::after { content: "🧭 Guiding";') && small > page.indexOf('.tag.quest::after { content: "🧭 Guide me";'), "the small 🧭 pill comes after the big one's rules");
-        assert.match(page, /@media \(orientation: landscape\) and \(max-width: 760px\) \{\r?\n\s+\.tag\.quest \{ padding-right: 42px; \}/);
-        assert.match(page, /display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;/, "…two lines at most");
+        // (2026-12-16, the user: "it should only take a small portion. and when u click on the quest then the full quest pops up")
+        assert.match(page, /max-width: min\(100%, 230px, 36vw\)/, "a small part of the screen");
+        assert.match(page, /display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;/, "one line, cut off with …");
+        assert.match(page, /\$\("questTag"\)\.addEventListener\("click", \(e\) => \{ e\.stopPropagation\(\); if \(running && !G\.over && !paused\) \{ questTapped\(\); questSheet\(\); \} \}\);/, "tapped: the whole quest");
+        assert.match(page, /<h2>📜 Your quest<\/h2><p class="sub quest-full">\$\{esc\(\$\("questTag"\)\.textContent\)\}<\/p>/);
+        assert.match(page, /id: "questGuide", go: \(\) => \{ closeSheet\(\); guideQuest\(\); \} \}/, "…with 🧭 Guide me");
+        assert.match(page, /id: "questAll", go: \(\) => \{ closeSheet\(\); openPanel\("quests"\); \} \}/, "…and all your quests");
+    });
+    test("🗺️ the big map: the important places only (2026-12-16, the user: \"if u add all the humans in there it gets very cluttered\")", () => {
+        const mf = between("function mapFeatures() {", "function openBigMap() {");
+        assert.match(mf, /if \(t\.kind === "folk" && questWantsTalk\(`\$\{t\.role\}:\$\{t\.road\}`\)\) add\(/, "a guard or scout only when your quest wants a word");
+        assert.match(mf, /if \(t\.kind === "qnpc" && questWantsTalk\(t\.npc\)\) add\(/, "townsfolk the same");
+        assert.match(mf, /if \(t\.kind === "house" && ownsHouse\(t\.house\)\)/, "only the house you own");
+        assert.match(mf, /if \(isHoly\(t\) && t\.kind !== "shrine"\)/, "no wayside shrines");
+        assert.match(mf, /if \(t\.kind === "town"\) add\(/, "the town");
+        assert.match(page, /feats\.filter\(f => f\.icon === "🏘️"\)\.forEach\(f => \{[^}]*g\.fillText\(f\.label, mx\(f\.x\), my\(f\.y\) \+ 17\); \}\);/, "…with its name under it");
     });
     test("❤️ back in Hearthmoor (or your own home) — HP and mana full; somewhere else (2026-12-12: Saltmere, the Pale Isles) you come in as you are; out there it's potions, levels or 🙏 a holy place", () => {
         const sr = between("function startRun(p) {", "\n    }\n");
