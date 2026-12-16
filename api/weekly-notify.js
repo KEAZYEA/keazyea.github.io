@@ -15,10 +15,16 @@
  * .create(), which fails if the doc already exists. That's what makes a
  * duplicate run harmless even if two fire concurrently — unlike a
  * read-then-write check, which could race.
+ *
+ * 📅 It also says when a calendar starts (progress-core.js CALS — the 🎆 New
+ * Year Calendar on 1 January): on its first day, one inbox post and one
+ * Chrome notification — "go to the 🛒 Store and check it out". Once, the
+ * same way (`cal-<id>` + .create()).
  */
 
 const { getFirebaseAdmin } = require("./_lib");
 const { sendPush } = require("./_push"); // 📣 and a Chrome notification, for whoever turned them on
+const P = require("../progress-core.js");
 
 // The browser computes getWeekId() from each visitor's OWN local clock, so
 // clients in different timezones already disagree about the current week by
@@ -43,6 +49,28 @@ function getWeekId() {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+/* 📅 A calendar starts today (the site's day — the same one the calendar's doors use): tell everyone,
+   once. { posted, cal, push } — or null (none starts today). */
+async function calendarNews(db, now) {
+  const day = new Date(now + 8 * 3600e3).toISOString().slice(0, 10);
+  const C = P.CALS.find(c => c.from === day);
+  if (!C) return null;
+  const title = `${C.icon} The ${C.name} is here!`;
+  try {
+    await db.collection("notifications").doc(`cal-${C.id}`).create({
+      type: "calendarNew", title, createdAt: now, sourceId: C.id,
+      body: `A door a day, all ${C.month} — open today's for something special.\n\nGo to the 🛒 Store and check it out.`
+    });
+  } catch (e) {
+    if (e && e.code === 6) return { posted: false, cal: C.id };
+    throw e;
+  }
+  let push = null;
+  try { push = await sendPush(db, { title, body: `A door a day, all ${C.month} — go to the 🛒 Store and check it out.`, url: `?goto=store&at=${C.at}`, tag: "calendar" }, now); }
+  catch (e) { console.warn("calendar push:", e.message); }
+  return { posted: true, cal: C.id, push };
+}
+
 module.exports = async (req, res) => {
   // Vercel sends this header when CRON_SECRET is configured on the project.
   // Checked only when the variable is actually set, so the job still works
@@ -54,9 +82,14 @@ module.exports = async (req, res) => {
     return;
   }
 
+  let db;
+  try { db = getFirebaseAdmin().firestore(); }
+  catch (e) { console.error("weekly-notify failed:", e); res.status(500).json({ ok: false, error: e.message }); return; }
+  // 📅 a calendar starting today (whatever the weekly post does)
+  let calendar = null;
+  try { calendar = await calendarNews(db, Date.now()); }
+  catch (e) { console.error("calendar news failed:", e); calendar = { error: e.message }; }
   try {
-    const admin = getFirebaseAdmin();
-    const db = admin.firestore();
     const weekId = getWeekId();
     const docId = `weekly-${weekId}`;
 
@@ -80,12 +113,12 @@ module.exports = async (req, res) => {
     let push = null;
     try { push = await sendPush(db, { title: "🎡 New Weekly Giveaway!", body: "This week's giveaway is now open — spin and take part.", url: "?open=inbox", tag: "weekly" }, Date.now()); }
     catch (e) { console.warn("weekly-notify push:", e.message); }
-    res.status(200).json({ ok: true, posted: true, weekId, push });
+    res.status(200).json({ ok: true, posted: true, weekId, push, calendar });
   } catch (e) {
     // create() on an existing doc — this week was already announced, which is
     // the expected outcome for every run after the first one each week.
     if (e && e.code === 6) {
-      res.status(200).json({ ok: true, posted: false, reason: "already announced this week" });
+      res.status(200).json({ ok: true, posted: false, reason: "already announced this week", calendar });
       return;
     }
     console.error("weekly-notify failed:", e);

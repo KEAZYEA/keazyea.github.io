@@ -23,11 +23,11 @@ describe("head to toe", () => {
         assert.deepEqual(C.OPTIONAL, ["hat", "glasses", "neck", "held", "pet"]);
     });
     test("backgrounds: a free one, and the profile backgrounds you own", () => {
-        assert.deepEqual(C.forSlot("bg", ALL), ["st_bg", "xs_sleigh", "g_stars", "g_sakura", "g_capy", "g_galaxy", "hg_haunted", "xg_village"]);
+        assert.deepEqual(C.forSlot("bg", ALL), ["st_bg", "xs_sleigh", "ny_skyline", "g_stars", "g_sakura", "g_capy", "g_galaxy", "hg_haunted", "xg_village", "ng_rooftop"]);
         for (const s of P.STYLES.filter(s => s.type === "background")) assert.equal(C.wearOf(s.id).slot, "bg", s.id);
     });
     test("animals: the Black Cat and the Baby Dragon are pets, drawn at your feet", () => {
-        assert.deepEqual(C.forSlot("pet", ALL).sort(), ["dragon", "h_cat", "hs_bunny", "pt_fox", "pt_owl", "pt_phoenix", "xp_elf", "xs_reindeer"]);
+        assert.deepEqual(C.forSlot("pet", ALL).sort(), ["dragon", "h_cat", "hs_bunny", "ny_owl", "pt_fox", "pt_owl", "pt_phoenix", "xp_elf", "xs_reindeer"]);
         assert.equal(P.ITEM_BY_ID.dragon.name, "Baby Dragon");
         assert.equal(P.ITEM_BY_ID.h_cat.name, "Black Cat");
         const s = C.svg({ wear: { pet: "h_cat" } });
@@ -744,7 +744,7 @@ describe("in the app: hearts, named looks, friends' name effects, popups", () =>
     test("Store: the 💗 Heart Shop (a spin, things to buy, spin-only treasures), linked from the Wardrobe and the guide", () => {
         assert.match(store, /<h2 class="store-section" id="hearts"><span>💗<\/span> Heart Shop<\/h2>/);
         for (const s of ["function renderHeartShop()", "window.spinHearts = async function", "window.buyHeartThing = async function", "r = await AppState.heartSpin();", "const r = await AppState.buyHeartItem(id);"]) assert.ok(store.includes(s), s);
-        assert.match(store, /\{ "#chest": "chest", "#event": "event", "#hearts": "hearts", "#deals": "deals", "#sets": "sets", "#packs": "tokenPacksCard", "#xmas": "xmas" \}\[location\.hash\]/);
+        assert.match(store, /\{ "#chest": "chest", "#event": "event", "#hearts": "hearts", "#deals": "deals", "#sets": "sets", "#packs": "tokenPacksCard", "#xmas": "xmas", "#newyear": "newyear" \}\[location\.hash\]/);
         assert.match(index, /data-ch-heartshop="\$\{id\}"[^>]*>💗 \$\{PC\.heartPrice\(id\)\}<\/button>/);
         assert.match(index, /if \(t\.dataset\.chHeartshop\) \{ window\.openStoreAt\("hearts"\); return; \}/);
         assert.match(td, /if \(x\.heart\) return `💗 Heart Shop \(in the Store\) — \$\{x\.heart\} 💗`;/);
@@ -1457,7 +1457,7 @@ describe("🎅 the Santa Set and 🎄 the Christmas Calendar (rules)", () => {
         assert.equal(P.xmasCanOpen(prem, "prem", 31, "2027-01-07"), false);
         assert.equal(P.xmasCanOpen(prem, "prem", 1, "2026-11-30"), false);
         assert.equal(P.xmasCanOpen({ ...prem, prem: { 1: 1 } }, "prem", 1, "2026-12-03"), false);
-        assert.match(P.xmasPrizeText(P.XMAS_PREM[1]), /❄️ Frost Doubler · \+20 🪙/);
+        assert.match(P.xmasPrizeText(P.XMAS_PREM[1]), /×2 Doubler · \+20 🪙/, "one doubler for every season: the ❄️ Frost Doubler is the ×2 Doubler now");
         assert.match(P.xmasPrizeText(P.XMAS_PREM[31]), /\+60 🪙 · \+4,300 ✨/);
         assert.match(P.xmasPrizeText(P.XMAS_PREM[25]), /🧝 Little Elf · \+60 🪙/);
     });
@@ -1637,7 +1637,7 @@ describe("🎅 tokens back and ❄️ Frost Doublers on Secret Giveaways (api/to
     });
     test("❄️ useFrost: needs a Frost Doubler and tokens on it; doubles them in the draw (top bid, odds); once a giveaway", async () => {
         db._data.set("inventories/player1", { items: {}, perks: {} });
-        assert.match((await act({ action: "useFrost", giveawayId: "g1" })).body.error, /don't have a ❄️ Frost Doubler/);
+        assert.match((await act({ action: "useFrost", giveawayId: "g1" })).body.error, /don't have a ×2 Doubler/);
         db._data.set("inventories/player1", { items: {}, perks: {}, frostDoublers: 2 });
         assert.match((await act({ action: "useFrost", giveawayId: "g1" })).body.error, /Add some tokens first/);
         await act({ action: "stake", giveawayId: "g1", amount: 10 });
@@ -1658,7 +1658,7 @@ describe("🎅 tokens back and ❄️ Frost Doublers on Secret Giveaways (api/to
     });
     test("↩️ removeFrost: changed your mind — the Frost Doubler goes back in your bag, ×1 again, and it can go on another giveaway", async () => {
         db._data.set("inventories/player1", { items: {}, perks: {}, frostDoublers: 1 });
-        assert.match((await act({ action: "removeFrost", giveawayId: "g1" })).body.error, /no ❄️ Frost Doubler of yours/, "nothing on it yet");
+        assert.match((await act({ action: "removeFrost", giveawayId: "g1" })).body.error, /no ×2 Doubler of yours/, "nothing on it yet");
         await act({ action: "stake", giveawayId: "g1", amount: 10 });
         assert.equal((await act({ action: "useFrost", giveawayId: "g1" })).status, 200);
         assert.equal(inv().frostDoublers, 0);
@@ -1672,7 +1672,7 @@ describe("🎅 tokens back and ❄️ Frost Doublers on Secret Giveaways (api/to
         assert.equal(db._data.get("secretGiveaways/g1").maxScoreIos, 10, "the top bid is ×1 again");
         assert.equal((await act({ action: "secretOdds", giveawayId: "g1" })).body.mine, 0, "no extra balls any more");
         assert.equal(balance(), 990, "your tokens stay where they are");
-        assert.match((await act({ action: "removeFrost", giveawayId: "g1" })).body.error, /no ❄️ Frost Doubler of yours/, "can't take it back twice");
+        assert.match((await act({ action: "removeFrost", giveawayId: "g1" })).body.error, /no ×2 Doubler of yours/, "can't take it back twice");
         assert.equal(inv().frostDoublers, 1, "no free doublers");
         // …and use it again: on another giveaway, or this one
         db._data.set("secretGiveaways/g2", { title: "Other one", expiresAt: Date.now() + 864e5, winners: [] });
@@ -1716,23 +1716,27 @@ describe("🎄 the calendar in the app (Store, Home, Secret Giveaways)", () => {
         const store = read("store.html");
         assert.ok(store.indexOf('id="xmasBox"') < store.indexOf('id="deals"'), "the calendar first");
         assert.match(store, /function renderXmas\(\)/);
-        assert.match(store, /AppState\.openXmasDoor\(track, day\)/);
-        assert.match(store, /AppState\.buyXmasPremium\(\)/);
+        assert.match(store, /AppState\.openXmasDoor\(track, day, C\.id\)/, "📅 the calendar's id goes with it");
+        assert.match(store, /AppState\.buyXmasPremium\(C\.id\)/);
+        assert.match(store, /box\.innerHTML = shown\.map\(\(\{ C, preview \}\) => calCardHtml\(C, preview\)\)\.join\(""\);/, "a card for each calendar that's up");
         assert.match(store, /PC\.SETS\.filter\(set => PC\.setOnSale\(set, day\) \|\| admin\)/);
-        assert.match(store, /if \(st\.xmasSwept\) KihDialog\.alert/);
+        assert.match(store, /if \(st\.xmasSwept\) \{ const C = PC\.calOf\(st\.sweptCal\) \|\| PC\.XMAS; KihDialog\.alert/);
     });
     test("Home: a 🎄 card across Today's cards while it's on, to the Store's calendar", () => {
         const index = read("index.html");
         assert.match(index, /function xmasCard\(card, signedIn\)/);
-        assert.match(index, /openStoreAt\('xmas'\)/);
-        assert.match(index, /\/\^\(event\|chest\|hearts\|deals\|sets\|packs\|xmas\|set-\[a-z0-9_\]\+\)\$\//);
+        assert.match(index, /`openStoreAt\('\$\{C\.at\}'\)`/);
+        assert.deepEqual(P.CALS.map(C => C.at), ["xmas", "newyear"], "each calendar's part of the Store");
+        assert.match(index, /\/\^\(event\|chest\|hearts\|deals\|sets\|packs\|xmas\|newyear\|set-\[a-z0-9_\]\+\)\$\//);
         assert.match(index, /window\.kihXmasChanged = function/);
     });
     test("Secret Giveaways: ❄️ Use a Frost Doubler, odds that count it, and 🎅 tokens back when you throw some in", () => {
         const promo = read("promo.html");
         assert.match(promo, /function frostHtml\(g, entry, closed\)/);
         assert.match(promo, /AppState\.useFrostDoubler\(giveawayId\)/);
-        assert.match(promo, /if \(myFrost\.has\(g\.id\)\) return closed \? "" : `<div class="frost-box"><button type="button" class="frost-btn frost-back" id="frostBack_\$\{g\.id\}" onclick="handleRemoveFrost\('\$\{g\.id\}'\)">↩️ Take the Frost Doubler back<\/button>/, "↩️ take it back while entries are open");
+        assert.match(promo, /if \(myFrost\.has\(g\.id\)\) return closed \? "" : `<div class="frost-box"><button type="button" class="frost-btn frost-back" id="frostBack_\$\{g\.id\}" onclick="handleRemoveFrost\('\$\{g\.id\}'\)">↩️ Take the ×2 Doubler back<\/button>/, "↩️ take it back while entries are open");
+        assert.doesNotMatch(promo, /Frost Doubler(?! —)/, "one doubler for every season: the ×2 Doubler (no ❄️ Frost Doubler left)");
+        assert.match(promo, /<img class="dbl-ic" src="images\/doubler\.svg" alt="" width="20" height="20"> Use a ×2 Doubler<\/button>/, "with its gold ×2 coin");
         assert.match(promo, /const r = await AppState\.removeFrostDoubler\(giveawayId\);\s+myFrost\.delete\(giveawayId\); myFrostCount = r\.frostDoublers;/);
         assert.match(promo, /const myWeight = \(staked, gid\) => window\.ProgressCore \? ProgressCore\.secretWeight\(staked, mySecretPerks, myFrost\.has\(gid\)\)/);
         assert.doesNotMatch(promo, /myWeight\(staked\)|myBid\(staked\)|myWeight\(draftTokens\)/, "every odds figure knows its giveaway");
@@ -1786,7 +1790,7 @@ describe("🎁 wrapped free doors, ⭐ Premium's ✨ just enough, 👘 the featu
     });
     test("opening one: it shakes and bursts open while the server opens it, then the prize pops out", () => {
         assert.match(store, /doors\.forEach\(el => el\.classList\.add\("unwrap"\)\);/);
-        assert.match(store, /await Promise\.all\(\[AppState\.openXmasDoor\(track, day\), new Promise\(res => setTimeout\(res, 850\)\)\]\)/);
+        assert.match(store, /await Promise\.all\(\[AppState\.openXmasDoor\(track, day, C\.id\), new Promise\(res => setTimeout\(res, 850\)\)\]\)/);
         assert.match(store, /el\.classList\.add\("reveal"\);/);
         assert.match(store, /@keyframes xmUnwrap/); assert.match(store, /@keyframes xmPop/);
         assert.match(store, /prefers-reduced-motion: reduce\) \{[^}]*\.xm-door\.unwrap/);

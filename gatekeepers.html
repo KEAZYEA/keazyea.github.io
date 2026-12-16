@@ -348,6 +348,18 @@
 (function () {
     "use strict";
     const GK = window.GatekeepersCore, W = window.WarbandCore, G = window.GamesCore;
+    // 🔄 after an update a browser can keep an old copy of the game's scripts for a while (and the Games page fetches
+    // them ahead of time): with an old one this page can't start — so fresh copies, then once more. (Tried in the last
+    // minute already: it says so, with ↻.) BUILD: what this page needs — raise it with gatekeepers-core.js's.
+    const BUILD = 3;
+    if (!GK || (GK.BUILD | 0) < BUILD || !window.Warband3D || (window.Warband3D.BUILD | 0) < BUILD || !W || !G) {
+        let tried = 0; try { tried = Number(sessionStorage.getItem("gk_fresh")) || 0; } catch (e) { tried = 0; }
+        if (Date.now() - tried > 60e3) {
+            try { sessionStorage.setItem("gk_fresh", String(Date.now())); } catch (e) { }
+            Promise.all(["games-core.js", "warband-core.js", "warband3d.js", "gatekeepers-core.js"].map(f => fetch(f, { cache: "reload" }).catch(() => null))).then(() => location.reload());
+        } else document.getElementById("app").innerHTML = `<div class="loading">Gatekeepers has just been updated, but your browser is still holding on to the old version.<br><br><button type="button" class="btn go" onclick="location.reload()">↻ Try again</button></div>`;
+        return;
+    }
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
@@ -1224,7 +1236,11 @@
         if (!me.starter) return renderStarter();
         squadSel = me.squad.slice(); land = null;
         renderHome();
-    })();
+    })().catch((e) => {
+        // (never stuck on "Loading…": what went wrong, and ↻)
+        try { show(`<div class="loading">Gatekeepers couldn't start — ${esc(e && e.message)}<br><br><button type="button" class="btn go" onclick="location.reload()">↻ Try again</button></div>`); }
+        catch (e2) { $("app").textContent = "Gatekeepers couldn't start — reload the page."; }
+    });
 })();
 </script>
 </body>

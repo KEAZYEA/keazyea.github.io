@@ -2082,7 +2082,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return { model: { body: M.body, weapon: M.weapon, squad: M.squad }, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); eng.free(); host.innerHTML = ""; } };
     }
 
-    const api = { supported, fight, td, preview, previewMonster, snapshot, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's)
+    const api = { BUILD: 3, supported, fight, td, preview, previewMonster, snapshot, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);

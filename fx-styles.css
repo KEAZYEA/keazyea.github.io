@@ -132,3 +132,30 @@
     linear-gradient(180deg, #24305e, #3a3470 60%, #dfe9f5 61%, #eef4fb) !important; }
 .fx-bg-village::after { content: "🏠 🎄 🏡"; position: absolute; right: 10px; bottom: 4px; font-size: 1.2rem; opacity: 0.9; pointer-events: none; letter-spacing: 2px; }
 @media (prefers-reduced-motion: reduce) { .fx-name-aurora { animation: none; } }
+
+/* ---- 🎆 the New Year Calendar (progress-core.js NY) ---- */
+.fx-border-sparkler { --fxb: conic-gradient(#fff6c9, #ffd54a, #ffffff, #ffb000, #fff6c9, #ffd54a, #ffffff, #ffb000, #fff6c9); }
+.fx-border-sparkler::before { box-shadow: 0 0 12px rgba(255, 213, 74, 0.85); }
+.fx-border-firework { --fxb: conic-gradient(#ff5fa2, #ffd54a, #5fe3ff, #b98cff, #8fe36b, #ff5fa2); --fxg: rgba(255, 95, 162, 0.85); }
+.fx-border-firework::before { box-shadow: 0 0 14px rgba(185, 140, 255, 0.85); }
+.fx-name-gold2027 {
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important;
+    background-size: 200% 100%; animation: fxSlide 2.4s linear infinite;
+    background-image: linear-gradient(90deg, #b8860b, #ffe27a, #fffdf0, #ffd54a, #b8860b); filter: drop-shadow(0 0 4px rgba(255, 213, 74, 0.6));
+}
+.fx-bubble-popper { position: relative; background: linear-gradient(160deg, #3a2a7a, #1f1a4a) !important; color: #fff6c9 !important; padding-right: 30px !important;
+    box-shadow: inset 0 0 0 2px #ffd54a; }
+.fx-bubble-popper::after { content: "🎉"; position: absolute; right: 6px; bottom: 4px; font-size: 1rem; }
+.fx-bubble-confetti { position: relative; color: #fff !important; padding-right: 30px !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5);
+    background: radial-gradient(2.5px 2.5px at 12% 22%, #ff5fa2 50%, transparent 51%), radial-gradient(2.5px 2.5px at 34% 78%, #ffd54a 50%, transparent 51%),
+        radial-gradient(2.5px 2.5px at 58% 30%, #5fe3ff 50%, transparent 51%), radial-gradient(2.5px 2.5px at 80% 70%, #8fe36b 50%, transparent 51%),
+        radial-gradient(2.5px 2.5px at 90% 18%, #b98cff 50%, transparent 51%), linear-gradient(160deg, #262b62, #14172f) !important; }
+.fx-bubble-confetti::after { content: "🎊"; position: absolute; right: 6px; bottom: 4px; font-size: 1rem; }
+.fx-bg-rooftop { position: relative; overflow: hidden; background: radial-gradient(4px 4px at 10% 12%, #ffd54a 50%, transparent 51%), radial-gradient(4px 4px at 30% 22%, #ff5fa2 50%, transparent 51%),
+    radial-gradient(4px 4px at 50% 14%, #5fe3ff 50%, transparent 51%), radial-gradient(4px 4px at 70% 22%, #8fe36b 50%, transparent 51%), radial-gradient(4px 4px at 90% 12%, #ffd54a 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 20% 45%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 78% 40%, #fff 50%, transparent 51%),
+    linear-gradient(180deg, #1c1640, #2a1f5a 72%, #7a3f3a 73%, #7a3f3a 82%, #3a3352 83%) !important; }
+.fx-bg-rooftop::after { content: "🌃 🎆"; position: absolute; right: 10px; bottom: 4px; font-size: 1.2rem; opacity: 0.9; pointer-events: none; letter-spacing: 2px; }
+/* our own emojis (progress-core.js CUSTOM_EMOJI), as big as the text round them */
+img.cemoji { width: 1.25em; height: 1.25em; vertical-align: -0.3em; display: inline-block; object-fit: contain; }
+@media (prefers-reduced-motion: reduce) { .fx-name-gold2027 { animation: none; } }

@@ -586,14 +586,15 @@
 
         .switch-link.leave, .switch-device-btn.leave { color: #ff9b9b; }
         .enter-free-note { margin: 0 0 10px; text-align: center; color: #c8c8e0; font-size: 0.85rem; }
-        /* ❄️ Frost Doubler (🎄 Christmas Calendar ⭐ Premium) */
-        .frost-note { color: #cfefff; text-shadow: 0 0 8px rgba(120, 210, 255, 0.6); }
+        /* ✖️2 the ×2 Doubler (a calendar's ⭐ Premium; December's ❄️ were the same thing) */
+        .frost-note { color: #fff1b8; text-shadow: 0 0 8px rgba(255, 213, 74, 0.55); }
         .frost-box { margin: 0 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-        .frost-box small { color: #b9d9f0; font-size: 0.8rem; line-height: 1.35; }
-        .frost-btn { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(180, 230, 255, 0.8); font-weight: 900; font-size: 0.92rem; color: #062033; cursor: pointer;
-            background: linear-gradient(135deg, #e6f7ff, #8fd8ff 60%, #48c6ef); box-shadow: 0 0 14px rgba(120, 210, 255, 0.55); }
+        .frost-box small { color: #e8dcb8; font-size: 0.8rem; line-height: 1.35; }
+        .frost-btn { min-height: 40px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255, 226, 122, 0.85); font-weight: 900; font-size: 0.92rem; color: #2a1d00; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #fff3c4, #ffd54a 60%, #e0a800); box-shadow: 0 0 14px rgba(255, 213, 74, 0.5); }
         .frost-btn:disabled { opacity: 0.55; cursor: default; box-shadow: none; }
-        .frost-btn.frost-back { background: rgba(143, 216, 255, 0.12); color: #cfefff; box-shadow: none; }
+        .frost-btn.frost-back { background: rgba(255, 213, 74, 0.12); color: #fff1b8; box-shadow: none; }
+        .dbl-ic { width: 1.25em; height: 1.25em; vertical-align: -0.3em; }
         /* not entered yet: a mystery box */
         .mystery { display: flex; align-items: center; gap: 20px; margin: 0 0 12px; padding: 12px; border-radius: 14px; background: rgba(138, 77, 255, 0.12); border: 1px dashed rgba(180, 150, 255, 0.5); }
         .mystery-box { position: relative; font-size: 2.6rem; line-height: 1; flex-shrink: 0; animation: wobble 2.2s ease-in-out infinite; filter: drop-shadow(0 0 10px rgba(180, 120, 255, 0.7)); }
@@ -2633,7 +2634,7 @@ if (user && user.uid === winnerData.winnerUid) {
             let myItemChances = 0;
             let mySecretPerks = { secretChance: 0, stakeMult: 0 };
             let myItemChancesPromise = null;
-            // ❄️ Frost Doublers: how many you have, and the giveaways you've used one on
+            // ✖️2 ×2 Doublers: how many you have, and the giveaways you've used one on
             let myFrostCount = 0;
             const myFrost = new Set();
             function getMyItemChances() {
@@ -3045,7 +3046,7 @@ if (user && user.uid === winnerData.winnerUid) {
             // items", so the two never disagree — and where it comes from.
             function myItemsLine(staked, gid) {
                 const add = balls(myWeight(staked, gid) - 1 - staked), flat = mySecretPerks.secretChance, m = mySecretPerks.stakeMult > 0;
-                if (myFrost.has(gid)) return `<p class="enter-free-note frost-note">❄️ <b>Frost Doubler on</b> — your tokens here count ×${window.ProgressCore ? ProgressCore.XMAS.doubler : 2}${add ? ` (your items and the doubler add <b>+${add}</b> chances)` : ""}.</p>`;
+                if (myFrost.has(gid)) return `<p class="enter-free-note frost-note"><img class="dbl-ic" src="images/doubler.svg" alt="" width="20" height="20"> <b>×2 Doubler on</b> — your tokens here count ×${window.ProgressCore ? ProgressCore.XMAS.doubler : 2}${add ? ` (your items and the doubler add <b>+${add}</b> chances)` : ""}.</p>`;
                 if (!flat && !m) return "";
                 if (!add) return `<p class="enter-free-note">🎒 Your items make each token you add count ×${tokenWorth()}.</p>`;
                 const from = m ? ` (${flat ? `+${flat} extra, and ` : ""}each token counts ×${tokenWorth()})` : "";
@@ -3384,38 +3385,38 @@ if (user && user.uid === winnerData.winnerUid) {
                 }
             }
 
-            /* ❄️ A Frost Doubler (🎄 Christmas Calendar ⭐ Premium): use one here
+            /* ✖️2 A ×2 Doubler (a calendar's ⭐ Premium): use one here
                and your tokens on this giveaway count ×2 in its draw. Shown
                while you're in, tokens are allowed and the draw's still to come.
                Already on? ↩️ Take it back (until entries close) and it's back in your bag. */
             function frostHtml(g, entry, closed) {
-                if (myFrost.has(g.id)) return closed ? "" : `<div class="frost-box"><button type="button" class="frost-btn frost-back" id="frostBack_${g.id}" onclick="handleRemoveFrost('${g.id}')">↩️ Take the Frost Doubler back</button>
+                if (myFrost.has(g.id)) return closed ? "" : `<div class="frost-box"><button type="button" class="frost-btn frost-back" id="frostBack_${g.id}" onclick="handleRemoveFrost('${g.id}')">↩️ Take the ×2 Doubler back</button>
                     <small>Changed your mind? It goes back in your bag to use on another giveaway. You can do this until entries close.</small></div>`;
                 if (closed || g.tokensAllowed === false || !myFrostCount) return "";
                 const staked = entry.tokens || 0;
-                return `<div class="frost-box"><button type="button" class="frost-btn" id="frostBtn_${g.id}" onclick="handleUseFrost('${g.id}')"${staked ? "" : " disabled"}>❄️ Use a Frost Doubler</button>
+                return `<div class="frost-box"><button type="button" class="frost-btn" id="frostBtn_${g.id}" onclick="handleUseFrost('${g.id}')"${staked ? "" : " disabled"}><img class="dbl-ic" src="images/doubler.svg" alt="" width="20" height="20"> Use a ×2 Doubler</button>
                     <small>${staked ? `Your ${staked} 🪙 here would count ×2 — ${plural(balls(myWeight(staked, g.id) + staked * (1 + mySecretPerks.stakeMult / 100)), "chance")} instead of ${balls(myWeight(staked, g.id))}.` : "Throw some coins in first — it doubles the tokens you have on it."} You have ${myFrostCount}.</small></div>`;
             }
             window.handleUseFrost = async function (giveawayId) {
                 const btn = document.getElementById("frostBtn_" + giveawayId);
                 if (!btn || btn.disabled) return;
-                const ok = await KihDialog.confirm({ icon: "❄️", title: "Use a Frost Doubler here?", message: "Your tokens on this giveaway will count ×2 in its draw — tokens you add later too. Changed your mind? Tap ↩️ Take it back any time before entries close and it's back in your bag.", ok: "❄️ Use it", cancel: "Not now", tone: "stardust" });
+                const ok = await KihDialog.confirm({ artHtml: `<img src="images/doubler.svg" alt="" width="64" height="64">`, title: "Use a ×2 Doubler here?", message: "Your tokens on this giveaway will count ×2 in its draw — tokens you add later too. Changed your mind? Tap ↩️ Take it back any time before entries close and it's back in your bag.", ok: "✖️2 Use it", cancel: "Not now", tone: "gold" });
                 if (!ok) return;
-                btn.disabled = true; btn.textContent = "❄️ Freezing…";
+                btn.disabled = true; btn.textContent = "✖️2 Doubling…";
                 try {
                     const r = await AppState.useFrostDoubler(giveawayId);
                     myFrost.add(giveawayId); myFrostCount = r.frostDoublers;
                     applyStakeResult(giveawayId, r);
                     renderSecretGiveawayList(latestSecretGiveaways);
                 } catch (e) {
-                    btn.disabled = false; btn.textContent = "❄️ Use a Frost Doubler";
+                    btn.disabled = false; btn.innerHTML = `<img class="dbl-ic" src="images/doubler.svg" alt="" width="20" height="20"> Use a ×2 Doubler`;
                     await showInfoModal("Couldn't use it", e.message);
                 }
             };
             window.handleRemoveFrost = async function (giveawayId) {
                 const btn = document.getElementById("frostBack_" + giveawayId);
                 if (!btn || btn.disabled) return;
-                const ok = await KihDialog.confirm({ icon: "↩️", title: "Take the Frost Doubler back?", message: "Your tokens here will count ×1 again, and the ❄️ Frost Doubler goes back in your bag to use on any Secret Giveaway.", ok: "↩️ Take it back", cancel: "Keep it on", tone: "stardust" });
+                const ok = await KihDialog.confirm({ icon: "↩️", title: "Take the ×2 Doubler back?", message: "Your tokens here will count ×1 again, and the ×2 Doubler goes back in your bag to use on any Secret Giveaway.", ok: "↩️ Take it back", cancel: "Keep it on", tone: "stardust" });
                 if (!ok) return;
                 btn.disabled = true; btn.textContent = "↩️ Taking it back…";
                 try {
@@ -3424,7 +3425,7 @@ if (user && user.uid === winnerData.winnerUid) {
                     applyStakeResult(giveawayId, r);
                     renderSecretGiveawayList(latestSecretGiveaways);
                 } catch (e) {
-                    btn.disabled = false; btn.textContent = "↩️ Take the Frost Doubler back";
+                    btn.disabled = false; btn.textContent = "↩️ Take the ×2 Doubler back";
                     await showInfoModal("Couldn't take it back", e.message);
                 }
             };

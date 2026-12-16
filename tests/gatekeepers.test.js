@@ -1131,3 +1131,13 @@ test("🎮 Games → ⚔️ Adventures opens it full screen, like Warband; its p
     // ← back: closes the full screen (or Games, on its own)
     assert.match(page, /window\.parent\.postMessage\(\{ kih: "keepClose" \}, location\.origin\)/);
 });
+
+test("🔄 the page knows which update of its scripts it needs (an old copy kept by the browser: fresh ones, not a page stuck on Loading…)", () => {
+    const fs = require("fs"), path = require("path"), read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+    const page = read("gatekeepers.html"), need = Number((page.match(/const BUILD = (\d+);/) || [])[1]);
+    assert.ok(need >= 3);
+    assert.equal(GK.BUILD, need, "gatekeepers-core.js: the update the page needs");
+    assert.equal(Number((read("warband3d.js").match(/const api = \{ BUILD: (\d+),/) || [])[1]), need, "warband3d.js: the same");
+    assert.match(page, /fetch\(f, \{ cache: "reload" \}\)/);
+    assert.match(page, /\}\)\(\)\.catch\(\(e\) => \{/, "a start that goes wrong says so");
+});

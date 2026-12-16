@@ -272,6 +272,16 @@
         { id: "xs_present", icon: "🎁", name: "Wrapped Present", rarity: "rare", set: "santa", perks: [{ kind: "heartSends", value: 1 }] },
         { id: "xs_reindeer", icon: "🦌", name: "Reindeer", rarity: "epic", set: "santa", perks: [{ kind: "tokenBack", value: 2 }, { kind: "stakeMult", value: 5 }] },
         { id: "xs_sleigh", icon: "🛷", name: "Sleigh Ride", rarity: "rare", set: "santa", perks: [{ kind: "loginStardust", value: 10 }] },
+        // 🥳 the Countdown Set: only as a set, in the Store, in January (SETS: from / until) — smaller perks than Santa's
+        { id: "ny_crown", icon: "🥳", name: "2027 Party Crown", rarity: "rare", set: "countdown", perks: [{ kind: "loginStardust", value: 5 }] },
+        { id: "ny_glasses", icon: "🤓", name: "2027 Glasses", rarity: "uncommon", set: "countdown", perks: [{ kind: "spinStardust", value: 10 }] },
+        { id: "ny_bowtie", icon: "🎀", name: "Bow Tie", rarity: "uncommon", set: "countdown", perks: [{ kind: "loginStardust", value: 5 }] },
+        { id: "ny_jacket", icon: "✨", name: "Sequin Jacket", rarity: "epic", set: "countdown", perks: [{ kind: "tokenBack", value: 2 }] },
+        { id: "ny_trousers", icon: "👖", name: "Sequin Trousers", rarity: "uncommon", set: "countdown", perks: [{ kind: "loginStardust", value: 5 }] },
+        { id: "ny_shoes", icon: "👞", name: "Dancing Shoes", rarity: "uncommon", set: "countdown", perks: [{ kind: "spinStardust", value: 10 }] },
+        { id: "ny_sparkler", icon: "🎇", name: "Sparkler", rarity: "rare", set: "countdown", perks: [{ kind: "tokenBack", value: 1 }] },
+        { id: "ny_owl", icon: "🦉", name: "Midnight Owl", rarity: "epic", set: "countdown", perks: [{ kind: "tokenBack", value: 2 }] },
+        { id: "ny_skyline", icon: "🎆", name: "Fireworks Skyline", rarity: "rare", set: "countdown", perks: [{ kind: "loginStardust", value: 5 }] },
         // 🎄 the Christmas Calendar's own (cal: which calendar; prem: the ⭐ Premium track's)
         { id: "xp_elf", icon: "🧝", name: "Little Elf", rarity: "legendary", cal: "xmas2026", prem: true, perks: [{ kind: "tokenBack", value: 2 }, { kind: "heartSends", value: 1 }, { kind: "loginStardust", value: 10 }] },
         // achievement rewards (Mythic only)
@@ -303,8 +313,29 @@
         winter: ["❄️", "⛄", "🎄", "🦌", "🧣", "☃️", "🌨️", "🎁"],
         hearts: ["💞", "💖", "💘", "💝", "💗", "💓", "💕", "💟"],
         snowday: ["⛄", "🛷", "🧤", "🌨️", "🍪", "🥛", "🔔", "🕯️"],
-        treats: ["🍬", "🍭", "🧙", "🔮", "🍫", "🧹", "🪦", "🌕"]
+        treats: ["🍬", "🍭", "🧙", "🔮", "🍫", "🧹", "🪦", "🌕"],
+        // 🎆 our own drawn (and moving) emojis — a short code each (in a message, a reaction), shown as its picture
+        newyear: [":ny_2027:", ":ny_firework:", ":ny_sparkler:", ":ny_popper:", ":ny_cheers:", ":ny_clock:", ":ny_confetti:", ":ny_party:"]
     };
+    // 🎨 the site's own emojis: code → { name, img } (images/emoji/*.svg — each one drawn for the site, animated)
+    const CUSTOM_EMOJI = {
+        ":ny_2027:": { name: "2027", img: "images/emoji/ny_2027.svg" },
+        ":ny_firework:": { name: "Firework", img: "images/emoji/ny_firework.svg" },
+        ":ny_sparkler:": { name: "Sparkler", img: "images/emoji/ny_sparkler.svg" },
+        ":ny_popper:": { name: "Party popper", img: "images/emoji/ny_popper.svg" },
+        ":ny_cheers:": { name: "Cheers", img: "images/emoji/ny_cheers.svg" },
+        ":ny_clock:": { name: "Countdown", img: "images/emoji/ny_clock.svg" },
+        ":ny_confetti:": { name: "Confetti", img: "images/emoji/ny_confetti.svg" },
+        ":ny_party:": { name: "Party face", img: "images/emoji/ny_party.svg" }
+    };
+    const isCustomEmoji = (e) => Object.prototype.hasOwnProperty.call(CUSTOM_EMOJI, e);
+    // an emoji as HTML: one of ours → its picture; anything else → itself (escaped)
+    function emojiHtml(e) {
+        if (isCustomEmoji(e)) { const c = CUSTOM_EMOJI[e]; return `<img class="cemoji" src="${c.img}" alt="${e}" title="${c.name}" width="20" height="20" draggable="false">`; }
+        return String(e == null ? "" : e).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    }
+    // text that's already escaped HTML: our emojis' codes in it → their pictures (only codes we have; the rest left as typed)
+    const emojify = (html) => String(html == null ? "" : html).replace(/:ny_[a-z0-9]+:/g, (m) => (isCustomEmoji(m) ? emojiHtml(m) : m));
     const STYLES = [
         // borders
         { id: "b_bronze", type: "border", css: "bronze", icon: "🟤", name: "Bronze Ring", rarity: "common", chest: true },
@@ -371,6 +402,14 @@
         { id: "xc_elf", type: "bubble", css: "elf", icon: "🧝", name: "Elf Bubble", rarity: "rare", cal: "xmas2026", prem: true },
         { id: "xb_frost", type: "border", css: "frost", anim: "spin", icon: "❄️", name: "Frost Crown", rarity: "legendary", cal: "xmas2026", prem: true },
         { id: "xn_aurora", type: "name", css: "aurora", icon: "🌌", name: "Aurora Name", rarity: "legendary", cal: "xmas2026", prem: true },
+        // 🎆 the New Year Calendar (nothing legendary)
+        { id: "ne_party", type: "emotes", pack: "newyear", icon: "🎆", name: "New Year Emoji Pack", rarity: "rare", cal: "ny2027" },
+        { id: "ng_rooftop", type: "background", css: "rooftop", icon: "🌃", name: "Midnight Rooftop", rarity: "uncommon", cal: "ny2027" },
+        { id: "nc_popper", type: "bubble", css: "popper", icon: "🎉", name: "Party Popper Bubble", rarity: "uncommon", cal: "ny2027" },
+        { id: "nb_sparkler", type: "border", css: "sparkler", anim: "spin", icon: "🎇", name: "Sparkler Ring", rarity: "rare", cal: "ny2027" },
+        { id: "nc_confetti", type: "bubble", css: "confetti", icon: "🎊", name: "Confetti Bubble", rarity: "rare", cal: "ny2027", prem: true },
+        { id: "nb_firework", type: "border", css: "firework", anim: "pulse", icon: "🎆", name: "Firework Ring", rarity: "epic", cal: "ny2027", prem: true },
+        { id: "nn_gold", type: "name", css: "gold2027", icon: "✨", name: "2027 Gold Name", rarity: "epic", cal: "ny2027", prem: true },
         // Halloween profile pictures: everyone who logs in on the day gets one
         // of the three free (at random); the others cost `price` 🪙 each.
         // Not treats at the door. img: the picture (pick it in Profile → Edit).
@@ -529,11 +568,15 @@
         // from / until (Singapore days): only sold between them — the admin can see (and buy) it any day
         { id: "santa", icon: "🎅", name: "Santa Set", from: "2026-12-01", until: "2027-01-06",
             desc: "Santa's hat, beard, spectacles and red suit, a present to hand out, a reindeer and a sleigh ride across the moon — and some of your Secret Giveaway 🪙 back every time you add them.",
-            pieces: ["xs_hat", "xs_specs", "xs_beard", "xs_suit", "xs_trousers", "xs_boots", "xs_present", "xs_reindeer", "xs_sleigh"] }
+            pieces: ["xs_hat", "xs_specs", "xs_beard", "xs_suit", "xs_trousers", "xs_boots", "xs_present", "xs_reindeer", "xs_sleigh"] },
+        // (price: set by hand — just what the 🎆 New Year Calendar's ⭐ Premium ✨ add up to)
+        { id: "countdown", icon: "🥳", name: "Countdown Set", from: "2027-01-01", until: "2027-02-05", price: 6000,
+            desc: "A 2027 party crown and glasses, a bow tie, a sequin suit and dancing shoes, a sparkler, a midnight owl and fireworks over the city — a little more ✨ every login and spin, and some of your Secret Giveaway 🪙 back.",
+            pieces: ["ny_crown", "ny_glasses", "ny_bowtie", "ny_jacket", "ny_trousers", "ny_shoes", "ny_sparkler", "ny_owl", "ny_skyline"] }
     ];
     SETS.forEach(s => {
         s.worth = s.pieces.reduce((n, p) => n + BUY_PRICES[ITEM_BY_ID[p].rarity], 0);
-        s.price = Math.round(s.worth * (100 - SET_OFF) / 10000) * 100;
+        s.price = s.price || Math.round(s.worth * (100 - SET_OFF) / 10000) * 100;
     });
     const SET_BY_ID = Object.fromEntries(SETS.map(s => [s.id, s]));
     const setOf = (id) => { const x = Object.prototype.hasOwnProperty.call(ITEM_BY_ID, id) ? ITEM_BY_ID[id] : null; return x && x.set ? SET_BY_ID[x.set] || null : null; };
@@ -579,31 +622,84 @@
     ];
     XMAS_PREM[31].stardust = SET_BY_ID.santa.price - XMAS_PREM.reduce((n, p) => n + ((p && p !== XMAS_PREM[31] && p.stardust) || 0), 0);
     const XMAS_DAYS = XMAS_FREE.length - 1;
-    // the calendar's day (1–31) on a Singapore day, or 0 outside December
-    const xmasDay = (dayKey) => { const d = String(dayKey || ""); return d >= XMAS.from && d <= XMAS.to ? Number(d.slice(8, 10)) : 0; };
-    // the calendar's page is up (December, and the catch-up days after)
-    const xmasOn = (dayKey) => String(dayKey || "") >= XMAS.from && String(dayKey || "") <= XMAS.claimUntil;
-    const xmasPrize = (track, day) => { const list = track === "prem" ? XMAS_PREM : XMAS_FREE; return Number.isInteger(day) && day >= 1 && day <= XMAS_DAYS ? list[day] : null; };
-    // Can this door be opened today? state: inventories/{uid}.xmas
-    function xmasCanOpen(state, track, day, dayKey) {
-        const s = state || {}, today = xmasDay(dayKey), dk = String(dayKey || "");
-        if (!xmasPrize(track, day)) return false;
+
+    /* ---------------- 🎆 the New Year Calendar (January) ----------------
+       Just like December's, smaller: ⭐ Premium costs NY.price 🪙 and gives a
+       little more 🪙 back, ✨ that add up to the 🥳 Countdown Set's price, two
+       chest draws, 💗, one ×2 Doubler and three things nobody else can get.
+       Kept in inventories/{uid}[NY.key] (the same shape as .xmas). */
+    const NY = { id: "ny2027", icon: "🎆", name: "New Year Calendar", from: "2027-01-01", to: "2027-01-31", claimUntil: "2027-02-05",
+        price: 100, doubler: 2 };
+    const NY_FREE = [
+        null,
+        { tokens: 5, stardust: 100 }, { hearts: 5 }, { item: "ne_party" }, { tokens: 1 }, { stardust: 50 }, { hearts: 5 }, { stardust: 50 },
+        { tokens: 1 }, { stardust: 50 }, { item: "ng_rooftop" }, { hearts: 5 }, { tokens: 1 }, { stardust: 50 }, { hearts: 5 },
+        { tokens: 1 }, { stardust: 50 }, { item: "nc_popper" }, { stardust: 100 }, { tokens: 1 }, { hearts: 5 }, { hearts: 10 },
+        { stardust: 50 }, { tokens: 1 }, { tokens: 3 }, { draws: 1, stardust: 100 }, { hearts: 5 }, { stardust: 50 }, { tokens: 1 },
+        { hearts: 5 }, { stardust: 100 }, { item: "nb_sparkler" }
+    ];
+    const NY_PREM = [
+        null,
+        { doubler: 1, tokens: 10 }, { stardust: 300 }, { stardust: 150 }, { tokens: 5 }, { item: "nc_confetti" }, { hearts: 10 }, { tokens: 5 },
+        { stardust: 300 }, { stardust: 150 }, { tokens: 10 }, { stardust: 300 }, { stardust: 150 }, { tokens: 5 }, { draws: 1 },
+        { item: "nb_firework" }, { tokens: 10 }, { stardust: 500 }, { hearts: 10 }, { tokens: 5 }, { stardust: 300 }, { item: "nn_gold" },
+        { tokens: 10 }, { stardust: 300 }, { draws: 1 }, { tokens: 10 }, { stardust: 500 }, { hearts: 10 }, { tokens: 10 },
+        { stardust: 300 }, { stardust: 500 }, { tokens: 40, stardust: 0 }
+    ];
+    NY_PREM[31].stardust = SET_BY_ID.countdown.price - NY_PREM.reduce((n, p) => n + ((p && p !== NY_PREM[31] && p.stardust) || 0), 0);
+
+    /* ---------------- 📅 the calendars, one engine ----------------
+       key: where its state is kept on the inventory; month: its name; set: the
+       outfit set its Premium ✨ add up to; at: its part of the Store (store.html#at). A calendar's doors are 1 … days of
+       its month (from … to); claimUntil: Premium's catch-up days after. */
+    Object.assign(XMAS, { key: "xmas", at: "xmas", month: "December", set: "santa", free: XMAS_FREE, prem: XMAS_PREM, days: XMAS_DAYS });
+    Object.assign(NY, { key: "ny2027", at: "newyear", month: "January", set: "countdown", free: NY_FREE, prem: NY_PREM, days: NY_FREE.length - 1 });
+    const CALS = [XMAS, NY];
+    const CAL_BY_ID = Object.fromEntries(CALS.map(C => [C.id, C]));
+    const calOf = (id) => (Object.prototype.hasOwnProperty.call(CAL_BY_ID, id) ? CAL_BY_ID[id] : null);
+    // the calendar's day (1–31) on a day ("YYYY-MM-DD"), or 0 outside its month
+    const calDay = (C, dayKey) => { const d = String(dayKey || ""); return C && d >= C.from && d <= C.to ? Number(d.slice(8, 10)) : 0; };
+    // the calendar's page is up (its month, and the catch-up days after)
+    const calOn = (C, dayKey) => !!C && String(dayKey || "") >= C.from && String(dayKey || "") <= C.claimUntil;
+    // the calendars up on a day — the newest first (early January: New Year's, then December's catch-up)
+    const calsOn = (dayKey) => CALS.filter(C => calOn(C, dayKey)).sort((a, b) => (a.from < b.from ? 1 : -1));
+    const calPrize = (C, track, day) => { if (!C) return null; const list = track === "prem" ? C.prem : C.free; return Number.isInteger(day) && day >= 1 && day <= C.days ? list[day] : null; };
+    // Can this door be opened today? state: inventories/{uid}[C.key]
+    function calCanOpen(C, state, track, day, dayKey) {
+        const s = state || {}, today = calDay(C, dayKey), dk = String(dayKey || "");
+        if (!calPrize(C, track, day)) return false;
         if (track === "free") return today === day && !(s.free && s.free[day]);
-        if (track !== "prem" || !s.premium || dk < XMAS.from || dk > XMAS.claimUntil) return false;
-        return day <= (today || XMAS_DAYS) && !(s.prem && s.prem[day]);
+        if (track !== "prem" || !s.premium || dk < C.from || dk > C.claimUntil) return false;
+        return day <= (today || C.days) && !(s.prem && s.prem[day]);
     }
-    // a track's whole worth (for the page: "⭐ Premium: 360 🪙 back…")
-    function xmasTotals(track) {
+    // how many of its doors you can open today (Home's card and the Store's "!")
+    function calReady(C, state, dayKey) {
+        let n = 0;
+        if (C) for (let d = 1; d <= C.days; d++) n += (calCanOpen(C, state, "free", d, dayKey) ? 1 : 0) + (calCanOpen(C, state, "prem", d, dayKey) ? 1 : 0);
+        return n;
+    }
+    // a track's whole worth (for the page: "⭐ Premium: 120 🪙 back…")
+    function calTotals(C, track) {
         const t = { tokens: 0, stardust: 0, hearts: 0, draws: 0, doubler: 0, items: [] };
-        (track === "prem" ? XMAS_PREM : XMAS_FREE).forEach(p => { if (!p) return; ["tokens", "stardust", "hearts", "draws", "doubler"].forEach(k => { t[k] += p[k] || 0; }); if (p.item) t.items.push(p.item); });
+        (track === "prem" ? C.prem : C.free).forEach(p => { if (!p) return; ["tokens", "stardust", "hearts", "draws", "doubler"].forEach(k => { t[k] += p[k] || 0; }); if (p.item) t.items.push(p.item); });
         return t;
     }
-    // a door's prize, in words ("+20 🪙 · ❄️ Frost Doubler")
+    // December's, as before
+    const xmasDay = (dayKey) => calDay(XMAS, dayKey);
+    const xmasOn = (dayKey) => calOn(XMAS, dayKey);
+    const xmasPrize = (track, day) => calPrize(XMAS, track, day);
+    const xmasCanOpen = (state, track, day, dayKey) => calCanOpen(XMAS, state, track, day, dayKey);
+    const xmasTotals = (track) => calTotals(XMAS, track);
+    /* ✖️2 the ×2 Doubler (from a calendar's ⭐ Premium — December's were called ❄️ Frost Doublers; the same thing):
+       on a Secret Giveaway you've put 🪙 on, they count ×2 in its draw. Its picture: images/doubler.svg */
+    const DOUBLER = { name: "×2 Doubler", plural: "×2 Doublers", img: "images/doubler.svg" };
+    const doublerText = (n) => (n === 1 ? DOUBLER.name : `${n} ${DOUBLER.plural}`);
+    // a door's prize, in words ("+20 🪙 · ×2 Doubler")
     function xmasPrizeText(p) {
         if (!p) return "";
         const out = [];
         if (p.item) out.push(`${BY_ID[p.item].icon} ${BY_ID[p.item].name}`);
-        if (p.doubler) out.push(`❄️ Frost Doubler${p.doubler > 1 ? " ×" + p.doubler : ""}`);
+        if (p.doubler) out.push(doublerText(p.doubler));
         if (p.tokens) out.push(`+${p.tokens} 🪙`);
         if (p.stardust) out.push(`+${p.stardust.toLocaleString("en-US")} ✨`);
         if (p.hearts) out.push(`+${p.hearts} 💗`);
@@ -820,6 +916,8 @@
         CHEST, PITY, inSeason, chestPool, dropRates, rollChest, drawChest, pityLeft, chestPrice, refundFor, BUY_PRICES, buyPrice,
         STARDUST, LOGIN_WEEK, loginGift, isSunday, dailyDeals, dealPrice, SET_OFF, SETS, SET_BY_ID, setOf, setOnSale,
         TOKEN_BACK_MAX, tokenBackOf, XMAS, XMAS_FREE, XMAS_PREM, XMAS_DAYS, xmasDay, xmasOn, xmasPrize, xmasCanOpen, xmasTotals, xmasPrizeText,
+        NY, NY_FREE, NY_PREM, CALS, calOf, calDay, calOn, calsOn, calPrize, calCanOpen, calReady, calTotals, DOUBLER, doublerText,
+        CUSTOM_EMOJI, isCustomEmoji, emojiHtml, emojify,
         HEARTS, heartsPerDay, perkStardust, heartChance, HEART_SPIN, HEART_SPIN_FALLBACK, heartPrice, HEART_SHOP, HEART_SPIN_ONLY, rollHeartSpin,
         EVENTS, TRICKS, eventThings, eventAvatars, activeEvent, eventPrice, knock, SPOOKY_REWARDS, rollSpooky, pickMissingTreat,
         perksOf, gamePerkBonus, runPerks, questBonus, secretWeight, badgeLimit, badgeHtml, styleClass, withBorder
