@@ -14,6 +14,10 @@
  *   VAPID_PRIVATE_KEY  the private key, base64url (32 bytes) — never leaves the server
  * Without them, push is simply off (the toggle says it isn't available yet).
  *
+ * One player's own (sendPushTo — an admin's message to them): the notice is kept on each of their
+ * subscriptions (pushSubs/{id}.notice), and only those are pinged; the service worker sends its
+ * subscription's address with "latest", so it gets that one (whichever of the two is newer).
+ *
  * Only real push services are ever contacted (PUSH_HOSTS) — a made-up "endpoint" can't make this
  * server call anywhere else. A subscription the push service says is gone (404/410) is deleted.
  */
@@ -24,6 +28,7 @@ const VAPID_SUBJECT = "https://keazyea.github.io";
 // the push services browsers use: Chrome / Edge (FCM), Firefox, Windows, Safari
 const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^[a-z0-9-]+\.push\.services\.mozilla\.com$/, /^[a-z0-9.-]+\.notify\.windows\.com$/, /^web\.push\.apple\.com$/];
 const MAX_SUBS = 20000;   // the most ever pinged in one go
+const MAX_PER_PLAYER = 20; // one player's browsers
 const BATCH = 50;         // pinged at once
 const TTL_S = 24 * 3600;  // a ping waits up to a day for a phone that's off
 
@@ -72,7 +77,21 @@ async function sendPush(db, notice, now) {
   await db.collection("pushNotices").doc("latest").set(N);
   if (!keys) return { off: true, sent: 0, gone: 0, failed: 0 };
   const snap = await db.collection("pushSubs").limit(MAX_SUBS).get();
+  return ping(snap.docs.filter(d => okEndpoint(d.data().endpoint)), keys, now);
+}
+/* ✉️ A notice for one player only (uid): on each browser they turned notifications on in while signed
+   in. Returns { sent, gone, failed, browsers } (or { off: true }). */
+async function sendPushTo(db, uid, notice, now) {
+  const keys = vapidKeys();
+  const N = cleanNotice(notice, now);
+  const snap = await db.collection("pushSubs").where("uid", "==", uid).limit(MAX_PER_PLAYER).get();
   const docs = snap.docs.filter(d => okEndpoint(d.data().endpoint));
+  await Promise.all(docs.map(d => d.ref.set({ notice: N }, { merge: true }))); // (what its service worker will be told)
+  if (!keys) return { off: true, sent: 0, gone: 0, failed: 0, browsers: docs.length };
+  return { ...(await ping(docs, keys, now)), browsers: docs.length };
+}
+// ping each subscription (no message); the gone ones are dropped
+async function ping(docs, keys, now) {
   let sent = 0, gone = 0, failed = 0;
   for (let i = 0; i < docs.length; i += BATCH) {
     await Promise.all(docs.slice(i, i + BATCH).map(async (d) => {
@@ -88,4 +107,4 @@ async function sendPush(db, notice, now) {
   return { sent, gone, failed };
 }
 
-module.exports = { sendPush, okEndpoint, subId, vapidKeys, vapidAuth, cleanNotice, PUSH_HOSTS, VAPID_SUBJECT, b64u, fromB64u };
+module.exports = { sendPush, sendPushTo, okEndpoint, subId, vapidKeys, vapidAuth, cleanNotice, PUSH_HOSTS, VAPID_SUBJECT, b64u, fromB64u };

@@ -47,6 +47,9 @@
 
     /* ---------------- a match's numbers ---------------- */
     const VERSION = 2;
+    // 🔄 which update of this file it is: gatekeepers.html checks it (a browser can keep an old copy for a while
+    // after an update). Raise it — and the page's BUILD — whenever the page needs something new from here.
+    const BUILD = 3;
     const COLS = 13, ROWS = 7, TPS = 10;          // the map, in tiles; ticks a second
     const START_LIVES = 20, SQUAD = 6, START_GOLD = 250, DAILY_GOLD = 270;
     const TIER_MULT = [0, 1, 1.8, 3.24];          // a unit's damage at ▲1, ▲2, ▲3 (upgraded in the match)
@@ -1178,7 +1181,7 @@
     }
 
     return {
-        VERSION, COLS, ROWS, TPS, START_LIVES, SQUAD, START_GOLD, DAILY_GOLD, TIER_MULT, RANGE, SELL_BACK, BREAK, CLEAR_BREAK, ABILITIES, STAGES, CHAPTERS, NEAR, MAX_SPEED, MAX_TICKS,
+        VERSION, BUILD, COLS, ROWS, TPS, START_LIVES, SQUAD, START_GOLD, DAILY_GOLD, TIER_MULT, RANGE, SELL_BACK, BREAK, CLEAR_BREAK, ABILITIES, STAGES, CHAPTERS, NEAR, MAX_SPEED, MAX_TICKS,
         MONSTERS, MON_KEYS, TRAITS, CODEX, isMonster, landBoss, monster, dropFrom, grab, DROP_CHANCE, DROP_LIFE, DROP_TABLE, DROP_SITE, DROP_CAPS, DROP_ICON, dropAmount, dropsLeft,
         REGEN, HEAL_EVERY, HEAL_R, HEAL_PART, SUMMON_EVERY, BURROW_EVERY, BURROW_FOR, REVIVE_PART,
         DUP_XP, DUP_CROWNS, xpRoom, gainUnit, unitView, ACHIEVEMENTS, ACH_PAY, achView, claimAch, SHOP_SLOTS, CHEST_EXTRA, STONE_PRICE, TOKEN_CROWNS, shopFor, buyShop, convertTokens,

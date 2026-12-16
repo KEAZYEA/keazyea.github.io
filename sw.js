@@ -1,14 +1,21 @@
 /* 📣 Keazyea's Intelligence Hub — the service worker, for Chrome notifications only.
    It does nothing else: no caching, no offline copy — every page still comes fresh from the site.
-   A push (sent by api/_push.js when there's a new giveaway or promo code) carries no message: this
-   asks the server what the newest notice says, shows it, and puts a 1 on the installed app's icon.
+   A push (sent by api/_push.js when there's a new giveaway, promo code or announcement — or a message
+   from the admin just to you) carries no message: this asks the server what the newest notice says
+   (with this browser's own address, so a message just for you comes back), shows it, and puts a 1 on
+   the installed app's icon.
    Tapping the notification opens the site on your 📬 Inbox (or brings an open tab to it). */
 const API = "https://kih-store.vercel.app/api/push";
 const FALLBACK = { title: "🎁 Something new on Keazyea's Intelligence Hub", body: "Tap to see what's new.", url: "?open=inbox", tag: "kih" };
 
+// this browser's push address (null if it can't be had)
+async function myEndpoint() {
+    try { const sub = await self.registration.pushManager.getSubscription(); return sub ? sub.endpoint : null; } catch (e) { return null; }
+}
 async function latestNotice() {
     try {
-        const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "latest" }) });
+        const endpoint = await myEndpoint();
+        const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "latest", ...(endpoint ? { endpoint } : {}) }) });
         const j = await r.json();
         return j && j.notice && j.notice.title ? j.notice : FALLBACK;
     } catch (e) { return FALLBACK; }

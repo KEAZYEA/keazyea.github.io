@@ -38,9 +38,10 @@
  *   buyItem { id, deal }       -> one chest item or style outright, for P.buyPrice ✨
  *                                 (well above a draw; deal: today's Daily Deal price);
  *                                 logged with the chest opens
- *   xmasBuy                    -> 🎄 ⭐ Premium for the Christmas Calendar (P.XMAS.price 🪙, December)
- *   xmasOpen { track, day }    -> 🚪 open a calendar door ("free": that day only; "prem":
- *   xmasOpen { all: true }        any day up to today, until P.XMAS.claimUntil) — or every one you can
+ *   xmasBuy { cal }            -> ⭐ Premium for a calendar (P.CALS — cal: its id, December's if left out;
+ *                                 C.price 🪙, sold in its month only)
+ *   xmasOpen { cal, track, day } -> 🚪 open a calendar door ("free": that day only; "prem":
+ *   xmasOpen { cal, all: true }    any day up to today, until C.claimUntil) — or every one you can
  *                                 (after that, status opens the Premium ones left, once)
  *   trickOrTreat { count }     -> 1 or 10 knocks at an event's door (P.EVENTS),
  *                                 only while it's on; each a treat or a trick
@@ -251,14 +252,14 @@ async function status(db, uid, now, sweptNow) {
     heartDayRef(db, uid, dayKeyFor(now)).get()
   ]);
   const heartsToday = heartDay.exists && Array.isArray(heartDay.data().to) ? heartDay.data().to : [];
-  // 🎄 the calendar's over: Premium doors still shut are opened for you, once
-  const xs = xmasOf(inv);
-  if (!sweptNow && dayKeyFor(now) > P.XMAS.claimUntil && xs.premium && !xs.swept) {
+  // 📅 a calendar's over: its Premium doors still shut are opened for you, once
+  const due = sweptNow ? null : P.CALS.find(C => { const xs = calStateOf(inv, C); return dayKeyFor(now) > C.claimUntil && xs.premium && !xs.swept; });
+  if (due) {
     try {
-      const r = await xmasSweep(db, uid, now);
+      const r = await xmasSweep(db, uid, now, due);
       const again = await status(db, uid, now, true);
-      return r ? { ...again, xmasSwept: r.prize } : again;
-    } catch (e) { console.warn("xmas sweep failed:", e.message); }
+      return r ? { ...again, xmasSwept: r.prize, sweptCal: due.id } : again;
+    } catch (e) { console.warn("calendar sweep failed:", e.message); }
   }
   const items = Object.keys(inv.items || {});
   const perks = P.perksOf(items);
@@ -291,7 +292,8 @@ async function status(db, uid, now, sweptNow) {
     freeDraws,
     pity: inv.pity || { epic: 0, legendary: 0 },
     events: inv.events || {}, // your Trick or Treat counts: { [eventId]: { pity, freeUsed, knocks } }
-    xmas: xmasPublic(inv), // 🎄 your calendar: premium, doors opened, ❄️ frostDoublers
+    xmas: xmasPublic(inv), // 🎄 your calendar: premium, doors opened, frostDoublers (your ×2 Doublers)
+    cals: calsPublic(inv), // 📅 every calendar's, by id (December's too)
     ...looksOf(card, items, inv.lookSlots), // your 🧍 looks: outfit (worn), looks, equipped, lookSlots
     balance: wallet.exists ? (wallet.data().balance || 0) : 0
   };
@@ -973,27 +975,39 @@ async function buyLookSlot(db, uid, body, now) {
   });
 }
 
-/* ---------------- 🎄 the Christmas Calendar (P.XMAS) ----------------
-   inventories/{uid}.xmas = { premium, boughtAt, free: { day: at }, prem: { day: at }, swept }
-   and frostDoublers (❄️ to use on Secret Giveaways — api/tokens.js useFrost). */
-const xmasOf = (d) => {
-  const x = (d && typeof d.xmas === "object" && d.xmas) || {};
+/* ---------------- 📅 the calendars (P.CALS: 🎄 December's, 🎆 January's) ----------------
+   inventories/{uid}[C.key] = { premium, boughtAt, free: { day: at }, prem: { day: at }, swept }
+   (December's at .xmas) and frostDoublers: your ×2 Doublers, from any of them (P.DOUBLER — to use on
+   Secret Giveaways: api/tokens.js useFrost). */
+const calStateOf = (d, C) => {
+  const raw = d && C && Object.prototype.hasOwnProperty.call(d, C.key) ? d[C.key] : null;
+  const x = (raw && typeof raw === "object" && raw) || {};
   return { premium: x.premium === true, boughtAt: x.boughtAt || 0, free: x.free || {}, prem: x.prem || {}, swept: x.swept === true };
 };
-const xmasPublic = (d) => ({ ...xmasOf(d), frostDoublers: Math.max(0, Math.floor((d && d.frostDoublers) || 0)) });
+const doublersOf = (d) => Math.max(0, Math.floor((d && d.frostDoublers) || 0));
+const calPublic = (d, C) => ({ ...calStateOf(d, C), frostDoublers: doublersOf(d) });
+const xmasPublic = (d) => calPublic(d, P.XMAS);
+const calsPublic = (d) => Object.fromEntries(P.CALS.map(C => [C.id, calPublic(d, C)]));
+// the calendar a request means: body.cal (an id), or December's
+function calFrom(body) {
+  if (body.cal == null) return P.XMAS;
+  const C = typeof body.cal === "string" ? P.calOf(body.cal) : null;
+  if (!C) throw new HttpError(400, "No such calendar.");
+  return C;
+}
 // Inside a transaction, after its reads: open `doors` ([{ track, day }]) —
 // their prizes paid, the doors marked open. d: the inventory; w: the wallet.
 // 🪙 from a door count as gifted (lifetimeGifted), so the admin's token check adds up.
-function openDoors(tx, db, uid, d, w, walletRef, lbRef, row, doors, now, extraState) {
+function openDoors(tx, db, uid, d, w, walletRef, lbRef, row, doors, now, extraState, C) {
   const t = { tokens: 0, stardust: 0, hearts: 0, draws: 0, doubler: 0 };
-  const state = xmasOf(d);
+  const state = calStateOf(d, C);
   const items = { ...(d.items || {}) };
   const got = [];
   const marks = { free: {}, prem: {} };
   doors.forEach(({ track, day }) => {
-    const p = P.xmasPrize(track, day);
+    const p = P.calPrize(C, track, day);
     Object.keys(t).forEach(k => { t[k] += Math.max(0, Math.floor(p[k] || 0)); });
-    if (p.item && !(p.item in items)) { items[p.item] = { at: now, from: P.XMAS.id }; got.push(p.item); }
+    if (p.item && !(p.item in items)) { items[p.item] = { at: now, from: C.id }; got.push(p.item); }
     marks[track][day] = now;
   });
   const extra = {
@@ -1002,7 +1016,7 @@ function openDoors(tx, db, uid, d, w, walletRef, lbRef, row, doors, now, extraSt
     freeDraws: Math.max(0, d.freeDraws || 0) + t.draws,
     frostDoublers: Math.max(0, Math.floor(d.frostDoublers || 0)) + t.doubler,
     // the whole calendar state, written in full (not merged field by field)
-    xmas: { ...state, free: { ...state.free, ...marks.free }, prem: { ...state.prem, ...marks.prem }, ...(extraState || {}) }
+    [C.key]: { ...state, free: { ...state.free, ...marks.free }, prem: { ...state.prem, ...marks.prem }, ...(extraState || {}) }
   };
   let balance = w.exists ? (w.data().balance || 0) : 0;
   if (t.tokens) {
@@ -1012,43 +1026,45 @@ function openDoors(tx, db, uid, d, w, walletRef, lbRef, row, doors, now, extraSt
   const perks = got.length ? writeInventory(tx, db, uid, items, extra, lbRef, row, now) : P.perksOf(Object.keys(items));
   if (!got.length) tx.set(invRef(db, uid), { ...extra, updatedAt: now }, { merge: true });
   tx.set(db.collection("chestOpens").doc(now.toString(36) + crypto.randomBytes(6).toString("hex")), {
-    uid, kind: "xmas", count: doors.length, free: true, price: 0, refund: 0, currency: "stardust", tokens: t.tokens,
+    uid, kind: "xmas", cal: C.id, count: doors.length, free: true, price: 0, refund: 0, currency: "stardust", tokens: t.tokens,
     doors: doors.map(x => `${x.track}${x.day}`), results: got.map(id => ({ id })), at: now
   });
   return {
     ok: true, opened: doors, prize: { ...t, items: got }, balance, items: Object.keys(items), perks,
     stardust: extra.stardust, hearts: extra.hearts, freeDraws: extra.freeDraws,
-    xmas: { ...extra.xmas, frostDoublers: extra.frostDoublers }
+    cal: C.id, xmas: { ...extra[C.key], frostDoublers: extra.frostDoublers }
   };
 }
 // Every Premium door still shut that can be opened today (catch-up), or — once
 // the calendar's over — every Premium door still shut.
-const premLeft = (state, dayKey, all) => Array.from({ length: P.XMAS_DAYS }, (_, i) => i + 1)
-  .filter(day => all ? !state.prem[day] : P.xmasCanOpen(state, "prem", day, dayKey));
-// ⭐ Premium, for P.XMAS.price 🪙 (December only). Logged with the chest opens
+const premLeft = (C, state, dayKey, all) => Array.from({ length: C.days }, (_, i) => i + 1)
+  .filter(day => all ? !state.prem[day] : P.calCanOpen(C, state, "prem", day, dayKey));
+// ⭐ Premium, for C.price 🪙 (in the calendar's month only). Logged with the chest opens
 // (🪙, like 🪙 → ✨) for the admin's token check.
 async function xmasBuy(db, uid, body, now) {
+  const C = calFrom(body);
   await assertNotBanned(db, uid);
   const day = dayKeyFor(now);
-  if (!P.xmasDay(day)) throw new HttpError(400, day < P.XMAS.from ? `⭐ Premium goes on sale on ${P.XMAS.from}.` : "⭐ Premium was only sold in December.");
+  if (!P.calDay(C, day)) throw new HttpError(400, day < C.from ? `⭐ Premium goes on sale on ${C.from}.` : `⭐ Premium was only sold in ${C.month}.`);
   const walletRef = db.collection("tokenWallets").doc(uid);
   return db.runTransaction(async (tx) => {
     const [inv, w] = await tx.getAll(invRef(db, uid), walletRef);
-    const state = xmasOf(inv.exists ? inv.data() : {});
+    const state = calStateOf(inv.exists ? inv.data() : {}, C);
     if (state.premium) throw new HttpError(400, "You already have ⭐ Premium.");
     const balance = w.exists ? (w.data().balance || 0) : 0;
-    if (balance < P.XMAS.price) throw new HttpError(400, `⭐ Premium costs ${P.XMAS.price} 🪙 — you have ${balance}.`);
-    tx.set(walletRef, { balance: balance - P.XMAS.price, updatedAt: now }, { merge: true });
-    tx.set(invRef(db, uid), { xmas: { ...state, premium: true, boughtAt: now }, updatedAt: now }, { merge: true });
+    if (balance < C.price) throw new HttpError(400, `⭐ Premium costs ${C.price} 🪙 — you have ${balance}.`);
+    tx.set(walletRef, { balance: balance - C.price, updatedAt: now }, { merge: true });
+    tx.set(invRef(db, uid), { [C.key]: { ...state, premium: true, boughtAt: now }, updatedAt: now }, { merge: true });
     tx.set(db.collection("chestOpens").doc(now.toString(36) + crypto.randomBytes(6).toString("hex")),
-      { uid, kind: "xmasPass", count: 0, free: false, price: P.XMAS.price, refund: 0, currency: "tokens", results: [], at: now });
+      { uid, kind: "xmasPass", cal: C.id, count: 0, free: false, price: C.price, refund: 0, currency: "tokens", results: [], at: now });
     const d = inv.exists ? inv.data() : {};
-    return { ok: true, balance: balance - P.XMAS.price, xmas: { ...xmasPublic(d), premium: true, boughtAt: now } };
+    return { ok: true, balance: balance - C.price, cal: C.id, xmas: { ...calPublic(d, C), premium: true, boughtAt: now } };
   });
 }
 // 🚪 Open a door: { track: "free" | "prem", day } — or { all: true }: every
 // door you can open today (today's free one and every Premium one waiting).
 async function xmasOpen(db, uid, body, now) {
+  const C = calFrom(body);
   await assertNotBanned(db, uid);
   const dayKey = dayKeyFor(now);
   const walletRef = db.collection("tokenWallets").doc(uid);
@@ -1056,40 +1072,40 @@ async function xmasOpen(db, uid, body, now) {
   return db.runTransaction(async (tx) => {
     const [inv, w, row] = await tx.getAll(invRef(db, uid), walletRef, lbRef);
     const d = inv.exists ? inv.data() : {};
-    const state = xmasOf(d);
+    const state = calStateOf(d, C);
     let doors;
     if (body.all === true) {
       doors = [];
-      const today = P.xmasDay(dayKey);
-      if (today && P.xmasCanOpen(state, "free", today, dayKey)) doors.push({ track: "free", day: today });
-      premLeft(state, dayKey, false).forEach(day => doors.push({ track: "prem", day }));
+      const today = P.calDay(C, dayKey);
+      if (today && P.calCanOpen(C, state, "free", today, dayKey)) doors.push({ track: "free", day: today });
+      premLeft(C, state, dayKey, false).forEach(day => doors.push({ track: "prem", day }));
       if (!doors.length) throw new HttpError(400, "Nothing to open right now — come back tomorrow!");
     } else {
       const track = body.track === "prem" ? "prem" : body.track === "free" ? "free" : null;
       const day = body.day;
-      if (!track || !Number.isInteger(day) || day < 1 || day > P.XMAS_DAYS) throw new HttpError(400, "Pick a door.");
-      if (!P.xmasCanOpen(state, track, day, dayKey)) {
+      if (!track || !Number.isInteger(day) || day < 1 || day > C.days) throw new HttpError(400, "Pick a door.");
+      if (!P.calCanOpen(C, state, track, day, dayKey)) {
         const opened = (track === "free" ? state.free : state.prem)[day];
         throw new HttpError(400, opened ? "You've opened that one." : track === "prem" && !state.premium ? "That's a ⭐ Premium door."
-          : track === "free" && P.xmasDay(dayKey) > day ? "That door's gone — free doors open on their day only." : "That door isn't open yet.");
+          : track === "free" && (P.calDay(C, dayKey) > day || dayKey > C.to) ? "That door's gone — free doors open on their day only." : "That door isn't open yet.");
       }
       doors = [{ track, day }];
     }
-    return openDoors(tx, db, uid, d, w, walletRef, lbRef, row, doors, now);
+    return openDoors(tx, db, uid, d, w, walletRef, lbRef, row, doors, now, null, C);
   });
 }
 // After the catch-up days: Premium doors still shut are opened for you (once).
-async function xmasSweep(db, uid, now) {
+async function xmasSweep(db, uid, now, C) {
   const walletRef = db.collection("tokenWallets").doc(uid);
   const lbRef = db.collection("gameLeaderboards").doc(weekOf(now)).collection("players").doc(uid);
   return db.runTransaction(async (tx) => {
     const [inv, w, row] = await tx.getAll(invRef(db, uid), walletRef, lbRef);
     const d = inv.exists ? inv.data() : {};
-    const state = xmasOf(d);
+    const state = calStateOf(d, C);
     if (!state.premium || state.swept) return null;
-    const doors = premLeft(state, dayKeyFor(now), true).map(day => ({ track: "prem", day }));
-    if (!doors.length) { tx.set(invRef(db, uid), { xmas: { ...state, swept: true }, updatedAt: now }, { merge: true }); return null; }
-    return openDoors(tx, db, uid, d, w, walletRef, lbRef, row, doors, now, { swept: true });
+    const doors = premLeft(C, state, dayKeyFor(now), true).map(day => ({ track: "prem", day }));
+    if (!doors.length) { tx.set(invRef(db, uid), { [C.key]: { ...state, swept: true }, updatedAt: now }, { merge: true }); return null; }
+    return openDoors(tx, db, uid, d, w, walletRef, lbRef, row, doors, now, { swept: true }, C);
   });
 }
 

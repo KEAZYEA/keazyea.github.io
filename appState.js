@@ -346,13 +346,14 @@ async function signOutUser() {
     async function buySet(id) {
         return callProgressApi("buySet", { id });
     }
-    // 🎄 the Christmas Calendar: ⭐ Premium (P.XMAS.price 🪙), and opening its doors
+    // 📅 a calendar (🎄 December's, 🎆 January's — P.CALS; cal: its id, December's
+    // if left out): ⭐ Premium (its price in 🪙), and opening its doors
     // (one: { track: "free" | "prem", day }, or every one you can: { all: true })
-    async function buyXmasPremium() {
-        return callProgressApi("xmasBuy", {});
+    async function buyXmasPremium(cal) {
+        return callProgressApi("xmasBuy", cal ? { cal } : {});
     }
-    async function openXmasDoor(track, day) {
-        return callProgressApi("xmasOpen", track === "all" ? { all: true } : { track, day });
+    async function openXmasDoor(track, day, cal) {
+        return callProgressApi("xmasOpen", { ...(track === "all" ? { all: true } : { track, day }), ...(cal ? { cal } : {}) });
     }
     async function buyItem(id, deal) {
         return callProgressApi("buyItem", { id, ...(deal ? { deal: true } : {}) });
@@ -478,7 +479,7 @@ async function signOutUser() {
         }
     }
 
-    // ❄️ Your Frost Doublers (🎄 Christmas Calendar): how many, and the
+    // ✖️2 Your ×2 Doublers (from a calendar's ⭐ Premium; December's ❄️ Frost Doublers — the same thing): how many, and the
     // Secret Giveaways you've used one on — from your own inventory.
     async function getMyFrost() {
         await waitForAuthReady();
@@ -1106,15 +1107,32 @@ async function signOutUser() {
         await callPushApi("subscribe", { sub: sub.toJSON() }, true);
         return "on";
     }
+    // ✉️ notifications already on, and you're signed in: this browser's subscription is yours (so a message
+    // the admin sends you reaches it — turned on while signed out, it wasn't). Once a page load for each player.
+    let pushLinkedUid = null;
+    async function pushLinkAccount() {
+        if (!pushSupported() || Notification.permission !== "granted") return false;
+        await waitForAuthReady();
+        if (!currentUser || currentUser.uid === pushLinkedUid) return false;
+        const sub = await pushSubscription();
+        if (!sub) return false;
+        const uid = pushLinkedUid = currentUser.uid;
+        try { await callPushApi("subscribe", { sub: sub.toJSON() }, true); return true; } catch (e) { if (pushLinkedUid === uid) pushLinkedUid = null; return false; }
+    }
     async function pushDisable() {
         const sub = await pushSubscription();
         if (sub) { const endpoint = sub.endpoint; try { await sub.unsubscribe(); } catch (e) { } try { await callPushApi("unsubscribe", { endpoint }); } catch (e) { } }
         return "off";
     }
-    // (admin) a new promo code or Secret Giveaway just went in the inbox: tell everyone who turned notifications on
+    // (admin) an announcement, a new promo code or Secret Giveaway just went in the inbox: tell everyone who turned notifications on
     async function pushAnnounce(notifId) {
         if (!notifId) return null;
         try { return await callPushApi("adminAnnounce", { notifId }, true); } catch (e) { console.warn("Couldn't send the notification:", e.message); return null; }
+    }
+    // (admin) a message just went in one player's inbox: tell their browsers
+    async function pushMessage(uid, notifId) {
+        if (!uid || !notifId) return null;
+        try { return await callPushApi("adminMessage", { uid, notifId }, true); } catch (e) { console.warn("Couldn't send the notification:", e.message); return null; }
     }
     const gamesRunStart = (game, opts) => callGamesApi("runStart", { game, ...(opts && opts.daily ? { daily: true } : {}) }); // daily: 🎲 Today's Puzzle run
     const gamesRunAnswer = (runId, input) => callGamesApi("runAnswer", { runId, input });
@@ -1261,13 +1279,13 @@ async function signOutUser() {
         if (!currentUser) throw new Error("Sign in first.");
         return callTokensApi("stake", { giveawayId, amount });
     }
-    // ❄️ A Frost Doubler on a Secret Giveaway you're in: your tokens there count ×2 in its draw.
+    // ✖️2 A ×2 Doubler on a Secret Giveaway you're in: your tokens there count ×2 in its draw.
     async function useFrostDoubler(giveawayId) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("Sign in first.");
         return callTokensApi("useFrost", { giveawayId });
     }
-    // ↩️ Changed your mind: the Frost Doubler comes back off that giveaway (while entries are open).
+    // ↩️ Changed your mind: the ×2 Doubler comes back off that giveaway (while entries are open).
     async function removeFrostDoubler(giveawayId) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("Sign in first.");
@@ -2995,11 +3013,12 @@ async function getClanPostCooldownRemaining() {
        everyone), these live under the recipient's own user doc, so only they
        can see them. */
     async function addPersonalNotification(toUid, data) {
-        await addDoc(collection(db, "users", toUid, "personalNotifications"), {
+        const ref = await addDoc(collection(db, "users", toUid, "personalNotifications"), {
             ...data,
             createdAt: Date.now(),
             read: false
         });
+        return ref.id;
     }
 
     function listenToPersonalNotifications(callback, maxCount = 50) {
@@ -3415,7 +3434,9 @@ async function getClanPostCooldownRemaining() {
     // list as ProgressCore.ALL_REACTIONS and the Firestore rules).
     const REACTIONS = ["❤️", "😂", "😮", "😢", "👍", "🔥", "🎉", "🥳", "🍾", "🎊", "🍕", "🍔", "🍟", "🍩", "🐶", "🦊", "🐼", "🐸",
         "😺", "😹", "😻", "🙀", "⚔️", "🛡️", "🏹", "💥", "🎃", "👻", "💀", "🦇", "❄️", "⛄", "🎄", "🦌", "💞", "💖", "💘", "💝",
-        "🍬", "🍭", "🧙", "🔮"];
+        "🍬", "🍭", "🧙", "🔮", "🛷", "🧤", "🌨️",
+        // 🎆 the site's own drawn emojis, by their codes (shown as pictures)
+        ":ny_2027:", ":ny_firework:", ":ny_sparkler:", ":ny_popper:"];
     async function setReaction(target, emojis) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("Sign in with Google first to react.");
@@ -4649,11 +4670,13 @@ async function sendAdminMessage(uid, title, body) {
     if (!trimmedTitle) throw new Error("Title cannot be empty.");
     if (!trimmedBody) throw new Error("Message cannot be empty.");
 
-    await addPersonalNotification(uid, {
+    const notifId = await addPersonalNotification(uid, {
         type: "adminMessage",
         title: trimmedTitle,
         body: trimmedBody
     });
+    // 📣 a Chrome notification too, on their browsers (if they turned them on while signed in)
+    return { notifId, push: await pushMessage(uid, notifId) };
 }
     async function updatePromoCode(codeId, newCode) {
         await waitForAuthReady();
@@ -4703,7 +4726,9 @@ async function sendAdminMessage(uid, title, body) {
         const trimmedBody = (body || "").trim();
         if (!trimmedTitle) throw new Error("Title cannot be empty.");
         if (!trimmedBody) throw new Error("Message cannot be empty.");
-        return addNotification("announcement", trimmedTitle, trimmedBody, null);
+        const notifId = await addNotification("announcement", trimmedTitle, trimmedBody, null);
+        await pushAnnounce(notifId); // 📣 a Chrome notification too, for whoever turned them on
+        return notifId;
     }
 
     async function getAnnouncements(maxCount = 20) {
@@ -5512,7 +5537,7 @@ async function sendAdminMessage(uid, title, body) {
     // item found yesterday counts). A giveaway made without tokens stays one
     // equal chance each, items included.
     // Staked tokens count ×(1 + stakeMult%) — Lucky Beads, Star of Fortune —
-    // and ×2 more with a ❄️ Frost Doubler on this giveaway (frostOn, on the
+    // and ×2 more with a ×2 Doubler on this giveaway (frostOn, on the
     // inventory): the very same sum as ProgressCore.secretWeight.
     async function secretWeightFn(giveaway, pool, giveawayId) {
         if (giveaway.tokensAllowed === false) return () => 1;
@@ -6059,7 +6084,7 @@ async function maybeRefreshAd(containerId) {
         uploadChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items

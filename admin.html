@@ -692,7 +692,8 @@
 
                 <details class="admin-section">
                 <summary>📣 Post an Announcement</summary>
-<p class="promo-sub">Appears in everyone's Inbox immediately (under "General"). Use for site-wide
+<p class="promo-sub">Appears in everyone's Inbox immediately (under "General"), and as a 📣 Chrome
+    notification for everyone who turned them on (its title and first line). Use for site-wide
     updates, downtime notices, etc. — not tied to a specific promo/tip. The body field accepts
     <strong>raw HTML</strong>, so you can bold text, add line breaks, or add links.</p>
 <input type="text" id="newAnnouncementTitleInput" placeholder="Title, e.g. Site update"
@@ -2041,7 +2042,7 @@ async function refreshMaintenanceStatus() {
                     cancelAnnouncementEdit();
                     await refreshRecentAnnouncements();
                     if (!editingAnnouncementId) {
-                        showInfoModal("Posted", "Announcement sent — everyone will see it in their Inbox.");
+                        showInfoModal("Posted", "Announcement sent — everyone will see it in their Inbox, and everyone who turned on 📣 Notifications (⚙️ Settings) gets it as a Chrome notification too.");
                     }
                 } catch (e) {
                     showInfoModal("Couldn't save", e.message);
@@ -2913,8 +2914,12 @@ const targetBtn = r.targetUid
                 if (!body.trim()) { showInfoModal("Missing message", "Enter a message first."); return; }
                 if (!await showConfirmModal("Send message", `Send this to ${lookupCurrentName}?\n\n"${title.trim()}"\n${body.trim()}`)) return;
                 try {
-                    await AppState.sendAdminMessage(lookupCurrentUid, title.trim(), body.trim());
-                    showInfoModal("Sent", "The message has been delivered to their inbox.");
+                    const r = await AppState.sendAdminMessage(lookupCurrentUid, title.trim(), body.trim());
+                    // 📣 …and a Chrome notification, on their browsers that have them on
+                    const p = r && r.push, n = p ? p.sent || 0 : 0;
+                    const pushNote = !p ? "(Couldn't send the Chrome notification.)" : n ? `📣 And a Chrome notification on ${n} of their browser${n === 1 ? "" : "s"}.`
+                        : p.browsers ? "(Their browsers didn't take the Chrome notification — they may have turned it off.)" : "(They haven't turned on 📣 Notifications while signed in, so no Chrome notification.)";
+                    showInfoModal("Sent", "The message has been delivered to their inbox.\n\n" + pushNote);
                 } catch (e) {
                     showInfoModal("Couldn't send", e.message);
                 }
@@ -3324,12 +3329,14 @@ async function handleLookupUserByUid() {
                 const lines = PC.perkLines(PC.perksOf(a.items)).map(l => escapeHtml(l.text)).join(" · ") || "none";
                 // an event knock (Trick or Treat) is a treat (id), a trick, or candy
                 const resultText = (r) => r.id ? `${label(r.id)}${r.duplicate ? " (dup)" : ""}` : r.candy ? `🍬 +${r.candy} 🪙` : "👻 trick";
+                // 📅 which calendar a door or ⭐ Premium was (older logs: December's)
+                const calLabel = (o) => { const C = (PC.calOf && PC.calOf(o.cal)) || PC.XMAS; return `${C.icon} ${escapeHtml(C.name)}`; };
                 const opens = a.chestOpens.length ? a.chestOpens.map(o => {
                     const ev = o.event && PC.EVENTS && PC.EVENTS[o.event];
                     const cur = o.currency === "stardust" ? "✨" : "🪙";
                     if (o.kind === "convert") return `<div class="token-history-row">${escapeHtml(fmtDate(o.at))} · 🪙 → ✨ ${o.price} 🪙 → ${o.stardustGot} ✨</div>`;
-                    if (o.kind === "xmasPass") return `<div class="token-history-row">${escapeHtml(fmtDate(o.at))} · 🎄 Christmas Calendar ⭐ Premium · ${o.price} 🪙</div>`;
-                    if (o.kind === "xmas") return `<div class="token-history-row">${escapeHtml(fmtDate(o.at))} · 🎄 ${o.count} calendar door${o.count === 1 ? "" : "s"}${o.tokens ? ` · +${o.tokens} 🪙 (gifted)` : ""}${o.results.length ? `<br>${o.results.map(resultText).join(", ")}` : ""}</div>`;
+                    if (o.kind === "xmasPass") return `<div class="token-history-row">${escapeHtml(fmtDate(o.at))} · ${calLabel(o)} ⭐ Premium · ${o.price} 🪙</div>`;
+                    if (o.kind === "xmas") return `<div class="token-history-row">${escapeHtml(fmtDate(o.at))} · ${calLabel(o).split(" ")[0]} ${o.count} calendar door${o.count === 1 ? "" : "s"}${o.tokens ? ` · +${o.tokens} 🪙 (gifted)` : ""}${o.results.length ? `<br>${o.results.map(resultText).join(", ")}` : ""}</div>`;
                     const what = ev ? `${ev.icon} ${escapeHtml(ev.name)} ×${o.count} · ${o.free ? "free" : `${o.price} ${cur}`}` : o.free ? "🎁 free draw" : `×${o.count} · ${o.price} ${cur}`;
                     return `<div class="token-history-row">${escapeHtml(fmtDate(o.at))} · ${what}${o.refund ? ` · +${o.refund} ${cur} back` : ""}<br>${o.results.map(resultText).join(", ")}</div>`;
                 }).join("") : "<p class='promo-sub'>No chest draws yet.</p>";

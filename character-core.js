@@ -112,7 +112,12 @@
         xs_hat: { slot: "hat", look: "santa" }, xs_specs: { slot: "glasses", look: "halfmoon" }, xs_beard: { slot: "mouth", look: "beard" },
         xs_suit: { slot: "top", look: "santa" }, xs_trousers: { slot: "bottom", look: "santa" }, xs_boots: { slot: "shoes", look: "santa" },
         xs_present: { slot: "held", look: "present" }, xs_reindeer: { slot: "pet", look: "reindeer" }, xs_sleigh: { slot: "bg", look: "sleigh" },
-        xg_village: { slot: "bg", look: "village" }, xp_elf: { slot: "pet", look: "elf" }
+        xg_village: { slot: "bg", look: "village" }, xp_elf: { slot: "pet", look: "elf" },
+        // 🎆 the Countdown Set, and the 🎆 New Year Calendar's
+        ny_crown: { slot: "hat", look: "party2027" }, ny_glasses: { slot: "glasses", look: "y2027" }, ny_bowtie: { slot: "neck", look: "bowtie" },
+        ny_jacket: { slot: "top", look: "sequin" }, ny_trousers: { slot: "bottom", look: "sequin" }, ny_shoes: { slot: "shoes", look: "dancing" },
+        ny_sparkler: { slot: "held", look: "sparkler" }, ny_owl: { slot: "pet", look: "midnightowl" }, ny_skyline: { slot: "bg", look: "skyline" },
+        ng_rooftop: { slot: "bg", look: "rooftop" }
     };
     // an object's own value (never one from its prototype)
     const own = (o, k) => (o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
@@ -223,6 +228,9 @@
     // ❤ a heart (point down) round x, y; s: about half its width
     const heartD = (x, y, s) => `M${num(x)},${num(y + s * 0.9)} C${num(x - s * 1.25)},${num(y + s * 0.05)} ${num(x - s * 0.95)},${num(y - s * 0.95)} ${num(x)},${num(y - s * 0.4)} C${num(x + s * 0.95)},${num(y - s * 0.95)} ${num(x + s * 1.25)},${num(y + s * 0.05)} ${num(x)},${num(y + s * 0.9)} Z`;
 
+    // ★ a five-point star (point up) round x, y; r: its outer radius
+    const starD = (x, y, r) => "M" + Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * 0.45 : r; return `${num(x + Math.cos(a) * k)},${num(y + Math.sin(a) * k)}`; }).join(" L") + " Z";
+
     // the body's outline
     const BODY = {
         guy: { torso: "M70,120 Q100,112 130,120 L134,170 Q100,176 66,170 Z", long: "M70,120 Q100,112 130,120 L138,200 Q100,206 62,200 Z" },
@@ -322,6 +330,11 @@
         if (look === "heartshades") return [82, 118].map(x => `<path d="${heartD(x, 88, 13)}" fill="#ff4f8b" fill-opacity=".85" stroke="#c2185b" stroke-width="2.6" stroke-linejoin="round"/><path d="M${x - 8},84 Q${x - 6},80 ${x - 2},81" stroke="#fff" stroke-width="2" fill="none" opacity=".6" stroke-linecap="round"/>`).join("")
             + `<path d="M95,85 Q100,81 105,85 M68,84 L56,80 M132,84 L144,80" fill="none" stroke="#c2185b" stroke-width="2.6" stroke-linecap="round"/>`;
         if (look === "visor") return `<path d="M58,79 Q100,71 142,79 L140,97 Q100,105 60,97 Z" fill="#35d4ff" fill-opacity=".8" ${ol(2.6)}/><path d="M68,84 Q100,78 132,84" fill="none" stroke="#fff" stroke-width="2" opacity=".7" stroke-linecap="round"/><circle cx="66" cy="88" r="2.5" fill="#ff3df2"/>`;
+        // 🎆 party glasses: round gold rims, smoky lenses, and a big 20 | 27 sitting on top
+        if (look === "y2027") return [82, 118].map(x => `<circle cx="${x}" cy="89" r="11.5" fill="#1d1a2b" fill-opacity=".55" stroke="#f2c94c" stroke-width="3"/><path d="M${x - 6},84 Q${x - 3},80 ${x + 1},81" stroke="#fff" stroke-width="2" fill="none" opacity=".55" stroke-linecap="round"/>`).join("")
+            + `<path d="M93.5,87 Q100,83 106.5,87 M70.5,87 L56,82 M129.5,87 L144,82" fill="none" stroke="#f2c94c" stroke-width="2.6" stroke-linecap="round"/>`
+            + [["20", 82], ["27", 118]].map(([t, x]) => `<text x="${x}" y="70" font-size="15" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#f2c94c" stroke="${L}" stroke-opacity=".6" stroke-width="1.4" paint-order="stroke" font-family="sans-serif">${t}</text>`).join("")
+            + `<path d="${starD(100, 70, 3.6)}" fill="#fff6c9"/>`;
         // 🎅 little half-moon spectacles, low on the nose, gold rims
         if (look === "halfmoon") return [82, 118].map(x => `<path d="M${x - 12},90 L${x + 12},90 A12,9 0 0,1 ${x - 12},90 Z" fill="#e8f4ff" fill-opacity=".3" stroke="#d4a017" stroke-width="2.6" stroke-linejoin="round"/><path d="M${x - 7},94 Q${x - 4},97 ${x},97" stroke="#fff" stroke-width="1.6" fill="none" opacity=".6" stroke-linecap="round"/>`).join("")
             + `<path d="M94,90 Q100,86 106,90 M70,90 L57,84 M130,90 L143,84" fill="none" stroke="#d4a017" stroke-width="2.4" stroke-linecap="round"/>`;
@@ -387,6 +400,14 @@
             + path("M53,58 Q100,48 147,58 L147,72 Q100,62 53,72 Z", "#f7f4ef", 2.2)
             + `<g fill="#e6e1d6">${[62, 76, 90, 104, 118, 132].map((x, i) => `<circle cx="${x + 4}" cy="${i % 2 ? 63 : 66}" r="2"/>`).join("")}</g>`
             + `<g${A("kc-a-bob")}><circle cx="158" cy="45" r="8.5" fill="#f7f4ef" ${ol(2)}/><circle cx="155" cy="42" r="2.6" fill="#fff"/></g>`;
+        // 🥳 a black-and-gold party crown with 2027 across it, a star on its tallest point
+        if (look === "party2027") return path("M62,58 L64,30 L73,42 L82,22 L91,38 L100,14 L109,38 L118,22 L127,42 L136,30 L138,58 Q100,64 62,58 Z", "#1d1a2b")
+            + `<path d="M64,30 L73,42 L82,22 L91,38 L100,14 L109,38 L118,22 L127,42 L136,30" fill="none" stroke="#f2c94c" stroke-width="2.6" stroke-linejoin="round"/>`
+            + `<path d="M63,56 Q100,62 137,56" fill="none" stroke="#f2c94c" stroke-width="2.4"/>`
+            + `<text x="100" y="47" font-size="13" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#f2c94c" font-family="sans-serif">2027</text>`
+            + `<g fill="#f2c94c">${[[64, 30], [82, 22], [118, 22], [136, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3"/>`).join("")}</g>`
+            + [[70, 36, "#ff5fa2"], [128, 37, "#5fe3ff"], [86, 33, "#8fe36b"], [113, 32, "#ff9f43"]].map(([x, y, c]) => `<rect x="${x - 1.6}" y="${y - 1.6}" width="3.2" height="3.2" fill="${c}" transform="rotate(30 ${x} ${y})"/>`).join("")
+            + `<g${A("kc-a-bob")}><path d="${starD(100, 12, 7)}" fill="#ffd54a" ${ol(1.8)}/></g>`;
         if (look === "halo") { const y = Math.min(22, top - 10); return `<ellipse cx="100" cy="${y}" rx="30" ry="8" fill="none" stroke="#fff6b0" stroke-width="9" opacity=".35"/><ellipse cx="100" cy="${y}" rx="30" ry="8" fill="none" stroke="#ffd54a" stroke-width="4.5"/><ellipse cx="100" cy="${y - 1}" rx="30" ry="8" fill="none" stroke="#fff6c9" stroke-width="1.4"/>`; }
         return "";
     }
@@ -414,6 +435,11 @@
         if (look === "locket") return chain("#d4a017") + path(heartD(100, 139, 9), "#e0245e", 2.2) + `<path d="${heartD(100, 139, 5.5)}" fill="none" stroke="#ffd54a" stroke-width="1.4"/><circle cx="96.5" cy="136" r="1.6" fill="#fff" opacity=".8"/>`;
         if (look === "comet") return chain("#c9d3e6") + `<path d="M100,139 C90,136 82,128 78,120" fill="none" stroke="#8fd8ff" stroke-width="4" stroke-linecap="round" opacity=".55"/><path d="M100,139 C93,137 88,132 85,126" fill="none" stroke="#e6f6ff" stroke-width="2" stroke-linecap="round" opacity=".8"/>`
             + `<circle cx="100" cy="139" r="6.5" fill="#3aa8ff" ${ol(2)}/><circle cx="98" cy="137" r="2" fill="#fff" opacity=".85"/>`;
+        // 🎀 a black satin bow tie with gold dots
+        if (look === "bowtie") return path("M100,129 L84,121 Q80,129 84,137 Z", "#1d1a2b", 2) + path("M100,129 L116,121 Q120,129 116,137 Z", "#1d1a2b", 2)
+            + `<g fill="#f2c94c">${[[88, 126], [87, 132], [112, 126], [113, 132]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.3"/>`).join("")}</g>`
+            + `<path d="M86,124 Q90,123 94,125" stroke="#fff" stroke-width="1.4" fill="none" opacity=".4" stroke-linecap="round"/>`
+            + `<rect x="96" y="124.5" width="8" height="9" rx="2.5" fill="#2a2640" ${ol(1.8)}/>`;
         if (look === "coin") return chain("#d4a017") + `<circle cx="100" cy="139" r="9" fill="#f2c94c" ${ol(2.2)}/><text x="100" y="139.5" font-size="11" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#c0392b" font-family="sans-serif">7</text>`;
         return "";
     }
@@ -468,6 +494,15 @@
             + path(`M${l},145 Q100,151 ${r},145 L${r},153 Q100,159 ${l},153 Z`, "#1d1a22", 1.6)
             + `<rect x="93" y="144.5" width="14" height="11" rx="2" fill="none" stroke="#f2c94c" stroke-width="2.6"/>`
             + `<g fill="#e6e1d6">${[126, 136, 160].map(y => `<circle cx="100" cy="${y}" r="1.6"/>`).join("")}</g>`]; };
+        // ✨ the Sequin Jacket: midnight blue, covered in gold sequins, dark satin lapels over a white shirt
+        T.sequin = () => ["", sleeves("#1f2350") + path(B.torso, "#262b62")
+            + path("M87,118 L100,140 L113,118 Z", "#f7f4ef", 1.6)
+            + path("M86,118 L100,141 L95,152 L79,124 Z", "#14172f", 1.8) + path("M114,118 L100,141 L105,152 L121,124 Z", "#14172f", 1.8)
+            + `<path d="M86,118 L100,141 L114,118" fill="none" stroke="#f2c94c" stroke-width="1.6"/>`
+            + `<g fill="#f2c94c">${[[75, 132], [72, 144], [80, 140], [84, 152], [76, 156], [90, 160], [122, 132], [127, 144], [120, 141], [116, 153], [124, 157], [110, 161], [62, 142], [138, 142], [60, 152], [140, 152], [96, 166], [104, 166]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5"/>`).join("")}</g>`
+            + `<g fill="#fff6c9">${[[78, 148], [87, 136], [118, 148], [113, 136], [66, 136], [134, 136]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1"/>`).join("")}</g>`
+            + `<path d="M56,156 L69,158 M131,158 L144,156" stroke="#f2c94c" stroke-width="2.4"/>`
+            + `<circle cx="100" cy="150" r="1.9" fill="#f2c94c"/><circle cx="100" cy="158" r="1.9" fill="#f2c94c"/>`];
         return (T[look] || T.tee)();
     }
 
@@ -481,6 +516,8 @@
         if (look === "nebula") return legs("#3a2a6b") + [[86, 176], [112, 184], [90, 194], [114, 196]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="#ffe27a"/>`).join("") + `<path d="M81,170 L97,170 M103,170 L119,170" stroke="#8fd8ff" stroke-width="2.4" opacity=".7"/>`;
         if (look === "santa") return legs("#c8202a") + `<path d="M89,172 L89,192 M111,172 L111,192" stroke="#9e161d" stroke-width="1.6"/>`
             + path("M80,193 L98,193 L97.6,202 L80.6,202 Z", "#f7f4ef", 1.8) + path("M102,193 L120,193 L119.4,202 L102.4,202 Z", "#f7f4ef", 1.8);
+        if (look === "sequin") return legs("#1d1f3f") + `<path d="M82.5,170 L82,200 M117.5,170 L118,200" stroke="#f2c94c" stroke-width="2"/>`
+            + `<g fill="#f2c94c">${[[90, 178], [94, 190], [108, 182], [112, 194]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2"/>`).join("")}</g>`;
         if (look === "shadow") return legs("#1d1a2b") + path("M81,182 L97,182 L97,201 L81,201 Z", "#6b4bd9", 2) + path("M103,182 L119,182 L119,201 L103,201 Z", "#6b4bd9", 2) + `<path d="M84,188 L94,188 M106,188 L116,188" stroke="#c9b6ff" stroke-width="1.6"/>`;
         return legs("#34495e") + `<path d="M89,172 L89,200 M111,172 L111,200" stroke="#2a3a4c" stroke-width="1.6"/>`;
     }
@@ -500,6 +537,11 @@
         if (look === "santa") return [88, 112].map(x => shaft(x, "#1d1a22") + foot(x, "#26222e", "#0e0c12")
             + path(`M${x - 12.5},180 Q${x},177 ${x + 12.5},180 L${x + 12.5},189 Q${x},186 ${x - 12.5},189 Z`, "#f7f4ef", 2)
             + `<rect x="${x - 4}" y="193" width="8" height="6" rx="1" fill="none" stroke="#f2c94c" stroke-width="1.8"/><path d="M${x - 9},203 Q${x - 4},200 ${x + 1},201" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/>`).join("");
+        // 👞 shiny black dancing shoes, a gold strap, a glint on each toe
+        if (look === "dancing") return [88, 112].map((x, i) => foot(x, "#1d1a22", "#0e0c12")
+            + `<path d="M${x - 9},204 Q${x - 4},200.5 ${x + 2},201.5" stroke="#fff" stroke-width="1.8" fill="none" opacity=".5" stroke-linecap="round"/>`
+            + `<path d="M${x - 7},198.5 L${x + 7},198.5" stroke="#f2c94c" stroke-width="2.4" stroke-linecap="round"/>`
+            + `<path d="${starD(x + (i ? 8 : -8), 207, 2.4)}" fill="#ffe27a"/>`).join("");
         if (look === "moonboots") return [88, 112].map(x => shaft(x, "#c9d3e6") + foot(x, "#e6edf7", "#3aa8ff") + `<path d="M${x - 9},190 L${x + 9},190" stroke="#3aa8ff" stroke-width="2.4"/><circle cx="${x}" cy="${197}" r="2" fill="#ffe27a"/>`).join("");
         if (look === "swift") return [88, 112].map((x, i) => shaft(x, "#2f5fb3") + foot(x, "#3a74d4", "#1d3f7a") + `<path d="M${x + (i ? 9 : -9)},188 l${i ? 8 : -8},-4 l${i ? -2 : 2},5 l${i ? 6 : -6},-1 l${i ? -6 : 6},5 Z" fill="#fff" ${ol(1.4)}/>`).join("");
         return [88, 112].map(x => foot(x, "#f2f2f2", "#9aa0a8") + `<path d="M${x - 5},200 L${x + 5},200" stroke="#9aa0a8" stroke-width="2"/>`).join("");
@@ -554,6 +596,35 @@
                 + `<path d="M0,196 Q100,186 200,196 L200,240 L0,240 Z" fill="#eef4fb"/><path d="M0,214 Q100,206 200,216 L200,240 L0,240 Z" fill="#dce7f5"/>`
                 + snow([[20, 80], [70, 100], [130, 70], [176, 100], [44, 130], [160, 140], [120, 110], [96, 40]]);
         }
+        // 🎆 a city at midnight, fireworks bursting over it (in the corners, clear of your head)
+        const burst = (x, y, r, c, d) => `<g${A("kc-a-pulse")}${ANIM && d ? ` style="animation-delay:${d}s"` : ""}><path d="${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `M${num(x + Math.cos(a) * r * 0.35)},${num(y + Math.sin(a) * r * 0.35)} L${num(x + Math.cos(a) * r)},${num(y + Math.sin(a) * r)}`; }).join(" ")}" stroke="${c}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`
+            + Array.from({ length: 12 }, (_, i) => { const a = (i + 0.5) * Math.PI / 6; return `<circle cx="${num(x + Math.cos(a) * r * 0.8)}" cy="${num(y + Math.sin(a) * r * 0.8)}" r="1.3" fill="${c}"/>`; }).join("") + `</g>`;
+        if (look === "skyline") {
+            const tower = (x, w, h, c, k) => `<rect x="${x}" y="${196 - h}" width="${w}" height="${h}" fill="${c}"/>`
+                + Array.from({ length: Math.floor((h - 8) / 9) }, (_, r) => Array.from({ length: Math.floor((w - 4) / 7) }, (_, q) => ((r * 3 + q * 5 + k) % 4 ? `<rect x="${x + 4 + q * 7}" y="${196 - h + 6 + r * 9}" width="3" height="4" fill="#ffd36b"/>` : "")).join("")).join("");
+            return box("#0f1238") + `<rect x="0" y="120" width="200" height="80" fill="#3a2a6b" opacity=".45"/>`
+                + dots([[14, 16], [70, 12], [128, 10], [186, 18], [100, 26], [56, 70], [150, 78]], "#fff", 1.2)
+                + burst(34, 42, 22, "#ff5fa2", 0) + burst(166, 36, 18, "#ffd54a", 0.7) + burst(176, 104, 12, "#5fe3ff", 1.3) + burst(20, 108, 11, "#b98cff", 0.4)
+                + tower(0, 26, 60, "#1b1f4a", 1) + tower(24, 20, 84, "#232861", 2) + tower(46, 24, 52, "#1b1f4a", 3) + `<path d="M34,112 L34,100" stroke="#232861" stroke-width="2"/>`
+                + tower(130, 22, 58, "#1b1f4a", 0) + tower(150, 18, 92, "#232861", 2) + `<path d="M159,104 L159,88" stroke="#232861" stroke-width="2"/><circle cx="159" cy="87" r="1.8" fill="#ff5a5a"${A("kc-a-pulse")}/>` + tower(166, 34, 66, "#1b1f4a", 1)
+                + `<rect x="0" y="196" width="200" height="44" fill="#141836"/><path d="M10,210 L40,210 M70,218 L120,218 M150,208 L190,208 M30,228 L60,228 M130,230 L170,230" stroke="#ffd36b" stroke-width="1.6" opacity=".35" stroke-linecap="round"/>`;
+        }
+        // 🌃 a rooftop party at midnight: a string of lights, the moon, the city below a brick wall
+        if (look === "rooftop") {
+            const q = (a, c, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * c + t * t * b;
+            const bulbs = [[0, 18, 50, 52, 100, 30], [100, 30, 150, 52, 200, 18]].map(([x0, y0, cx, cy, x1, y1], h) => [0.12, 0.3, 0.5, 0.7, 0.88].map((t, i) => {
+                const x = q(x0, cx, x1, t), y = q(y0, cy, y1, t) + 3, c = ["#ffd54a", "#ff5fa2", "#5fe3ff", "#8fe36b"][(i + h) % 4];
+                return `<circle cx="${num(x)}" cy="${num(y)}" r="6" fill="${c}" opacity=".25"${A("kc-a-pulse")}${ANIM && (i + h) % 2 ? ` style="animation-delay:.9s"` : ""}/><circle cx="${num(x)}" cy="${num(y)}" r="2.8" fill="${c}"/>`;
+            }).join("")).join("");
+            return box("#1c1640") + dots([[24, 40], [74, 14], [136, 12], [182, 44], [12, 96], [190, 90]], "#fff", 1.2)
+                + `<circle cx="30" cy="72" r="14" fill="#f4e7b0"/><circle cx="35" cy="67" r="3" fill="#e3d494"/>` + burst(172, 86, 14, "#ffd54a", 0.5)
+                + `<path d="M0,182 L0,150 L18,150 L18,140 L40,140 L40,158 L56,158 L56,146 L150,146 L150,136 L170,136 L170,154 L200,154 L200,182 Z" fill="#120e2c"/>`
+                + dots([[8, 160], [30, 150], [46, 168], [160, 146], [182, 164], [190, 172]], "#ffd36b", 1.3)
+                + `<path d="M0,18 Q50,52 100,30 Q150,52 200,18" fill="none" stroke="#3a3458" stroke-width="1.4"/>` + bulbs
+                + `<rect x="0" y="182" width="200" height="16" fill="#7a3f3a"/><rect x="0" y="178" width="200" height="5" fill="#9a5a52"/>`
+                + `<path d="M0,190 L200,190 ${[20, 60, 100, 140, 180].map(x => `M${x},183 L${x},190 M${x - 20},190 L${x - 20},198`).join(" ")}" stroke="#5a2a26" stroke-width="1.2"/>`
+                + `<rect x="0" y="198" width="200" height="42" fill="#3a3352"/><path d="M0,214 L200,214 M0,228 L200,228" stroke="#2e2944" stroke-width="1.4"/>`;
+        }
         // the free one: a sunny meadow
         return box("#7fd0f5") + cloud(40, 40, 1) + cloud(160, 28, 0.8) + pines(186, "#2f7d4a", [12, 34, 166, 188], 46) + pines(196, "#3a9157", [46, 152], 36)
             + hill(196, "#8fd16a", 20) + hill(218, "#73bd52", -30);
@@ -582,6 +653,15 @@
             + `<path d="M24,190 L20,178 L29,185 M44,190 L48,178 L39,185" fill="#8a5a33" ${rim("#4a2e14")}/><path d="M22,200 C18,208 21,214 26,215 C25,208 25,203 25,198 Z M46,200 C50,208 47,214 42,215 C43,208 43,203 43,198 Z" fill="#6b4423"/>`
             + `<circle cx="29.5" cy="192" r="5" fill="#fff6e0" ${rim("#4a2e14")}/><circle cx="38.5" cy="192" r="5" fill="#fff6e0" ${rim("#4a2e14")}/>` + eye(31.2, 192, "#2a1d3a") + eye(40.2, 192, "#2a1d3a")
             + `<path d="M32.5,195 L35.5,195 L34,199 Z" fill="#f2a93b"/><path d="M28,215 l-2,3 M31,215 l0,3 M37,215 l0,3 M40,215 l2,3" stroke="#f2a93b" stroke-width="1.6" stroke-linecap="round"/></g></g>`;
+        // 🦉 the Midnight Owl: midnight-blue feathers, glowing gold eyes, a little party hat, on your other shoulder
+        if (look === "midnightowl") return `<g${A("kc-a-bob")}><g transform="translate(4 -128) scale(1.2)">`
+            + `<path d="M24,214 C20,198 24,186 34,186 C44,186 48,198 44,214 Z" fill="#2a2f6b" ${rim("#8f9bff")}/><path d="M28,212 Q27,200 34,195 Q41,200 40,212 Z" fill="#5a63b8"/>`
+            + `<path d="M30,204 l2,2 2,-2 2,2 2,-2 M30,208 l2,2 2,-2 2,2 2,-2" fill="none" stroke="#8f9bff" stroke-width=".9"/>`
+            + `<path d="M24,190 L20,178 L29,185 M44,190 L48,178 L39,185" fill="#2a2f6b" ${rim("#8f9bff")}/><path d="M22,200 C18,208 21,214 26,215 C25,208 25,203 25,198 Z M46,200 C50,208 47,214 42,215 C43,208 43,203 43,198 Z" fill="#1d2150"/>`
+            + `<circle cx="29.5" cy="192" r="5" fill="#ffe27a" ${rim("#12143a")}/><circle cx="38.5" cy="192" r="5" fill="#ffe27a" ${rim("#12143a")}/>` + eye(31.2, 192, "#12143a") + eye(40.2, 192, "#12143a")
+            + `<path d="M32.5,195 L35.5,195 L34,199 Z" fill="#f2a93b"/><path d="M28,215 l-2,3 M31,215 l0,3 M37,215 l0,3 M40,215 l2,3" stroke="#f2a93b" stroke-width="1.6" stroke-linecap="round"/>`
+            + `<path d="M29.5,186.5 L34.5,169 L39.5,186.5 Z" fill="#f2c94c" ${rim("#8a6a10")}/><path d="M31.5,180 L37.5,180 M33,174.5 L36,174.5" stroke="#ff5fa2" stroke-width="1.6"/><circle cx="34.5" cy="168.5" r="2.4" fill="#ff5fa2"/>`
+            + `</g></g>` + spark(22, 86, 2.6, 0, "#fff6c9") + spark(70, 76, 2.2, 0.8, "#ffe27a");
         // 🐉 flying beside your head, wings flapping, shooting fireballs
         if (look === "dragon") {
             const fire = (d) => `<g${A("kc-a-fire")}${ANIM ? ` style="animation-delay:${d}s"` : ""}><circle cx="-27" cy="-1" r="5.5" fill="#ff7a2f"/><circle cx="-27" cy="-1" r="3" fill="#ffe066"/></g>`;
@@ -726,10 +806,18 @@
             + `<path d="M0,-40 L0,-6 M-15,-21 L15,-21" stroke="#d42a2a" stroke-width="5"/><path d="M-17,-36.5 L17,-36.5" stroke="#d42a2a" stroke-width="3"/>`
             + path("M0,-40 C-6,-52 -18,-50 -12,-41 Z", "#e03a3a", 1.6) + path("M0,-40 C6,-52 18,-50 12,-41 Z", "#e03a3a", 1.6)
             + `<circle cx="0" cy="-40" r="3" fill="#b81d24"/><path d="M-11,-29 l1,2 2,.3 -1.5,1.4 .4,2 -1.9,-1 -1.9,1 .4,-2 -1.5,-1.4 2,-.3 z M8,-15 l1,2 2,.3 -1.5,1.4 .4,2 -1.9,-1 -1.9,1 .4,-2 -1.5,-1.4 2,-.3 z" fill="#ffe27a"/>`,
+        // 🎇 a sparkler, fizzing at the top
+        sparkler: () => `<path d="M0,14 L0,-30" stroke="#9aa0a8" stroke-width="2.2" stroke-linecap="round"/><path d="M0,-28 L0,-42" stroke="#4a4550" stroke-width="4" stroke-linecap="round"/>`
+            + `<circle cx="0" cy="-46" r="11" fill="#ffe27a" opacity=".3"${A("kc-a-pulse")}/>`
+            + `<g${A("kc-a-tw")}><path d="${SPARK_RAYS(0, 5, 14)}" stroke="#ffd54a" stroke-width="1.8" stroke-linecap="round"/></g>`
+            + `<g${A("kc-a-tw")}${ANIM ? ` style="animation-delay:.9s"` : ""}><path d="${SPARK_RAYS(Math.PI / 8, 4, 10)}" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></g>`
+            + `<circle cx="0" cy="-46" r="3.2" fill="#fff"/>` + [[-9, -58], [10, -56], [-12, -38], [12, -36]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#ffd54a"/>`).join(""),
         bread: () => `<g transform="rotate(-24)">` + `<ellipse cx="0" cy="-12" rx="7.5" ry="30" fill="#d9a05b" ${ol(2)}/><path d="M-4,-34 L3,-30 M-4,-22 L3,-18 M-4,-10 L3,-6 M-4,2 L3,6" stroke="#a8692e" stroke-width="2" stroke-linecap="round"/><path d="M-3,-36 Q-5,-14 -3,10" fill="none" stroke="#f0c98a" stroke-width="2" opacity=".7"/></g>`
     };
+    // a sparkler's rays round its tip (0, -46)
+    const SPARK_RAYS = (off, r0, r1) => Array.from({ length: 8 }, (_, i) => { const a = off + i * Math.PI / 4; return `M${num(Math.cos(a) * r0)},${num(-46 + Math.sin(a) * r0)} L${num(Math.cos(a) * r1)},${num(-46 + Math.sin(a) * r1)}`; }).join(" ");
     // tall things lean out from the fist, away from your face (as you'd hold them)
-    const TILT = { sword: 17, staff: 20, torch: 12, pinwheel: 12, quill: 14, rose: 12 };
+    const TILT = { sword: 17, staff: 20, torch: 12, pinwheel: 12, quill: 14, rose: 12, sparkler: 10 };
     const gripAt = (look) => `translate(138.5 163.5)${TILT[look] ? ` rotate(${TILT[look]})` : ""}`;
     function heldSvg(id) {
         const w = wearOf(id);
@@ -742,7 +830,7 @@
        its width in px; opts.title: alt text; opts.bust: just the head and
        shoulders (square — for small places: leaderboards, chat). */
     // where each covering hat's brim sits: hair above it is hidden
-    const HAT_COVER = { cap: 64, tophat: 52, wizard: 50, witch: 50, viking: 62, plume: 52, crown: 44, beanie: 66, santa: 62 };
+    const HAT_COVER = { cap: 64, tophat: 52, wizard: 50, witch: 50, viking: 62, plume: 52, crown: 44, beanie: 66, santa: 62, party2027: 46 };
     // how high each hair reaches
     const HAIR_TOP = { starter: 33, crop: 30, waves: 28, spiky: 14, twin: 33, silver: 33, flame: 10, nebula: 28 };
     let drawn = 0;
@@ -804,12 +892,14 @@
         sweater: () => [[78, 138, 0], [124, 150, 0.7], [110, 128, 1.4]].map(([x, y, d]) => `<path d="${heartD(x, y, 3)}" fill="#ff3d7f"${A("kc-a-rise")}${ANIM ? ` style="animation-delay:${d}s"` : ""}/>`).join(""),
         santaHat: () => spark(150, 28, 3.6, 0, "#ffffff") + spark(66, 46, 3, 0.8, "#ffffff") + spark(112, 10, 2.6, 1.4, "#fff6c9"),
         santaSuit: () => spark(80, 132, 3.2, 0, "#ffffff") + spark(122, 160, 3.2, 0.7, "#ffffff") + spark(104, 147, 3.6, 1.2, "#ffe27a"),
+        party2027: () => spark(62, 22, 2.6, 0.7) + spark(140, 20, 2.6, 1.3),
+        sequin: () => spark(78, 136, 3.4, 0) + spark(122, 150, 3.4, 0.6) + spark(90, 160, 3, 1.2, "#fff6c9") + spark(116, 130, 2.6, 1.6),
         staff: () => `<g transform="${gripAt("staff")}">${glow(0, -76, 16, "#c99bff", 0.3)}${spark(-12, -90, 3, 0, "#f3e8ff")}${spark(13, -70, 3, 0.6, "#f3e8ff")}${spark(2, -98, 2.5, 1.1, "#f3e8ff")}</g>`
     };
     // which look each worn thing's ✨ comes from (by slot, its look)
-    const FX_FOR = { hat: { laurel: "laurel", pumpkin: "pumpkin", halo: "halo", crown: "crown", witch: "witch", viking: "viking", santa: "santaHat" },
+    const FX_FOR = { hat: { laurel: "laurel", pumpkin: "pumpkin", halo: "halo", crown: "crown", witch: "witch", viking: "viking", santa: "santaHat", party2027: "party2027" },
         eyes: { starry: "starry", dragon: "dragonEyes" }, glasses: { visor: "visor" }, neck: { coin: "coin", gem: "gem", nazar: "nazar", warden: "warden" },
-        top: { dragon: "dragon", royal: "royal", plate: "plate", warlock: "warlock", knight: "knight", sweater: "sweater", stargazer: "stargazer", santa: "santaSuit" }, bottom: { shadow: "shadow" },
+        top: { dragon: "dragon", royal: "royal", plate: "plate", warlock: "warlock", knight: "knight", sweater: "sweater", stargazer: "stargazer", santa: "santaSuit", sequin: "sequin" }, bottom: { shadow: "shadow" },
         held: { sword: "sword", ticket: "ticket", trophy: "trophy", scroll: "scroll", staff: "staff" }, bg: { galaxy: "galaxy" } };
     function svg(outfit, opts) {
         const o = opts || {};
@@ -898,24 +988,24 @@
     // where each pet is: the dragon and phoenix fly by your head on your right
     // (as you look), facing you; the cat and fox sit by your right foot; the
     // owl perches on your other shoulder, clear of what you hold
-    const PET_BOX = { dragon: "116 14 84 84", phoenix: "122 22 90 90", owl: "16 79 58 58", cat: "134 156 64 64", fox: "134 156 64 64", bunny: "3 148 73 73", reindeer: "134 139 80 80", elf: "-4 141 80 80" };
+    const PET_BOX = { dragon: "116 14 84 84", phoenix: "122 22 90 90", owl: "16 79 58 58", cat: "134 156 64 64", fox: "134 156 64 64", bunny: "3 148 73 73", reindeer: "134 139 80 80", elf: "-4 141 80 80", midnightowl: "13 68 67 67" };
     // each held thing's middle and size, around the grip: [x, y, size]
     const HELD_BOX = { sword: [9, -28, 100], torch: [5, -20, 96], broom: [-13, 7, 146], pinwheel: [5, -19, 88], quill: [5, -25, 92], lantern: [0, 12, 54],
         pouch: [0, 20, 44], starpouch: [0, 18, 46], compass: [0, 20, 42], hourglass: [0, 0, 56], trophy: [0, -7, 52], scroll: [0, 0, 64], ticket: [4, -18, 46], juice: [2, -19, 58],
-        bread: [-2, -13, 70], staff: [13, -24, 134], bow: [7, 0, 100], cupidbow: [7, 0, 92], letter: [-3, -15, 44], rose: [5, -20, 85], present: [0, -22, 58] };
+        bread: [-2, -13, 70], staff: [13, -24, 134], bow: [7, 0, 100], cupidbow: [7, 0, 92], letter: [-3, -15, 44], rose: [5, -20, 85], present: [0, -22, 58], sparkler: [3, -21, 84] };
     // each thing drawn alone (no body): a square around it, by slot and look
     // (measured from the drawings; a new look needs its box here)
     const ITEM_BOX = {
         hair: { starter: "50.9 8.4 98.2 98.2", crop: "49 6 100 100", waves: "36.2 24 127.6 127.6", spiky: "42 -8 114 114", twin: "30.5 22 138.9 138.9", silver: "50.9 26.4 98.2 98.2", flame: "44 -9 112 112", nebula: "36.2 24 127.6 127.6" },
-        hat: { cap: "52 5.3 96 96", crown: "60 -0.5 80 80", tophat: "50 -15 100 100", hairpin: "108.5 40.8 37 37", laurel: "45.7 0.7 108.6 108.6", plume: "42 -26 124 124", pumpkin: "42 14 116 116", witch: "40 -27 120 120", wizard: "40 -29 120 120", viking: "36.8 -19.2 126.4 126.4", halo: "62 -22.5 76 76", heartband: "53 -10.4 94 94", beanie: "52 -3 96 96", santa: "49 -21.1 121.5 121.5" },
+        hat: { cap: "52 5.3 96 96", crown: "60 -0.5 80 80", tophat: "50 -15 100 100", hairpin: "108.5 40.8 37 37", laurel: "45.7 0.7 108.6 108.6", plume: "42 -26 124 124", pumpkin: "42 14 116 116", witch: "40 -27 120 120", wizard: "40 -29 120 120", viking: "36.8 -19.2 126.4 126.4", halo: "62 -22.5 76 76", heartband: "53 -10.4 94 94", beanie: "52 -3 96 96", santa: "49 -21.1 121.5 121.5", party2027: "55.4 -12.6 91.2 91.2" },
         eyes: { starter: "66.5 48.1 67 67", hunter: "66.5 44.9 72.5 72.5", starry: "58 44.4 84 84", sleepy: "66 32.1 85.2 85.2", fierce: "66.5 47.3 67 67", ice: "66 46.6 70 70", dragon: "66.5 49.5 67 67", starlit: "62 42.5 78.2 78.2" },
-        glasses: { monocle: "90 71.5 58.5 58.5", reading: "53 41 94 94", shades: "52 40.8 96 96", visor: "54 42 92 92", aviator: "52 41.2 96 96", heartshades: "52 41.8 96 96", halfmoon: "53 44.5 94 94" },
+        glasses: { monocle: "90 71.5 58.5 58.5", reading: "53 41 94 94", shades: "52 40.8 96 96", visor: "54 42 92 92", aviator: "52 41.2 96 96", heartshades: "52 41.8 96 96", halfmoon: "53 44.5 94 94", y2027: "52 31.9 96 96" },
         mouth: { starter: "89 94.3 22 22", heart: "88.3 92.2 23.5 23.5", lollipop: "89 86.5 42 42", grin: "84 92 32 32", fangs: "87 93 26 26", stache: "76.8 80 46.5 46.5", moon: "67 68.5 66 66", beard: "48.7 68.7 102.6 102.6" },
-        neck: { gem: "80 114 40 40", beads: "74.4 103.4 51.2 51.2", nazar: "80 114.5 40 40", pin: "73 126 29 29", medal: "81 116 38 38", warden: "80 122 40 40", key: "80 116.5 40 40", coin: "80 115.5 40 40", scarf: "68 107 64 64", fang: "80 116.5 40 40", locket: "80 114.1 40 40", comet: "74 109.8 46 46" },
-        top: { tee: "52 96.5 96 96", jerkin: "52 96.5 96 96", tabard: "52 107 96 96", robe: "48 107.5 104 104", plate: "52 96.5 96 96", dragon: "52 96.5 96 96", apron: "52 102 96 96", cape: "48 107 104 104", warlock: "46 108 108 108", knight: "52 95.5 96 96", hoodie: "52 93.5 96 96", royal: "48 110 104 104", sweater: "52 96.5 96 96", stargazer: "52 96.5 96 96", santa: "51 97.5 98 98" },
-        bottom: { starter: "76 161 48 48", linen: "76 160 48 48", breeches: "76 161 48 48", chain: "76 161 48 48", shadow: "76 161 48 48", nebula: "76 161 48 48", santa: "76 161 48 48" },
-        shoes: { sneakers: "71 176.8 58 58", muddy: "71 170.3 58 58", swift: "63 162.3 74 74", sandals: "72 179.1 56 56", wings: "54 152.5 92 92", moonboots: "71 170.3 58 58", santa: "71 167.5 58 58" },
-        held: { bread: "99.2 118.1 68.9 68.9", lantern: "114 154.5 49 49", compass: "119.3 163.5 38.5 38.5", quill: "96.4 91.4 95.4 95.4", juice: "110 113.5 61 61", ticket: "123.7 120.5 44.8 44.8", torch: "91.9 93.2 101.4 101.4", hourglass: "109.5 134.5 58 58", pouch: "119 163.5 39 39", trophy: "106.7 120 63.5 63.5", scroll: "106 131 65 65", sword: "94.8 82 105.5 105.5", pinwheel: "96.2 99.9 92.1 92.1", broom: "52.5 97.5 146 146", staff: "75.9 59.6 149.6 149.6", bow: "95.5 113.5 100 100", letter: "115.4 128.8 40 40", rose: "100.8 101.5 84.8 84.8", starpouch: "119 160 42 42", cupidbow: "103.5 121.5 84 84", present: "113.3 111.1 50.4 50.4" }
+        neck: { gem: "80 114 40 40", beads: "74.4 103.4 51.2 51.2", nazar: "80 114.5 40 40", pin: "73 126 29 29", medal: "81 116 38 38", warden: "80 122 40 40", key: "80 116.5 40 40", coin: "80 115.5 40 40", scarf: "68 107 64 64", fang: "80 116.5 40 40", locket: "80 114.1 40 40", comet: "74 109.8 46 46", bowtie: "78 107 44 44" },
+        top: { tee: "52 96.5 96 96", jerkin: "52 96.5 96 96", tabard: "52 107 96 96", robe: "48 107.5 104 104", plate: "52 96.5 96 96", dragon: "52 96.5 96 96", apron: "52 102 96 96", cape: "48 107 104 104", warlock: "46 108 108 108", knight: "52 95.5 96 96", hoodie: "52 93.5 96 96", royal: "48 110 104 104", sweater: "52 96.5 96 96", stargazer: "52 96.5 96 96", santa: "51 97.5 98 98", sequin: "52 96.5 96 96" },
+        bottom: { starter: "76 161 48 48", linen: "76 160 48 48", breeches: "76 161 48 48", chain: "76 161 48 48", shadow: "76 161 48 48", nebula: "76 161 48 48", santa: "76 161 48 48", sequin: "76 161 48 48" },
+        shoes: { sneakers: "71 176.8 58 58", muddy: "71 170.3 58 58", swift: "63 162.3 74 74", sandals: "72 179.1 56 56", wings: "54 152.5 92 92", moonboots: "71 170.3 58 58", santa: "71 167.5 58 58", dancing: "71 176.8 58 58" },
+        held: { bread: "99.2 118.1 68.9 68.9", lantern: "114 154.5 49 49", compass: "119.3 163.5 38.5 38.5", quill: "96.4 91.4 95.4 95.4", juice: "110 113.5 61 61", ticket: "123.7 120.5 44.8 44.8", torch: "91.9 93.2 101.4 101.4", hourglass: "109.5 134.5 58 58", pouch: "119 163.5 39 39", trophy: "106.7 120 63.5 63.5", scroll: "106 131 65 65", sword: "94.8 82 105.5 105.5", pinwheel: "96.2 99.9 92.1 92.1", broom: "52.5 97.5 146 146", staff: "75.9 59.6 149.6 149.6", bow: "95.5 113.5 100 100", letter: "115.4 128.8 40 40", rose: "100.8 101.5 84.8 84.8", starpouch: "119 160 42 42", cupidbow: "103.5 121.5 84 84", present: "113.3 111.1 50.4 50.4", sparkler: "99.6 98 85.7 85.7" }
     };
     // An item on its own, as you'd see it in a shop: just the thing (a hat
     // with no head under it), with its ✨. Square, `size` px.

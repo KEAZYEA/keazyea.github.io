@@ -113,6 +113,61 @@ describe("📣 api/push.js — turning it on and off, the latest notice, the adm
         assert.equal((await act({ action: "adminAnnounce", notifId: "../x" }, "admin-token")).status, 400);
         assert.equal(pushed.length, 1);
     });
+    test("📢 an announcement the admin posts is pushed to everyone — as plain words (its little HTML taken out)", async () => {
+        await act({ action: "subscribe", sub: { endpoint: FCM } });
+        db._data.set("notifications/a1", { type: "announcement", title: "📢 <b>Big</b> news &amp; more", body: "<p>The <a href=\"x\">New Year</a> is &lt;here&gt;!</p><p>Second line</p>", createdAt: 1 });
+        const r = await act({ action: "adminAnnounce", notifId: "a1" }, "admin-token");
+        assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.sent, 1);
+        const n = db._data.get("pushNotices/latest");
+        assert.deepEqual([n.title, n.body, n.tag, n.url], ["📢 Big news & more", "The New Year is <here>!", "news", "?open=inbox"]);
+        const { plain } = require("../api/push.js")._internals;
+        assert.equal(plain("a <<script>script>alert(1)<</script>/script> b"), "a scriptalert(1)/script b", "a broken tag leaves no < or > behind");
+        assert.equal(plain("1 < 2 and 3 > 2 &lt;3"), "1  2 and 3  2 <3", "a lone < or > is dropped, the rest kept; &lt; written as text comes back");
+        assert.equal((await act({ action: "adminAnnounce", notifId: "a1" }, "admin-token")).body.already, true);
+        assert.equal(pushed.length, 1, "never twice");
+    });
+    test("✉️ the admin's message to one player: only that player's browsers, the words kept just for them; once; only the admin, only messages", async () => {
+        const OTHER = "https://fcm.googleapis.com/fcm/send/other9";
+        await act({ action: "subscribe", sub: { endpoint: FCM } }, "player-token");
+        await act({ action: "subscribe", sub: { endpoint: MOZ } }, "player-token");
+        await act({ action: "subscribe", sub: { endpoint: OTHER } }, "player2-token");
+        db._data.set("users/player1/personalNotifications/m1", { type: "adminMessage", title: "✉️ Message from the admin", body: "Hi <b>Ezra</b>\nyour prize is in", createdAt: 1 });
+        db._data.set("users/player1/personalNotifications/f1", { type: "friendAccepted", title: "🤝", body: "x", createdAt: 1 });
+        assert.equal((await act({ action: "adminMessage", uid: "player1", notifId: "m1" }, "player-token")).status, 403, "a player can't");
+        assert.equal((await act({ action: "adminMessage", uid: "player1", notifId: "f1" }, "admin-token")).status, 400, "only the admin's messages");
+        assert.equal((await act({ action: "adminMessage", uid: "player1", notifId: "nope" }, "admin-token")).status, 404);
+        for (const bad of [{ uid: "../x", notifId: "m1" }, { uid: "player1", notifId: "a/b" }, { notifId: "m1" }]) assert.equal((await act({ action: "adminMessage", ...bad }, "admin-token")).status, 400, JSON.stringify(bad));
+        assert.equal(pushed.length, 0);
+        const r = await act({ action: "adminMessage", uid: "player1", notifId: "m1" }, "admin-token");
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.deepEqual([r.body.sent, r.body.browsers], [2, 2]);
+        assert.deepEqual(pushed.map(p => p.url).sort(), [FCM, MOZ].sort(), "not the other player's browser");
+        pushed.forEach(p => assert.equal(p.opts.body, undefined, "no message in the push itself"));
+        assert.equal(db._data.get("pushNotices/latest"), undefined, "not everyone's notice");
+        const subs = db._docs("pushSubs");
+        const mine = subs.filter(s => s.uid === "player1");
+        mine.forEach(s => assert.deepEqual([s.notice.title, s.notice.body, s.notice.tag], ["✉️ Message from the admin", "Hi Ezra", "message"]));
+        assert.ok(!subs.find(s => s.uid === "player2").notice);
+        assert.equal((await act({ action: "adminMessage", uid: "player1", notifId: "m1" }, "admin-token")).body.already, true);
+        assert.equal(pushed.length, 2, "never twice");
+    });
+    test("✉️ the service worker asks with its own address: its player's message, when that's the newer one; anyone else's — everyone's", async () => {
+        await act({ action: "subscribe", sub: { endpoint: FCM } }, "player-token");
+        await act({ action: "subscribe", sub: { endpoint: MOZ } });
+        db._data.set("pushNotices/latest", { title: "🎁 New Promo Code!", body: "x", url: "?open=inbox", tag: "promo", at: 100 });
+        db._data.set("users/player1/personalNotifications/m1", { type: "adminMessage", title: "✉️ For you", body: "hello", createdAt: 1 });
+        const realNow = Date.now;
+        try {
+            Date.now = () => 200;
+            await act({ action: "adminMessage", uid: "player1", notifId: "m1" }, "admin-token");
+        } finally { Date.now = realNow; }
+        assert.equal((await act({ action: "latest", endpoint: FCM })).body.notice.title, "✉️ For you");
+        assert.equal((await act({ action: "latest", endpoint: MOZ })).body.notice.title, "🎁 New Promo Code!", "a browser it wasn't for");
+        assert.equal((await act({ action: "latest" })).body.notice.title, "🎁 New Promo Code!", "no address");
+        assert.equal((await act({ action: "latest", endpoint: "https://evil.com/x" })).body.notice.title, "🎁 New Promo Code!");
+        db._data.set("pushNotices/latest", { title: "📢 Newer news", body: "x", url: "?open=inbox", tag: "news", at: 300 });
+        assert.equal((await act({ action: "latest", endpoint: FCM })).body.notice.title, "📢 Newer news", "everyone's is newer now");
+    });
     test("no keys yet: nothing's sent (the notice is still kept)", async () => {
         delete process.env.VAPID_PRIVATE_KEY;
         await act({ action: "subscribe", sub: { endpoint: FCM } });
@@ -134,13 +189,50 @@ describe("📣 the weekly giveaway: pushed when its post goes in — and only th
         assert.equal(db._data.get("pushNotices/latest").title, "🎡 New Weekly Giveaway!");
         const r2 = await cron();
         assert.equal(r2.body.posted, false); assert.equal(pushed.length, 1, "not twice");
+        assert.equal(r.body.calendar, null, "no calendar starts today");
+    });
+    test("📅 a calendar's first day: one inbox post and one push — go to the 🛒 Store; not again that day, not on other days; the weekly post still goes in", async () => {
+        const realNow = Date.now;
+        try {
+            const db = memoryFirestore(); state.db = db; fakePushServices();
+            process.env.VAPID_PUBLIC_KEY = PUB; process.env.VAPID_PRIVATE_KEY = PRIV;
+            db._data.set("pushSubs/a", { endpoint: FCM, uid: null, createdAt: 1 });
+            const cron = () => call("weekly-notify.js", { method: "GET", auth: "Bearer ci-cron-secret" });
+            Date.now = () => Date.UTC(2026, 11, 31, 15, 30); // 31 Dec 23:30 in Singapore: not yet
+            assert.equal((await cron()).body.calendar, null);
+            assert.equal(db._data.get("notifications/cal-ny2027"), undefined);
+            Date.now = () => Date.UTC(2026, 11, 31, 16, 5); // just after midnight, 1 January (the site's day)
+            const r = await cron();
+            assert.equal(r.status, 200, JSON.stringify(r.body));
+            assert.deepEqual([r.body.calendar.posted, r.body.calendar.cal, r.body.calendar.push.sent], [true, "ny2027", 1]);
+            const post = db._data.get("notifications/cal-ny2027");
+            assert.deepEqual([post.type, post.title, post.sourceId], ["calendarNew", "🎆 The New Year Calendar is here!", "ny2027"]);
+            assert.match(post.body, /Go to the 🛒 Store and check it out\./);
+            assert.doesNotMatch(post.body + post.title, /SGT|Singapore/);
+            const calPush = pushed.length;
+            assert.equal(db._data.get("pushNotices/latest").title, "🎆 The New Year Calendar is here!");
+            assert.equal(r.body.posted, false, "that week's weekly post went in the day before — the calendar's goes in all the same");
+            assert.equal(calPush, 2, "the weekly one (31 December) and the calendar's");
+            Date.now = () => Date.UTC(2027, 0, 1, 10);
+            const r2 = await cron();
+            assert.deepEqual([r2.body.calendar.posted, r2.body.calendar.cal], [false, "ny2027"], "the same day again: nothing");
+            assert.equal(pushed.length, calPush, "pushed once");
+            Date.now = () => Date.UTC(2027, 0, 2, 4);
+            assert.equal((await cron()).body.calendar, null, "2 January: nothing");
+            assert.equal(db._docs("notifications").filter(x => x.type === "calendarNew").length, 1);
+        } finally { Date.now = realNow; }
+    });
+    test("📅 the calendar's push opens the Store at that calendar", () => {
+        assert.match(read("api/weekly-notify.js"), /url: `\?goto=store&at=\$\{C\.at\}`, tag: "calendar"/);
+        assert.match(read("index.html"), /if \(gotoPage === "store" && \/\^\(event\|chest\|hearts\|deals\|xmas\|newyear\)\$\/\.test\(storeAt \|\| ""\)\)/);
     });
 });
 
 describe("📣 sw.js — shows the newest notice, puts a 1 on the app, opens the inbox", () => {
-    function load(fetchImpl) {
+    function load(fetchImpl, endpoint) {
         const handlers = {}, shown = [], opened = [], badge = [];
-        const self = { addEventListener: (t, f) => { handlers[t] = f; }, registration: { scope: "https://keazyea.github.io/", showNotification: async (t, o) => { shown.push([t, o]); } },
+        const pushManager = { getSubscription: async () => (endpoint ? { endpoint } : null) };
+        const self = { addEventListener: (t, f) => { handlers[t] = f; }, registration: { scope: "https://keazyea.github.io/", pushManager, showNotification: async (t, o) => { shown.push([t, o]); } },
             navigator: { setAppBadge: async (n) => badge.push(n) }, clients: { matchAll: async () => [], openWindow: async (u) => opened.push(u), claim: async () => { } }, skipWaiting: () => { } };
         vm.runInNewContext(read("sw.js"), { self, fetch: fetchImpl, URL, JSON, console });
         const fire = async (type, ev) => { let p; handlers[type]({ ...ev, waitUntil: (x) => { p = x; } }); await p; };
@@ -153,6 +245,13 @@ describe("📣 sw.js — shows the newest notice, puts a 1 on the app, opens the
         assert.deepEqual(asked, [["https://kih-store.vercel.app/api/push", { action: "latest" }]]);
         assert.equal(sw.shown[0][0], "🎁 New Promo Code!"); assert.equal(sw.shown[0][1].body, "A new code just dropped: WINTER26"); assert.equal(sw.shown[0][1].data.url, "?open=inbox");
         assert.deepEqual(sw.badge, [1]);
+    });
+    test("✉️ it says which browser it is (its own address), so a message to its player can come back", async () => {
+        const asked = [];
+        const sw = load(async (url, o) => { asked.push(JSON.parse(o.body)); return { json: async () => ({ ok: true, notice: { title: "✉️ Message from the admin", body: "hi", url: "?open=inbox", tag: "message" } }) }; }, FCM);
+        await sw.fire("push", {});
+        assert.deepEqual(asked, [{ action: "latest", endpoint: FCM }]);
+        assert.equal(sw.shown[0][0], "✉️ Message from the admin");
     });
     test("the server can't be reached: still something to tap; tapping opens the site on the inbox", async () => {
         const sw = load(async () => { throw new Error("offline"); });
@@ -184,5 +283,18 @@ describe("📣 the page: ⚙️ Settings → 📣 Notifications; a new promo cod
         assert.match(app, /const notifId = await addNotification\("promo", "🎁 New Promo Code!"[^\n]*\n\s*await pushAnnounce\(notifId\);/);
         assert.match(app, /const notifId = await addNotification\(\s*"secretGiveawayNew",[\s\S]{0,400}?docRef\.id\s*\);\s*await pushAnnounce\(notifId\);/);
         assert.match(read("api/weekly-notify.js"), /push = await sendPush\(db, \{ title: "🎡 New Weekly Giveaway!"/);
+    });
+    test("📢 whatever the admin posts: an announcement to everyone, a message to that player — the inbox post, then the push (and the admin's told)", () => {
+        assert.match(app, /const notifId = await addNotification\("announcement", trimmedTitle, trimmedBody, null\);\n\s*await pushAnnounce\(notifId\);/);
+        assert.match(app, /const notifId = await addPersonalNotification\(uid, \{\s*type: "adminMessage",[\s\S]{0,200}?\}\);[\s\S]{0,200}?return \{ notifId, push: await pushMessage\(uid, notifId\) \};/);
+        assert.match(app, /try \{ return await callPushApi\("adminMessage", \{ uid, notifId \}, true\); \}/);
+        const admin = read("admin.html");
+        assert.match(admin, /gets it as a Chrome notification too\./);
+        assert.match(admin, /`📣 And a Chrome notification on \$\{n\} of their browser\$\{n === 1 \? "" : "s"\}\.`/);
+    });
+    test("✉️ turned on while signed out, then signed in: this browser becomes yours (so the admin's messages reach it) — once per player", () => {
+        assert.match(app, /if \(!currentUser \|\| currentUser\.uid === pushLinkedUid\) return false;/);
+        assert.match(app, /const uid = pushLinkedUid = currentUser\.uid;\n\s*try \{ await callPushApi\("subscribe", \{ sub: sub\.toJSON\(\) \}, true\); return true; \}/);
+        assert.match(index, /if \(AppState\.pushLinkAccount\) \{ AppState\.pushLinkAccount\(\); AppState\.onAuthChange\(\(\) => AppState\.pushLinkAccount\(\)\); \}/);
     });
 });

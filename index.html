@@ -2094,6 +2094,9 @@ body {
         /* 🎄 the Christmas Calendar: one wide card across the top */
         .today-card.xmas { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 8px; background: linear-gradient(135deg, rgba(212, 42, 42, 0.55), rgba(47, 154, 74, 0.5)) !important; border-color: rgba(255, 255, 255, 0.5) !important; }
         .today-card.xmas small { margin-left: 4px; }
+        .today-card.xmas.cal-ny2027 { background: linear-gradient(135deg, rgba(59, 47, 140, 0.7), rgba(212, 160, 23, 0.5)) !important; border-color: rgba(255, 213, 74, 0.6) !important; }
+        .today-card .tc-icon { position: relative; }
+        .tc-bang { position: absolute; top: -6px; right: -9px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 999px; background: #e0245e; color: #fff; font: 900 0.62rem/15px sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 2px #1a1a2e; }
         /* 👘 the outfit sets icon, just above Ask (it goes where Ask goes) */
         .hset-fab { position: fixed; right: 18px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 90; width: 54px; height: 54px; border-radius: 50%; cursor: pointer; padding: 0;
             display: flex; align-items: center; justify-content: center; font-size: 1.7rem; border: 2px solid rgba(255, 255, 255, 0.55);
@@ -2489,7 +2492,7 @@ body {
                         <div class="settings-row">
     <div>
         <div class="settings-label">📣 Notifications</div>
-        <div class="settings-sub" id="pushSub">A Chrome notification when there's a new giveaway or promo code you can take part in</div>
+        <div class="settings-sub" id="pushSub">A Chrome notification for a new giveaway or promo code, news from the site, and messages to you</div>
     </div>
     <button type="button" class="music-toggle" id="pushToggle" aria-pressed="false" onclick="togglePush()">Off</button>
 </div>
@@ -3880,12 +3883,20 @@ window.closeLegalModal = closeLegalModal;
 
         // 🧰 The Store's red number: chests you have to open (free chest draws).
         // The Store tells this page too, as you open them (kihChestBadge).
+        // No chests, but a 📅 calendar door to open (today's, or ⭐ Premium ones): a red "!".
+        let storeDraws = 0;
+        function calDoorsReady() {
+            if (!progressStatus || !AppState.getCurrentUser() || !PC.calsOn) return 0;
+            const day = sgtDay();
+            return PC.calsOn(day).reduce((n, C) => n + PC.calReady(C, calStateOf(C), day), 0);
+        }
         function updateStoreBadge(n) {
-            const count = Math.max(0, Math.floor(Number(n) || 0));
+            if (n !== undefined) storeDraws = Math.max(0, Math.floor(Number(n) || 0));
+            const count = storeDraws, doors = count ? 0 : calDoorsReady();
             document.querySelectorAll("[data-store-badge]").forEach(el => {
-                el.textContent = count > 9 ? "9+" : String(count);
-                el.hidden = !count;
-                el.setAttribute("aria-label", `${count} chest${count === 1 ? "" : "s"} to open`);
+                el.textContent = count ? (count > 9 ? "9+" : String(count)) : doors ? "!" : "0";
+                el.hidden = !count && !doors;
+                el.setAttribute("aria-label", count ? `${count} chest${count === 1 ? "" : "s"} to open` : `${doors} calendar door${doors === 1 ? "" : "s"} to open`);
             });
         }
         window.kihChestBadge = updateStoreBadge;
@@ -4015,7 +4026,7 @@ window.closeLegalModal = closeLegalModal;
             if (ev) return `${ev.icon} ${ev.name} (${ev.label}) — limited`;
             if (x && x.heart) return `💗 Heart Shop — ${x.heart} 💗`;
             if (x && x.heartSpin) return "🎡 Heart Spin only (Heart Shop)";
-            if (x && x.cal) { const d = (x.prem ? PC.XMAS_PREM : PC.XMAS_FREE).findIndex(p => p && p.item === id); return `🎄 ${PC.XMAS.name} — ${x.prem ? "⭐ Premium" : "🎁 free"} door, ${d} December`; }
+            if (x && x.cal) { const C = PC.calOf(x.cal) || PC.XMAS, d = (x.prem ? C.prem : C.free).findIndex(p => p && p.item === id); return `${C.icon} ${C.name} — ${x.prem ? "⭐ Premium" : "🎁 free"} door, ${d} ${C.month}`; }
             const a = Object.keys(PC.ACHIEVEMENT_REWARDS).find(k => PC.ACHIEVEMENT_REWARDS[k].includes(id));
             return a ? `Mythic ${PC.ACHIEVEMENT_BY_ID[a].name}` : "";
         }
@@ -4127,7 +4138,7 @@ window.closeLegalModal = closeLegalModal;
             // not yours yet: the chest's and achievements' (an event's while it's on)
             const locked = CC.WEARABLE.filter(id => CC.wearOf(id).slot === slot && !CC.isStarter(id) && !owned.includes(id)
                 && (!CC.thingOf(id).event || (liveEv && liveEv.id === CC.thingOf(id).event))
-                && (!CC.thingOf(id).cal || PC.xmasOn(sgtDay())) && (!PC.setOf(id) || PC.setOnSale(PC.setOf(id), sgtDay())));
+                && (!CC.thingOf(id).cal || PC.calOn(PC.calOf(CC.thingOf(id).cal), sgtDay())) && (!PC.setOf(id) || PC.setOnSale(PC.setOf(id), sgtDay())));
             const cur = o.wear[slot];
             const card = (id, has) => {
                 const it = CC.thingOf(id);
@@ -4429,7 +4440,7 @@ window.closeLegalModal = closeLegalModal;
             const day = sgtDay();
             // a limited event's styles show as locked only while it's on
             const liveEv = PC.activeEvent(day);
-            const offered = (s) => (!s.event || (liveEv && liveEv.id === s.event)) && (!s.cal || PC.xmasOn(day));
+            const offered = (s) => (!s.event || (liveEv && liveEv.id === s.event)) && (!s.cal || PC.calOn(PC.calOf(s.cal), day));
             const sections = STYLE_SLOTS.map(([type, label]) => {
                 const all = PC.STYLES.filter(s => s.type === type && (owned.has(s.id) || (s.vip && st.vip)));
                 const locked = PC.STYLES.filter(s => s.type === type && !owned.has(s.id) && !(s.vip && st.vip) && offered(s));
@@ -4444,7 +4455,7 @@ window.closeLegalModal = closeLegalModal;
                 ${packs.map(s => {
                     const has = owned.has(s.id);
                     const where = s.chest ? (s.season && !PC.inSeason(s, day) ? "seasonal — not in the chest right now" : `from the chest (${PC.RARITIES[s.rarity].label})`) : rewardSource(s.id);
-                    return `<div class="st-pack${has ? "" : " locked"}" data-thing="${s.id}"><b>${s.icon} ${escText(s.name)}</b><span>${PC.EMOTE_PACKS[s.pack].join(" ")}</span>${has ? "" : `<small>${escText(where)}</small>`}</div>`;
+                    return `<div class="st-pack${has ? "" : " locked"}" data-thing="${s.id}"><b>${s.icon} ${escText(s.name)}</b><span>${PC.EMOTE_PACKS[s.pack].map(PC.emojiHtml).join(" ")}</span>${has ? "" : `<small>${escText(where)}</small>`}</div>`;
                 }).join("")}</div>`;
             document.getElementById("pfStyleBody").innerHTML = `<p class="ach-hint">What you pick shows to everyone — on your profile, your posts and comments, in chat and on the Games leaderboard. Faded ones aren't yours yet. Tap ⓘ (or a faded one) to see what it is.</p>${sections}${packsHtml}`;
         }
@@ -4498,7 +4509,7 @@ window.closeLegalModal = closeLegalModal;
         // Straight to a part of the Store ("event": the Trick or Treat card, "chest") — for news posts' buttons.
         window.openStoreAt = function (at) {
             const frame = document.querySelector("#page-store iframe");
-            setSectionFrameUrl(frame, /^(event|chest|hearts|deals|sets|packs|xmas|set-[a-z0-9_]+)$/.test(at) ? "store.html#" + at : "store.html");
+            setSectionFrameUrl(frame, /^(event|chest|hearts|deals|sets|packs|xmas|newyear|set-[a-z0-9_]+)$/.test(at) ? "store.html#" + at : "store.html");
             goToPage("store");
         };
         window.openChestInStore = function () {
@@ -5692,7 +5703,7 @@ function getNewsTypeInfo(type) {
         // type) falls under "general" by default.
         function inboxCategoryFor(n) {
             if (n.type === "promo" || n.type === "giveawayWin" || n.type === "secretGiveawayWin" || n.type === "promoCodes"
-                || n.type === "weeklyGiveawayNew" || n.type === "secretGiveawayNew") return "promo";
+                || n.type === "weeklyGiveawayNew" || n.type === "secretGiveawayNew" || n.type === "calendarNew") return "promo";
             if (n.type === "tip") return "tip";
             if (n.type === "friendAccepted" || n.type === "spookyGift" || n.type === "poll" || COMMENT_NOTIF_TYPES.includes(n.type)) return "social";
             return "general";
@@ -5704,7 +5715,7 @@ function getNewsTypeInfo(type) {
         function inboxIconFor(n) {
             return ({
                 spookyGift: "🎃", tokenGift: "🪙", tokensGranted: "🪙", tokenAdjust: "🪙", secretGiveawayWin: "🏆", giveawayWin: "🏆", promoCodes: "🎟️", promo: "🎁",
-                weeklyGiveawayNew: "🎡", secretGiveawayNew: "🎁", tip: "💡", poll: "📊", friendAccepted: "🤝", formationComment: "💬", formationReply: "💬", tierListComment: "💬", tierListReply: "💬",
+                weeklyGiveawayNew: "🎡", secretGiveawayNew: "🎁", calendarNew: "📅", tip: "💡", poll: "📊", friendAccepted: "🤝", formationComment: "💬", formationReply: "💬", tierListComment: "💬", tierListReply: "💬",
                 loreComment: "📜", loreReply: "💬"
             })[n.type] || "📢";
         }
@@ -5731,6 +5742,8 @@ function getNewsTypeInfo(type) {
             }
             if (n.type === "weeklyGiveawayNew") return `<button class="btn-primary" style="${style}" onclick="openPromoTab('vip')">🎡 Enter Giveaway</button>`;
             if (n.type === "secretGiveawayNew") return `<button class="btn-primary" style="${style}" onclick="openPromoTab('secret')">🎁 Enter Giveaway</button>`;
+            // 📅 a calendar's first day (api/weekly-notify.js): to its part of the Store
+            if (n.type === "calendarNew") { const C = PC.calOf && PC.calOf(n.sourceId); return C ? `<button class="btn-primary" style="${style}" onclick="openStoreAt('${C.at}')">🛒 Go to the Store</button>` : ""; }
             if (n.type === "tokensGranted") return `<button class="btn-primary" style="${style}" onclick="openPromoTab('secret')">🪙 Use Tokens</button>`;
             if (n.type === "tokenGift") return giftButtonHtml(n, !!style);
             if (n.type === "spookyGift") return spookyButtonHtml(n, style);
@@ -6595,26 +6608,37 @@ window.closeInboxItemModal = closeInboxItemModal;
             if (weeklyJoined === false && open) return card("hot", "🎡", "Weekly draw", "Not in — join!", "openPromoTab('vip')");
             return card("", "🎡", "Weekly draw", when, "openPromoTab('vip')");
         }
-        // 🎄 the Christmas Calendar (Store): a wide card while it's on — hot when
-        // a door's waiting (today's free one, or ⭐ Premium ones to catch up on)
+        // 📅 your state in a calendar (🎄 December's, 🎆 January's): from the server's
+        // cals (an older one sent only December's, as xmas)
+        function calStateOf(C) {
+            const st = progressStatus || {};
+            return (st.cals && st.cals[C.id]) || (C.id === PC.XMAS.id ? st.xmas : null) || null;
+        }
+        // 📅 the calendars (Store): a wide card each while it's up — hot, with a
+        // red "!", when a door's waiting (today's free one, or ⭐ Premium ones to catch up on)
         function xmasCard(card, signedIn) {
             const PCa = window.ProgressCore, day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-            if (!PCa || !PCa.xmasOn || !PCa.xmasOn(day)) return "";
-            const x = progressStatus && progressStatus.xmas;
-            const today = PCa.xmasDay(day);
-            let waiting = null;
-            if (signedIn && x) {
-                waiting = 0;
-                for (let d = 1; d <= PCa.XMAS_DAYS; d++) waiting += (PCa.xmasCanOpen(x, "free", d, day) ? 1 : 0) + (PCa.xmasCanOpen(x, "prem", d, day) ? 1 : 0);
-            }
-            if (!today && !(x && x.premium && waiting)) return "";
-            const status = waiting ? `${waiting} door${waiting === 1 ? "" : "s"} to open!` : waiting === 0 ? "All open ✅ — back tomorrow" : today ? `Day ${today} — open today's door` : "⭐ Premium doors to open";
-            return card(`xmas ${waiting === 0 ? "done" : "hot"}`, "🎄", "Christmas Calendar", status, "openStoreAt('xmas')");
+            if (!PCa || !PCa.calsOn) return "";
+            return PCa.calsOn(day).map(C => {
+                const x = progressStatus && calStateOf(C);
+                const today = PCa.calDay(C, day);
+                const waiting = signedIn && progressStatus ? PCa.calReady(C, x, day) : null;
+                if (!today && !(x && x.premium && waiting)) return "";
+                const status = waiting ? `${waiting} door${waiting === 1 ? "" : "s"} to open!` : waiting === 0 ? "All open ✅ — back tomorrow" : today ? `Day ${today} — open today's door` : "⭐ Premium doors to open";
+                return card(`xmas cal-${C.key}${waiting === 0 ? " done" : " hot"}`, C.icon + (waiting ? `<i class="tc-bang" aria-label="Doors to open">!</i>` : ""), C.name, status, `openStoreAt('${C.at}')`);
+            }).join("");
         }
-        // the Store opened a door, or got ⭐ Premium
-        window.kihXmasChanged = function (x) {
-            if (progressStatus && x) progressStatus.xmas = x;
+        // the Store opened a door, or got ⭐ Premium (cal: which calendar — December's if not said)
+        window.kihXmasChanged = function (x, cal) {
+            if (progressStatus && x) {
+                const C = (cal && PC.calOf(cal)) || PC.XMAS;
+                progressStatus.cals = { ...(progressStatus.cals || {}), [C.id]: x };
+                if (C.id === PC.XMAS.id) progressStatus.xmas = x;
+                // ×2 Doublers are one count, whichever calendar gave them
+                Object.values(progressStatus.cals).forEach(s => { if (s && x.frostDoublers != null) s.frostDoublers = x.frostDoublers; });
+            }
             renderHomeToday();
+            updateStoreBadge();
         };
         function drawHomeToday() {
             const box = document.getElementById("homeToday");
@@ -7000,7 +7024,7 @@ window.closeInboxItemModal = closeInboxItemModal;
 
         /* 📣 Chrome notifications for new giveaways and promo codes (⚙️ Settings → 📣 Notifications; AppState.pushEnable).
            The browser asks first; turned off, nothing more comes. Blocked in the browser: it says how to allow them. */
-        const PUSH_SUB = "A Chrome notification when there's a new giveaway or promo code you can take part in";
+        const PUSH_SUB = "A Chrome notification for a new giveaway or promo code, news from the site, and messages to you";
         async function paintPushToggle(msg) {
             const b = document.getElementById("pushToggle"), sub = document.getElementById("pushSub");
             if (!b || !window.AppState || !AppState.pushState) return;
@@ -7020,13 +7044,15 @@ window.closeInboxItemModal = closeInboxItemModal;
             try {
                 const st = await AppState.pushState();
                 if (st === "on") { await AppState.pushDisable(); msg = "Off — no more notifications"; }
-                else { await AppState.pushEnable(); msg = "On — you'll get a notification for new giveaways and promo codes"; }
+                else { await AppState.pushEnable(); msg = "On — you'll get a notification for new giveaways, promo codes, news and messages to you"; }
             } catch (e) { msg = e.message || "That didn't work — try again."; }
             pushBusy = false;
             paintPushToggle(msg);
         };
         document.addEventListener("DOMContentLoaded", () => {
             paintPushToggle();
+            // ✉️ on already: link this browser to whoever's signed in (the admin's messages to you)
+            if (AppState.pushLinkAccount) { AppState.pushLinkAccount(); AppState.onAuthChange(() => AppState.pushLinkAccount()); }
             try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) { } // (the 1 on the installed app's icon: seen)
             // opened from a notification (?open=inbox): straight to the 📬 Inbox, where it is
             try { const q = new URLSearchParams(location.search); if (q.get("open") === "inbox") { history.replaceState(history.state, "", location.pathname); setTimeout(() => goToPage("inbox"), 300); } } catch (e) { }
@@ -7181,7 +7207,7 @@ if (challengeCode) {
     }
     // ?goto=store&at=event|chest|hearts|deals: straight to that part of the Store
     const storeAt = urlParams.get("at");
-    if (gotoPage === "store" && /^(event|chest|hearts|deals|xmas)$/.test(storeAt || "")) setSectionFrameUrl(document.querySelector("#page-store iframe"), "store.html#" + storeAt);
+    if (gotoPage === "store" && /^(event|chest|hearts|deals|xmas|newyear)$/.test(storeAt || "")) setSectionFrameUrl(document.querySelector("#page-store iframe"), "store.html#" + storeAt);
     if (gotoPage !== "bug") goToPage(gotoPage);
     history.replaceState(history.state, "", window.location.pathname); // consume it — refresh won't re-trigger this
 } else if (pageBeforeRefresh && pageBeforeRefresh !== "home") {

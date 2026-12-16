@@ -61,7 +61,9 @@ describe("the topics", () => {
         const troops = read("troopsandheroes.html");
         H.TABS.troops.forEach(t => assert.ok(troops.includes(`switchTab('${t}')`) && troops.includes(`get("tab") === "${t}"`), "troops tab " + t));
         const store = read("store.html");
-        H.STORE_AT.forEach(a => assert.ok(store.includes(`id="${a}"`) && store.includes(`"#${a}"`), "store part " + a));
+        // (a calendar's part is drawn with its id from progress-core.js — XMAS.at "xmas", NY.at "newyear")
+        const PCo = require("../progress-core.js"), calAt = PCo.CALS.map(C => C.at);
+        H.STORE_AT.forEach(a => assert.ok((store.includes(`id="${a}"`) || (calAt.includes(a) && store.includes('id="${C.at}"'))) && store.includes(`"#${a}"`), "store part " + a));
         ["goToPage", "goHome", "openPromoTab", "setSectionFrameUrl", "switchProfileTab", "switchCharTab"].forEach(fn =>
             assert.match(INDEX, new RegExp(`(function ${fn}\\s*\\(|window\\.${fn}\\s*=\\s*function)`), `index.html has ${fn}()`));
     });
@@ -100,6 +102,7 @@ describe("questions people ask", () => {
         sets: ["where can i buy a full outfit", "celestial set", "outfit sets"],
         stardust: ["where do i get stardust", "daily deals", "convert tokens to stardust", "free stardust"],
         xmas: ["christmas calendar", "how do i use a frost doubler", "is the santa set worth it", "what is premium on the advent calendar"],
+        newyear: ["new year calendar", "what is the countdown set", "happy new year", "where are the new year emojis", "january pass"],
         event: ["is there an event", "halloween event"],
         codes: ["promo codes", "where are the codes", "redeem code"],
         weeklyGiveaway: ["spin the wheel", "weekly giveaway"],

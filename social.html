@@ -3953,6 +3953,12 @@ function buildCountrySelectOptions(selectId, includeAny) {
         function escapeHtml(str) {
             return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
         }
+        // 🎆 the site's own emojis (progress-core.js CUSTOM_EMOJI): one as its
+        // picture (any other emoji as itself); in a message's escaped text, the
+        // codes (:ny_2027:) become their pictures
+        const emo = (e) => (window.ProgressCore && ProgressCore.emojiHtml ? ProgressCore.emojiHtml(e) : escapeHtml(e));
+        const emojify = (html) => (window.ProgressCore && ProgressCore.emojify ? ProgressCore.emojify(html) : html);
+        const emoName = (e) => (window.ProgressCore && ProgressCore.isCustomEmoji && ProgressCore.isCustomEmoji(e) ? ProgressCore.CUSTOM_EMOJI[e].name : e);
         // Text passed to an onclick="…" (or onclick='…') handler: a quoted JS
         // string, HTML-escaped. Names and messages with ' or " (O'Neil,
         // "don't") used to break the button they were in.
@@ -5587,7 +5593,7 @@ window.removeClanIconPreview = function () {
             const mine = reactList(r[myUid]);
             const list = reactionSet().filter(e => counts[e]);
             if (!list.length) return "";
-            return `<div class="rx-row">${list.map(e => `<button type="button" class="rx-chip${mine.includes(e) ? " mine" : ""}" onclick="reactTo('${kind}', '${item.id}', '${e}')" title="${mine.includes(e) ? "Take this reaction off" : "React " + e}">${e} ${counts[e]}</button>`).join("")}</div>`;
+            return `<div class="rx-row">${list.map(e => `<button type="button" class="rx-chip${mine.includes(e) ? " mine" : ""}" onclick="reactTo('${kind}', '${item.id}', '${e}')" title="${mine.includes(e) ? "Take this reaction off" : "React " + escapeHtml(emoName(e))}">${emo(e)} ${counts[e]}</button>`).join("")}</div>`;
         }
 
         function commentRowHtml(kind, c, isReply, rootId) {
@@ -5605,7 +5611,7 @@ window.removeClanIconPreview = function () {
                             <span class="clan-post-name" style="cursor:pointer;" onclick="${cfg.close}(); onPosterClick('${c.uid}', ${nameArg});"><span class="${nameFx(c.uid)}">${escapeHtml(c.name)}</span></span>
                             <span class="clan-post-time" style="margin-left:0;">${timeAgo(c.createdAt)}</span>
                         </div>
-                        ${c.text || at ? `<div style="margin-top:4px; white-space:pre-wrap;">${at}${escapeHtml(c.text || "")}</div>` : ""}
+                        ${c.text || at ? `<div style="margin-top:4px; white-space:pre-wrap;">${at}${emojify(escapeHtml(c.text || ""))}</div>` : ""}
                         ${(c.imageUrls && c.imageUrls.length) ? `<div class="formation-comment-images">${c.imageUrls.map((u, i) => `<img src="${escapeHtml(u)}" onerror="this.remove();" onclick="${cfg.viewImg}('${c.id}', ${i})">`).join("")}</div>` : ""}
                         ${reactionsHtml(kind, c)}
                         <div style="margin-top:4px;">
@@ -5736,7 +5742,7 @@ window.removeClanIconPreview = function () {
             bar.className = "rx-picker";
             const set = myReactions();
             bar.innerHTML = `<div class="rx-picker-head"><span>Tap to add or take off</span><button type="button" class="rx-close" aria-label="Close">✕</button></div>`
-                + `<div class="rx-picker-grid">${set.map(e => `<button type="button" class="${mine.includes(e) ? "mine" : ""}" aria-label="React ${e}">${e}</button>`).join("")}</div>`;
+                + `<div class="rx-picker-grid">${set.map(e => `<button type="button" class="${mine.includes(e) ? "mine" : ""}" aria-label="React ${escapeHtml(emoName(e))}">${emo(e)}</button>`).join("")}</div>`;
             bar.querySelector(".rx-close").addEventListener("click", (e) => { e.stopPropagation(); closeFloatingPickers(); });
             bar.querySelectorAll(".rx-picker-grid button").forEach((b, i) => b.addEventListener("click", (e) => {
                 e.stopPropagation();
@@ -5763,8 +5769,8 @@ window.removeClanIconPreview = function () {
             panel.className = "emoji-panel";
             panel.dataset.for = targetId;
             const packs = window.ProgressCore ? ProgressCore.emotesOf(myItemIds).emojis : [];
-            panel.innerHTML = TYPING_EMOJIS.map(e => `<button type="button">${e}</button>`).join("")
-                + (packs.length ? `<div class="ep-head">🎒 Your emote packs</div>` + packs.map(e => `<button type="button">${e}</button>`).join("") : "");
+            panel.innerHTML = TYPING_EMOJIS.map(e => `<button type="button" data-e="${e}">${e}</button>`).join("")
+                + (packs.length ? `<div class="ep-head">🎒 Your emote packs</div>` + packs.map(e => `<button type="button" data-e="${escapeHtml(e)}" title="${escapeHtml(emoName(e))}">${emo(e)}</button>`).join("") : "");
             panel.addEventListener("click", (e) => {
                 e.stopPropagation();
                 const b = e.target.closest("button");
@@ -5772,8 +5778,9 @@ window.removeClanIconPreview = function () {
                 if (!b) return;
                 const input = document.getElementById(targetId);
                 const start = input.selectionStart ?? input.value.length, end = input.selectionEnd ?? input.value.length;
-                input.value = input.value.slice(0, start) + b.textContent + input.value.slice(end);
-                const at = start + b.textContent.length;
+                const add = b.dataset.e || b.textContent; // one of ours goes in as its code (:ny_2027:), shown as its picture once sent
+                input.value = input.value.slice(0, start) + add + input.value.slice(end);
+                const at = start + add.length;
                 input.focus();
                 try { input.setSelectionRange(at, at); } catch (err) { }
                 input.dispatchEvent(new Event("input", { bubbles: true })); // the box grows to fit
@@ -7351,7 +7358,7 @@ window.removeClanIconPreview = function () {
                     <div class="friend-row-name" style="${f.unreadCount > 0 ? 'font-weight:800;' : ''}"><span class="${nameFx(f.uid)}">${escapeHtml(f.name)}</span></div>
                     ${hasMsg ? `<span style="color:#9a9ab0; font-size:0.72rem; flex-shrink:0;">${timeAgo(f.lastMessageAt)}</span>` : ""}
                 </div>
-                <div class="friend-row-status" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; ${f.unreadCount > 0 ? 'color:#eaeaf0; font-weight:600;' : ''}">${escapeHtml(previewRaw)}</div>
+                <div class="friend-row-status" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; ${f.unreadCount > 0 ? 'color:#eaeaf0; font-weight:600;' : ''}">${emojify(escapeHtml(previewRaw))}</div>
             </div>
             ${badge}
             ${myHearts ? `<button type="button" class="friend-heart${myHearts.heartsToday.includes(f.uid) ? " sent" : ""}" onclick="event.stopPropagation(); quickHeart('${f.uid}', this)"${myHearts.heartsToday.includes(f.uid) || myHearts.heartsLeft <= 0 ? " disabled" : ""} title="${myHearts.heartsToday.includes(f.uid) ? "Heart sent today ✓" : "Send a heart (for them to collect)"}" aria-label="Send ${escapeHtml(f.name)} a heart">💗</button>` : ""}
@@ -8256,7 +8263,7 @@ window.removeClanIconPreview = function () {
                 const tag = WORLD_TAG_BY_ID[m.tag] || WORLD_TAG_BY_ID.general;
                 const bubbleFx = window.ProgressCore ? ProgressCore.styleClass(styleOf(m.uid), "bubble") : "";
                 const quote = m.replyTo
-                    ? `<span class="dm-msg-quote wc-quote" data-jump="${escapeHtml(m.replyTo.id)}"><b>${escapeHtml(m.replyTo.name)}</b>${escapeHtml(m.replyTo.text)}</span>` : "";
+                    ? `<span class="dm-msg-quote wc-quote" data-jump="${escapeHtml(m.replyTo.id)}"><b>${escapeHtml(m.replyTo.name)}</b>${emojify(escapeHtml(m.replyTo.text))}</span>` : "";
                 const actions = `<button type="button" class="dm-msg-action-link" data-wc="reply">↩ Reply</button>`
                     + `<button type="button" class="dm-msg-action-link" data-wc="react">😊 React</button>`
                     + (m.text ? `<button type="button" class="dm-msg-action-link" data-wc="copy">📋 Copy</button>` : "")
@@ -8268,7 +8275,7 @@ window.removeClanIconPreview = function () {
                     <div class="wc-av">${cont ? "" : `<span class="wc-av-tap" data-profile="1">${bordered(m.uid, worldAvatar(m))}</span>`}</div>
                     <div class="wc-main">
                         ${cont ? "" : `<div class="wc-meta"><span class="poster-name wc-name ${nameFx(m.uid)}" data-profile="1">${escapeHtml(m.name || "Commander")}</span><span class="wc-time">${formatDmTime(m.createdAt)}</span></div>`}
-                        <div class="wc-bubble${bubbleFx ? " " + bubbleFx : ""}" title="${escapeHtml(formatFullTime(m.createdAt))}">${quote}${chatPhotoHtml(m.image, m.createdAt)}${chatVideoHtml(m.video, m.createdAt)}${m.text ? `<span class="dm-msg-text">${escapeHtml(m.text)}</span>` : ""}${trBlockHtml("world", m.id)}</div>
+                        <div class="wc-bubble${bubbleFx ? " " + bubbleFx : ""}" title="${escapeHtml(formatFullTime(m.createdAt))}">${quote}${chatPhotoHtml(m.image, m.createdAt)}${chatVideoHtml(m.video, m.createdAt)}${m.text ? `<span class="dm-msg-text">${emojify(escapeHtml(m.text))}</span>` : ""}${trBlockHtml("world", m.id)}</div>
                         ${reactionsHtml("world", m)}
                         <div class="wc-actions">${actions}</div>
                     </div>
@@ -8281,7 +8288,7 @@ window.removeClanIconPreview = function () {
             const meLook = { uid: myUid, name: (meMsg && meMsg.name) || meLp.name || "You", avatar: (meMsg && meMsg.avatar) || meLp.avatar || "" };
             const myBubbleFx = pendHere.length && window.ProgressCore ? ProgressCore.styleClass(styleOf(myUid), "bubble") : ""; // your equipped bubble from the start
             pendHere.forEach(p => {
-                const quote = p.reply ? `<span class="dm-msg-quote wc-quote"><b>${escapeHtml(p.reply.name)}</b>${escapeHtml(p.reply.text)}</span>` : "";
+                const quote = p.reply ? `<span class="dm-msg-quote wc-quote"><b>${escapeHtml(p.reply.name)}</b>${emojify(escapeHtml(p.reply.text))}</span>` : "";
                 html += `<div class="wc-msg mine pending${p.state === "failed" ? " failed" : ""}" id="wcPend_${p.tempId}">
                     <div class="wc-av">${prev && prev.uid === myUid ? "" : `<span class="wc-av-tap">${bordered(myUid, worldAvatar(meLook))}</span>`}</div>
                     <div class="wc-main">
@@ -9321,7 +9328,7 @@ document.getElementById("dmActionsMenu").classList.remove("open");
         // nothing to jump to (it may have been deleted).
         const targetExists = m.replyToId && messages.some(x => x.id === m.replyToId);
         const quoteHtml = m.replyToId
-            ? `<span class="dm-msg-quote"${targetExists ? ` style="cursor:pointer;" onclick='scrollToDmMessage("${m.replyToId}")'` : ""}>${escapeHtml((m.replyToText || "").slice(0, 200))}</span>`
+            ? `<span class="dm-msg-quote"${targetExists ? ` style="cursor:pointer;" onclick='scrollToDmMessage("${m.replyToId}")'` : ""}>${emojify(escapeHtml((m.replyToText || "").slice(0, 200)))}</span>`
             : "";
         const editedTag = m.editedAt ? `<span class="dm-msg-edited-tag">(edited)</span>` : "";
         const timeHtml = `<span class="dm-msg-time">${formatDmTime(m.createdAt)}</span>`;
@@ -9378,7 +9385,7 @@ document.getElementById("dmActionsMenu").classList.remove("open");
     dmPending = dmPending.filter(p => { const here = pendArrived(p, id => messages.some(m => m.id === id)); if (here) dropPending(dmPending, p); return !here; });
     const myDmBubble = window.ProgressCore ? ProgressCore.styleClass(styleOf(AppState.getCurrentUser()?.uid), "bubble") : ""; // your equipped bubble from the start
     dmPending.filter(p => p.thread === currentDmThreadId).forEach(p => {
-        const quote = p.reply ? `<span class="dm-msg-quote">${escapeHtml((p.reply.text || "").slice(0, 200))}</span>` : "";
+        const quote = p.reply ? `<span class="dm-msg-quote">${emojify(escapeHtml((p.reply.text || "").slice(0, 200)))}</span>` : "";
         html += `<div class="dm-msg mine pending${p.state === "failed" ? " failed" : ""}${myDmBubble ? " " + myDmBubble : ""}" id="dmPend_${p.tempId}">${quote}${pendThumbs(p.items.slice(p.sentCount))}${p.text && !(p.items.length && p.sentCount) ? `<span class="dm-msg-text">${escapeHtml(p.text)}</span>` : ""}${pendStatus(p, "dm")}</div>`;
         push("p:" + p.tempId);
     });
@@ -9438,7 +9445,7 @@ function parseDmChallenge(text) {
 }
 function dmBodyHtml(text, mine) {
     const c = parseDmChallenge(text);
-    if (!c) return `<span class="dm-msg-text">${escapeHtml(text)}</span>`; // keeps the sender's line breaks
+    if (!c) return `<span class="dm-msg-text">${emojify(escapeHtml(text))}</span>`; // keeps the sender's line breaks; 🎆 our emojis as pictures
     return `<div class="dm-challenge-card" role="button" onclick='openGameChallenge("${c.code}")'>
         <div class="dmc-tag">⚔️ ${mine ? "Your challenge" : "Challenge"}</div>
         <div class="dmc-game"><span class="dmc-icon">${c.game.icon}</span><span><b>${c.game.title}</b><small>${escapeHtml(c.which)}</small></span></div>

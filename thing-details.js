@@ -88,7 +88,7 @@
                 prev = `<img class="td-avatar" src="${esc(st.img)}" alt="" onerror="this.src='images/KIH.jpg'">`;
             } else if (st.type === "emotes") {
                 what = `<div>Adds these to your 😊 emoji panel, and the first four as <b>reactions</b> on comments and chat.</div>`;
-                prev = `<div class="td-emojis">${PC.EMOTE_PACKS[st.pack].join(" ")}</div>`;
+                prev = `<div class="td-emojis">${PC.EMOTE_PACKS[st.pack].map(PC.emojiHtml).join(" ")}</div>`;
             } else {
                 const where = st.type === "border" ? " around your character" : st.type === "name" ? " on your name" : st.type === "bubble" ? " on your chat messages" : " behind your profile";
                 what = `<div>A look — <b>looks only</b>, no bonus. Pick it in 🧍 Character → 🎨 Style and everyone sees it${where}.</div>`

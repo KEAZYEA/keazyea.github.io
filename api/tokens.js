@@ -21,7 +21,7 @@
  *                                              (🎅 tokenBack items pay some of a stake back
  *                                              at once; taking tokens out returns it)
  *   unstake         { giveawayId }         -> refunds your whole stake (before leaving)
- *   useFrost        { giveawayId }         -> ❄️ a Frost Doubler: your tokens there count
+ *   useFrost        { giveawayId }         -> ✖️2 a ×2 Doubler: your tokens there count
  *                                              P.XMAS.doubler× in the draw (one use)
  *   removeFrost     { giveawayId }         -> ↩️ takes it back off (back in your bag),
  *                                              while entries are open
@@ -105,7 +105,7 @@ function poolDrawn(gd, platform) {
 // Worked out from the entries rather than adjusted step by step, because
 // lowering the top bid means finding the next-highest.
 const bidOf = (tokens, perks, frost) => Math.round((P.secretWeight(tokens, perks, frost) - 1) * 100) / 100;
-// ❄️ Is a Frost Doubler on this giveaway for this inventory (inventories/{uid}.frostOn)?
+// ✖️2 Is a ×2 Doubler on this giveaway for this inventory (inventories/{uid}.frostOn)?
 const frostOn = (invData, giveawayId) => !!(invData && invData.frostOn && Object.prototype.hasOwnProperty.call(invData.frostOn, giveawayId) && invData.frostOn[giveawayId]);
 // 🎅 tokenBack: what's been paid back on each giveaway (inventories/{uid}.tokenBackGot — server-only)
 const backGotOf = (invData, giveawayId) => Math.max(0, Math.floor(Number(((invData && invData.tokenBackGot) || {})[giveawayId]) || 0));
@@ -622,7 +622,8 @@ async function setStake(db, uid, body, now) {
   });
 }
 
-/* ❄️ A Frost Doubler (🎄 Christmas Calendar ⭐ Premium) on a Secret Giveaway
+/* ✖️2 A ×2 Doubler (a calendar's ⭐ Premium; December's were called ❄️ Frost
+   Doublers — the same thing, still kept as frostDoublers) on a Secret Giveaway
    you've put tokens on: they count P.XMAS.doubler× in its draw. One use, on
    one giveaway, while entries are open and your side hasn't been drawn. Kept
    on your inventory (frostOn: { giveawayId: at }, server-only — the draw and
@@ -644,10 +645,10 @@ async function useFrost(db, uid, body, now) {
     if ((gd.expiresAt || 0) <= now) throw new HttpError(400, "Entries have closed.");
     if (gd.tokensAllowed === false) throw new HttpError(400, NO_TOKENS_HERE);
     if (poolDrawn(gd, ed.platform)) throw new HttpError(400, "The draw has already happened.");
-    if (frostOn(d, giveawayId)) throw new HttpError(400, "A ❄️ Frost Doubler is already on this giveaway.");
+    if (frostOn(d, giveawayId)) throw new HttpError(400, "A ×2 Doubler is already on this giveaway.");
     const have = Math.max(0, Math.floor(d.frostDoublers || 0));
-    if (have < 1) throw new HttpError(400, "You don't have a ❄️ Frost Doubler — they come with the 🎄 Christmas Calendar's ⭐ Premium.");
-    if (!((ed.tokens || 0) > 0)) throw new HttpError(400, "Add some tokens first — a Frost Doubler doubles the tokens you have on it.");
+    if (have < 1) throw new HttpError(400, "You don't have a ×2 Doubler — they come with a calendar's ⭐ Premium (🛒 Store).");
+    if (!((ed.tokens || 0) > 0)) throw new HttpError(400, "Add some tokens first — a ×2 Doubler doubles the tokens you have on it.");
     const max = await maxStakesWith(db, tx, gRef, uid, ed.platform, ed.tokens || 0, true);
     tx.set(iRef, { frostDoublers: have - 1, frostOn: { ...(d.frostOn || {}), [giveawayId]: now }, updatedAt: now }, { merge: true });
     tx.update(gRef, { frostCount: FieldValue.increment(1), ...max });
@@ -655,7 +656,7 @@ async function useFrost(db, uid, body, now) {
   });
 }
 
-/* ↩️ Changed your mind? Take a ❄️ Frost Doubler back off a giveaway: it goes
+/* ↩️ Changed your mind? Take a ×2 Doubler back off a giveaway: it goes
    back in your bag to use anywhere, and your tokens there count ×1 again.
    Only while entries are open and your side hasn't been drawn — the same
    window as putting one on. */
@@ -670,10 +671,10 @@ async function removeFrost(db, uid, body, now) {
     const [g, e, inv] = await tx.getAll(gRef, eRef, iRef);
     if (!g.exists) throw new HttpError(404, "This giveaway no longer exists.");
     const d = inv.exists ? inv.data() : {};
-    if (!frostOn(d, giveawayId)) throw new HttpError(400, "There's no ❄️ Frost Doubler of yours on this giveaway.");
+    if (!frostOn(d, giveawayId)) throw new HttpError(400, "There's no ×2 Doubler of yours on this giveaway.");
     const gd = g.data(), ed = e.exists ? e.data() : {};
-    if ((gd.expiresAt || 0) <= now) throw new HttpError(400, "Entries have closed, so the Frost Doubler stays on.");
-    if (e.exists && poolDrawn(gd, ed.platform)) throw new HttpError(400, "The draw has already happened, so the Frost Doubler is used.");
+    if ((gd.expiresAt || 0) <= now) throw new HttpError(400, "Entries have closed, so the ×2 Doubler stays on.");
+    if (e.exists && poolDrawn(gd, ed.platform)) throw new HttpError(400, "The draw has already happened, so the ×2 Doubler is used.");
     const have = Math.max(0, Math.floor(d.frostDoublers || 0));
     const max = e.exists ? await maxStakesWith(db, tx, gRef, uid, ed.platform, ed.tokens || 0, false) : {};
     tx.set(iRef, { frostDoublers: have + 1, frostOn: { ...(d.frostOn || {}), [giveawayId]: false }, updatedAt: now }, { merge: true });
@@ -766,7 +767,7 @@ async function refundGiveaway(db, uid, body, now) {
     const ed = doc.data();
     if (g.exists && poolDrawn(g.data(), ed.platform)) continue;
     const prev = ed.tokens || 0;
-    // 🎅 the tokenBack paid on this stake comes off the refund; a ❄️ Frost Doubler used here comes back
+    // 🎅 the tokenBack paid on this stake comes off the refund; a ×2 Doubler used here comes back
     const invRef = db.collection("inventories").doc(doc.id);
     const invSnap = await invRef.get();
     const invData = invSnap.exists ? invSnap.data() : {};
@@ -1273,7 +1274,7 @@ async function secretOdds(db, uid, body, now) {
   const key = oddsKey(gd);
   const none = { ios: 0, android: 0, all: 0 };
   if (gd.tokensAllowed === false) return { ok: true, itemExtra: none, key, mine: 0 }; // one equal chance each
-  // ❄️ a Frost Doubler's extra tokens count here too (they're on top of 1 + tokens)
+  // ✖️2 a ×2 Doubler's extra tokens count here too (they're on top of 1 + tokens)
   const extraOf = (e, perks, frost) => {
     const t = Math.max(0, Math.floor(Number(e.tokens) || 0));
     return P.secretWeight(t, perks, frost) - 1 - t;
