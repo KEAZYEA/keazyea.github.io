@@ -764,8 +764,8 @@
                     <div class="keep-stats"><span>👥 You vs 7</span><span>✨ 3 of a kind → ★2</span><span>🛡️ Team bonuses</span></div>
                     <span class="keep-go">⚔️ Play</span></button>
                 <button type="button" class="keep-card gk-card" id="gkCard" hidden><span class="keep-new">NEW</span>
-                    <div class="keep-top"><div class="keep-art">🏯</div><div><div class="keep-name">Gatekeepers</div><div class="keep-sub">Tower defence in 3D — collect heroes, level them up and hold the road across 30 stages</div></div></div>
-                    <div class="keep-stats"><span>🗺️ ${gkStars()}/${GK_STAGES * 3} ★</span><span>🧙 Heroes to collect</span><span>📅 A new map every day</span></div>
+                    <div class="keep-top"><div class="keep-art">🏯</div><div><div class="keep-name">Gatekeepers</div><div class="keep-sub">Tower defence in 3D — collect heroes, level them up and hold the road across 60 stages in 6 lands</div></div></div>
+                    <div class="keep-stats"><span>🗺️ ${gkStars()}/${GK_STAGES * 3} ★</span><span>🧙 Heroes to collect</span><span>📜 Daily missions</span></div>
                     <span class="keep-go">🏯 Play</span></button>`;
             markRunTabs();
             prefetchGames();
@@ -807,7 +807,7 @@
             location.href = "warband.html";
         }
         // 🏯 Gatekeepers: your ★ are kept on your account; gatekeepers.html leaves the last count here for this card
-        const GK_STAGES = 30;
+        const GK_STAGES = 60;
         function gkStars() {
             let s = {};
             try { s = JSON.parse(localStorage.getItem("kih_gatekeepers_card")) || {}; } catch (e) { }

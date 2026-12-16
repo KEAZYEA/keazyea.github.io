@@ -3,8 +3,10 @@
    no drawing here.
 
    - A level: a map (a road from the left edge to the gate on the right, with stone pads beside it) and its
-     waves of enemies. 30 stages in 3 chapters, one after another (each opens when the one before is
+     waves of enemies. 60 stages in 6 lands, one after another (each opens when the one before is
      cleared), and a 📅 daily map — the same for everyone that day (Singapore time).
+   - 📜 Missions: 5 a day and 5 a week (the same for everyone), each paid once claimed — and all five: a chest
+     and the site's own 🪙 ✨ 💗 (🧰). 🧰 Chests (from wins and missions): 👑, ✴️, sometimes a unit.
    - Your units: you start with 1 hero (1 of 3) and 3 troops; more come from clearing stages. Each has a
      level (1–100) and ★ (1–5). Matches give XP; 👑 crowns turn it into levels. A unit stops at level 30,
      50, 70, 90 and 100 until it breaks through with ✴️ gatestones — each breakthrough adds a ★ (the one at
@@ -105,26 +107,38 @@
     const MERGE_BASE = { common: 80, rare: 200, epic: 450, legendary: 900, mythic: 1600 };
     const mergeXp = (cat, u) => (MERGE_BASE[(cat[u.k] || {}).rarity] || 80) + Math.floor(0.8 * (xpToReach(u.lv) + (u.xp || 0)));
 
-    /* ---------------- the 30 stages (3 chapters), and the daily map ---------------- */
+    /* ---------------- the 60 stages (6 lands, 10 each), and the daily map ---------------- */
     const CHAPTERS = [
         { n: 1, name: "Greenwood", icon: "🌲", theme: "green" },
         { n: 2, name: "Ashlands", icon: "🌋", theme: "ash" },
-        { n: 3, name: "Frostreach", icon: "❄️", theme: "frost" }
+        { n: 3, name: "Frostreach", icon: "❄️", theme: "frost" },
+        { n: 4, name: "Sunscorch Dunes", icon: "🏜️", theme: "sand" },
+        { n: 5, name: "Gloomfen", icon: "🍄", theme: "swamp" },
+        { n: 6, name: "Starfall Peaks", icon: "🌌", theme: "void" }
     ];
+    const LANDS = CHAPTERS.length, PER_LAND = 10;
     const STAGE_LIST = [
         ["Mossgate Road", ["Undead"]], ["Bonefield Ford", ["Undead", "Human"]], ["Willow Crossing", ["Human"]], ["Old Mill Lane", ["Undead", "Human"]], ["Whispering Fen", ["Mage"]],
         ["Glasswater Mill", ["Mage", "Undead"]], ["Highwatch Steps", ["Human"]], ["Thornwood Gate", ["Human", "Mage"]], ["Hollow Oak Pass", ["Undead", "Mage"]], ["Greenwood Keep", ["Undead", "Human", "Mage"]],
         ["Ember Pass", ["Demon", "Undead"]], ["Ashen Causeway", ["Demon", "Human"]], ["Cinder Vale", ["Demon", "Mage"]], ["Smoke Hollow", ["Undead"]], ["Sulfur Springs", ["Mage", "Demon"]],
         ["Charred Bridge", ["Human", "Demon"]], ["Gravewind Moor", ["Undead", "Demon"]], ["Obsidian Steps", ["Mage"]], ["Furnace Road", ["Demon", "Human", "Undead"]], ["The Burning Gate", ["Demon", "Mage", "Undead"]],
         ["Rimeglass Trail", ["Elevate", "Human"]], ["Snowveil Ford", ["Mage", "Elevate"]], ["Starfall Ridge", ["Elevate", "Mage"]], ["Icebound Mill", ["Undead", "Elevate"]], ["Silent Pines", ["Human", "Elevate"]],
-        ["Frozen Bastion", ["Human", "Mage", "Elevate"]], ["Glacier Stair", ["Undead", "Mage"]], ["Aurora Pass", ["Elevate", "Demon", "Undead"]], ["Winter's Throne", ["Mage", "Undead", "Elevate"]], ["The Last Gate", ["Undead", "Demon", "Mage", "Human", "Elevate"]]
+        ["Frozen Bastion", ["Human", "Mage", "Elevate"]], ["Glacier Stair", ["Undead", "Mage"]], ["Aurora Pass", ["Elevate", "Demon", "Undead"]], ["Winter's Throne", ["Mage", "Undead", "Elevate"]], ["The Last Gate", ["Undead", "Demon", "Mage", "Human", "Elevate"]],
+        ["Sunbleached Road", ["Human", "Undead"]], ["Dune Sea Ford", ["Mage", "Human"]], ["Scorpion Hollow", ["Undead"]], ["Mirage Wells", ["Mage", "Elevate"]], ["Sandstorm Pass", ["Human", "Demon"]],
+        ["Buried Temple", ["Undead", "Mage"]], ["Glass Flats", ["Mage", "Demon"]], ["Oasis Gate", ["Human", "Elevate"]], ["Bone Canyon", ["Undead", "Demon"]], ["The Sun Throne", ["Human", "Mage", "Elevate"]],
+        ["Mistwater Bridge", ["Undead", "Mage"]], ["Rotroot Path", ["Undead", "Demon"]], ["Toadstool Ring", ["Mage"]], ["Drowned Chapel", ["Human", "Undead"]], ["Witchlight Bog", ["Mage", "Demon"]],
+        ["Leech Marsh", ["Undead", "Human"]], ["Hangman's Wood", ["Human", "Demon"]], ["Sunken Keep", ["Undead", "Mage", "Human"]], ["Plague Hollow", ["Undead", "Demon"]], ["The Gloom Heart", ["Undead", "Demon", "Mage"]],
+        ["Skyward Stair", ["Elevate", "Human"]], ["Crystal Ridge", ["Mage", "Elevate"]], ["Moonlit Pass", ["Undead", "Elevate"]], ["Starglass Falls", ["Mage", "Demon"]], ["Comet Crossing", ["Human", "Elevate", "Demon"]],
+        ["Eclipse Gate", ["Undead", "Demon"]], ["Celestial Forge", ["Mage", "Human", "Elevate"]], ["Voidtouched Peak", ["Demon", "Undead", "Elevate"]], ["The Astral Bridge", ["Mage", "Demon", "Elevate"]], ["The First Gate", ["Undead", "Demon", "Mage", "Human", "Elevate"]]
     ];
+    const HP_STEP = 0.27, SUGG_STEP = 2;   // (stages 31–60: how much tougher each is; the level suggested for it)
     // how tough a stage's enemies are (tuned with the campaign bot: a player levelling as they go can clear them)
-    const stageHp = (n) => Math.round(100 * (1 + 0.11 * (n - 1) + 0.0035 * (n - 1) * (n - 1))) / 100;
+    // (after stage 30: a steady climb — your units' levels and breakthroughs keep up with it)
+    const stageHp = (n) => Math.round(100 * (n <= 30 ? 1 + 0.11 * (n - 1) + 0.0035 * (n - 1) * (n - 1) : 7.1336 + HP_STEP * (n - 30))) / 100;
     const STAGES = STAGE_LIST.map(([name, foes], i) => {
         const n = i + 1;
         return {
-            name, foes, chapter: Math.floor(i / 10) + 1,
+            name, foes, chapter: Math.floor(i / PER_LAND) + 1,
             top: Math.min(5, 2 + Math.floor(i / 5)),
             waves: Math.min(12, 6 + Math.floor(i / 4)),
             turns: Math.min(5, 2 + ((n * 7) % 3) + (n > 20 ? 1 : 0)),
@@ -251,6 +265,19 @@
         const { seed, L } = levelInfo(id);
         return { ...L, map: makeMap(seed, L.turns, L.pads), waves: makeWaves(cat, seed, L) };
     }
+    // 👟 an enemy's speed, in tiles a second (the tougher, the slower; a boss slower still)
+    const enemySpeed = (c, boss) => (1.05 - Math.max(0, Math.min(1, (c.def - 15) / 30)) * 0.4) * (boss ? 0.7 : 1);
+    // what a level sends (shown before you play it): each kind of enemy — how many, its HP (its first wave … its last),
+    // 🛡️ defence (your damage × 100 / (100 + def)), 👟 speed, the ❤️ it costs at the gate, the wave it first comes in
+    function enemyStats(cat, id) {
+        const L = level(cat, id), by = {};
+        L.waves.forEach((list, w) => list.forEach(q => {
+            const key = q.k + (q.boss ? ":boss" : ""), c = cat[q.k];
+            const x = by[key] || (by[key] = { k: q.k, boss: q.boss, n: 0, hpMin: Infinity, hpMax: 0, from: w + 1, def: c.def, spd: enemySpeed(c, q.boss), cost: q.boss ? 5 : 1 });
+            x.n++; x.hpMin = Math.min(x.hpMin, q.hp); x.hpMax = Math.max(x.hpMax, q.hp);
+        }));
+        return Object.values(by).sort((a, b) => (a.boss - b.boss) || a.from - b.from || (a.k < b.k ? -1 : 1));
+    }
 
     /* ---------------- a level being played ---------------- */
     // squad: 1–6 of { k, lv, asc } (or just keys: level 1); no unit twice
@@ -267,7 +294,7 @@
         return {
             v: VERSION, id: L.id, L, squad: sq, tick: 0, gold: L.gold, lives: START_LIVES, wave: 0, phase: "build",
             towers: [], enemies: [], helpers: [], queue: [], waveStart: 0, spawnEnd: null, nextAt: null, clearAt: null,
-            nextId: 1, kills: 0, leaked: 0, healed: 0, paid: 0, auto: true, casts: 0
+            nextId: 1, kills: 0, leaked: 0, healed: 0, paid: 0, auto: true, casts: 0, ups: 0, bosses: 0
         };
     }
     const towerOn = (st, pad) => st.towers.find(t => t.pad === pad) || null;
@@ -297,7 +324,7 @@
         const cost = upgradeCost(cat[t.k], t.star);
         if (cost == null) throw new Error("It's ▲3 already.");
         if (st.gold < cost) throw new Error(`Not enough gold (it costs ${cost}).`);
-        st.gold -= cost; t.spent += cost; t.star++;
+        st.gold -= cost; t.spent += cost; t.star++; st.ups++;
         return t;
     }
     function sell(cat, st, pad) {
@@ -400,7 +427,7 @@
         // 🚪 enemies coming out
         while (st.queue.length && st.queue[0].at <= T) {
             const q = st.queue.shift(), c = cat[q.k];
-            const e = { id: st.nextId++, k: q.k, w: q.w, boss: q.boss, d: 0, hp: q.hp, max: q.hp, def: c.def, spd: (1.05 - Math.max(0, Math.min(1, (c.def - 15) / 30)) * 0.4) * (q.boss ? 0.7 : 1), stunT: 0, slowT: 0, holdT: 0, holdBy: null, held: [], backT: 0, gold: bounty(c, q.boss), cost: q.boss ? 5 : 1 };
+            const e = { id: st.nextId++, k: q.k, w: q.w, boss: q.boss, d: 0, hp: q.hp, max: q.hp, def: c.def, spd: enemySpeed(c, q.boss), stunT: 0, slowT: 0, holdT: 0, holdBy: null, held: [], backT: 0, gold: bounty(c, q.boss), cost: q.boss ? 5 : 1 };
             st.enemies.push(e);
             if (ev) ev.push(["spawn", e.id, e.k, e.boss, e.max]);
             if (!st.queue.length) st.spawnEnd = T;
@@ -463,7 +490,7 @@
         // 💀 the fallen
         const dead = st.enemies.filter(e => e.hp <= 0);
         dead.forEach(e => {
-            st.gold += e.gold; st.kills++;
+            st.gold += e.gold; st.kills++; if (e.boss) st.bosses++;
             st.towers.forEach(t => { t.holding = t.holding.filter(id => id !== e.id); });
             if (ev) ev.push(["die", e.id, e.gold]);
         });
@@ -515,15 +542,15 @@
     const STARTERS = ["swordmasterHero", "undeadGunner", "undeadWarrior"];   // pick 1 (rare heroes)
     const START_TROOPS = ["archer", "undeadJavelin", "infantry"];
     const START_CROWNS = 200;
-    // 🎁 a unit for clearing a stage the first time (stages 1–10, then every 5th)
-    const DROPS = { 1: "mageStudent", 2: "bomber", 3: "general", 4: "catapult", 5: "undeadMage", 6: "clericHero", 7: "ironGuards", 8: "magicArcher", 9: "pyrotechnician", 10: "fireMage", 15: "drunkTank", 20: "hunter", 25: "dragonRider", 30: "elevateArcher" };
+    // 🎁 a unit for clearing a stage the first time (stages 1–10, then every 5th, to 60)
+    const DROPS = { 1: "mageStudent", 2: "bomber", 3: "general", 4: "catapult", 5: "undeadMage", 6: "clericHero", 7: "ironGuards", 8: "magicArcher", 9: "pyrotechnician", 10: "fireMage", 15: "drunkTank", 20: "hunter", 25: "dragonRider", 30: "elevateArcher", 35: "iceMage", 40: "phoenix", 45: "lordInquisitor", 50: "demonMage", 55: "stoneGolem", 60: "elevateTank" };
     // what a stage pays (before ★): 👑 and each squad unit's XP
     const stagePay = (n) => ({ crowns: 40 + 16 * n, xp: 50 + 12 * n });
     const STAR_PAY = [0.25, 0.7, 0.85, 1];       // a defeat (0) … ★★★
     const firstBonus = (n) => 100 + 25 * n;
     const FODDER = ["archer", "infantry", "undeadInfantry", "undeadJavelin", "golemInfantry", "mageStudent", "catapult", "assasin", "butcher", "imp", "gravedigger"];
 
-    function newAccount() { return { v: VERSION, starter: null, crowns: 0, stones: 0, units: [], nextUid: 1, stars: {}, daily: null, squad: [], match: null, stats: { matches: 0, wins: 0, three: 0 } }; }
+    function newAccount() { return { v: VERSION, starter: null, crowns: 0, stones: 0, units: [], nextUid: 1, stars: {}, daily: null, squad: [], match: null, stats: { matches: 0, wins: 0, three: 0 }, q: { d: null, w: null }, chests: [], nextCid: 1, dust: null, winDay: null }; }
     // an account from the database (anything missing or broken: as new)
     function cleanAccount(p) {
         const a = newAccount();
@@ -537,6 +564,11 @@
         a.squad = Array.isArray(p.squad) ? p.squad.filter(id => a.units.some(u => u.id === id)).slice(0, SQUAD) : [];
         a.match = p.match && typeof p.match.id === "string" ? p.match : null;
         a.stats = { matches: Math.max(0, p.stats && p.stats.matches | 0), wins: Math.max(0, p.stats && p.stats.wins | 0), three: Math.max(0, p.stats && p.stats.three | 0) };
+        a.q = { d: cleanQ(p.q && p.q.d), w: cleanQ(p.q && p.q.w) };
+        a.chests = Array.isArray(p.chests) ? p.chests.filter(c => c && typeof c.id === "string" && Object.prototype.hasOwnProperty.call(CHESTS, c.t)).slice(0, MAX_CHESTS).map(c => ({ id: c.id, t: c.t })) : [];
+        a.nextCid = Math.max(1, p.nextCid | 0, ...a.chests.map(c => (parseInt(c.id.slice(1), 10) || 0) + 1));
+        a.dust = p.dust && typeof p.dust.day === "string" ? { day: p.dust.day, n: Math.max(0, Math.min(DUST_CHESTS, p.dust.n | 0)) } : null;
+        a.winDay = typeof p.winDay === "string" ? p.winDay : null;
         return a;
     }
     function addUnit(p, k) { const u = { id: "u" + p.nextUid++, k, lv: 1, xp: 0, asc: 0 }; p.units.push(u); return u; }
@@ -565,6 +597,7 @@
         const why = canLevel(p, u); if (why) throw new Error(why);
         let done = 0, spent = 0;
         while (done < want && !canLevel(p, u)) { const c = levelCost(u.lv); p.crowns -= c; spent += c; u.xp -= xpNeed(u.lv); u.lv++; done++; }
+        bump(p, "level", done); bump(p, "spend", spent);
         return { unit: u, levels: done, crowns: spent };
     }
     // ✴️ a breakthrough: at its cap, for gatestones and 👑 — a ★ (and a perk)
@@ -579,6 +612,7 @@
     function ascend(p, id) {
         const u = unitOf(p, id), why = canAscend(p, u); if (why) throw new Error(why);
         const c = ASCEND[u.asc]; p.stones -= c.stones; p.crowns -= c.crowns; u.asc++;
+        bump(p, "spend", c.crowns);
         return u;
     }
     // 🔥 merging others into one: they're gone, it gets their XP
@@ -629,6 +663,14 @@
             if (stars === 3) out.stones += 1 + Math.floor(n / 6);
             if (before && stars === 3 && (rnd || Math.random)() < 0.06) out.units.push(FODDER[Math.floor((rnd || Math.random)() * FODDER.length)]);
         }
+        // 🧰 a chest for a win: today's map (the paid win) and a first clear a 🥈 (every 10th stage a 🥇); your first win
+        // of the day a 🪵 for sure — after that, sometimes (★★★ more often)
+        out.chest = null;
+        if (won) {
+            if (out.dailyPaid) out.chest = "silver";
+            else if (out.first) out.chest = n % PER_LAND === 0 ? "gold" : "silver";
+            else if (p.winDay !== sgDay(now) || (rnd || Math.random)() < (stars === 3 ? WOOD_3 : WOOD_WIN)) out.chest = "wood";
+        }
         return out;
     }
     // the match's end: played again here from its moves — that's the result — then paid
@@ -647,18 +689,153 @@
         if (isDaily(m.level)) { const day = m.level.slice(2), d = p.daily && p.daily.day === day ? p.daily : { day, stars: 0, paid: false }; p.daily = { day, stars: Math.max(d.stars, stars), paid: d.paid || out.dailyPaid }; }
         else if (won) p.stars[m.level] = Math.max(p.stars[m.level] | 0, stars);
         p.stats.matches++; if (won) p.stats.wins++; if (stars === 3) p.stats.three++;
-        return { won, stars, lives: st.lives, kills: st.kills, wave: st.wave, waves: st.L.waves.length, tick: st.tick, rewards: out, ready: ups };
+        out.chestGot = out.chest ? addChest(p, out.chest) : null; out.chestFull = !!out.chest && !out.chestGot;
+        if (won) p.winDay = sgDay(now);
+        // 📜 what the missions count
+        const done = [].concat(bump(p, "play", 1), bump(p, "win", won ? 1 : 0), bump(p, "three", stars === 3 ? 1 : 0), bump(p, "kills", st.kills), bump(p, "boss", st.bosses),
+            bump(p, "daily", out.dailyPaid ? 1 : 0), bump(p, "cast", st.casts), bump(p, "upgrade", st.ups));
+        return { won, stars, lives: st.lives, kills: st.kills, wave: st.wave, waves: st.L.waves.length, tick: st.tick, rewards: out, ready: ups, missions: done };
     }
     // what the page is told about a finished match
     const resultView = (r) => ({
         result: { won: r.won, stars: r.stars, lives: r.lives, kills: r.kills, wave: r.wave, waves: r.waves },
-        rewards: { crowns: r.rewards.crowns, stones: r.rewards.stones, xp: r.rewards.xp, first: r.rewards.first, dailyPaid: r.rewards.dailyPaid, units: r.rewards.newUnits.map(u => ({ id: u.id, k: u.k })) },
-        ready: r.ready
+        rewards: { crowns: r.rewards.crowns, stones: r.rewards.stones, xp: r.rewards.xp, first: r.rewards.first, dailyPaid: r.rewards.dailyPaid, units: r.rewards.newUnits.map(u => ({ id: u.id, k: u.k })),
+            chest: r.rewards.chestGot ? { id: r.rewards.chestGot.id, t: r.rewards.chestGot.t } : null, chestFull: r.rewards.chestFull },
+        ready: r.ready, missions: r.missions || []
     });
     // about the level a stage suggests for your squad (what the campaign bot had, a little rounded)
-    const suggestedLevel = (n) => (isDaily(n) ? suggestedLevel(DAILY_LIKE) : n <= 12 ? n : Math.round(12 + (n - 12) * 2.2));
+    const suggestedLevel = (n) => (isDaily(n) ? suggestedLevel(DAILY_LIKE) : n <= 12 ? n : n <= 30 ? Math.round(12 + (n - 12) * 2.2) : Math.min(MAX_LV, Math.round(52 + (n - 30) * SUGG_STEP)));
     // what the page is shown (the match in progress: its level and squad, not its moves)
-    const view = (p) => ({ v: VERSION, starter: p.starter, crowns: p.crowns, stones: p.stones, units: p.units, stars: p.stars, daily: p.daily, squad: p.squad, match: p.match, stats: p.stats });
+    const view = (p) => ({ v: VERSION, starter: p.starter, crowns: p.crowns, stones: p.stones, units: p.units, stars: p.stars, daily: p.daily, squad: p.squad, match: p.match, stats: p.stats, q: p.q, chests: p.chests, dust: p.dust });
+
+    /* ---------------- 📜 daily and weekly missions ---------------- */
+    // what they count: matches played / won / won with ★★★, enemies and 👹 bosses defeated, today's map won, levels
+    // bought, abilities used by hand (✋), units upgraded in matches (▲), chests opened, 👑 spent
+    const fmtN = (n) => Number(n).toLocaleString("en-US");
+    const MISSIONS = {
+        play: { icon: "⚔️", text: (n) => (n === 1 ? "Play a match" : `Play ${n} matches`) },
+        win: { icon: "🏆", text: (n) => (n === 1 ? "Win a match" : `Win ${n} matches`) },
+        three: { icon: "⭐", text: (n) => (n === 1 ? "Win a match with ★★★" : `Win ${n} matches with ★★★`) },
+        kills: { icon: "💀", text: (n) => `Defeat ${fmtN(n)} enemies` },
+        boss: { icon: "👹", text: (n) => (n === 1 ? "Defeat a boss" : `Defeat ${n} bosses`) },
+        daily: { icon: "📅", text: (n) => (n === 1 ? "Win today's map" : `Win the day's map on ${n} days`) },
+        level: { icon: "⬆", text: (n) => `Level your units up ${n} times` },
+        cast: { icon: "✋", text: (n) => `Use abilities yourself ${n} times` },
+        upgrade: { icon: "▲", text: (n) => `Upgrade units ${n} times in matches` },
+        chest: { icon: "🧰", text: (n) => (n === 1 ? "Open a chest" : `Open ${n} chests`) },
+        spend: { icon: "👑", text: (n) => `Spend ${fmtN(n)} crowns` }
+    };
+    const MISSION_COUNT = 5;
+    const DAILY_FIRST = ["play", 3];        // (every day: play 3 — then 4 of these)
+    const DAILY_POOL = [["win", 2], ["three", 1], ["kills", 200], ["boss", 2], ["daily", 1], ["level", 4], ["cast", 8], ["upgrade", 6], ["chest", 1]];
+    const WEEKLY_POOL = [["win", 12], ["three", 6], ["kills", 1500], ["boss", 10], ["daily", 3], ["level", 25], ["cast", 50], ["upgrade", 40], ["chest", 6], ["spend", 5000]];
+    // 🎁 what they pay — in the game, and on the site: 🪙 tokens, ✨ stardust, 💗 hearts, 🧰 free draws
+    const DAILY_ALL_PAY = { chest: "gold", tokens: 2, stardust: 100, hearts: 2 };
+    const WEEKLY_MISSION_PAY = { chest: "silver", stardust: 150 };
+    const WEEKLY_ALL_PAY = { chest: "royal", tokens: 8, stardust: 300, hearts: 5, draws: 1 };
+    const SITE = ["tokens", "stardust", "hearts", "draws"];
+    // a daily mission: 👑, ✴️ and XP for your squad (more as you get further) + ✨ 30
+    const bestStage = (p) => Math.max(1, ...Object.keys(p.stars).map(Number).filter(n => (p.stars[n] | 0) > 0));
+    const dailyMissionPay = (p) => { const b = bestStage(p); return { crowns: 100 + 10 * b, stones: 1, xp: Math.round(stagePay(b).xp / 2), stardust: 30 }; };
+    // the week (from Monday, in Singapore): "2026-12-14"
+    function sgWeek(ms) { const d = new Date(sgDay(ms) + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
+    // the day's (or the week's) missions — the same for everyone: [{ k, n }] × 5
+    function missionsFor(kind, key) {
+        const r = rng("missions:" + kind + ":" + key), pool = (kind === "w" ? WEEKLY_POOL : DAILY_POOL).slice(), out = kind === "w" ? [] : [DAILY_FIRST];
+        while (out.length < MISSION_COUNT && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+        return out.map(([k, n]) => ({ k, n }));
+    }
+    const blankQ = (key) => ({ key, p: [0, 0, 0, 0, 0], c: [false, false, false, false, false], all: false });
+    function cleanQ(q) {
+        if (!q || typeof q.key !== "string") return null;
+        const n5 = (a, f) => [0, 1, 2, 3, 4].map(i => f(Array.isArray(a) ? a[i] : null));
+        return { key: q.key, p: n5(q.p, x => Math.max(0, Math.floor(Number(x) || 0))), c: n5(q.c, x => x === true), all: q.all === true };
+    }
+    // a new day (or week): its own missions, from nothing
+    function rollQuests(p, now) {
+        const d = sgDay(now), w = sgWeek(now);
+        if (!p.q) p.q = { d: null, w: null };
+        if (!p.q.d || p.q.d.key !== d) p.q.d = blankQ(d);
+        if (!p.q.w || p.q.w.key !== w) p.q.w = blankQ(w);
+        return p;
+    }
+    // something the missions count was done n times: their progress (the ones it finished: listed)
+    function bump(p, k, n) {
+        const done = [];
+        if (!(n > 0) || !p.q) return done;
+        ["d", "w"].forEach(kind => {
+            const Q = p.q[kind]; if (!Q) return;
+            missionsFor(kind, Q.key).forEach((m, i) => {
+                if (m.k !== k || Q.p[i] >= m.n) return;
+                Q.p[i] = Math.min(m.n, Q.p[i] + n);
+                if (Q.p[i] >= m.n) done.push({ kind, i, k: m.k, n: m.n });
+            });
+        });
+        return done;
+    }
+    // what a reward adds: 👑, ✴️, XP (your squad's units), a chest; the site's currencies are listed (the server pays them)
+    function grant(p, pay) {
+        if (pay.chest && p.chests.length >= MAX_CHESTS) throw new Error(`Your chests are full (${MAX_CHESTS}) — open some first.`);
+        const out = { crowns: pay.crowns | 0, stones: pay.stones | 0, xp: pay.xp | 0, chest: pay.chest ? addChest(p, pay.chest) : null, site: {} };
+        p.crowns += out.crowns; p.stones += out.stones;
+        if (out.xp) p.squad.forEach(id => { const u = p.units.find(x => x.id === id); if (u) u.xp += out.xp; });
+        SITE.forEach(k => { if (pay[k] > 0) out.site[k] = pay[k]; });
+        return out;
+    }
+    // 🎁 a finished mission's reward (i: 0–4), or the chest for all five (i: "all") — each once
+    function claimMission(p, kind, i, now) {
+        if (kind !== "d" && kind !== "w") throw new Error("No such mission.");
+        rollQuests(p, now);
+        const Q = p.q[kind], list = missionsFor(kind, Q.key);
+        if (i === "all") {
+            if (Q.all) throw new Error("You've opened it already.");
+            if (!Q.c.every(Boolean)) throw new Error(`Claim all ${MISSION_COUNT} missions first.`);
+            const out = grant(p, kind === "d" ? DAILY_ALL_PAY : WEEKLY_ALL_PAY);
+            Q.all = true;
+            return out;
+        }
+        const n = typeof i === "number" ? i : NaN;
+        if (!(Number.isInteger(n) && n >= 0 && n < list.length)) throw new Error("No such mission.");
+        if (Q.c[n]) throw new Error("You've claimed it already.");
+        if (Q.p[n] < list[n].n) throw new Error("Not done yet.");
+        const out = grant(p, kind === "d" ? dailyMissionPay(p) : WEEKLY_MISSION_PAY);
+        Q.c[n] = true;
+        return out;
+    }
+
+    /* ---------------- 🧰 chests ---------------- */
+    // 👑 (more the further you are), ✴️, sometimes a unit (by rarity); the first 3 opened each day: ✨ 20–50 too
+    const CHESTS = {
+        wood: { icon: "🪵", name: "Wooden chest", crowns: [60, 8], stones: [0, 2], unit: 0.1, pool: [["common", 1]] },
+        silver: { icon: "🥈", name: "Silver chest", crowns: [150, 20], stones: [2, 4], unit: 0.4, pool: [["common", 0.55], ["rare", 0.45]] },
+        gold: { icon: "🥇", name: "Golden chest", crowns: [300, 40], stones: [4, 8], unit: 1, pool: [["rare", 0.6], ["epic", 0.35], ["legendary", 0.05]] },
+        royal: { icon: "👑", name: "Royal chest", crowns: [600, 80], stones: [10, 16], unit: 1, pool: [["epic", 0.6], ["legendary", 0.33], ["mythic", 0.07]], more: "rare" }
+    };
+    const CHEST_ORDER = ["wood", "silver", "gold", "royal"];
+    const MAX_CHESTS = 30, DUST_CHESTS = 3, CHEST_DUST = [20, 50];
+    const WOOD_WIN = 0.3, WOOD_3 = 0.5;     // a 🪵 for a win after your first of the day (★★★: more often)
+    function addChest(p, t) { if (!Object.prototype.hasOwnProperty.call(CHESTS, t) || p.chests.length >= MAX_CHESTS) return null; const c = { id: "c" + p.nextCid++, t }; p.chests.push(c); return c; }
+    const unitPool = (cat, rarity) => Object.values(cat).filter(c => c.rarity === rarity).sort((a, b) => (a.key < b.key ? -1 : 1));
+    function rollRarity(r, pool) { let x = r(); for (const [k, w] of pool) { x -= w; if (x < 0) return k; } return pool[pool.length - 1][0]; }
+    function openChest(cat, p, id, rnd, now) {
+        const at = p.chests.findIndex(c => c.id === id);
+        if (at < 0) throw new Error("You don't have that chest.");
+        const r = rnd || Math.random, t = p.chests[at].t, C = CHESTS[t], best = bestStage(p);
+        p.chests.splice(at, 1);
+        const out = { id, t, crowns: Math.round((C.crowns[0] + C.crowns[1] * best) * (1 + 0.5 * r())), stones: C.stones[0] + Math.floor(r() * (C.stones[1] - C.stones[0] + 1)), units: [], site: {} };
+        const keys = [], one = (rarity) => { const list = unitPool(cat, rarity); if (list.length) keys.push(list[Math.floor(r() * list.length)].key); };
+        if (r() < C.unit) one(rollRarity(r, C.pool));
+        if (C.more) one(C.more);
+        const today = sgDay(now);
+        if (!p.dust || p.dust.day !== today) p.dust = { day: today, n: 0 };
+        if (p.dust.n < DUST_CHESTS) { p.dust.n++; out.site.stardust = CHEST_DUST[0] + Math.floor(r() * (CHEST_DUST[1] - CHEST_DUST[0] + 1)); }
+        p.crowns += out.crowns; p.stones += out.stones;
+        out.units = keys.map(k => addUnit(p, k));
+        out.missions = bump(p, "chest", 1);
+        return out;
+    }
+    // what a chest's opening shows the page
+    const chestView = (o) => ({ id: o.id, t: o.t, crowns: o.crowns, stones: o.stones, units: o.units.map(u => ({ id: u.id, k: u.k })), site: o.site });
 
     /* ---------------- a simple player (for the tests and the tuning) ---------------- */
     // places its squad on the pads that reach the most road (melee units: where they reach the most), then upgrades
@@ -707,6 +884,8 @@
         placeCost, upgradeCost, bounty, waveBonus, abCd, towerOn, towerById, aimOf, input, cleanLog, replay,
         capOf, starsOf, xpNeed, xpToReach, levelCost, power, perksOf, mergeXp, stageHp, stagePay, firstBonus,
         newAccount, cleanAccount, addUnit, unitOf, stageOpen, totalStars, pickStarter, canLevel, levelUp, canAscend, ascend, merge, startMatch, quitMatch, rewardsFor, finishMatch, resultView, suggestedLevel, view,
+        LANDS, PER_LAND, MISSIONS, MISSION_COUNT, DAILY_POOL, WEEKLY_POOL, DAILY_FIRST, DAILY_ALL_PAY, WEEKLY_MISSION_PAY, WEEKLY_ALL_PAY, SITE, CHESTS, CHEST_ORDER, MAX_CHESTS, DUST_CHESTS, CHEST_DUST, WOOD_WIN, WOOD_3,
+        enemySpeed, enemyStats, sgWeek, missionsFor, rollQuests, bump, grant, claimMission, dailyMissionPay, bestStage, addChest, openChest, chestView, unitPool, cleanQ,
         autoPlay, simulate, bestSquad
     };
 });
