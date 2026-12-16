@@ -1235,11 +1235,15 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
        (event) each tick. ---------------- */
     // a little random from a number (the map's trees and stones: the same each time)
     const seeded = (n) => { let a = n >>> 0 || 1; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
-    // 🎨 each chapter's ground: 🌲 green woods, 🌋 ash and embers, ❄️ snow
+    // 🎨 each land's ground: 🌲 green woods, 🌋 ash and embers, ❄️ snow, 🏜️ sand (few trees, more rocks), 🍄 a glowing
+    // fen, 🌌 a night of crystals (trees: how many; ember: little glowing bits on the ground)
     const TD_THEMES = {
         green: { bg: "#0f1716", base: "#121a14", dirt: "#2a2218", grass: [["#3f6b35", "#38612f"], ["#2f5228", "#2b4a25"]], road: "#8a6a43", speck: "#a58457", edge: "#7b7d86", trunk: "#5a3d24", leaf: ["#24502a", "#2f6634"], rock: "#6c6a74" },
         ash: { bg: "#170f0d", base: "#1a1210", dirt: "#2a1a14", grass: [["#4a3b34", "#43352e"], ["#33261f", "#2e221c"]], road: "#5c4a40", speck: "#7d5c48", edge: "#57505c", trunk: "#2e2420", leaf: ["#3a2e2a", "#4a3a34"], rock: "#3e3842", ember: "#ff6a2a" },
-        frost: { bg: "#121a24", base: "#1d2733", dirt: "#4a5a6c", grass: [["#dfe8f2", "#d3deea"], ["#b4c2d3", "#aab9cb"]], road: "#8e98a8", speck: "#b0bac8", edge: "#7c8796", trunk: "#4a3a2c", leaf: ["#2c4a44", "#eef4fa"], rock: "#8a94a4" }
+        frost: { bg: "#121a24", base: "#1d2733", dirt: "#4a5a6c", grass: [["#dfe8f2", "#d3deea"], ["#b4c2d3", "#aab9cb"]], road: "#8e98a8", speck: "#b0bac8", edge: "#7c8796", trunk: "#4a3a2c", leaf: ["#2c4a44", "#eef4fa"], rock: "#8a94a4" },
+        sand: { bg: "#1f170e", base: "#2a1f12", dirt: "#5a4630", grass: [["#d9b877", "#d0ae6b"], ["#b8965a", "#ad8c51"]], road: "#9c7a4c", speck: "#b89464", edge: "#8a7458", trunk: "#6b4f2e", leaf: ["#4f7a3a", "#6a8f45"], rock: "#a08060", trees: 0.12, rocks: 0.22 },
+        swamp: { bg: "#0b120e", base: "#101812", dirt: "#26281a", grass: [["#3d4a2e", "#37432a"], ["#2a3420", "#26301d"]], road: "#4a3f2c", speck: "#5f5238", edge: "#4a5048", trunk: "#3a2e22", leaf: ["#2f3d26", "#46552e"], rock: "#4a4e48", ember: "#9cff6a" },
+        void: { bg: "#0b0918", base: "#130f28", dirt: "#2a2244", grass: [["#3a3466", "#35305e"], ["#272248", "#231f42"]], road: "#5c5488", speck: "#8a80c0", edge: "#6a62a0", trunk: "#2a2440", leaf: ["#5a4aa8", "#7a6ad0"], rock: "#4a4470", ember: "#c8a8ff", trees: 0.3 }
     };
     function tdMeshes(eng, map, themeName) {
         const TH = TD_THEMES[themeName] || TD_THEMES.green;
@@ -1283,7 +1287,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             if (Math.abs(rr - first[1]) <= 1 && c < 0) continue; if (Math.abs(rr - last[1]) <= 1.5 && c >= map.cols) continue; // (the portal and the gate)
             free.push([c, rr]);
         }
-        const trees = free.filter(() => r() < 0.45), rocks = free.filter(() => r() < 0.12);
+        const trees = free.filter(() => r() < (TH.trees || 0.45)), rocks = free.filter(() => r() < (TH.rocks || 0.12));
         const T = trees.map(([c, rr]) => [c - X0 + (r() - 0.5) * 0.4, rr - Z0 + (r() - 0.5) * 0.4, 0.75 + r() * 0.5]);
         add(TH.trunk, g => T.forEach(([x, z, s]) => g.cyl(0.06 * s, 0.09 * s, 0.5 * s, 6, at(x, 0.25 * s, z))));
         add(TH.leaf[0], g => T.forEach(([x, z, s]) => g.cyl(0, 0.42 * s, 0.7 * s, 7, at(x, 0.72 * s, z)).cyl(0, 0.32 * s, 0.55 * s, 7, at(x, 1.08 * s, z))));

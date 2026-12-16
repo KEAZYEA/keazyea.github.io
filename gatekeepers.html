@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
     <title>Gatekeepers</title>
-    <meta name="description" content="Gatekeepers: a tower-defence game with the troops and heroes you know — collect them, level them up, and hold the road across 30 stages.">
+    <meta name="description" content="Gatekeepers: a tower-defence game with the troops and heroes you know — collect them, level them up, and hold the road across 60 stages.">
     <link rel="icon" href="images/KIH.jpg">
     <style>
         :root { --ink: #f3efff; --dim: #b9b2dc; --panel: rgba(24, 21, 44, 0.92); --card: #221d3d; --line: rgba(255, 255, 255, 0.14); --gold: #ffd24a; --red: #ff5a6a; --green: #6fe39a; --blue: #8fd8ff;
@@ -31,26 +31,93 @@
         .coin { display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-weight: 900; font-size: .8rem; white-space: nowrap; }
         .note { color: var(--dim); font-size: .76rem; text-align: center; margin: 0; }
         .h2 { margin: 6px 2px 0; font-size: .82rem; color: var(--dim); font-weight: 900; letter-spacing: .5px; text-transform: uppercase; }
-        /* 🏠 home */
-        .next { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 18px; border: 1px solid rgba(255, 210, 74, 0.5); background: linear-gradient(120deg, rgba(255, 210, 74, 0.2), rgba(24, 21, 44, 0.95) 70%); cursor: pointer; text-align: left; }
-        .next .ic { font-size: 2.2rem; } .next b { display: block; font-size: 1.08rem; } .next small { display: block; color: var(--dim); font-size: .76rem; margin-top: 3px; }
-        .next .btn { margin-left: auto; flex-shrink: 0; }
-        .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .tile { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; text-align: left; min-width: 0; position: relative; }
-        .tile .ic { font-size: 1.7rem; flex-shrink: 0; } .tile b { display: block; font-size: .92rem; } .tile small { display: block; color: var(--dim); font-size: .72rem; margin-top: 2px; }
-        .tile.daily { border-color: rgba(143, 216, 255, 0.45); background: linear-gradient(120deg, rgba(90, 168, 255, 0.16), rgba(24, 21, 44, 0.92)); }
+        /* 🏠 home: the 3D road behind (a match playing by itself), a land's winding path of stages, ⚔️ Battle in the middle */
+        .home-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .home-bg .w3-ov { display: none; } .home-bg canvas { filter: brightness(.7) saturate(.85); }
+        .home-shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(13, 11, 26, 0.88), rgba(13, 11, 26, 0.36) 24%, rgba(13, 11, 26, 0.42) 70%, rgba(13, 11, 26, 0.92)), radial-gradient(ellipse at 50% 50%, rgba(13, 11, 26, 0.12), rgba(13, 11, 26, 0.62) 80%); }
+        .home { position: relative; z-index: 2; max-width: 1000px; margin: 0 auto; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 4px; padding: calc(6px + var(--st)) calc(10px + var(--sr)) calc(8px + var(--sb)) calc(10px + var(--sl)); }
+        .home .top { position: static; margin: 0; padding: 0; background: none; border: 0; }
+        .home .top h1 { text-shadow: 0 2px 6px #000; }
+        .land { display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .land h2 { margin: 0; min-width: 0; text-align: center; font-size: 1.05rem; text-shadow: 0 2px 6px #000; white-space: nowrap; } .land h2 small { display: block; color: var(--dim); font-size: .7rem; font-weight: 800; }
+        .land .icon-btn:disabled { opacity: .25; cursor: default; }
+        .path { position: relative; flex: 1; min-height: 150px; }
+        .path svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+        .path svg path { fill: none; stroke: rgba(255, 226, 122, 0.5); stroke-width: 4; stroke-dasharray: 1 11; stroke-linecap: round; }
+        .path svg path.done { stroke: #ffd24a; stroke-dasharray: none; stroke-width: 5; filter: drop-shadow(0 0 4px rgba(255, 210, 74, 0.6)); }
+        .node { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; padding: 0; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.4); background: radial-gradient(circle at 35% 30%, #4a4278, #1f1a3a); font-weight: 900; font-size: 1.05rem; cursor: pointer; display: grid; place-items: center; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6); }
+        .node .s3 { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1px; font-size: .66rem; color: var(--gold); letter-spacing: -1px; white-space: nowrap; text-shadow: 0 1px 2px #000; } .node .s3 i { color: #6a6488; font-style: normal; }
+        .node.done { border-color: #fff1a8; background: radial-gradient(circle at 35% 30%, #ffe27a, #c98a00); color: #2a1c00; }
+        .node.cur { border-color: #fff; background: radial-gradient(circle at 35% 30%, #8fd8ff, #3a6fd6); animation: nodePulse 1.4s ease-in-out infinite; }
+        .node.locked { background: #1a1730; color: #6a6488; border-color: rgba(255, 255, 255, 0.14); font-size: .85rem; }
+        .node.boss { width: 62px; height: 62px; margin: -31px 0 0 -31px; font-size: 1.2rem; border-width: 4px; }
+        .node .gift { position: absolute; top: -9px; right: -9px; font-size: .95rem; }
+        .node .bossic { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 1rem; }
+        @keyframes nodePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(143, 216, 255, 0.75), 0 4px 10px rgba(0, 0, 0, 0.6); } 50% { box-shadow: 0 0 0 12px rgba(143, 216, 255, 0), 0 4px 10px rgba(0, 0, 0, 0.6); } }
+        .dockbar { display: flex; align-items: flex-end; justify-content: center; gap: 7px; }
+        .side { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 62px; padding: 7px 6px 6px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 900; font-size: .7rem; }
+        .side .ic { font-size: 1.45rem; line-height: 1.1; } .side small { color: var(--green); font-size: .62rem; }
+        .side .dot { right: -5px; top: -6px; }
+        .battle { position: relative; min-width: 180px; padding: 10px 22px 9px; margin: 0 4px; border-radius: 20px; border: 2px solid #fff3b0; background: linear-gradient(180deg, #ffe27a, #ffb02e 60%, #e08a00); color: #2a1600; font-weight: 900; font-size: 1.35rem; letter-spacing: 1px; cursor: pointer; box-shadow: 0 6px 0 #9a5c00, 0 10px 26px rgba(255, 176, 46, 0.45); animation: battleGlow 1.8s ease-in-out infinite; }
+        .battle small { display: block; max-width: 230px; font-size: .7rem; font-weight: 900; letter-spacing: 0; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .battle:active { transform: translateY(4px); box-shadow: 0 2px 0 #9a5c00, 0 6px 16px rgba(255, 176, 46, 0.4); }
+        @keyframes battleGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.13); } }
         .dot { position: absolute; right: 8px; top: 8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--green); color: #0f2a1a; font-weight: 900; font-size: .7rem; display: grid; place-items: center; }
-        .chaps { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-        .chap { flex: 1; min-width: 120px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); cursor: pointer; text-align: left; }
-        .chap b { display: block; font-size: .86rem; } .chap small { color: var(--dim); font-size: .7rem; font-weight: 800; }
-        .chap.on { border-color: var(--gold); background: rgba(255, 210, 74, 0.12); } .chap.locked { opacity: .5; }
-        .stages { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-        .stage-b { position: relative; padding: 9px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); text-align: left; cursor: pointer; min-height: 70px; }
-        .stage-b .n { font-size: .66rem; color: var(--dim); font-weight: 800; } .stage-b b { display: block; font-size: .86rem; margin: 2px 0 3px; }
-        .stage-b .stars3 { color: var(--gold); letter-spacing: 1px; font-size: .86rem; } .stage-b .stars3 i { color: #4b4566; font-style: normal; }
-        .stage-b.locked { opacity: .42; cursor: default; } .stage-b.cur { border-color: var(--gold); box-shadow: 0 0 10px rgba(255, 210, 74, 0.3); }
-        .stage-b .gift { position: absolute; right: 7px; top: 7px; font-size: .9rem; }
-        .stage-b .lvl { position: absolute; right: 8px; bottom: 7px; font-size: .64rem; color: var(--dim); font-weight: 800; }
+        @media (max-width: 560px) { .side { min-width: 50px; padding: 6px 4px 5px; font-size: .62rem; } .side .ic { font-size: 1.25rem; } .battle { min-width: 0; flex: 1; padding: 9px 10px 8px; font-size: 1.1rem; } }
+        @media (max-height: 420px) { .node { width: 42px; height: 42px; margin: -21px 0 0 -21px; font-size: .92rem; } .node.boss { width: 52px; height: 52px; margin: -26px 0 0 -26px; } .side .ic { font-size: 1.2rem; } .battle { font-size: 1.15rem; padding: 8px 18px 7px; } .land h2 { font-size: .95rem; } }
+        /* 👹 a stage's enemies */
+        .foes { display: grid; gap: 5px; margin-top: 6px; }
+        .foe { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+        .foe img { width: 42px; height: 42px; flex-shrink: 0; border-radius: 9px; object-fit: cover; border: 2px solid var(--c, var(--common)); }
+        .foe b { display: block; font-size: .82rem; } .foe b small { color: var(--dim); font-weight: 800; }
+        .foe .st { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; font-size: .7rem; color: var(--dim); font-weight: 800; } .foe .st b { display: inline; color: var(--ink); font-size: .72rem; }
+        .foe.boss { border-color: rgba(255, 90, 106, 0.6); background: rgba(255, 90, 106, 0.1); }
+        .tagb { margin-left: 5px; padding: 1px 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: .58rem; vertical-align: 1px; }
+        /* 📜 missions */
+        .tabs { display: flex; gap: 6px; }
+        .tab { position: relative; flex: 1; padding: 9px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 900; font-size: .88rem; cursor: pointer; }
+        .tab.on { border-color: var(--gold); background: rgba(255, 210, 74, 0.14); }
+        .resets { text-align: center; color: var(--dim); font-size: .74rem; margin: 0; }
+        .bigchest { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 74, 0.45); background: linear-gradient(120deg, rgba(255, 210, 74, 0.16), rgba(24, 21, 44, 0.95) 70%); }
+        .bigchest .mid { flex: 1; min-width: 0; } .bigchest b { display: block; font-size: .92rem; } .bigchest small { display: block; color: var(--dim); font-size: .74rem; margin-top: 2px; }
+        .mis { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+        .mis .ic { width: 30px; flex-shrink: 0; font-size: 1.4rem; text-align: center; } .mis .mid { flex: 1; min-width: 0; } .mis b { display: block; font-size: .88rem; } .mis .pay { color: var(--dim); font-size: .7rem; margin-top: 3px; }
+        .mis .bar, .bigchest .bar { height: 12px; margin: 5px 0 0; } .mis .bar span, .bigchest .bar span { line-height: 12px; font-size: .6rem; }
+        .mis.ready { border-color: var(--green); background: rgba(111, 227, 154, 0.08); } .mis.claimed { opacity: .5; }
+        .mis .btn, .bigchest .btn { flex-shrink: 0; }
+        .misdone { margin: 6px 0 0; padding: 6px 10px; border-radius: 12px; background: rgba(111, 227, 154, 0.1); border: 1px solid rgba(111, 227, 154, 0.4); color: var(--ink); font-size: .78rem; font-weight: 800; }
+        /* 🧰 chests (drawn: a lid, a box, a lock — each kind its own colours) */
+        .chest { --a: #a8703a; --b: #5e3a18; --m: #d8b46a; position: relative; display: inline-block; flex-shrink: 0; width: 56px; height: 46px; }
+        .chest i { position: absolute; display: block; }
+        .chest .lid { left: 0; right: 0; top: 0; height: 19px; border-radius: 12px 12px 3px 3px; background: linear-gradient(180deg, var(--a), var(--b)); border: 2px solid var(--m); transform-origin: 15% 100%; }
+        .chest .box { left: 0; right: 0; bottom: 0; height: 29px; border-radius: 3px 3px 7px 7px; background: linear-gradient(180deg, var(--a), var(--b)); border: 2px solid var(--m); }
+        .chest .lock { left: 50%; top: 13px; width: 11px; height: 13px; margin-left: -5.5px; border-radius: 3px; background: var(--m); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+        .chest.silver { --a: #d6dee8; --b: #7d8898; --m: #f4f8fc; } .chest.gold { --a: #ffd24a; --b: #c98a00; --m: #fff1a8; } .chest.royal { --a: #b46bff; --b: #4e2290; --m: #ffd24a; }
+        .chest.big { transform: scale(2.4); }
+        .chests { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+        .ch { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 900; font-size: .72rem; }
+        .ch:hover .chest { animation: wobble .5s ease-in-out; }
+        .odds { display: grid; gap: 6px; }
+        .odd { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); }
+        .odd b { display: block; font-size: .84rem; } .odd small { display: block; color: var(--dim); font-size: .72rem; margin-top: 2px; }
+        .gotchest { display: flex; align-items: center; gap: 14px; margin: 8px 0; padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 74, 0.45); background: rgba(255, 210, 74, 0.08); animation: glowIn .8s ease-out; }
+        .gotchest b { display: block; } .gotchest small { color: var(--dim); font-size: .74rem; }
+        .opening { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: calc(16px + var(--st)) 16px calc(16px + var(--sb)); background: rgba(6, 4, 14, 0.92); overflow-y: auto; }
+        .opening > :first-child { margin-top: auto; } .opening > :last-child { margin-bottom: auto; } /* (centred — and on a short screen it scrolls, the top never cut off) */
+        .op-stage { position: relative; width: 200px; height: 150px; flex-shrink: 0; display: grid; place-items: center; }
+        .op-stage .rays { position: absolute; left: 50%; top: 50%; width: 280px; height: 280px; margin: -140px 0 0 -140px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 226, 122, 0.32) 0 10deg, transparent 10deg 30deg); opacity: 0; transition: opacity .4s; animation: spin 7s linear infinite; }
+        .opening .chest.big { animation: shake .45s ease-in-out infinite; }
+        .opening.open .rays { opacity: 1; } .opening.open .chest.big { animation: none; }
+        .opening.open .chest .lid { transform: translate(-6px, -22px) rotate(-32deg); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+        .op-title { font-size: 1.1rem; text-align: center; }
+        .prizes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 560px; }
+        .prize { padding: 8px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); font-weight: 900; animation: glowIn .45s ease-out both; }
+        .prizes .newu { margin: 0; padding: 8px 12px; }
+        @media (max-height: 460px) { .op-stage { height: 104px; } .chest.big { transform: scale(1.7); } .opening .chest.big { animation-name: shakeS; } .op-stage .rays { width: 200px; height: 200px; margin: -100px 0 0 -100px; } }
+        @keyframes shakeS { 0%, 100% { transform: scale(1.7) rotate(0); } 25% { transform: scale(1.7) rotate(-7deg); } 75% { transform: scale(1.7) rotate(7deg); } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes shake { 0%, 100% { transform: scale(2.4) rotate(0); } 25% { transform: scale(2.4) rotate(-7deg); } 75% { transform: scale(2.4) rotate(7deg); } }
+        @keyframes wobble { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-8deg); } 70% { transform: rotate(8deg); } }
         /* 🧙 units */
         .filters { display: flex; flex-wrap: wrap; gap: 5px; }
         .f { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); font-weight: 800; font-size: .74rem; cursor: pointer; }
@@ -186,7 +253,7 @@
         .rotate b { display: block; font-size: 1.2rem; margin-top: 10px; } .rotate small { display: block; color: var(--dim); margin-top: 4px; }
         .rot-ic { display: inline-block; font-size: 3rem; animation: rotIt 2s ease-in-out infinite; } @keyframes rotIt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
         @media (orientation: portrait) and (pointer: coarse) and (max-width: 900px) { body.playing .rotate { display: flex; } }
-        @media (prefers-reduced-motion: reduce) { .w3-num, .w3-label, .banner, .card.tap, .w3-cd.tap, .newu { animation-duration: .01s !important; } }
+        @media (prefers-reduced-motion: reduce) { .w3-num, .w3-label, .banner, .card.tap, .w3-cd.tap, .newu, .node.cur, .battle, .prize, .op-stage .rays, .opening .chest.big { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
     </style>
 </head>
 <body>
@@ -232,7 +299,7 @@
     const LKEY = "kih_gatekeepers_local";
     function localApi(action, b) {
         let raw = null; try { raw = JSON.parse(localStorage.getItem(LKEY)); } catch (e) { }
-        const p = GK.cleanAccount(raw), now = Date.now();
+        const now = Date.now(), p = GK.rollQuests(GK.cleanAccount(raw), now);
         if (action === "gkGet") return { ok: true, me: GK.view(p), day: GK.sgDay(now) };
         let out = {};
         try {
@@ -243,16 +310,27 @@
             else if (action === "gkLevel") { const r = GK.levelUp(p, b.unit, b.n); out = { levels: r.levels, spent: r.crowns }; }
             else if (action === "gkAscend") GK.ascend(p, b.unit);
             else if (action === "gkMerge") out = { xp: GK.merge(cat, p, b.unit, b.fodder).xp };
+            else if (action === "gkClaim") { const r = GK.claimMission(p, b.kind, b.i, now); out = { claimed: { crowns: r.crowns, stones: r.stones, xp: r.xp, chest: r.chest, site: r.site } }; }
+            else if (action === "gkOpen") { const ids = b.chest === "all" ? p.chests.map(c => c.id) : [b.chest]; if (!ids.length) throw new Error("You haven't any chests."); out = { opened: ids.map(id => GK.chestView(GK.openChest(cat, p, id, Math.random, now))) }; }
             else throw new Error("Unknown action.");
         } catch (e) { const x = new Error(e.message); x.status = 400; throw x; }
         try { localStorage.setItem(LKEY, JSON.stringify(p)); } catch (e) { }
         return { ok: true, ...out, me: GK.view(p) };
     }
     async function api(action, payload) {
+        const before = doneMissions(me);
         const r = LOCAL ? localApi(action, payload || {}) : await A.gatekeepers(action, payload || {});
         if (r && r.me) { me = r.me; remember(); }
         if (r && r.day) day = r.day;
+        if (action !== "gkGet" && action !== "gkFinish") { const now = doneMissions(me), fresh = [...now.keys()].filter(k => !before.has(k)); if (fresh.length) setTimeout(() => toast(`📜 Mission done: ${now.get(fresh[0])}`), 900); }
         return r;
+    }
+    // 📜 the missions finished (claimed or not): key → what it was
+    function doneMissions(m) {
+        const out = new Map();
+        if (!m || !m.q) return out;
+        ["d", "w"].forEach(kind => { const Q = m.q[kind]; if (Q) GK.missionsFor(kind, Q.key).forEach((x, i) => { if (Q.p[i] >= x.n) out.set(kind + Q.key + i, GK.MISSIONS[x.k].text(x.n)); }); });
+        return out;
     }
     // (the Games page's card shows your ★ — from the last time you played here)
     function remember() { if (LOCAL || !me) return; try { localStorage.setItem("kih_gatekeepers_card", JSON.stringify({ stars: GK.totalStars(me), units: me.units.length })); } catch (e) { } }
@@ -275,13 +353,13 @@
     // where a unit you haven't got comes from
     function whereFrom(k) {
         const n = Object.keys(GK.DROPS).find(s => GK.DROPS[s] === k);
-        if (n) return `🎁 Clear stage ${n} for the first time`;
-        return "🧰 From chests — coming soon";
+        if (n) return `🎁 Clear stage ${n} for the first time — or find it in a 🧰 chest`;
+        return `🧰 From chests — ${RARITY[cat[k].rarity]} ones are in ${({ common: "🪵 Wooden and 🥈 Silver", rare: "🥈 Silver, 🥇 Golden and 👑 Royal", epic: "🥇 Golden and 👑 Royal", legendary: "🥇 Golden and 👑 Royal", mythic: "👑 Royal" })[cat[k].rarity] || "chests"} chests`;
     }
 
     /* ---------------- screens ---------------- */
-    let screen = "loading", chapter = 1, ufilter = "all", unitId = null, pickFor = null, squadSel = [], preview = null, starterPick = null, view = null, st = null;
-    function show(html, keepScroll) { dropPreview(); $("app").innerHTML = html; if (!keepScroll) window.scrollTo(0, 0); }
+    let screen = "loading", land = null, mtab = "d", demo = null, ufilter = "all", unitId = null, pickFor = null, squadSel = [], preview = null, starterPick = null, view = null, st = null;
+    function show(html, keepScroll) { dropPreview(); stopDemo(); $("app").innerHTML = html; if (!keepScroll) window.scrollTo(0, 0); }
     function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2000); }
     function sheet(html) { $("sheet").innerHTML = html; $("sheetBg").hidden = false; }
     function closeSheet() { $("sheetBg").hidden = true; $("sheet").innerHTML = ""; delete $("sheetBg").dataset.stay; }
@@ -315,26 +393,184 @@
                 <div class="row" style="display:flex;margin-top:10px"><button type="button" class="btn go" id="chooseBtn" style="flex:1">✔ Choose ${esc(c.name)}</button></div></div></div></div>`);
         model($("stModel"), c);
     }
-    // 🏠 home: your next stage, today's map, your heroes, the chapters
+    // 🏠 home: a land's winding path of stages (tap one: its enemies), ⚔️ Battle (your next stage, with your squad),
+    // 📜 missions, 🧰 chests, 📅 today's map, 🧙 heroes — and behind it all, your squad holding that land's road in 3D
+    const nextStage = () => GK.STAGES.map((_, i) => i + 1).find(n => !me.stars[n]) || null;
+    const firstOf = (L) => (L - 1) * GK.PER_LAND + 1;
+    const landStars = (L) => { let t = 0; for (let n = firstOf(L); n < firstOf(L + 1); n++) t += me.stars[n] | 0; return t; };
+    const readyMissions = () => ["d", "w"].reduce((t, kind) => { const Q = me.q && me.q[kind]; if (!Q) return t; return t + GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0); }, 0);
+    const squadUnits = () => (me.squad.length ? me.squad : GK.bestSquad(cat, me)).map(myUnit).filter(Boolean);
     function renderHome() {
         screen = "home"; document.body.classList.remove("playing");
-        const next = GK.STAGES.map((_, i) => i + 1).find(n => !me.stars[n]) || null;
-        if (chapter == null) chapter = next ? GK.STAGES[next - 1].chapter : GK.CHAPTERS.length;
-        const dL = GK.levelInfo("d:" + day).L, d = me.daily && me.daily.day === day ? me.daily : null;
-        const growable = me.units.filter(canGrow).length, total = GK.totalStars(me);
-        const nx = next ? GK.STAGES[next - 1] : null, drop = next && GK.DROPS[next];
-        const ch = GK.CHAPTERS[chapter - 1];
-        show(`<div class="menu">${topBar("🏯 Gatekeepers", `★ ${total}/${GK.STAGES.length * 3}${LOCAL ? " · 🧪 practice (this device)" : ""}`)}
-            ${nx ? `<button type="button" class="next" data-stage="${next}"><span class="ic">${GK.CHAPTERS[nx.chapter - 1].icon}</span><span><b>Stage ${next} · ${esc(nx.name)}</b><small>${nx.foes.map(f => FACTION_ICON[f]).join("")} ${nx.waves} waves · suggested Lv ${GK.suggestedLevel(next)}+${drop && cat[drop] ? ` · 🎁 ${esc(cat[drop].name)} joins you` : ""}</small></span><span class="btn go">▶ Play</span></button>`
-                : `<div class="next"><span class="ic">🏆</span><span><b>Every stage cleared!</b><small>Go back for ★★★ — and play today's map</small></span></div>`}
-            <div class="tiles"><button type="button" class="tile daily" id="dailyBtn"><span class="ic">📅</span><span><b>Today's map</b><small>${esc(dL.name.replace(/^📅 /, ""))} · the same for everyone</small><small>${d && d.paid ? `Done today ${stars3(d.stars)} — again for a little` : "👑 +300 · ✴️ +5 for a win, once a day"}</small></span></button>
-                <button type="button" class="tile" id="heroesBtn"><span class="ic">🧙</span><span><b>Heroes</b><small>${me.units.length} units · ${ownedKeys().size}/${Object.keys(cat).length} found</small><small>${growable ? "⬆ ready to grow" : "Level them up with 👑"}</small></span>${growable ? `<span class="dot">${growable}</span>` : ""}</button></div>
-            <div class="chaps">${GK.CHAPTERS.map(C => { const first = (C.n - 1) * 10 + 1, open = GK.stageOpen(me, first), s = GK.STAGES.reduce((t, x, i) => t + (x.chapter === C.n ? (me.stars[i + 1] | 0) : 0), 0);
-                return `<button type="button" class="chap${C.n === chapter ? " on" : ""}${open ? "" : " locked"}" data-chap="${C.n}"><b>${C.icon} ${esc(C.name)}</b><small>${open ? `★ ${s}/30` : `🔒 clear stage ${first - 1}`}</small></button>`; }).join("")}</div>
-            <div class="stages">${GK.STAGES.map((L, i) => ({ L, n: i + 1 })).filter(x => x.L.chapter === chapter).map(({ L, n }) => { const s = me.stars[n] | 0, open = GK.stageOpen(me, n), dk = GK.DROPS[n];
-                return `<button type="button" class="stage-b${open ? "" : " locked"}${n === next ? " cur" : ""}" data-stage="${n}">${dk && !s ? `<span class="gift" title="A unit joins you">🎁</span>` : ""}<span class="n">STAGE ${n}</span><b>${open ? "" : "🔒 "}${esc(L.name)}</b><span class="stars3">${stars3(s)}</span><span class="lvl">Lv ${GK.suggestedLevel(n)}+</span></button>`; }).join("")}</div>
-            <p class="note">${ch.icon} ${esc(ch.name)} · ★★★ keep every ❤️ · Matches give XP — level your units up with 👑 in 🧙 Heroes</p>
+        const next = nextStage();
+        if (land == null) land = next ? GK.STAGES[next - 1].chapter : GK.LANDS;
+        const C = GK.CHAPTERS[land - 1], nx = next ? GK.STAGES[next - 1] : null, d = me.daily && me.daily.day === day ? me.daily : null;
+        const growable = me.units.filter(canGrow).length, ready = readyMissions(), open = GK.stageOpen(me, firstOf(land));
+        show(`<div class="home-bg" id="homeBg"></div><div class="home-shade"></div><div class="home" id="home">
+            ${topBar("🏯 Gatekeepers", `★ ${GK.totalStars(me)}/${GK.STAGES.length * 3}${LOCAL ? " · 🧪 practice (this device)" : ""}`)}
+            <div class="land"><button type="button" class="icon-btn" id="landPrev" aria-label="The land before"${land <= 1 ? " disabled" : ""}>‹</button>
+                <h2>${C.icon} ${esc(C.name)}<small>Land ${land} of ${GK.LANDS} · ${open ? `★ ${landStars(land)}/${GK.PER_LAND * 3}` : `🔒 clear stage ${firstOf(land) - 1}`}</small></h2>
+                <button type="button" class="icon-btn" id="landNext" aria-label="The next land"${land >= GK.LANDS ? " disabled" : ""}>›</button></div>
+            <div class="path" id="path"></div>
+            <div class="dockbar">
+                <button type="button" class="side" id="missionsBtn"><span class="ic">📜</span>Missions${ready ? `<span class="dot">${ready}</span>` : ""}</button>
+                <button type="button" class="side" id="chestsBtn"><span class="ic">🧰</span>Chests${me.chests.length ? `<span class="dot">${me.chests.length}</span>` : ""}</button>
+                <button type="button" class="battle" id="battleBtn">${nx ? `⚔️ BATTLE<small>Stage ${next} · ${esc(nx.name)}</small>` : `📅 BATTLE<small>Every stage cleared — today's map</small>`}</button>
+                <button type="button" class="side" id="dailyBtn"><span class="ic">📅</span>Daily${d && d.paid ? `<small>✓ done</small>` : `<span class="dot">!</span>`}</button>
+                <button type="button" class="side" id="heroesBtn"><span class="ic">🧙</span>Heroes${growable ? `<span class="dot">${growable}</span>` : ""}</button>
+            </div>
         </div>`);
+        drawPath();
+        startDemo();
+    }
+    // the land's 10 stages along a winding road (across the screen, or up it on a tall one); cleared: gold
+    function drawPath() {
+        const host = $("path"); if (!host) return;
+        const w = host.clientWidth, h = host.clientHeight, wide = w >= h, first = firstOf(land), next = nextStage();
+        const P = [...Array(GK.PER_LAND).keys()].map(i => { const t = i / (GK.PER_LAND - 1), wave = Math.sin(t * Math.PI * 2.5);
+            return wide ? [w * (0.06 + 0.88 * t), h * (0.5 + 0.3 * wave)] : [w * (0.5 + 0.32 * wave), h * (0.94 - 0.86 * t)]; });
+        const curve = (list) => list.map((p, i) => { if (!i) return `M${p[0].toFixed(1)},${p[1].toFixed(1)}`; const q = list[i - 1], mx = ((q[0] + p[0]) / 2).toFixed(1), my = ((q[1] + p[1]) / 2).toFixed(1);
+            return wide ? `C${mx},${q[1].toFixed(1)} ${mx},${p[1].toFixed(1)} ${p[0].toFixed(1)},${p[1].toFixed(1)}` : `C${q[0].toFixed(1)},${my} ${p[0].toFixed(1)},${my} ${p[0].toFixed(1)},${p[1].toFixed(1)}`; }).join(" ");
+        let cleared = 0; while (cleared < GK.PER_LAND && me.stars[first + cleared]) cleared++;
+        host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${curve(P)}"/>${cleared ? `<path class="done" d="${curve(P.slice(0, Math.min(GK.PER_LAND, cleared + 1)))}"/>` : ""}</svg>`
+            + P.map((p, i) => { const n = first + i, s = me.stars[n] | 0, open = GK.stageOpen(me, n), boss = n % GK.PER_LAND === 0, dk = GK.DROPS[n];
+                return `<button type="button" class="node${s ? " done" : ""}${n === next ? " cur" : ""}${open ? "" : " locked"}${boss ? " boss" : ""}" data-node="${n}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px" aria-label="Stage ${n}">${boss ? `<span class="bossic">👹</span>` : ""}${open ? n : "🔒"}${dk && !s && cat[dk] ? `<span class="gift" title="${esc(cat[dk].name)} joins you">🎁</span>` : ""}${open ? `<span class="s3">${stars3(s)}</span>` : ""}</button>`; }).join("");
+    }
+    // 🎬 behind the home: your squad holding a stage of this land by itself (dimmed), a new one each time it ends
+    function stopDemo() { if (!demo) return; cancelAnimationFrame(demo.raf); clearTimeout(demo.again); try { demo.view.destroy(); } catch (e) { } demo = null; }
+    function startDemo() {
+        stopDemo();
+        const host = $("homeBg"); if (!host || !window.Warband3D || !window.Warband3D.supported()) return;
+        const next = nextStage(), n = next && GK.STAGES[next - 1].chapter === land ? next : firstOf(land) + Math.floor(Math.random() * GK.PER_LAND);
+        const sq = squadUnits().map(u => ({ k: u.k, lv: u.lv, asc: u.asc }));
+        let g, v;
+        try { g = GK.newGame(cat, n, sq.length ? sq : GK.START_TROOPS); v = window.Warband3D.td(host, { cat, map: g.L.map, theme: GK.CHAPTERS[g.L.chapter - 1].theme, abilityIconOf: abIcon, onTap: () => { } }); }
+        catch (e) { return; }
+        const at = (x) => GK.posAt(g.L.map, x), me2 = { view: v, st: g, raf: 0, acc: 0, last: performance.now(), again: 0 };
+        demo = me2;
+        GK.autoPlay(cat, g); GK.callWave(g); v.sync(g, at);
+        const frame = (ms) => {
+            if (demo !== me2) return;
+            const dt = Math.min(0.25, (ms - me2.last) / 1000); me2.last = ms;
+            if (!document.hidden) {
+                me2.acc += dt;
+                for (let k = 0; me2.acc >= 1 / GK.TPS && k < 6; k++) {
+                    me2.acc -= 1 / GK.TPS;
+                    const ev = []; GK.step(cat, g, ev); if (g.tick % GK.TPS === 0) GK.autoPlay(cat, g);
+                    v.sync(g, at); ev.forEach(e => v.event(e));
+                    if (GK.over(g)) { me2.again = setTimeout(() => { if (demo === me2 && screen === "home") startDemo(); }, 2500); return; }
+                }
+            }
+            me2.raf = requestAnimationFrame(frame);
+        };
+        me2.raf = requestAnimationFrame(frame);
+    }
+    window.addEventListener("resize", () => { if (screen === "home") drawPath(); });
+    // ⚔️ straight into a match: your squad as you left it (or your strongest)
+    function battle(id) {
+        if (typeof id === "number" && !GK.stageOpen(me, id)) { toast(`Clear stage ${id - 1} first`); return; }
+        closeSheet();
+        pickFor = id;
+        squadSel = squadUnits().map(u => u.id);
+        busy(() => startLevel(id));
+    }
+    // 👹 a stage (or today's map): its enemies — HP, defence, speed, the ❤️ each costs at the gate — and what it pays
+    function stageSheet(id) {
+        const daily = GK.isDaily(id), L = GK.levelInfo(id).L, C = GK.CHAPTERS[(L.chapter || 1) - 1];
+        const open = daily || GK.stageOpen(me, id), s = daily ? (me.daily && me.daily.day === day ? me.daily.stars : 0) : me.stars[id] | 0;
+        const foes = GK.enemyStats(cat, id), sq = squadUnits(), avg = sq.length ? Math.round(sq.reduce((t, u) => t + u.lv, 0) / sq.length) : 0, sug = GK.suggestedLevel(id);
+        const pay = GK.stagePay(daily ? GK.DAILY_LIKE : id), dk = !daily && GK.DROPS[id], first = !daily && !s;
+        const paidToday = daily && me.daily && me.daily.day === day && me.daily.paid;
+        const loot = daily ? (paidToday ? `<span>Won today ✓ — again for a little</span>` : `<span>📅 A win today: 👑 +300 · ✴️ +5 · 🥈 chest</span>`)
+            : (first ? `<span>🎉 First clear: 👑 +${fmt(GK.firstBonus(id))}</span><span>${id % GK.PER_LAND === 0 ? "🥇 Golden" : "🥈 Silver"} chest</span>${dk && cat[dk] ? `<span>🎁 ${esc(cat[dk].name)} joins you</span>` : ""}` : "");
+        const row = (f) => { const c = cat[f.k]; return `<div class="foe${f.boss ? " boss" : ""}" style="--c:var(--${c.rarity})"><img src="${img(f.k)}" alt=""><div><b>${FACTION_ICON[c.faction] || ""} ${esc(c.name)}${f.boss ? `<span class="tagb">👹 BOSS</span>` : ` <small>×${f.n}</small>`}</b>
+            <div class="st"><span>❤️ <b>${f.hpMin === f.hpMax ? fmt(f.hpMin) : `${fmt(f.hpMin)}–${fmt(f.hpMax)}`}</b></span><span>🛡️ <b>${f.def}</b></span><span>👟 <b>${f.spd.toFixed(2)}</b></span><span>⚔️ <b>${f.cost} ❤️</b></span><span>wave ${f.from}${f.boss ? "" : "+"}</span></div></div></div>`; };
+        sheet(`<h2>${daily ? esc(L.name) : `${C.icon} Stage ${id} · ${esc(L.name)}`}</h2>
+            <p>${stars3(s)} · 🌊 ${L.waves} waves · ${L.foes.map(f => `${FACTION_ICON[f] || ""} ${esc(f)}`).join(" · ")}${daily ? " · the same for everyone today" : ""}</p>
+            <p class="sugg">Suggested Lv <b>${sug}+</b> · your squad: <b class="${avg >= sug ? "ok" : "low"}">Lv ${avg}</b></p>
+            <div class="h2">👹 Enemies</div>
+            <div class="foes" id="foes">${foes.map(row).join("")}</div>
+            <p class="note" style="text-align:left;margin-top:6px">❤️ HP · 🛡️ defence (cuts your damage) · 👟 speed (tiles a second) · ⚔️ the ❤️ it takes if it reaches your gate</p>
+            <div class="loot">${loot}<span>👑 up to ${fmt(pay.crowns)}</span><span>XP up to ${fmt(pay.xp)}</span></div>
+            <div class="row">${open ? `<button type="button" class="btn go" id="sgBattle">⚔️ Battle</button><button type="button" class="btn" id="sgSquad">🧑‍🤝‍🧑 Squad</button>` : `<button type="button" class="btn" disabled>🔒 Clear stage ${id - 1} first</button>`}<button type="button" class="btn" id="sgClose">Close</button></div>`);
+        if ($("sgBattle")) $("sgBattle").onclick = () => battle(id);
+        if ($("sgSquad")) $("sgSquad").onclick = () => { closeSheet(); openLevel(id); };
+        $("sgClose").onclick = closeSheet;
+    }
+
+    /* ---------------- 📜 missions ---------------- */
+    const SITE_ICON = { tokens: "🪙", stardust: "✨", hearts: "💗", draws: "🧰" };
+    const siteText = (o) => GK.SITE.filter(k => o && o[k] > 0).map(k => k === "draws" ? `🧰 ${o[k]} free draw${o[k] > 1 ? "s" : ""}` : `${SITE_ICON[k]} ${fmt(o[k])}`).join(" · ");
+    function untilReset(kind) {
+        const key = me.q[kind].key, end = Date.parse(key + "T00:00:00Z") - 8 * 3600e3 + (kind === "d" ? 1 : 7) * 86400e3, ms = Math.max(0, end - Date.now());
+        const h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60;
+        return h >= 24 ? `${Math.floor(h / 24)} d ${h % 24} h` : `${h} h ${m} m`;
+    }
+    function renderMissions() {
+        if (!me.q || !me.q.d || !me.q.w) { toast("Your missions are on their way — try again in a moment"); return; }
+        screen = "missions"; document.body.classList.remove("playing");
+        const Q = me.q[mtab], list = GK.missionsFor(mtab, Q.key), all = mtab === "d" ? GK.DAILY_ALL_PAY : GK.WEEKLY_ALL_PAY, got = Q.c.filter(Boolean).length;
+        const dp = GK.dailyMissionPay(me), wp = GK.WEEKLY_MISSION_PAY;
+        const payText = mtab === "d" ? `👑 ${fmt(dp.crowns)} · ✴️ ${dp.stones} · XP ${fmt(dp.xp)} for your squad · ✨ ${dp.stardust}` : `${GK.CHESTS[wp.chest].icon} ${GK.CHESTS[wp.chest].name} · ✨ ${wp.stardust}`;
+        const tabDot = (kind) => { const q = me.q[kind]; const n = GK.missionsFor(kind, q.key).filter((m, i) => !q.c[i] && q.p[i] >= m.n).length + (q.c.every(Boolean) && !q.all ? 1 : 0); return n ? `<span class="dot">${n}</span>` : ""; };
+        show(`<div class="menu">${topBar("📜 Missions", "The same for everyone — paid when you claim them")}
+            <div class="tabs"><button type="button" class="tab${mtab === "d" ? " on" : ""}" data-mtab="d">📅 Daily${tabDot("d")}</button><button type="button" class="tab${mtab === "w" ? " on" : ""}" data-mtab="w">🗓️ Weekly${tabDot("w")}</button></div>
+            <p class="resets">${mtab === "d" ? "New daily missions" : "New weekly missions"} in <b>${untilReset(mtab)}</b></p>
+            <div class="bigchest">${chestHtml(all.chest)}<div class="mid"><b>Claim all ${GK.MISSION_COUNT}: ${esc(GK.CHESTS[all.chest].name)}</b><small>+ ${siteText(all)} — to your account${LOCAL ? " (not in 🧪 practice)" : ""}</small><div class="bar"><i style="width:${100 * got / GK.MISSION_COUNT}%"></i><span>${got}/${GK.MISSION_COUNT}</span></div></div>
+                ${Q.all ? `<button type="button" class="btn" disabled>✓ Claimed</button>` : `<button type="button" class="btn go" id="allBtn"${got < GK.MISSION_COUNT ? " disabled" : ""}>🎁 Claim</button>`}</div>
+            ${list.map((m, i) => { const M = GK.MISSIONS[m.k], p = Math.min(m.n, Q.p[i]), done = p >= m.n, c = Q.c[i];
+                return `<div class="mis${c ? " claimed" : done ? " ready" : ""}"><span class="ic">${M.icon}</span><div class="mid"><b>${esc(M.text(m.n))}</b><div class="bar"><i style="width:${100 * p / m.n}%"></i><span>${fmt(p)}/${fmt(m.n)}</span></div><div class="pay">${payText}</div></div>
+                    ${c ? `<button type="button" class="btn" disabled>✓</button>` : `<button type="button" class="btn${done ? " go" : ""}" data-claim="${i}"${done ? "" : " disabled"}>Claim</button>`}</div>`; }).join("")}
+            <p class="note">${mtab === "d" ? "Play, win and grow your squad — every match counts" : "The week runs Monday to Sunday (Singapore time)"}${LOCAL ? " · 🧪 practice: 🪙 ✨ 💗 aren't paid here" : ""}</p>
+        </div>`);
+    }
+    // what a claim (or a match) gave: a sheet
+    function claimedSheet(r) {
+        const chips = [r.crowns ? `👑 +${fmt(r.crowns)}` : "", r.stones ? `✴️ +${r.stones}` : "", r.xp ? `XP +${fmt(r.xp)} (squad)` : "", ...GK.SITE.filter(k => r.site && r.site[k] > 0).map(k => `${SITE_ICON[k]} +${r.site[k]}${k === "draws" ? " free draw" : ""}${LOCAL ? " (practice)" : ""}`)].filter(Boolean);
+        sheet(`<h2>🎁 Claimed!</h2><div class="loot">${chips.map(c => `<span>${c}</span>`).join("")}</div>
+            ${r.chest ? `<div class="gotchest">${chestHtml(r.chest.t)}<div><b>${esc(GK.CHESTS[r.chest.t].name)}!</b><small>Waiting in 🧰 Chests</small></div></div>` : ""}
+            ${GK.SITE.some(k => r.site && r.site[k] > 0) && !LOCAL ? `<p style="text-align:center">🪙 ✨ 💗 go straight to your account — spend them anywhere on the site</p>` : ""}
+            <div class="row">${r.chest ? `<button type="button" class="btn go" id="openNow">🔓 Open it</button>` : ""}<button type="button" class="btn${r.chest ? "" : " go"}" id="okBtn">OK</button></div>`);
+        $("okBtn").onclick = closeSheet;
+        if ($("openNow")) $("openNow").onclick = () => { closeSheet(); openChests(r.chest.id); };
+    }
+
+    /* ---------------- 🧰 chests ---------------- */
+    const chestHtml = (t, big) => `<span class="chest ${esc(t)}${big ? " big" : ""}" aria-hidden="true"><i class="box"></i><i class="lid"></i><i class="lock"></i></span>`;
+    function renderChests() {
+        screen = "chests"; document.body.classList.remove("playing");
+        const dustLeft = Math.max(0, GK.DUST_CHESTS - (me.dust && me.dust.day === day ? me.dust.n : 0));
+        const order = me.chests.slice().sort((a, b) => GK.CHEST_ORDER.indexOf(b.t) - GK.CHEST_ORDER.indexOf(a.t));
+        show(`<div class="menu">${topBar("🧰 Chests", `${me.chests.length}/${GK.MAX_CHESTS} · ✨ in the next ${dustLeft} you open today`)}
+            ${order.length ? `<div class="chests">${order.map(c => `<button type="button" class="ch" data-chest="${esc(c.id)}">${chestHtml(c.t)}<span>${esc(GK.CHESTS[c.t].name)}</span></button>`).join("")}</div>
+                <div class="row" style="display:flex;justify-content:center;gap:8px"><button type="button" class="btn go" id="openAll">🔓 Open all (${order.length})</button></div>`
+                : `<div class="loading" style="min-height:34vh"><div><div style="font-size:2.4rem">🧰</div><p class="note">No chests yet — win matches (your first win each day always drops one), clear new stages and claim missions.</p></div></div>`}
+            <div class="h2">What's inside</div>
+            <div class="odds">${GK.CHEST_ORDER.map(t => { const C = GK.CHESTS[t]; return `<div class="odd">${chestHtml(t)}<div><b>${esc(C.name)}</b><small>👑 (more the further you are) · ✴️ ${C.stones[0]}–${C.stones[1]} · ${C.unit >= 1 ? "a unit for sure" : `a unit ${Math.round(C.unit * 100)}% of the time`}: ${C.pool.map(([r, w]) => `${RARITY[r]} ${Math.round(w * 100)}%`).join(", ")}${C.more ? ` — and a ${RARITY[C.more]}` : ""}</small></div></div>`; }).join("")}</div>
+            <p class="note">The first ${GK.DUST_CHESTS} chests you open each day also hold ✨ ${GK.CHEST_DUST[0]}–${GK.CHEST_DUST[1]} stardust${LOCAL ? " (not in 🧪 practice)" : " — straight to your account"}</p>
+        </div>`);
+    }
+    // 🔓 one (or all): it shakes, the lid flies, what's inside comes out one by one
+    async function openChests(id) {
+        const list = id === "all" ? me.chests.slice() : me.chests.filter(c => c.id === id);
+        if (!list.length || $("opening")) return;
+        const t = list.map(c => c.t).sort((a, b) => GK.CHEST_ORDER.indexOf(b) - GK.CHEST_ORDER.indexOf(a))[0];
+        const ov = document.createElement("div"); ov.className = "opening"; ov.id = "opening";
+        ov.innerHTML = `<div class="op-stage"><span class="rays"></span>${chestHtml(t, true)}</div><b class="op-title" id="opTitle">${list.length > 1 ? `Opening ${list.length} chests…` : `${esc(GK.CHESTS[t].name)}…`}</b><div class="prizes" id="prizes"></div><button type="button" class="btn go" id="opDone" hidden>Great!</button>`;
+        document.body.appendChild(ov);
+        const t0 = performance.now();
+        let r;
+        try { r = await api("gkOpen", { chest: id }); } catch (e) { ov.remove(); toast(e.message); return; }
+        await new Promise(res => setTimeout(res, Math.max(0, 900 - (performance.now() - t0))));
+        ov.classList.add("open");
+        const sum = { crowns: 0, stones: 0, stardust: 0 }, units = [];
+        r.opened.forEach(o => { sum.crowns += o.crowns; sum.stones += o.stones; sum.stardust += (o.site && o.site.stardust) || 0; units.push(...o.units); });
+        const items = [`👑 +${fmt(sum.crowns)}`, sum.stones ? `✴️ +${sum.stones}` : "", sum.stardust ? `✨ +${sum.stardust}${LOCAL ? " (practice)" : ""}` : ""].filter(Boolean);
+        $("opTitle").textContent = r.opened.length > 1 ? `${r.opened.length} chests opened!` : `${GK.CHESTS[r.opened[0].t].name}!`;
+        $("prizes").innerHTML = items.map((x, i) => `<span class="prize" style="animation-delay:${(0.2 + i * 0.2).toFixed(2)}s">${x}</span>`).join("")
+            + units.map((u, i) => { const c = cat[u.k]; return `<div class="newu prize" style="--c:var(--${c.rarity});animation-delay:${(0.3 + (items.length + i) * 0.2).toFixed(2)}s"><img src="${img(u.k)}" alt=""><div><span class="tag">${RARITY[c.rarity]} · joins you!</span><b>${esc(c.name)}</b><small>${c.type === "hero" ? "Hero" : "Troop"} · ${abIcon(c.ability.kind)} ${esc(c.ability.name)}</small></div></div>`; }).join("");
+        const done = $("opDone"); done.hidden = false;
+        done.onclick = () => { ov.remove(); if (screen === "chests") renderChests(); else if (screen === "home") renderHome(); };
     }
     // 🧙 your units (and the ones still to find)
     function renderHeroes(keepScroll) {
@@ -440,6 +676,9 @@
             <p><b>Abilities:</b> 🤖 Auto — your units use them by themselves. ✋ Manual — they wait, ready, until you tap them (at the bottom, or on the map). Switch all at the top, or one unit at a time.</p>
             <p><b>Your units:</b> matches give XP; spend 👑 crowns to turn it into levels. At level 30, 50, 70 and 90 a unit needs ✴️ gatestones to break through — each one gives it a ★ and a perk; at 100 it awakens (★★★★★). Merge units you don't need into one you do, for their XP.</p>
             <p><b>Rewards:</b> ★★★ (every ❤️ kept) pays the most; a defeat pays a little; leaving pays nothing. Clearing a stage for the first time pays more — and some send a new unit to join you (🎁). 📅 Today's map pays extra once a day.</p>
+            <p><b>📜 Missions:</b> 5 a day and 5 a week, the same for everyone. Claim each one when it's done — and all five for a chest and the site's own 🪙 ✨ 💗, paid to your account.</p>
+            <p><b>🧰 Chests:</b> your first win each day always drops one; first clears and missions give better ones. Inside: 👑, ✴️ and sometimes a unit (🥇 Golden and 👑 Royal: always). The first ${GK.DUST_CHESTS} you open each day hold ✨ too.</p>
+            <p><b>60 stages in 6 lands</b> — tap a stage on the road to see its enemies before you fight. ⚔️ Battle plays your next one with your squad.</p>
             <div class="row"><button type="button" class="btn go" id="closeIt">Got it</button></div>`);
         $("closeIt").onclick = closeSheet;
     }
@@ -641,24 +880,28 @@
         const squadXp = match.squad.map(s => { const u = myUnit(s.id), c = cat[s.k]; return `<div style="--c:var(--${c.rarity})"><img src="${img(s.k)}" alt="">${(r.ready || []).includes(s.id) ? `<span class="rd">⬆</span>` : ""}+${fmt(rw.xp)} XP${u ? "" : ""}</div>`; }).join("");
         const news = (rw.units || []).map(x => { const c = cat[x.k]; return `<div class="newu" style="--c:var(--${c.rarity})"><img src="${img(x.k)}" alt=""><div><span class="tag">NEW · joins you!</span><b>${esc(c.name)}</b><small>${RARITY[c.rarity]} ${c.type === "hero" ? "hero" : "troop"} · ${abIcon(c.ability.kind)} ${esc(c.ability.name)}</small></div></div>`; }).join("");
         const loot = `<div class="loot"><span>👑 +${fmt(rw.crowns)}</span>${rw.stones ? `<span>✴️ +${rw.stones}</span>` : ""}${rw.first ? `<span>🎉 First clear</span>` : ""}${rw.dailyPaid ? `<span>📅 Today's reward</span>` : ""}</div>`;
+        const chest = rw.chest ? `<div class="gotchest" id="gotChest">${chestHtml(rw.chest.t)}<div><b>${esc(GK.CHESTS[rw.chest.t].name)}!</b><small>Open it now — or later in 🧰 Chests</small></div></div>` : rw.chestFull ? `<p class="note">🧰 Your chests are full (${GK.MAX_CHESTS}) — open some to get more</p>` : "";
+        const mis = (r.missions || []).map(m => `<div class="misdone">📜 ${m.kind === "w" ? "Weekly" : "Daily"} mission done: ${esc(GK.MISSIONS[m.k].text(m.n))} — claim it in 📜 Missions</div>`).join("");
         $("sheetBg").dataset.stay = "1";
         sheet((won ? `<h2>🏆 ${esc(L.daily ? L.name : `Stage ${L.id} cleared!`)}</h2><div class="big-stars">${stars3(res.stars)}</div><p style="text-align:center">❤️ ${res.lives}/${GK.START_LIVES} · 💀 ${res.kills} enemies · ${res.stars < 3 ? "keep every ❤️ for ★★★ (and more rewards)" : "not one got through!"}</p>`
             : `<h2>💀 The gate fell</h2><p style="text-align:center">Wave ${res.wave} of ${res.waves} · 💀 ${res.kills} enemies stopped</p><p>A defeat still pays a little. Level your units up in 🧙 Heroes, upgrade the ones doing the most damage, and put ⚔️ melee units by the road's bends.</p>`)
-            + loot + `<div class="xpr">${squadXp}</div>` + news
-            + `<div class="row">${nextN ? `<button type="button" class="btn go" id="nextBtn">▶ Stage ${nextN}</button>` : ""}<button type="button" class="btn${won && nextN ? "" : " go"}" id="againBtn">↻ ${won ? "Again" : "Try again"}</button>${(r.ready || []).length || !won ? `<button type="button" class="btn blue" id="heroBtn">🧙 Level up</button>` : ""}<button type="button" class="btn" id="homeBtn">🏠 Home</button></div>`);
+            + loot + `<div class="xpr">${squadXp}</div>` + news + chest + mis
+            + `<div class="row">${rw.chest ? `<button type="button" class="btn" id="openBtn">🔓 Open chest</button>` : ""}${(r.missions || []).length ? `<button type="button" class="btn" id="misBtn">📜 Missions</button>` : ""}${nextN ? `<button type="button" class="btn go" id="nextBtn">▶ Stage ${nextN}</button>` : ""}<button type="button" class="btn${won && nextN ? "" : " go"}" id="againBtn">↻ ${won ? "Again" : "Try again"}</button>${(r.ready || []).length || !won ? `<button type="button" class="btn blue" id="heroBtn">🧙 Level up</button>` : ""}<button type="button" class="btn" id="homeBtn">🏠 Home</button></div>`);
         $("sheetBg").dataset.stay = "1";
         const lvl = L.daily ? L.id : L.id;
         const go = (fn) => () => { closeSheet(); stopPlay(); fn(); };
-        if ($("nextBtn")) $("nextBtn").onclick = go(() => { pickFor = nextN; renderSquad(); });
+        if ($("nextBtn")) $("nextBtn").onclick = go(() => battle(nextN));
         $("againBtn").onclick = go(() => { pickFor = lvl; startLevel(lvl); });
         if ($("heroBtn")) $("heroBtn").onclick = go(renderHeroes);
+        if ($("misBtn")) $("misBtn").onclick = go(() => { mtab = (r.missions || []).some(m => m.kind === "d") ? "d" : "w"; renderMissions(); });
+        if ($("openBtn")) $("openBtn").onclick = go(() => { renderChests(); openChests(rw.chest.id); });
         $("homeBtn").onclick = go(renderHome);
     }
     document.addEventListener("visibilitychange", () => { if (document.hidden && screen === "play" && st && st.phase === "wave" && !paused && !ending) pause(); });
 
     /* ---------------- taps ---------------- */
     function back() {
-        if (screen === "squad" || screen === "heroes") { renderHome(); return; }
+        if (screen === "squad" || screen === "heroes" || screen === "missions" || screen === "chests") { renderHome(); return; }
         if (screen === "unit") { dropPreview(); renderUnit.from === "squad" ? renderSquad() : renderHeroes(); return; }
         if (inApp) { try { window.parent.postMessage({ kih: "keepClose" }, location.origin); return; } catch (e) { } }
         location.href = "games.html";
@@ -669,6 +912,7 @@
         if (!squadSel.length) squadSel = (me.squad.length ? me.squad : GK.bestSquad(cat, me)).slice();
         renderSquad();
     }
+    const readyMissionsOf = (kind) => { const Q = me.q && me.q[kind]; return Q ? GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0) : 0; };
     async function busy(fn) { if (busy.on) return; busy.on = true; try { await fn(); } catch (e) { toast(e.message); } finally { busy.on = false; } }
     $("app").addEventListener("click", (e) => {
         const t = e.target;
@@ -676,11 +920,20 @@
         if (t.closest("#unitBack")) return back();
         if (t.closest("#helpBtn")) return helpSheet();
         const sp = t.closest("[data-starter]"); if (sp) { starterPick = sp.dataset.starter; return renderStarter(); }
-        if (t.closest("#chooseBtn")) return busy(async () => { await api("gkPick", { k: starterPick || GK.STARTERS[0] }); dropPreview(); squadSel = me.squad.slice(); chapter = 1; renderHome(); toast(`${cat[me.starter].name} leads your squad!`); });
-        if (t.closest("#dailyBtn")) return openLevel("d:" + day);
+        if (t.closest("#chooseBtn")) return busy(async () => { await api("gkPick", { k: starterPick || GK.STARTERS[0] }); dropPreview(); squadSel = me.squad.slice(); land = 1; renderHome(); toast(`${cat[me.starter].name} leads your squad!`); });
+        if (t.closest("#battleBtn")) { const n = nextStage(); return battle(n || "d:" + day); }
+        if (t.closest("#dailyBtn")) return stageSheet("d:" + day);
         if (t.closest("#heroesBtn")) return renderHeroes();
-        const ch = t.closest("[data-chap]"); if (ch) { const n = Number(ch.dataset.chap); if (!GK.stageOpen(me, (n - 1) * 10 + 1)) return toast(`Clear stage ${(n - 1) * 10} first`); chapter = n; return renderHome(); }
-        const sb = t.closest("[data-stage]"); if (sb) return openLevel(Number(sb.dataset.stage));
+        if (t.closest("#missionsBtn")) { mtab = readyMissionsOf("d") || !readyMissionsOf("w") ? "d" : "w"; return renderMissions(); }
+        if (t.closest("#chestsBtn")) return renderChests();
+        if (t.closest("#landPrev")) { if (land > 1) { land--; renderHome(); } return; }
+        if (t.closest("#landNext")) { if (land < GK.LANDS) { land++; renderHome(); } return; }
+        const nd = t.closest("[data-node]"); if (nd) return stageSheet(Number(nd.dataset.node));
+        const mt = t.closest("[data-mtab]"); if (mt) { mtab = mt.dataset.mtab; return renderMissions(); }
+        const cl = t.closest("[data-claim]"); if (cl) return busy(async () => { const r = await api("gkClaim", { kind: mtab, i: Number(cl.dataset.claim) }); renderMissions(); claimedSheet(r.claimed); });
+        if (t.closest("#allBtn")) return busy(async () => { const r = await api("gkClaim", { kind: mtab, i: "all" }); renderMissions(); claimedSheet(r.claimed); });
+        const cs = t.closest("[data-chest]"); if (cs) return openChests(cs.dataset.chest);
+        if (t.closest("#openAll")) return openChests("all");
         const uf = t.closest("[data-uf]"); if (uf) { ufilter = uf.dataset.uf; return renderHeroes(true); }
         const ms = t.closest("[data-missing]"); if (ms) return missingSheet(ms.dataset.missing);
         if (t.closest("#sqBack")) return renderHome();
@@ -710,8 +963,8 @@
         get st() { return st; }, get cat() { return cat; }, get view() { return view; }, get screen() { return screen; }, get me() { return me; }, get log() { return log; }, get match() { return match; }, get result() { return lastResult; }, get squadSel() { return squadSel; },
         run(n) { for (let i = 0; i < n && st && st.phase === "wave"; i++) tickOnce(); return st && st.phase; },
         freeze(on) { paused = !!on; if (!on) lastMs = performance.now(); }, // (the clock stopped, with no ⏸ sheet over the screen)
-        home: () => renderHome(), tapPad, tapCard, endLevel, api,
-        grant(x) { if (!LOCAL) return; const p = GK.cleanAccount(JSON.parse(localStorage.getItem(LKEY) || "null")); Object.keys(x).forEach(k => { if (k === "xp") p.units.forEach(u => { u.xp += x.xp; }); else if (k === "units") x.units.forEach(kk => GK.addUnit(p, kk)); else if (k === "stars") Object.assign(p.stars, x.stars); else p[k] = (p[k] || 0) + x[k]; }); localStorage.setItem(LKEY, JSON.stringify(p)); me = GK.view(p); }
+        home: () => renderHome(), tapPad, tapCard, endLevel, api, stageSheet, battle, openChests, missions: () => renderMissions(), chests: () => renderChests(), get demo() { return demo; }, get land() { return land; },
+        grant(x) { if (!LOCAL) return; const p = GK.cleanAccount(JSON.parse(localStorage.getItem(LKEY) || "null")); Object.keys(x).forEach(k => { if (k === "xp") p.units.forEach(u => { u.xp += x.xp; }); else if (k === "units") x.units.forEach(kk => GK.addUnit(p, kk)); else if (k === "stars") Object.assign(p.stars, x.stars); else if (k === "chests") x.chests.forEach(t => GK.addChest(p, t)); else if (k === "missions") { GK.rollQuests(p, Date.now()); ["d", "w"].forEach(kind => GK.missionsFor(kind, p.q[kind].key).forEach((m, i) => { p.q[kind].p[i] = m.n; })); } else p[k] = (p[k] || 0) + x[k]; }); localStorage.setItem(LKEY, JSON.stringify(p)); me = GK.view(p); }
     };
 
     (async () => {
@@ -722,7 +975,7 @@
         if (!LOCAL && !c.signed) return renderSignin();
         try { await api("gkGet"); } catch (e) { show(`<div class="loading">Couldn't reach the server — ${esc(e.message)}<br><br><button type="button" class="btn go" onclick="location.reload()">↻ Try again</button></div>`); return; }
         if (!me.starter) return renderStarter();
-        squadSel = me.squad.slice(); chapter = null;
+        squadSel = me.squad.slice(); land = null;
         renderHome();
     })();
 })();

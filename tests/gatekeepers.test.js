@@ -1,7 +1,8 @@
 /* 🏯 Gatekeepers (gatekeepers-core.js + api/_gatekeepers.js): the maps, the waves, gold, placing / upgrading /
    selling, the road (walking, holding, the gate), each ability, 🤖 auto and ✋ manual abilities, a match
    played again from its moves, your units (levels, ★, breakthroughs, perks, merging), what a match pays,
-   the campaign (a new player can get through all 30 stages), and the server. Run: npm test */
+   the campaign (a new player can get through the first 30 stages; a maxed squad holds stage 60), 📜 daily and weekly
+   missions, 🧰 chests, the site's currencies they pay, and the server. Run: npm test */
 const { test, describe, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const { state, memoryFirestore, call } = require("./api-harness");
@@ -58,19 +59,26 @@ describe("🗺️ maps, waves, a match", () => {
             assert.equal(m.length, 1.5 + (P.length - 1) + 1.4, `${id}: the route's length`);
         });
     });
-    test("📅 the same level every time; today's map is the same for everyone (Singapore's day); 30 stages in 3 chapters", () => {
+    test("📅 the same level every time; today's map is the same for everyone (Singapore's day); 60 stages in 6 lands", () => {
         assert.deepEqual(GK.level(cat, 4), GK.level(cat, 4));
         assert.deepEqual(GK.level(cat, "d:2026-12-15"), GK.level(cat, "d:2026-12-15"));
         const days = ["2026-12-15", "2026-12-16", "2026-12-17"].map(d => JSON.stringify(GK.level(cat, "d:" + d).map.path));
         assert.equal(new Set(days).size, 3);
         assert.equal(GK.sgDay(Date.UTC(2026, 11, 14, 16, 30)), "2026-12-15"); // 00:30 in Singapore
         assert.equal(GK.sgDay(Date.UTC(2026, 11, 14, 15, 30)), "2026-12-14");
-        assert.equal(GK.STAGES.length, 30);
-        assert.deepEqual([1, 10, 11, 20, 21, 30].map(n => GK.STAGES[n - 1].chapter), [1, 1, 2, 2, 3, 3]);
-        GK.CHAPTERS.forEach(C => assert.ok(["green", "ash", "frost"].includes(C.theme)));
-        assert.throws(() => GK.level(cat, 31), /No such stage/); assert.throws(() => GK.level(cat, 0), /No such stage/); assert.throws(() => GK.level(cat, "d:soon"), /No such stage/); assert.throws(() => GK.level(cat, "1.5"), /No such stage/);
+        assert.equal(GK.STAGES.length, 60); assert.equal(GK.CHAPTERS.length, 6); assert.equal(GK.LANDS * GK.PER_LAND, 60);
+        assert.deepEqual([1, 10, 11, 20, 21, 30, 31, 40, 41, 50, 51, 60].map(n => GK.STAGES[n - 1].chapter), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
+        assert.deepEqual(GK.CHAPTERS.map(C => C.theme), ["green", "ash", "frost", "sand", "swamp", "void"]);
+        assert.equal(new Set(GK.STAGES.map(L => L.name)).size, 60, "each stage its own name");
+        GK.STAGES.forEach((L, i) => assert.ok(L.foes.length && L.foes.every(f => GK.FACTIONS.includes(f)), `stage ${i + 1}: its foes`));
+        assert.throws(() => GK.level(cat, 61), /No such stage/); assert.throws(() => GK.level(cat, 0), /No such stage/); assert.throws(() => GK.level(cat, "d:soon"), /No such stage/); assert.throws(() => GK.level(cat, "1.5"), /No such stage/);
         // tougher stage by stage
-        for (let n = 2; n <= 30; n++) assert.ok(GK.STAGES[n - 1].hp > GK.STAGES[n - 2].hp && GK.STAGES[n - 1].waves >= GK.STAGES[n - 2].waves, `stage ${n} is tougher`);
+        for (let n = 2; n <= 60; n++) assert.ok(GK.STAGES[n - 1].hp > GK.STAGES[n - 2].hp && GK.STAGES[n - 1].waves >= GK.STAGES[n - 2].waves, `stage ${n} is tougher`);
+        for (let n = 2; n <= 60; n++) assert.ok(GK.suggestedLevel(n) >= GK.suggestedLevel(n - 1) && GK.suggestedLevel(n) <= GK.MAX_LV, `stage ${n}: the level suggested`);
+        assert.equal(GK.suggestedLevel(60), GK.MAX_LV);
+        // 🎁 a unit for every 5th stage's first clear, to 60 — each a different one, each a real unit
+        [35, 40, 45, 50, 55, 60].forEach(n => assert.ok(cat[GK.DROPS[n]], `stage ${n} drops a unit`));
+        assert.equal(new Set(Object.values(GK.DROPS)).size, Object.keys(GK.DROPS).length);
     });
     test("🌊 the waves: the stage's own factions (where it has troops), tougher each wave, a 👑 hero at the end", () => {
         GK.STAGES.forEach((S, i) => {
@@ -84,6 +92,25 @@ describe("🗺️ maps, waves, a match", () => {
             const boss = L.waves[L.waves.length - 1].slice(-1)[0];
             assert.ok(boss.boss && cat[boss.k].type === "hero" && S.foes.includes(cat[boss.k].faction), `stage ${i + 1}: a hero of its own at the end`);
         });
+    });
+    test("👹 a stage's enemies, shown before you play it: every one in its waves, counted once; HP, defence, speed and the ❤️ each costs — what the match itself uses", () => {
+        [1, 12, 37, 60, "d:2026-12-15"].forEach(id => {
+            const L = GK.level(cat, id), list = GK.enemyStats(cat, id), all = L.waves.flat();
+            assert.equal(list.reduce((t, f) => t + f.n, 0), all.length, `${id}: every enemy counted`);
+            assert.equal(list.filter(f => f.boss).length, 1, `${id}: one boss`); assert.ok(list[list.length - 1].boss, "the boss last");
+            list.forEach(f => {
+                const mine = all.filter(q => q.k === f.k && q.boss === f.boss);
+                assert.equal(f.n, mine.length); assert.equal(f.hpMin, Math.min(...mine.map(q => q.hp))); assert.equal(f.hpMax, Math.max(...mine.map(q => q.hp)));
+                assert.equal(f.from, L.waves.findIndex(w => w.some(q => q.k === f.k && q.boss === f.boss)) + 1);
+                assert.equal(f.def, cat[f.k].def); assert.equal(f.cost, f.boss ? 5 : 1);
+            });
+        });
+        // 👟 the speed shown is the speed it walks at (and its defence the one that cuts your damage)
+        const st = GK.newGame(cat, 12, squad("cheap", 1)), ev = []; GK.callWave(st, ev);
+        for (let i = 0; i < 40; i++) GK.step(cat, st, ev);
+        const shown = GK.enemyStats(cat, 12);
+        st.enemies.forEach(e => { const f = shown.find(x => x.k === e.k && x.boss === e.boss); assert.equal(e.spd, f.spd); assert.equal(e.def, f.def); });
+        assert.ok(st.enemies.length > 0);
     });
     test("💰 placing, upgrading (▲) and selling: your squad only (1–6, each once), on a free pad, if you can pay", () => {
         const sq = squad("mid");
@@ -364,6 +391,168 @@ describe("🧙 your account: the first hero, levels, ★, breakthroughs, merging
         assert.deepEqual(p.units, [{ id: "u3", k: "archer", lv: 100, xp: 0, asc: 5 }]);
         assert.equal(p.nextUid, 4); assert.deepEqual(p.stars, { 1: 3, 2: 3 }); assert.deepEqual(p.squad, ["u3"]);
         assert.deepEqual(p.daily, { day: "2026-12-15", stars: 2, paid: false });
+        // 📜 missions and 🧰 chests: cleaned too
+        const q = GK.cleanAccount({ q: { d: { key: "2026-12-15", p: [3, -2, "x", 9.7], c: [true, "yes"], all: 1 }, w: { p: [1] } }, chests: [{ id: "c4", t: "gold" }, { id: "c5", t: "diamond" }, { t: "wood" }, null], dust: { day: "2026-12-15", n: 99 }, winDay: 5 });
+        assert.deepEqual(q.q.d, { key: "2026-12-15", p: [3, 0, 0, 9, 0], c: [true, false, false, false, false], all: false });
+        assert.equal(q.q.w, null);
+        assert.deepEqual(q.chests, [{ id: "c4", t: "gold" }]); assert.equal(q.nextCid, 5);
+        assert.deepEqual(q.dust, { day: "2026-12-15", n: GK.DUST_CHESTS }); assert.equal(q.winDay, null);
+        const many = GK.cleanAccount({ chests: Array.from({ length: 50 }, (_, i) => ({ id: "c" + i, t: "wood" })) });
+        assert.equal(many.chests.length, GK.MAX_CHESTS);
+    });
+});
+
+describe("📜 daily and weekly missions, 🧰 chests", () => {
+    const fresh = () => { const p = GK.newAccount(); GK.pickStarter(cat, p, GK.STARTERS[0]); return GK.rollQuests(p, T0); };
+    const play = (p, level, at, opts) => { const m = GK.startMatch(cat, p, level, p.squad, at, "m" + Math.random()); const r = GK.simulate(cat, level, m.squad, opts); return GK.finishMatch(cat, p, m.id, r.log, at + 3600e3, () => 0.99); };
+    const DAY = 86400e3;
+    test("the day's 5 (play 3, then 4 others) and the week's 5: the same for everyone, new each day / week (Singapore's)", () => {
+        const d = GK.missionsFor("d", "2026-12-15");
+        assert.equal(d.length, 5); assert.deepEqual(d[0], { k: "play", n: 3 });
+        assert.equal(new Set(d.map(m => m.k)).size, 5, "five different ones");
+        assert.deepEqual(GK.missionsFor("d", "2026-12-15"), d, "the same for everyone");
+        const days = ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"].map(k => JSON.stringify(GK.missionsFor("d", k)));
+        assert.ok(new Set(days).size >= 3, "they change from day to day");
+        const w = GK.missionsFor("w", "2026-12-14");
+        assert.equal(w.length, 5); assert.equal(new Set(w.map(m => m.k)).size, 5);
+        [...d, ...w].forEach(m => assert.ok(GK.MISSIONS[m.k] && m.n > 0 && GK.MISSIONS[m.k].text(m.n).length > 5, m.k));
+        // the week starts on Monday (in Singapore)
+        assert.equal(GK.sgWeek(T0), "2026-12-14"); // (Tuesday the 15th)
+        assert.equal(GK.sgWeek(Date.UTC(2026, 11, 20, 15, 59)), "2026-12-14"); // Sunday, 23:59 in Singapore
+        assert.equal(GK.sgWeek(Date.UTC(2026, 11, 20, 16, 0)), "2026-12-21"); // Monday, 00:00
+        // a new day: the day's missions start again; the week's carry on (to Monday)
+        const p = fresh(); GK.bump(p, "play", 2); GK.bump(p, "win", 1);
+        const dp = p.q.d.p.slice(), wp = p.q.w.p.slice();
+        assert.equal(dp[0], 2);
+        GK.rollQuests(p, T0 + 3600e3); assert.deepEqual(p.q.d.p, dp, "the same day: kept");
+        GK.rollQuests(p, T0 + DAY); assert.deepEqual(p.q.d.p, [0, 0, 0, 0, 0], "the next day: from nothing"); assert.equal(p.q.d.key, "2026-12-16");
+        assert.deepEqual(p.q.w.p, wp, "the week's: kept");
+        GK.rollQuests(p, T0 + 6 * DAY); assert.equal(p.q.w.key, "2026-12-21"); assert.deepEqual(p.q.w.p, [0, 0, 0, 0, 0]);
+    });
+    test("📈 what counts: matches played / won / ★★★, enemies, bosses, today's map, abilities used by hand, upgrades, levels, 👑 spent, chests — never past the goal", () => {
+        const p = fresh(), day = GK.missionsFor("d", p.q.d.key), week = GK.missionsFor("w", p.q.w.key);
+        // a real match, played by hand (✋ casts, ▲ upgrades)
+        const r = play(p, 1, T0, { manual: true });
+        assert.ok(r.won);
+        assert.equal(p.q.d.p[0], 1, "played: 1 of 3");
+        // every kind of counter goes where it should — straight from the core's own bump
+        const q = fresh();
+        GK.bump(q, "kills", 150); GK.bump(q, "kills", 999);
+        const qi = GK.missionsFor("d", q.q.d.key).findIndex(m => m.k === "kills");
+        if (qi >= 0) assert.equal(q.q.d.p[qi], 200, "never past the goal");
+        assert.deepEqual(GK.bump(q, "play", 0), [], "nothing done: nothing counted");
+        const done = GK.bump(q, "play", 5);
+        assert.ok(done.some(x => x.kind === "d" && x.i === 0 && x.k === "play"), "listed when finished");
+        assert.equal(q.q.d.p[0], 3);
+        assert.deepEqual(GK.bump(q, "play", 1).filter(x => x.kind === "d"), [], "finished already: not listed again");
+        // the match's own numbers
+        const m2 = GK.startMatch(cat, p, 1, p.squad, T0, "mx"), sim = GK.simulate(cat, 1, m2.squad, { manual: true });
+        const before = { d: p.q.d.p.slice(), w: p.q.w.p.slice() };
+        const res = GK.finishMatch(cat, p, "mx", sim.log, T0 + 3600e3, () => 0.99);
+        assert.ok(sim.st.casts > 0 && sim.st.ups > 0 && sim.st.bosses === 1, "the match counted its casts, upgrades and its boss");
+        const want = { play: 1, win: 1, three: res.stars === 3 ? 1 : 0, kills: sim.st.kills, boss: 1, cast: sim.st.casts, upgrade: sim.st.ups, daily: 0 };
+        [["d", day], ["w", week]].forEach(([kind, list]) => list.forEach((m, i) => {
+            if (!(m.k in want)) return;
+            assert.equal(p.q[kind].p[i], Math.min(m.n, before[kind][i] + want[m.k]), `${kind} ${m.k}`);
+        }));
+        assert.ok(Array.isArray(res.missions));
+        // ⬆ levels and 👑 spent (on a week that has both)
+        const wk = ["2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18"].find(k => { const l = GK.missionsFor("w", k); return l.some(m => m.k === "level") && l.some(m => m.k === "spend"); });
+        assert.ok(wk, "a week with both");
+        const y = fresh(); y.crowns = 1e6; y.units[0].xp = 1e6; y.q.w = { key: wk, p: [0, 0, 0, 0, 0], c: [false, false, false, false, false], all: false };
+        const yl = GK.missionsFor("w", wk), yr = GK.levelUp(y, y.units[0].id, 5);
+        assert.equal(y.q.w.p[yl.findIndex(m => m.k === "level")], 5); assert.equal(y.q.w.p[yl.findIndex(m => m.k === "spend")], yr.crowns);
+        y.units[0].lv = 30; y.stones = 100; const c0 = y.crowns, s0 = y.q.w.p[yl.findIndex(m => m.k === "spend")];
+        GK.ascend(y, y.units[0].id);
+        assert.equal(y.q.w.p[yl.findIndex(m => m.k === "spend")], s0 + (c0 - y.crowns), "a breakthrough's 👑 count");
+    });
+    test("🎁 claiming: only when done, each once; the day's pays 👑 ✴️ XP + ✨ 30; all five: a 🥇 chest + 🪙 2 ✨ 100 💗 2 — the week's: a 🥈 + ✨ 150 each, all five: a 👑 Royal chest + 🪙 8 ✨ 300 💗 5 🧰 1", () => {
+        const p = fresh(), list = GK.missionsFor("d", p.q.d.key);
+        assert.throws(() => GK.claimMission(p, "d", 0, T0), /Not done/);
+        assert.throws(() => GK.claimMission(p, "d", 5, T0), /No such/); assert.throws(() => GK.claimMission(p, "x", 0, T0), /No such/); assert.throws(() => GK.claimMission(p, "d", "0", T0), /No such/);
+        assert.throws(() => GK.claimMission(p, "d", "all", T0), /Claim all 5/);
+        list.forEach((m, i) => { p.q.d.p[i] = m.n; });
+        const c0 = p.crowns, s0 = p.stones, xp0 = p.units.map(u => u.xp), pay = GK.dailyMissionPay(p);
+        const r = GK.claimMission(p, "d", 0, T0);
+        assert.deepEqual(r.site, { stardust: 30 });
+        assert.ok(pay.crowns >= 100 && pay.stones === 1 && pay.xp > 0);
+        assert.equal(p.crowns, c0 + pay.crowns); assert.equal(p.stones, s0 + 1);
+        p.units.forEach((u, i) => assert.equal(u.xp, xp0[i] + (p.squad.includes(u.id) ? pay.xp : 0), "XP: the squad's"));
+        assert.throws(() => GK.claimMission(p, "d", 0, T0), /claimed it already/);
+        assert.throws(() => GK.claimMission(p, "d", "all", T0), /Claim all 5/, "not before all five");
+        [1, 2, 3, 4].forEach(i => GK.claimMission(p, "d", i, T0));
+        const all = GK.claimMission(p, "d", "all", T0);
+        assert.deepEqual(all.site, { tokens: 2, stardust: 100, hearts: 2 }); assert.equal(all.chest.t, "gold");
+        assert.throws(() => GK.claimMission(p, "d", "all", T0), /opened it already/);
+        // further along: more 👑 and XP for the same mission
+        const far = fresh(); for (let n = 1; n <= 40; n++) far.stars[n] = 3;
+        assert.ok(GK.dailyMissionPay(far).crowns > pay.crowns && GK.dailyMissionPay(far).xp > pay.xp);
+        // the week's
+        const wl = GK.missionsFor("w", p.q.w.key); wl.forEach((m, i) => { p.q.w.p[i] = m.n; });
+        const w0 = GK.claimMission(p, "w", 0, T0);
+        assert.deepEqual(w0.site, { stardust: 150 }); assert.equal(w0.chest.t, "silver"); assert.equal(w0.crowns, 0);
+        [1, 2, 3, 4].forEach(i => GK.claimMission(p, "w", i, T0));
+        const wall = GK.claimMission(p, "w", "all", T0);
+        assert.deepEqual(wall.site, { tokens: 8, stardust: 300, hearts: 5, draws: 1 }); assert.equal(wall.chest.t, "royal");
+        // a new day: claimed missions start again (yesterday's claims don't carry)
+        assert.throws(() => GK.claimMission(p, "d", 0, T0 + DAY), /Not done/);
+        // a chest reward with no room: refused (nothing claimed, nothing lost)
+        const full = fresh(); while (full.chests.length < GK.MAX_CHESTS) GK.addChest(full, "wood");
+        GK.missionsFor("w", full.q.w.key).forEach((m, i) => { full.q.w.p[i] = m.n; });
+        assert.throws(() => GK.claimMission(full, "w", 0, T0), /chests are full/);
+        assert.equal(full.q.w.c[0], false, "still there to claim");
+    });
+    test("🧰 a chest for a win: your first win each day for sure (🪵), a first clear 🥈 (every 10th stage 🥇), today's map 🥈; later wins sometimes; none when full", () => {
+        const p = fresh(); p.units.forEach(u => { u.lv = 20; });
+        const a = play(p, 1, T0);
+        assert.ok(a.won && a.rewards.first); assert.equal(a.rewards.chestGot.t, "silver", "a first clear: 🥈");
+        const b = play(p, 1, T0 + 60e3);
+        assert.equal(b.rewards.chest, null, "a later win (unlucky roll): none");
+        const lucky = GK.rewardsFor(p, { level: 1 }, true, 3, () => 0.1, T0); assert.equal(lucky.chest, "wood", "… or lucky: a 🪵");
+        assert.equal(GK.rewardsFor(p, { level: 1 }, false, 0, () => 0, T0).chest, null, "a defeat: none");
+        const c = play(p, 1, T0 + DAY);
+        assert.equal(c.rewards.chestGot.t, "wood", "the next day's first win: a 🪵 for sure");
+        assert.equal(GK.rewardsFor({ stars: {}, daily: null }, { level: 10 }, true, 1, () => 0.99, T0).chest, "gold", "stage 10's first clear: 🥇");
+        const d = play(p, "d:" + GK.sgDay(T0 + DAY), T0 + DAY);
+        assert.ok(d.won && d.rewards.dailyPaid); assert.equal(d.rewards.chestGot.t, "silver", "today's map: 🥈");
+        while (p.chests.length < GK.MAX_CHESTS) GK.addChest(p, "wood");
+        const e = play(p, 2, T0 + 2 * DAY);
+        assert.ok(e.rewards.first && e.rewards.chestFull && !e.rewards.chestGot, "full: no chest (and the page is told)");
+        assert.equal(p.chests.length, GK.MAX_CHESTS);
+        assert.deepEqual(GK.resultView(e).rewards.chest, null); assert.equal(GK.resultView(e).rewards.chestFull, true);
+        assert.deepEqual(GK.resultView(c).rewards.chest, { id: c.rewards.chestGot.id, t: "wood" });
+    });
+    test("🔓 opening: 👑 (more the further you are) and ✴️; a unit sometimes (🥇 always, 👑 Royal two); ✨ 20–50 in the first 3 opened each day; each chest once", () => {
+        const p = fresh(), r = GK.rng("chests");
+        assert.throws(() => GK.openChest(cat, p, "c99", r, T0), /don't have/);
+        const ids = GK.CHEST_ORDER.map(t => GK.addChest(p, t).id);
+        const rank = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
+        const out = ids.map(id => { const c0 = p.crowns, s0 = p.stones, u0 = p.units.length, o = GK.openChest(cat, p, id, r, T0); assert.equal(p.crowns, c0 + o.crowns); assert.equal(p.stones, s0 + o.stones); assert.equal(p.units.length, u0 + o.units.length); return o; });
+        assert.deepEqual(p.chests, [], "opened: gone");
+        assert.throws(() => GK.openChest(cat, p, ids[0], r, T0), /don't have/, "once");
+        assert.ok(out[2].units.length === 1 && rank[cat[out[2].units[0].k].rarity] >= 2, "🥇: a rare unit or better");
+        assert.ok(out[3].units.length === 2 && out[3].units.some(u => rank[cat[u.k].rarity] >= 3), "👑 Royal: an epic or better, and a rare");
+        assert.ok(out.every((o, i) => o.crowns >= GK.CHESTS[GK.CHEST_ORDER[i]].crowns[0]));
+        assert.ok(out[3].crowns > out[0].crowns && out[3].stones > out[0].stones, "a better chest, more in it");
+        // ✨ the first 3 opened today; then none; tomorrow: again
+        assert.ok(out.slice(0, 3).every(o => o.site.stardust >= 20 && o.site.stardust <= 50)); assert.deepEqual(out[3].site, {});
+        GK.addChest(p, "wood"); assert.equal(GK.openChest(cat, p, p.chests[0].id, r, T0 + DAY).site.stardust >= 20, true, "a new day: ✨ again");
+        // further along: more 👑 in the same chest
+        const near = fresh(), far = fresh(); for (let n = 1; n <= 50; n++) far.stars[n] = 1;
+        const mid = () => 0.5;
+        GK.addChest(near, "silver"); GK.addChest(far, "silver");
+        assert.ok(GK.openChest(cat, far, far.chests[0].id, mid, T0).crowns > GK.openChest(cat, near, near.chests[0].id, mid, T0).crowns);
+        // the odds: over many, a 🪵 gives a unit now and then (a common), a 🥈 more often
+        const many = (t) => { const q = fresh(), rr = GK.rng("odds" + t); let units = 0; for (let i = 0; i < 400; i++) { GK.addChest(q, t); units += GK.openChest(cat, q, q.chests[0].id, rr, T0).units.length; } return units / 400; };
+        const wu = many("wood"), su = many("silver");
+        assert.ok(wu > 0.04 && wu < 0.18 && su > 0.3 && su < 0.5, `units: 🪵 ${wu}, 🥈 ${su}`);
+        // opening counts for the missions
+        const z = fresh(); GK.addChest(z, "wood");
+        const wk = ["2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04"].find(k => GK.missionsFor("w", k).some(m => m.k === "chest"));
+        z.q.w = { key: wk, p: [0, 0, 0, 0, 0], c: [false, false, false, false, false], all: false };
+        GK.openChest(cat, z, z.chests[0].id, r, T0);
+        assert.equal(z.q.w.p[GK.missionsFor("w", wk).findIndex(m => m.k === "chest")], 1);
+        assert.deepEqual(Object.keys(GK.chestView(out[3])).sort(), ["crowns", "id", "site", "stones", "t", "units"]);
     });
 });
 
@@ -375,7 +564,8 @@ describe("🎁 a match on your account: started, played again, paid", () => {
         assert.throws(() => GK.startMatch(cat, p, 1, [], T0, "m1"), /hero first/);
         GK.pickStarter(cat, p, GK.STARTERS[0]);
         assert.throws(() => GK.startMatch(cat, p, 2, p.squad, T0, "m1"), /Clear stage 1 first/);
-        assert.throws(() => GK.startMatch(cat, p, 31, p.squad, T0, "m1"), /No such stage/);
+        assert.throws(() => GK.startMatch(cat, p, 61, p.squad, T0, "m1"), /No such stage/);
+        assert.throws(() => GK.startMatch(cat, p, 31, p.squad, T0, "m1"), /Clear stage 30 first/);
         assert.throws(() => GK.startMatch(cat, p, "d:2026-12-14", p.squad, T0, "m1"), /not today's/);
         assert.throws(() => GK.startMatch(cat, p, 1, [], T0, "m1"), /Pick 1–6/);
         assert.throws(() => GK.startMatch(cat, p, 1, ["u99"], T0, "m1"), /don't have/);
@@ -444,7 +634,7 @@ describe("🎁 a match on your account: started, played again, paid", () => {
         assert.ok(!b.done.rewards.dailyPaid && b.done.rewards.crowns < a.done.rewards.crowns / 2);
         assert.equal(p.stars[GK.DAILY_LIKE], undefined, "(not a stage's ★)");
     });
-    test("🗺️ the campaign: a new player — playing, levelling up and breaking through as they go — clears stage 1 first time and all 30 stages", () => {
+    test("🗺️ the campaign: a new player — playing, levelling up and breaking through as they go — clears stage 1 first time and the first 30 stages", () => {
         const p = fresh(); let now = T0, n = 0, lost = false, firstTry = null;
         const spend = () => {
             for (let pass = 0; pass < 300; pass++) {
@@ -456,7 +646,7 @@ describe("🎁 a match on your account: started, played again, paid", () => {
         };
         while (n < 600) {
             spend();
-            const next = GK.STAGES.map((_, i) => i + 1).find(s => !p.stars[s]);
+            const next = GK.STAGES.map((_, i) => i + 1).find(s => s <= 30 && !p.stars[s]);
             if (!next) break;
             const lv = lost && next > 1 ? next - 1 : next;
             const m = GK.startMatch(cat, p, lv, GK.bestSquad(cat, p), now, "c" + n), r = GK.simulate(cat, lv, m.squad);
@@ -466,9 +656,18 @@ describe("🎁 a match on your account: started, played again, paid", () => {
             lost = lv === next && !d.won;
         }
         assert.equal(firstTry, true, "stage 1: won the first time");
-        assert.equal(Object.keys(p.stars).length, 30, `all 30 cleared (${Object.keys(p.stars).length} after ${n} matches)`);
+        assert.equal(Object.keys(p.stars).length, 30, `the first 30 cleared (${Object.keys(p.stars).length} after ${n} matches)`);
         assert.ok(n >= 60 && n <= 400, `it takes a while — ${n} matches`);
         assert.ok(p.units.some(u => u.asc >= 2), "breakthroughs needed on the way");
+    });
+    test("🌌 stages 31–60: the last one needs your squad at level 100, awakened (better units: more ❤️ kept) — level 90 isn't enough", () => {
+        const max = GK.simulate(cat, 60, squad("mid", 100, 5)), best = GK.simulate(cat, 60, squad("strong", 100, 5));
+        assert.ok(max.won, `level 100 ★★★★★: won (${max.lives} ❤️ left)`);
+        assert.ok(best.won && best.lives > max.lives, "legendaries keep more ❤️");
+        assert.ok(!GK.simulate(cat, 60, squad("strong", 90, 4)).won, "level 90, even legendaries: the gate falls");
+        assert.ok(!GK.simulate(cat, 60, squad("cheap", 100, 5)).won, "commons, even maxed: the gate falls");
+        assert.ok(GK.simulate(cat, 40, squad("cheap", 85, 3)).won, "stage 40 at level 85");
+        assert.ok(!GK.simulate(cat, 40, squad("cheap", 40, 1)).won, "… not at 40");
     });
 });
 
@@ -552,6 +751,60 @@ describe("🏯 on the server (api/games.js → api/_gatekeepers.js): your accoun
         assert.equal((await act({ action: "gkMerge", unit: id, fodder: [id] })).status, 400);
         assert.equal((await act({ action: "gkLevel", unit: "../x" })).status, 400);
     });
+    test("📜 a mission claimed here pays 🪙 ✨ 💗 🧰 into your wallet and inventory — in the same transaction; a refused claim pays nothing", async () => {
+        await act({ action: "gkPick", k: GK.STARTERS[0] });
+        db._data.set("tokenWallets/" + ME, { balance: 10, lifetimeEarned: 50 }); db._data.set("inventories/" + ME, { stardust: 5, hearts: 1, freeDraws: 0, other: "kept" });
+        const g = await act({ action: "gkGet" });
+        assert.equal(g.status, 200); assert.ok(g.body.me.q.d.key && g.body.me.q.w.key && g.body.week);
+        const no = await act({ action: "gkClaim", kind: "d", i: 0 });
+        assert.equal(no.status, 400); assert.match(no.body.error, /Not done/);
+        assert.equal(db._data.get("inventories/" + ME).stardust, 5, "nothing paid");
+        assert.equal((await act({ action: "gkClaim", kind: "d", i: 7 })).status, 400);
+        assert.equal((await act({ action: "gkClaim", kind: "z", i: 0 })).status, 400);
+        // (every mission done, as matches would have)
+        const d = db._data.get(KEY), p = GK.rollQuests(GK.cleanAccount(JSON.parse(d.data)), Date.now());
+        ["d", "w"].forEach(kind => GK.missionsFor(kind, p.q[kind].key).forEach((m, i) => { p.q[kind].p[i] = m.n; }));
+        db._data.set(KEY, { ...d, data: JSON.stringify(p) });
+        const c = await act({ action: "gkClaim", kind: "d", i: 0 });
+        assert.equal(c.status, 200, JSON.stringify(c.body));
+        assert.deepEqual(c.body.claimed.site, { stardust: 30 });
+        assert.equal(db._data.get("inventories/" + ME).stardust, 35); assert.equal(db._data.get("inventories/" + ME).other, "kept");
+        assert.equal(db._data.get("tokenWallets/" + ME).balance, 10, "no 🪙 for this one");
+        assert.equal((await act({ action: "gkClaim", kind: "d", i: 0 })).status, 400, "once");
+        for (const i of [1, 2, 3, 4]) assert.equal((await act({ action: "gkClaim", kind: "d", i })).status, 200);
+        const all = await act({ action: "gkClaim", kind: "d", i: "all" });
+        assert.equal(all.status, 200); assert.equal(all.body.claimed.chest.t, "gold");
+        const w = db._data.get("tokenWallets/" + ME), inv = db._data.get("inventories/" + ME);
+        assert.equal(w.balance, 12); assert.equal(w.lifetimeEarned, 52);
+        assert.equal(inv.stardust, 35 + 4 * 30 + 100); assert.equal(inv.hearts, 3);
+        for (const i of [0, 1, 2, 3, 4]) await act({ action: "gkClaim", kind: "w", i });
+        const wall = await act({ action: "gkClaim", kind: "w", i: "all" });
+        assert.equal(wall.status, 200, JSON.stringify(wall.body));
+        assert.equal(db._data.get("tokenWallets/" + ME).balance, 20); assert.equal(db._data.get("inventories/" + ME).freeDraws, 1);
+        assert.equal(db._data.get("inventories/" + ME).stardust, 35 + 4 * 30 + 100 + 5 * 150 + 300); assert.equal(db._data.get("inventories/" + ME).hearts, 8);
+        assert.equal(doc().chests.length, 7, "🥇 + 5 🥈 + 👑");
+        // 🧰 opening them here: rolled here; ✨ for the first 3 today, into the inventory
+        const before = db._data.get("inventories/" + ME).stardust, first = doc().chests[0].id, u0 = doc().units.length;
+        const o = await act({ action: "gkOpen", chest: first });
+        assert.equal(o.status, 200, JSON.stringify(o.body)); assert.equal(o.body.opened.length, 1);
+        assert.equal(db._data.get("inventories/" + ME).stardust, before + o.body.opened[0].site.stardust);
+        assert.equal((await act({ action: "gkOpen", chest: first })).status, 400, "once");
+        assert.equal((await act({ action: "gkOpen", chest: "../x" })).status, 400);
+        const rest = await act({ action: "gkOpen", chest: "all" });
+        assert.equal(rest.status, 200); assert.equal(rest.body.opened.length, 6); assert.equal(doc().chests.length, 0);
+        const dust = rest.body.opened.reduce((t, x) => t + (x.site.stardust || 0), 0);
+        assert.equal(rest.body.opened.filter(x => x.site.stardust).length, 2, "✨ in 3 a day: 1 + 2");
+        assert.equal(db._data.get("inventories/" + ME).stardust, before + o.body.opened[0].site.stardust + dust);
+        assert.equal((await act({ action: "gkOpen", chest: "all" })).status, 400, "none left");
+        assert.equal(doc().units.length, u0 + o.body.opened[0].units.length + rest.body.opened.reduce((t, x) => t + x.units.length, 0), "their units joined you");
+        // 📅 a new day (and week): opening the game shows the new missions, not yesterday's half-done ones
+        const d2 = db._data.get(KEY), p2 = JSON.parse(d2.data);
+        p2.q.d = { key: "2020-01-01", p: [3, 1, 0, 0, 0], c: [true, false, false, false, false], all: false }; p2.q.w = { key: "2019-12-30", p: [1, 0, 0, 0, 0], c: [false, false, false, false, false], all: false };
+        db._data.set(KEY, { ...d2, data: JSON.stringify(p2) });
+        const g2 = await act({ action: "gkGet" });
+        assert.equal(g2.body.me.q.d.key, GK.sgDay(Date.now())); assert.equal(g2.body.me.q.w.key, GK.sgWeek(Date.now()));
+        assert.deepEqual(g2.body.me.q.d.p, [0, 0, 0, 0, 0]); assert.deepEqual(g2.body.me.q.d.c, [false, false, false, false, false]); assert.deepEqual(g2.body.me.q.w.p, [0, 0, 0, 0, 0]);
+    });
     test("a bug is a bug (an error, nothing saved), not a refusal; a restricted account can't start a match", async () => {
         await act({ action: "gkPick", k: GK.STARTERS[0] });
         const real = GK.levelUp, before = db._data.get(KEY).data;
@@ -573,7 +826,7 @@ test("🎮 Games → ⚔️ Adventures opens it full screen, like Warband; its p
     assert.match(index, /page === "gatekeepers" \? `<iframe src="gatekeepers\.html" title="Gatekeepers"><\/iframe>`/);
     // its ★ for the card: left by the page, read by Games
     assert.match(games, /localStorage\.getItem\("kih_gatekeepers_card"\)/); assert.match(page, /localStorage\.setItem\("kih_gatekeepers_card"/);
-    assert.match(games, /const GK_STAGES = 30;/);
+    assert.match(games, /const GK_STAGES = 60;/);
     ["games-core.js", "warband-core.js", "warband3d.js", "gatekeepers-core.js"].forEach(f => assert.ok(page.includes(`<script src="${f}"></script>`), `gatekeepers.html loads ${f}`));
     assert.ok(page.includes(`<script type="module" src="appState.js"></script>`));
     assert.match(app, /const gatekeepers = \(action, payload\) => callGamesApi\(action, payload \|\| \{\}\);/);

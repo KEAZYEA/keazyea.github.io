@@ -8,14 +8,20 @@
  *
  *   gkGet                              -> your account (new: no hero yet)
  *   gkPick     { k }                   -> 🧙 your first hero (1 of GK.STARTERS), and the starting troops
- *   gkStart    { level, squad }        -> ⚔️ a match on an open stage (1–30) or today's map ("d:YYYY-MM-DD"),
+ *   gkStart    { level, squad }        -> ⚔️ a match on an open stage (1–60) or today's map ("d:YYYY-MM-DD"),
  *                                         with 1–6 of your units (ids): { match }
  *   gkFinish   { matchId, log }        -> the match played again from its moves: { result, rewards }
  *   gkQuit     { matchId }             -> 🏳️ left: nothing paid
  *   gkLevel    { unit, n }             -> ⬆ up to n levels (XP + 👑)
  *   gkAscend   { unit }                -> ✴️ a breakthrough (a ★ and a perk)
  *   gkMerge    { unit, fodder: [ids] } -> 🔥 others merged into it (their XP)
+ *   gkClaim    { kind: "d"|"w", i }    -> 📜 a finished daily / weekly mission's reward (i: 0–4), or the chest for
+ *                                         all five (i: "all")
+ *   gkOpen     { chest }               -> 🧰 a chest opened here (what's in it is rolled here): { opened }
  * Each answers with `me`: the account as the page shows it.
+ *
+ * 🪙 ✨ 💗 🧰 The site's own currencies (the missions' rewards, ✨ in the first chests each day) are paid into
+ * tokenWallets/{uid} and inventories/{uid} in the same transaction as the account — like Warband's prizes.
  *
  * 🔒 Not open yet (GK_OPEN, below): only the owner's account (ADMIN_UID) gets in — anyone else is refused
  * here, whatever their page says. To open it to everyone: GK_OPEN = true (and GATEKEEPERS_OPEN in appState.js).
@@ -24,6 +30,7 @@
  * (the Firebase rules give the browser no access to it).
  */
 const crypto = require("crypto");
+const { FieldValue } = require("firebase-admin/firestore");
 const GK = require("../gatekeepers-core.js");
 const W = require("../warband-core.js");
 const { loadUnits } = require("./_units");
@@ -36,14 +43,28 @@ const catalog = () => (gkCat || (gkCat = W.catalog(loadUnits())));
 const ref = (db, uid) => db.collection("gkPlayers").doc(uid);
 const isId = (s) => typeof s === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s);
 const isLevel = (x) => (typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= GK.STAGES.length) || (typeof x === "string" && GK.isDaily(x));
+const rnd = () => crypto.randomInt(0, 1e9) / 1e9;
 
-// the account in a transaction: fn changes it (or throws a sentence for the player); it's saved after
-async function withAccount(db, uid, now, HttpError, fn) {
+// 🪙 ✨ 💗 🧰 the site's currencies, added to the wallet and the inventory (site: { tokens, stardust, hearts, draws })
+function payWrites(tx, now, refs, snaps, site) {
+  const tokens = site.tokens | 0, inv = snaps.inv.exists ? snaps.inv.data() : {}, add = {};
+  if (tokens > 0) tx.set(refs.wallet, { balance: (snaps.wallet.exists ? snaps.wallet.data().balance || 0 : 0) + tokens, lifetimeEarned: FieldValue.increment(tokens), updatedAt: now }, { merge: true });
+  if (site.stardust > 0) add.stardust = Math.max(0, inv.stardust || 0) + site.stardust;
+  if (site.hearts > 0) add.hearts = Math.max(0, inv.hearts || 0) + site.hearts;
+  if (site.draws > 0) add.freeDraws = Math.max(0, inv.freeDraws || 0) + site.draws;
+  if (Object.keys(add).length) tx.set(refs.inv, { ...add, updatedAt: now }, { merge: true });
+}
+const siteSum = (list) => { const t = {}; list.forEach(s => GK.SITE.forEach(k => { if (s && s[k] > 0) t[k] = (t[k] || 0) + s[k]; })); return t; };
+
+// the account in a transaction (its missions made current for today): fn changes it (or throws a sentence for the
+// player); it's saved after. `pays`: fn may return `site` — the site's currencies, paid in the same transaction
+async function withAccount(db, uid, now, HttpError, fn, pays) {
   return db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref(db, uid));
+    const refs = { wallet: db.collection("tokenWallets").doc(uid), inv: db.collection("inventories").doc(uid) };
+    const [snap, wallet, inv] = pays ? await tx.getAll(ref(db, uid), refs.wallet, refs.inv) : [await tx.get(ref(db, uid))];
     let raw = null;
     if (snap.exists) { try { raw = JSON.parse(snap.data().data); } catch (e) { raw = null; } }
-    const p = GK.cleanAccount(raw);
+    const p = GK.rollQuests(GK.cleanAccount(raw), now);
     let out;
     try { out = fn(p) || {}; }
     catch (e) {
@@ -51,6 +72,7 @@ async function withAccount(db, uid, now, HttpError, fn) {
       throw new HttpError(e.status || 400, e.message);
     }
     tx.set(ref(db, uid), { data: JSON.stringify(p), updatedAt: now });
+    if (pays && out.site) payWrites(tx, now, refs, { wallet, inv }, out.site);
     return { ok: true, ...out, me: GK.view(p) };
   });
 }
@@ -64,7 +86,7 @@ async function gkAction(action, db, uid, body, now, deps) {
       const snap = await ref(db, uid).get();
       let raw = null;
       if (snap.exists) { try { raw = JSON.parse(snap.data().data); } catch (e) { raw = null; } }
-      return { ok: true, me: GK.view(GK.cleanAccount(raw)), day: GK.sgDay(now) };
+      return { ok: true, me: GK.view(GK.rollQuests(GK.cleanAccount(raw), now)), day: GK.sgDay(now), week: GK.sgWeek(now) };
     }
     case "gkPick":
       if (typeof body.k !== "string") throw new HttpError(400, "Pick a hero.");
@@ -79,7 +101,6 @@ async function gkAction(action, db, uid, body, now, deps) {
     case "gkFinish": {
       if (!isId(body.matchId)) throw new HttpError(400, "Missing match.");
       if (body.log != null && !Array.isArray(body.log)) throw new HttpError(400, "Bad moves.");
-      const rnd = () => crypto.randomInt(0, 1e9) / 1e9;
       return withAccount(db, uid, now, HttpError, (p) => {
         return GK.resultView(GK.finishMatch(cat, p, body.matchId, body.log || [], now, rnd));
       });
@@ -96,10 +117,24 @@ async function gkAction(action, db, uid, body, now, deps) {
     case "gkMerge":
       if (!isId(body.unit) || !Array.isArray(body.fodder) || !body.fodder.length || body.fodder.length > 50 || !body.fodder.every(isId)) throw new HttpError(400, "Pick the units to merge.");
       return withAccount(db, uid, now, HttpError, (p) => { const r = GK.merge(cat, p, body.unit, body.fodder); return { xp: r.xp }; });
+    case "gkClaim":
+      if ((body.kind !== "d" && body.kind !== "w") || !(body.i === "all" || (Number.isInteger(body.i) && body.i >= 0 && body.i < GK.MISSION_COUNT))) throw new HttpError(400, "No such mission.");
+      return withAccount(db, uid, now, HttpError, (p) => {
+        const r = GK.claimMission(p, body.kind, body.i, now);
+        return { claimed: { crowns: r.crowns, stones: r.stones, xp: r.xp, chest: r.chest, site: r.site }, site: r.site };
+      }, true);
+    case "gkOpen":
+      if (!(isId(body.chest) || body.chest === "all")) throw new HttpError(400, "Pick a chest.");
+      return withAccount(db, uid, now, HttpError, (p) => {
+        const ids = body.chest === "all" ? p.chests.map(c => c.id) : [body.chest];
+        if (!ids.length) throw new Error("You haven't any chests.");
+        const opened = ids.map(id => GK.openChest(cat, p, id, rnd, now));
+        return { opened: opened.map(GK.chestView), site: siteSum(opened.map(o => o.site)) };
+      }, true);
     default:
       throw new HttpError(400, "Unknown action.");
   }
 }
 
-const GK_ACTIONS = ["gkGet", "gkPick", "gkStart", "gkFinish", "gkQuit", "gkLevel", "gkAscend", "gkMerge"];
+const GK_ACTIONS = ["gkGet", "gkPick", "gkStart", "gkFinish", "gkQuit", "gkLevel", "gkAscend", "gkMerge", "gkClaim", "gkOpen"];
 module.exports = { gkAction, GK_ACTIONS, GK_OPEN };
