@@ -74,6 +74,10 @@ const ADMIN_UID = "Ts92RY0ipMYDRJa2s5toQfDYxtp1"; // your uid — only this acco
    sees "Sorry — under maintenance". To open it to everyone again: KEEP_OPEN = true. (A notice in the page —
    it keeps players out; the Keep pays out nothing real, so that's all it needs.) */
 const KEEP_OPEN = false;
+/* 🔒 🏯 Gatekeepers, not open yet: only your account (ADMIN_UID) sees its card and can play it — everyone else
+   gets "coming soon". To open it to everyone: GATEKEEPERS_OPEN = true, and GK_OPEN in api/_gatekeepers.js
+   (the server refuses everyone else too). */
+const GATEKEEPERS_OPEN = false;
 // Same Vercel API store.html calls. Only when the site is run on your own
 // computer (localhost) can it point somewhere else, to try a test deployment
 // of the API before it goes live: localStorage.setItem("kih_api_base", "<url>").
@@ -135,6 +139,7 @@ onAuthStateChanged(auth, (user) => {
 
 // 🛠️ can this account play The Keep? (KEEP_OPEN, above — closed for maintenance: only ADMIN_UID's) — here, where the signed-in user is known
 function canPlayKeep() { const u = currentUser; return KEEP_OPEN || (!!u && u.uid === ADMIN_UID); }
+function canPlayGatekeepers() { const u = currentUser; return GATEKEEPERS_OPEN || (!!u && u.uid === ADMIN_UID); }
 function waitForAuthReady() {
     return authReady;
 }
@@ -1123,6 +1128,8 @@ async function signOutUser() {
     const warbandForfeit = (runId) => callGamesApi("wbForfeit", { runId }); // 🏳️ give up this match: 8th, no reward
     const warbandGet = () => callGamesApi("wbGet");
     const warbandBoard = () => callGamesApi("wbBoard"); // 🏆 this season's Warband ranks: the top 50 and your place
+    // 🏯 Gatekeepers (your units and stars are kept on the server; a match is played again there from its moves)
+    const gatekeepers = (action, payload) => callGamesApi(action, payload || {});
     // Wakes the games server up while the page loads (errors don't matter).
     const gamesPing = () => callGamesApi("ping").catch(() => null);
 
@@ -6046,13 +6053,13 @@ async function maybeRefreshAd(containerId) {
 
     return {
         // auth
-        signIn, signOut: signOutUser, getCurrentUser, onAuthChange, waitForAuthReady, getIdToken, canPlayKeep,
+        signIn, signOut: signOutUser, getCurrentUser, onAuthChange, waitForAuthReady, getIdToken, canPlayKeep, canPlayGatekeepers,
         listPolls, votePoll, adminPolls,
         submitBugReport, myBugReports, adminBugReports, BUG_REPORT_MAX_IMAGES,
         uploadChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gamesPing, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items

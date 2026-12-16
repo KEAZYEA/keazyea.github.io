@@ -5574,11 +5574,11 @@ function getNewsTypeInfo(type) {
         // 🏰 The Keep, full screen (Games → ⚔️ Adventures opens it). A fresh page each
         // time — so it picks up the outfit you're wearing now. Back (or its own
         // ← Games) closes it, and Games' card shows your new stars.
-        // (page "warband": ⚔️ Warband, full screen the same way)
+        // (page "warband": ⚔️ Warband, full screen the same way; "gatekeepers": 🏯 Gatekeepers)
         window.openKeepHome = function (page) {
             const box = document.getElementById("keepOverlay");
             if (!box.hidden) return;
-            box.innerHTML = page === "warband" ? `<iframe src="warband.html" title="Warband"></iframe>` : `<iframe src="dungeon.html" title="The Keep" allow="autoplay"></iframe>`;
+            box.innerHTML = page === "warband" ? `<iframe src="warband.html" title="Warband"></iframe>` : page === "gatekeepers" ? `<iframe src="gatekeepers.html" title="Gatekeepers"></iframe>` : `<iframe src="dungeon.html" title="The Keep" allow="autoplay"></iframe>`;
             // its keys work straight away — without a tap on it first
             const frame = box.querySelector("iframe");
             const give = () => { try { frame.focus(); frame.contentWindow.focus(); } catch (e) { } };

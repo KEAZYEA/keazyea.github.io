@@ -821,42 +821,12 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     const UNIT_SCALE = 1.4;
     const KIND_COL = { blast: "#ff8a2a", strike: "#ffe27a", stun: "#9fe6ff", fear: "#b46bff", heal: "#6fe39a", shield: "#7cc4ff", guard: "#7cc4ff", rally: "#ff9f43", summon: "#c08aff", leap: "#ffffff", volley: "#ffe27a" };
 
-    function fight(host, opts) {
-        const cat = opts.cat, flip = !!opts.flip;
-        host.innerHTML = "";
-        host.classList.add("w3-host");
-        const canvas = document.createElement("canvas"); canvas.className = "w3-canvas";
-        const ov = document.createElement("div"); ov.className = "w3-ov";
-        host.appendChild(canvas); host.appendChild(ov);
-        const eng = new Engine(canvas), S = sharedMeshes(eng), BOARD = boardMeshes(eng);
-        const models = {};
-        const modelOf = (k) => models[k] || (models[k] = buildModel(eng, cat[k]));
-        const stats = { frames: 0, draws: 0, fx: {}, models: 0 };
-        const count = (k) => { stats.fx[k] = (stats.fx[k] || 0) + 1; };
-        let speed = opts.speed || 1, clock = 0, last = performance.now(), raf = 0, alive = true, tick = 0, quiet = false;
-        let yaw = 0, shake = 0, W = 1, H = 1, vp = ID(), eye = [0, 10, 8];
-        const units = {};
-        const wpos = (x, y) => (flip ? [3 - x, 3.5 - y] : [x - 3, y - 3.5]);
-        // ---- the units
-        function addUnit(s, summoned) {
-            const M = modelOf(s.k), p = wpos(s.x, s.y), mine = (s.side === 0) !== flip;
-            const bar = document.createElement("div"); bar.className = "w3-bar" + (mine ? "" : " foe") + (summoned ? " sum" : "");
-            bar.innerHTML = `<i class="w3-sh"></i><b></b>${summoned ? "" : `<span class="w3-cd"></span>`}`;
-            ov.appendChild(bar);
-            units[s.id] = {
-                id: s.id, k: s.k, s: Math.max(1, s.s || 1), side: s.side, mine, model: M, summoned, hp: s.hp, max: s.hp,
-                x: p[0], z: p[1], fx: p[0], fz: p[1], tx: p[0], tz: p[1], mvAt: -9, mvDur: 0.3, leap: false,
-                face: mine ? Math.PI : 0, faceTo: mine ? Math.PI : 0, walk: 0, walkAmt: 0, seed: s.id * 1.7,
-                atkAt: -9, castAt: -9, hitAt: -9, deadAt: null, bornAt: summoned ? clock : -9, flashCol: null, flashAt: -9,
-                stunUntil: 0, fearUntil: 0, shieldUntil: 0, rallyUntil: 0, stunned: false, feared: false,
-                cdLeft: s.cdLeft, cdMax: s.cdMax, icon: opts.abilityIcon ? opts.abilityIcon(s.k) : "⏱",
-                bar, fill: bar.querySelector("b"), shBar: bar.querySelector(".w3-sh"), cdEl: bar.querySelector(".w3-cd"), target: null, shield: 0
-            };
-            stats.models = Object.keys(models).length;
-        }
-        opts.start.forEach(s => addUnit(s, false));
-        // ---- particles and effects
-        const parts = [], fxs = [];
+    /* ---------------- what ⚔️ fight() and the 🏯 Gatekeepers view (td) share: the effects — sparks, shots, rings, a
+       meteor, lightning — and a unit drawn standing, walking, attacking, casting and falling ---------------- */
+    function kit(eng, S, env) {
+        const count = env.count || (() => { }), speedOf = env.speed, tickOf = env.tick, SIZE = env.scale || 1;
+        const K = { shake: 0 };
+        const parts = K.parts = [], fxs = K.fxs = [];
         function particle(p, v, life, size, col, glow, grav) {
             if (parts.length > 320) parts.shift();
             parts.push({ p: p.slice(), v: v.slice(), life, max: life, size, col: hex(col), glow: glow !== false, grav: grav == null ? -4 : grav });
@@ -897,7 +867,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                     eng.draw(S.ball, sc(at(p[0], p[1], p[2]), 0.32, 0.32, 0.32), hex(col), 1); eng.draw(S.ball, sc(at(p[0], p[1], p[2]), 0.6, 0.6, 0.6), hex(col), 1, 0.4, 2);
                     for (let i = 0; i < 2; i++) particle(p, [(Math.random() - 0.5), 0.8, (Math.random() - 0.5)], 0.45, 0.16, i ? "#ffe27a" : col);
                 },
-                end() { burst([b[0], 0.3, b[2]], col, 26, 3.2, 0.13, 3); burst([b[0], 0.2, b[2]], "#ffe27a", 12, 2, 0.1, 2); ringFx(b, col, 1.6, 0.55); flashFx([b[0], 0.4, b[2]], col, 0.9); shake = Math.max(shake, 0.18); if (onHit) onHit(); }
+                end() { burst([b[0], 0.3, b[2]], col, 26, 3.2, 0.13, 3); burst([b[0], 0.2, b[2]], "#ffe27a", 12, 2, 0.1, 2); ringFx(b, col, 1.6, 0.55); flashFx([b[0], 0.4, b[2]], col, 0.9); K.shake = Math.max(K.shake, 0.18); if (onHit) onHit(); }
             });
             return 0.5;
         };
@@ -914,7 +884,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                     }
                 }
             });
-            ringFx(b, col, 1.4, 0.45); flashFx([b[0], 0.5, b[2]], col, 0.8); burst([b[0], 0.3, b[2]], col, 16, 2.5, 0.1, 2.5); shake = Math.max(shake, 0.1);
+            ringFx(b, col, 1.4, 0.45); flashFx([b[0], 0.5, b[2]], col, 0.8); burst([b[0], 0.3, b[2]], col, 16, 2.5, 0.1, 2.5); K.shake = Math.max(K.shake, 0.1);
             if (onHit) onHit();
             return 0;
         };
@@ -923,11 +893,114 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             const p = [u.x + Math.sin(u.face) * 0.3, 0.55, u.z + Math.cos(u.face) * 0.3], f = u.face;
             fxAdd({ dur: 0.26, draw(k) { const m = at(p[0], p[1], p[2]); ry(m, f + Math.PI / 2 + Math.PI); rz(m, -0.35); const r = (big ? 0.75 : 0.5) * (0.7 + 0.3 * k); sc(m, r, r, r); eng.draw(S.slash, m, hex(col), 1, 1 - k, 2); } });
         };
-        // ---- what the fight's events look like
         const posOf = (u, h) => [u.x, (h == null ? 0.55 : h) * scaleOf(u) + (u.model.fly || 0), u.z];
         // (bigger than a square — they stand out on the board, like figures on a table)
-        const scaleOf = (u) => UNIT_SCALE * (u.model.scale || 1) * (1 + (u.s - 1) * 0.13) * (u.summoned ? 0.8 : 1);
+        const scaleOf = (u) => SIZE * UNIT_SCALE * (u.model.scale || 1) * (1 + (u.s - 1) * 0.13) * (u.summoned ? 0.8 : 1);
         const handOf = (u) => { const M = u.model; if (M.mouth) return [u.x + Math.sin(u.face) * M.mouth[2] * scaleOf(u), (M.mouth[1] + (M.fly || 0)) * scaleOf(u), u.z + Math.cos(u.face) * M.mouth[2] * scaleOf(u)]; return [u.x + Math.sin(u.face) * 0.25, 0.75 * scaleOf(u) + (M.fly || 0), u.z + Math.cos(u.face) * 0.25]; };
+        function drawUnit(u, now) {
+            const speed = speedOf(), tick = tickOf();
+            const M = u.model;
+            // where it is: walking (or leaping) between squares
+            const km = clamp01((now - u.mvAt) / u.mvDur);
+            if (km < 1) { const e = ease(km); u.x = lerp(u.fx, u.tx, e); u.z = lerp(u.fz, u.tz, e); u.walkAmt = Math.min(1, u.walkAmt + 0.2); u.walk += 0.32 * speed; }
+            else { u.x = u.tx; u.z = u.tz; u.walkAmt *= 0.85; }
+            const leapY = u.leap && km < 1 ? Math.sin(km * Math.PI) * 1.6 : 0;
+            // turning to face what it's after
+            let d = u.faceTo - u.face; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+            u.face += d * Math.min(1, 0.25 * speed);
+            const P = poseOf(u, now), S0 = scaleOf(u);
+            let y = (M.fly || 0) + P.lift + leapY, tilt = 0, alpha = u.summoned ? 0.78 : 1, grow = 1;
+            if (u.bornAt > 0) grow = ease(clamp01((now - u.bornAt) / 0.5));
+            if (u.deadAt != null) {
+                const kd = now - u.deadAt;
+                tilt = -1.45 * ease(clamp01(kd / 0.45));
+                y = (M.fly || 0) * (1 - clamp01(kd / 0.45)) - Math.max(0, kd - 0.9) * 0.5;
+                alpha *= 1 - clamp01((kd - 1.1) / 0.7);
+                if (alpha <= 0.01) return;
+            }
+            const fear = u.feared ? Math.sin(now * 40) * 0.025 : 0;
+            const root = at(u.x + fear, y, u.z); ry(root, u.face); tr(root, 0, 0, P.lunge); rx(root, tilt);
+            const s = S0 * grow; sc(root, s, s, s);
+            u.drawn = { y, s }; // (where it was last drawn — for the tests: a real place, a real size)
+            const kf = (now - u.flashAt) / 0.14;
+            let flash = kf >= 0 && kf < 1 && u.flashCol ? [u.flashCol[0], u.flashCol[1], u.flashCol[2], 0.45 * (1 - kf)] : null;
+            if (u.stunned) flash = [0.65, 0.88, 1, 0.35];
+            else if (u.feared) flash = [0.55, 0.3, 0.85, 0.3];
+            else if (u.summoned && !flash) flash = [0.7, 0.5, 1, 0.3];
+            const glow = (now - u.castAt) < 0.6 ? Math.sin(clamp01((now - u.castAt) / 0.6) * Math.PI) * 0.7 : u.rallyUntil > tick ? 0.18 : 0;
+            const roots = M.squad ? [[-0.2, 0.12], [0.2, 0.12], [0, -0.18]].map(([ox, oz]) => sc(tr(cp(root), ox / 0.62, 0, oz / 0.62), 0.62, 0.62, 0.62)) : [root];
+            roots.forEach((R, ri) => {
+                const mats = { root: R };
+                M.order.forEach(b => { const par = M.parent[b], pv = M.piv[b], pp = M.piv[par] || [0, 0, 0]; mats[b] = mul(tr(cp(mats[par]), pv[0] - pp[0], pv[1] - pp[1], pv[2] - pp[2]), boneTurn(M, b, ri ? { ...P, legs: -P.legs } : P)); });
+                M.groups.forEach(g => eng.draw(g.mesh, mats[g.bone], g.col, g.em, g.alpha * alpha, g.blend || (alpha < 1 ? 1 : 0), flash, glow));
+            });
+            // its shadow, its ring (blue: yours, red: theirs)
+            const sh = Math.min(0.48, 0.28 * S0 * (M.squad ? 1.3 : 1));
+            eng.draw(S.shadow, sc(at(u.x, 0.04, u.z), sh, 1, sh), [0, 0, 0], 0, 0.4 * alpha, 1);
+            if (u.deadAt == null) eng.draw(S.thinRing, sc(at(u.x, 0.05, u.z), 0.44, 1, 0.44), hex(u.mine ? "#5aa8ff" : "#ff5a6a"), 1, 0.85, 2);
+            if (u.s >= 3 && u.deadAt == null) eng.draw(S.ring, sc(at(u.x, 0.06, u.z), 0.5, 1, 0.5), hex("#ffd24a"), 1, 0.5 + 0.3 * Math.sin(now * 4), 2);
+            // what's on it: a shield, stars (stunned), a war cry's fire
+            if (u.deadAt != null) return;
+            const top = M.height * S0 + (M.fly || 0);
+            if (u.shieldUntil > tick) { const r = 0.55 * S0 * (M.squad ? 1.25 : 1), pulse = 1 + 0.04 * Math.sin(now * 6); eng.draw(S.ball, sc(at(u.x, top * 0.5, u.z), r * pulse, top * 0.62 * pulse, r * pulse), hex("#7cc4ff"), 0.6, 0.22, 1); eng.draw(S.ball, sc(at(u.x, top * 0.5, u.z), r * 1.02, top * 0.64, r * 1.02), hex("#bfe4ff"), 1, 0.12, 2); }
+            if (u.stunned) for (let i = 0; i < 3; i++) { const a = now * 5 + (i * Math.PI * 2) / 3; eng.draw(S.star, ry(sc(at(u.x + Math.cos(a) * 0.22, top + 0.08, u.z + Math.sin(a) * 0.22), 0.06, 0.06, 0.06), a * 2), hex("#ffe27a"), 1, 1, 2); }
+            if (u.rallyUntil > tick) { eng.draw(S.ring, ry(sc(at(u.x, 0.08, u.z), 0.5, 1, 0.5), now * 3), hex("#ff9f43"), 1, 0.6, 2); if (Math.random() < 0.25 * speed) particle([u.x + (Math.random() - 0.5) * 0.5, 0.1, u.z + (Math.random() - 0.5) * 0.5], [0, 1.2, 0], 0.5, 0.06, "#ffb02e", true, 0); }
+            if (u.feared && Math.random() < 0.25 * speed) particle([u.x + (Math.random() - 0.5) * 0.4, top, u.z + (Math.random() - 0.5) * 0.4], [0, 0.6, 0], 0.6, 0.06, "#b46bff", true, 0);
+        }
+        function stepFx(dt) {
+            const speed = speedOf();
+            for (let i = fxs.length - 1; i >= 0; i--) { const o = fxs[i]; o.t += dt * speed; const k = Math.min(1, o.t / o.dur); o.draw(k); if (k >= 1) { fxs.splice(i, 1); if (o.end) o.end(); } }
+            for (let i = parts.length - 1; i >= 0; i--) {
+                const p = parts[i]; p.life -= dt * speed; if (p.life <= 0) { parts.splice(i, 1); continue; }
+                p.v[1] += p.grav * dt * speed; p.p[0] += p.v[0] * dt * speed; p.p[1] += p.v[1] * dt * speed; p.p[2] += p.v[2] * dt * speed;
+                if (p.p[1] < 0.03) { p.p[1] = 0.03; p.v[1] *= -0.3; p.v[0] *= 0.7; p.v[2] *= 0.7; }
+                const k = p.life / p.max, s = p.size * (0.4 + 0.6 * k);
+                eng.draw(S.cube, ry(sc(at(p.p[0], p.p[1], p.p[2]), s, s, s), p.life * 6), p.col, 1, k, p.glow ? 2 : 1);
+            }
+        }
+        Object.assign(K, { particle, burst, fxAdd, ringFx, flashFx, pillarFx, shot, meteor, lightning, slash, posOf, scaleOf, handOf, drawUnit, stepFx });
+        return K;
+    }
+
+    function fight(host, opts) {
+        const cat = opts.cat, flip = !!opts.flip;
+        host.innerHTML = "";
+        host.classList.add("w3-host");
+        const canvas = document.createElement("canvas"); canvas.className = "w3-canvas";
+        const ov = document.createElement("div"); ov.className = "w3-ov";
+        host.appendChild(canvas); host.appendChild(ov);
+        const eng = new Engine(canvas), S = sharedMeshes(eng), BOARD = boardMeshes(eng);
+        const models = {};
+        const modelOf = (k) => models[k] || (models[k] = buildModel(eng, cat[k]));
+        const stats = { frames: 0, draws: 0, fx: {}, models: 0 };
+        const count = (k) => { stats.fx[k] = (stats.fx[k] || 0) + 1; };
+        let speed = opts.speed || 1, clock = 0, last = performance.now(), raf = 0, alive = true, tick = 0, quiet = false;
+        let yaw = 0, W = 1, H = 1, vp = ID(), eye = [0, 10, 8];
+        const units = {};
+        const wpos = (x, y) => (flip ? [3 - x, 3.5 - y] : [x - 3, y - 3.5]);
+        // ---- the units
+        function addUnit(s, summoned) {
+            const M = modelOf(s.k), p = wpos(s.x, s.y), mine = (s.side === 0) !== flip;
+            const bar = document.createElement("div"); bar.className = "w3-bar" + (mine ? "" : " foe") + (summoned ? " sum" : "");
+            bar.innerHTML = `<i class="w3-sh"></i><b></b>${summoned ? "" : `<span class="w3-cd"></span>`}`;
+            ov.appendChild(bar);
+            units[s.id] = {
+                id: s.id, k: s.k, s: Math.max(1, s.s || 1), side: s.side, mine, model: M, summoned, hp: s.hp, max: s.hp,
+                x: p[0], z: p[1], fx: p[0], fz: p[1], tx: p[0], tz: p[1], mvAt: -9, mvDur: 0.3, leap: false,
+                face: mine ? Math.PI : 0, faceTo: mine ? Math.PI : 0, walk: 0, walkAmt: 0, seed: s.id * 1.7,
+                atkAt: -9, castAt: -9, hitAt: -9, deadAt: null, bornAt: summoned ? clock : -9, flashCol: null, flashAt: -9,
+                stunUntil: 0, fearUntil: 0, shieldUntil: 0, rallyUntil: 0, stunned: false, feared: false,
+                cdLeft: s.cdLeft, cdMax: s.cdMax, icon: opts.abilityIcon ? opts.abilityIcon(s.k) : "⏱",
+                bar, fill: bar.querySelector("b"), shBar: bar.querySelector(".w3-sh"), cdEl: bar.querySelector(".w3-cd"), target: null, shield: 0
+            };
+            stats.models = Object.keys(models).length;
+        }
+        opts.start.forEach(s => addUnit(s, false));
+        // ---- particles and effects
+        const K = kit(eng, S, { count, speed: () => speed, tick: () => tick });
+        const { parts, fxs, particle, burst, fxAdd, ringFx, flashFx, pillarFx, shot, meteor, lightning, slash } = K;
+        // ---- what the fight's events look like
+        const { posOf, scaleOf, handOf, drawUnit } = K;
         const faceAt = (u, v) => { if (!v || v === u) return; u.faceTo = Math.atan2(v.x - u.x, v.z - u.z); u.target = v.id; };
         function num(u, text, cls) {
             if (quiet || !u) return;
@@ -1034,7 +1107,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             impact[u.id] = null;
             const tgt = v ? posOf(v) : posOf(u);
             if (k === "blast") { const c2 = /Demon|Human/.test(cat[u.k].faction) || /fire|flame|lava|pyro|harkon|xana|phoenix|anavin|dragon/i.test(cat[u.k].name) ? "#ff7a1a" : M.magic; impact[u.id] = { delay: meteor([tgt[0], 0, tgt[2]], c2) }; }
-            else if (k === "stun") { if (M.ranged) { const ice = /ice|snow|sigurd|frost|water/i.test(cat[u.k].name) || /snowball/i.test(st && st.abName || ""); if (ice) impact[u.id] = { shots: 1, kind: "orb", col: "#bff0ff" }; else { lightning([tgt[0], 0, tgt[2]], "#9fe6ff"); impact[u.id] = { delay: 0 }; } } else { impact[u.id] = { delay: 0.18 }; setTimeout(later(() => { ringFx([tgt[0], 0, tgt[2]], "#9fe6ff", 1.5, 0.45); burst([tgt[0], 0.15, tgt[2]], "#c8b89a", 14, 2.4, 0.08, 1.5); shake = Math.max(shake, 0.12); }), 180 / speed); } }
+            else if (k === "stun") { if (M.ranged) { const ice = /ice|snow|sigurd|frost|water/i.test(cat[u.k].name) || /snowball/i.test(st && st.abName || ""); if (ice) impact[u.id] = { shots: 1, kind: "orb", col: "#bff0ff" }; else { lightning([tgt[0], 0, tgt[2]], "#9fe6ff"); impact[u.id] = { delay: 0 }; } } else { impact[u.id] = { delay: 0.18 }; setTimeout(later(() => { ringFx([tgt[0], 0, tgt[2]], "#9fe6ff", 1.5, 0.45); burst([tgt[0], 0.15, tgt[2]], "#c8b89a", 14, 2.4, 0.08, 1.5); K.shake = Math.max(K.shake, 0.12); }), 180 / speed); } }
             else if (k === "strike") { if (M.ranged) impact[u.id] = { shots: 1, kind: M.proj === "arrow" || M.proj === "bolt" || M.proj === "spear" ? M.proj : "orb", col: M.magic }; else { impact[u.id] = { delay: 0.16 }; u.atkAt = clock + 0.1; setTimeout(later(() => { slash(u, "#ffe27a", true); flashFx([tgt[0], tgt[1], tgt[2]], "#ffe27a", 0.5); }), 160 / speed); } }
             else if (k === "volley") impact[u.id] = { shots: 3, kind: M.proj && M.proj !== "orb" ? M.proj : "orb", col: M.magic };
             else if (k === "leap") { impact[u.id] = { delay: 0.42 }; setTimeout(later(() => { ringFx([u.tx, 0, u.tz], "#ffffff", 1.0, 0.4); burst([u.tx, 0.1, u.tz], "#c8b89a", 12, 2, 0.08, 1.4); }), 420 / speed); }
@@ -1075,7 +1148,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             let lo = 5, hi = 40; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
             dist = hi;
             eye = eyeAt(dist);
-            if (shake > 0) { eye = [eye[0] + (Math.random() - 0.5) * shake, eye[1] + (Math.random() - 0.5) * shake, eye[2]]; }
+            if (K.shake > 0) { eye = [eye[0] + (Math.random() - 0.5) * K.shake, eye[1] + (Math.random() - 0.5) * K.shake, eye[2]]; }
             vp = mul(P, lookAt(eye, tgt, [0, 1, 0]));
         }
         function project(p) { const q = xf(vp, p); if (q[3] <= 0) return null; return [(q[0] / q[3] * 0.5 + 0.5) * W, (1 - (q[1] / q[3] * 0.5 + 0.5)) * H]; }
@@ -1105,54 +1178,6 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             ov.appendChild(card);
         }
         // ---- drawing a frame
-        function drawUnit(u, now) {
-            const M = u.model;
-            // where it is: walking (or leaping) between squares
-            const km = clamp01((now - u.mvAt) / u.mvDur);
-            if (km < 1) { const e = ease(km); u.x = lerp(u.fx, u.tx, e); u.z = lerp(u.fz, u.tz, e); u.walkAmt = Math.min(1, u.walkAmt + 0.2); u.walk += 0.32 * speed; }
-            else { u.x = u.tx; u.z = u.tz; u.walkAmt *= 0.85; }
-            const leapY = u.leap && km < 1 ? Math.sin(km * Math.PI) * 1.6 : 0;
-            // turning to face what it's after
-            let d = u.faceTo - u.face; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
-            u.face += d * Math.min(1, 0.25 * speed);
-            const P = poseOf(u, now), S0 = scaleOf(u);
-            let y = (M.fly || 0) + P.lift + leapY, tilt = 0, alpha = u.summoned ? 0.78 : 1, grow = 1;
-            if (u.bornAt > 0) grow = ease(clamp01((now - u.bornAt) / 0.5));
-            if (u.deadAt != null) {
-                const kd = now - u.deadAt;
-                tilt = -1.45 * ease(clamp01(kd / 0.45));
-                y = (M.fly || 0) * (1 - clamp01(kd / 0.45)) - Math.max(0, kd - 0.9) * 0.5;
-                alpha *= 1 - clamp01((kd - 1.1) / 0.7);
-                if (alpha <= 0.01) return;
-            }
-            const fear = u.feared ? Math.sin(now * 40) * 0.025 : 0;
-            const root = at(u.x + fear, y, u.z); ry(root, u.face); tr(root, 0, 0, P.lunge); rx(root, tilt);
-            const s = S0 * grow; sc(root, s, s, s);
-            const kf = (now - u.flashAt) / 0.14;
-            let flash = kf >= 0 && kf < 1 && u.flashCol ? [u.flashCol[0], u.flashCol[1], u.flashCol[2], 0.45 * (1 - kf)] : null;
-            if (u.stunned) flash = [0.65, 0.88, 1, 0.35];
-            else if (u.feared) flash = [0.55, 0.3, 0.85, 0.3];
-            else if (u.summoned && !flash) flash = [0.7, 0.5, 1, 0.3];
-            const glow = (now - u.castAt) < 0.6 ? Math.sin(clamp01((now - u.castAt) / 0.6) * Math.PI) * 0.7 : u.rallyUntil > tick ? 0.18 : 0;
-            const roots = M.squad ? [[-0.2, 0.12], [0.2, 0.12], [0, -0.18]].map(([ox, oz]) => sc(tr(cp(root), ox / 0.62, 0, oz / 0.62), 0.62, 0.62, 0.62)) : [root];
-            roots.forEach((R, ri) => {
-                const mats = { root: R };
-                M.order.forEach(b => { const par = M.parent[b], pv = M.piv[b], pp = M.piv[par] || [0, 0, 0]; mats[b] = mul(tr(cp(mats[par]), pv[0] - pp[0], pv[1] - pp[1], pv[2] - pp[2]), boneTurn(M, b, ri ? { ...P, legs: -P.legs } : P)); });
-                M.groups.forEach(g => eng.draw(g.mesh, mats[g.bone], g.col, g.em, g.alpha * alpha, g.blend || (alpha < 1 ? 1 : 0), flash, glow));
-            });
-            // its shadow, its ring (blue: yours, red: theirs)
-            const sh = Math.min(0.48, 0.28 * S0 * (M.squad ? 1.3 : 1));
-            eng.draw(S.shadow, sc(at(u.x, 0.04, u.z), sh, 1, sh), [0, 0, 0], 0, 0.4 * alpha, 1);
-            if (u.deadAt == null) eng.draw(S.thinRing, sc(at(u.x, 0.05, u.z), 0.44, 1, 0.44), hex(u.mine ? "#5aa8ff" : "#ff5a6a"), 1, 0.85, 2);
-            if (u.s >= 3 && u.deadAt == null) eng.draw(S.ring, sc(at(u.x, 0.06, u.z), 0.5, 1, 0.5), hex("#ffd24a"), 1, 0.5 + 0.3 * Math.sin(now * 4), 2);
-            // what's on it: a shield, stars (stunned), a war cry's fire
-            if (u.deadAt != null) return;
-            const top = M.height * S0 + (M.fly || 0);
-            if (u.shieldUntil > tick) { const r = 0.55 * S0 * (M.squad ? 1.25 : 1), pulse = 1 + 0.04 * Math.sin(now * 6); eng.draw(S.ball, sc(at(u.x, top * 0.5, u.z), r * pulse, top * 0.62 * pulse, r * pulse), hex("#7cc4ff"), 0.6, 0.22, 1); eng.draw(S.ball, sc(at(u.x, top * 0.5, u.z), r * 1.02, top * 0.64, r * 1.02), hex("#bfe4ff"), 1, 0.12, 2); }
-            if (u.stunned) for (let i = 0; i < 3; i++) { const a = now * 5 + (i * Math.PI * 2) / 3; eng.draw(S.star, ry(sc(at(u.x + Math.cos(a) * 0.22, top + 0.08, u.z + Math.sin(a) * 0.22), 0.06, 0.06, 0.06), a * 2), hex("#ffe27a"), 1, 1, 2); }
-            if (u.rallyUntil > tick) { eng.draw(S.ring, ry(sc(at(u.x, 0.08, u.z), 0.5, 1, 0.5), now * 3), hex("#ff9f43"), 1, 0.6, 2); if (Math.random() < 0.25 * speed) particle([u.x + (Math.random() - 0.5) * 0.5, 0.1, u.z + (Math.random() - 0.5) * 0.5], [0, 1.2, 0], 0.5, 0.06, "#ffb02e", true, 0); }
-            if (u.feared && Math.random() < 0.25 * speed) particle([u.x + (Math.random() - 0.5) * 0.4, top, u.z + (Math.random() - 0.5) * 0.4], [0, 0.6, 0], 0.6, 0.06, "#b46bff", true, 0);
-        }
         function placeBars() {
             Object.values(units).forEach(u => {
                 const gone = u.deadAt != null && clock - u.deadAt > 0.6;
@@ -1169,7 +1194,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             const dt = Math.min(0.05, (ms - last) / 1000); last = ms; clock += dt * speed;
             const now = clock;
             camera();
-            shake = Math.max(0, shake - dt * 0.8);
+            K.shake = Math.max(0, K.shake - dt * 0.8);
             // the board, and the fire in the braziers
             BOARD.forEach(b => eng.draw(b.mesh, ID(), b.col, b.em, b.alpha, b.blend));
             [[-4.5, -4.9], [4.5, -4.9], [-4.5, 4.9], [4.5, 4.9]].forEach(([x, z], i) => {
@@ -1180,14 +1205,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             });
             Object.values(units).forEach(u => drawUnit(u, now));
             // effects
-            for (let i = fxs.length - 1; i >= 0; i--) { const o = fxs[i]; o.t += dt * speed; const k = Math.min(1, o.t / o.dur); o.draw(k); if (k >= 1) { fxs.splice(i, 1); if (o.end) o.end(); } }
-            for (let i = parts.length - 1; i >= 0; i--) {
-                const p = parts[i]; p.life -= dt * speed; if (p.life <= 0) { parts.splice(i, 1); continue; }
-                p.v[1] += p.grav * dt * speed; p.p[0] += p.v[0] * dt * speed; p.p[1] += p.v[1] * dt * speed; p.p[2] += p.v[2] * dt * speed;
-                if (p.p[1] < 0.03) { p.p[1] = 0.03; p.v[1] *= -0.3; p.v[0] *= 0.7; p.v[2] *= 0.7; }
-                const k = p.life / p.max, s = p.size * (0.4 + 0.6 * k);
-                eng.draw(S.cube, ry(sc(at(p.p[0], p.p[1], p.p[2]), s, s, s), p.life * 6), p.col, 1, k, p.glow ? 2 : 1);
-            }
+            K.stepFx(dt);
             stats.draws = eng.frame(vp, eye); stats.frames++;
             placeBars();
             raf = requestAnimationFrame(frame);
@@ -1206,6 +1224,378 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             stats: () => ({ ...stats, units: Object.keys(units).length, alive: Object.values(units).filter(u => u.deadAt == null).length, fxNow: fxs.length, parts: parts.length, w: W, h: H }),
             project: (id) => { const u = units[id]; return u ? project(posOf(u, 0.5)) : null; },
             unit: (id) => { const u = units[id]; return u ? { x: u.x, z: u.z, hp: u.hp, dead: u.deadAt != null, body: u.model.body, weapon: u.model.weapon, squad: u.model.squad, shield: u.shieldUntil > tick, stunned: u.stunned } : null; },
+            resize: fit,
+            destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); eng.free(); host.innerHTML = ""; host.classList.remove("w3-host"); }
+        };
+    }
+
+    /* ---------------- 🏯 Gatekeepers (2026-12-15): a map — grass, the road, stone pads, trees, the enemies' portal
+       and the castle gate — with your units on the pads and the enemies walking the road. Like fight(), it only
+       shows: gatekeepers-core.js step() plays the level; the page hands this its state (sync) and what happened
+       (event) each tick. ---------------- */
+    // a little random from a number (the map's trees and stones: the same each time)
+    const seeded = (n) => { let a = n >>> 0 || 1; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+    // 🎨 each chapter's ground: 🌲 green woods, 🌋 ash and embers, ❄️ snow
+    const TD_THEMES = {
+        green: { bg: "#0f1716", base: "#121a14", dirt: "#2a2218", grass: [["#3f6b35", "#38612f"], ["#2f5228", "#2b4a25"]], road: "#8a6a43", speck: "#a58457", edge: "#7b7d86", trunk: "#5a3d24", leaf: ["#24502a", "#2f6634"], rock: "#6c6a74" },
+        ash: { bg: "#170f0d", base: "#1a1210", dirt: "#2a1a14", grass: [["#4a3b34", "#43352e"], ["#33261f", "#2e221c"]], road: "#5c4a40", speck: "#7d5c48", edge: "#57505c", trunk: "#2e2420", leaf: ["#3a2e2a", "#4a3a34"], rock: "#3e3842", ember: "#ff6a2a" },
+        frost: { bg: "#121a24", base: "#1d2733", dirt: "#4a5a6c", grass: [["#dfe8f2", "#d3deea"], ["#b4c2d3", "#aab9cb"]], road: "#8e98a8", speck: "#b0bac8", edge: "#7c8796", trunk: "#4a3a2c", leaf: ["#2c4a44", "#eef4fa"], rock: "#8a94a4" }
+    };
+    function tdMeshes(eng, map, themeName) {
+        const TH = TD_THEMES[themeName] || TD_THEMES.green;
+        const B = [], X0 = (map.cols - 1) / 2, Z0 = (map.rows - 1) / 2;
+        const add = (color, fn, em, blend, alpha) => { const g = new Geo(); fn(g); if (g.p.length) B.push({ mesh: eng.mesh(g), col: hex(color), em: em || 0, blend: blend || 0, alpha: alpha == null ? 1 : alpha }); };
+        const road = new Set(map.path.map(([c, r]) => c + "," + r)), pad = new Set(map.pads.map(([c, r]) => c + "," + r));
+        const first = map.path[0], last = map.path[map.path.length - 1];
+        const r = seeded(map.path.reduce((h, [c, rr]) => (h * 31 + c * 7 + rr) >>> 0, 17));
+        // the ground under it all, and the grass (a checkerboard of two greens) around the road
+        add(TH.base, g => g.disc(30, 40, at(0, -0.5, 0)));
+        add(TH.dirt, g => g.box(map.cols + 5, 0.5, map.rows + 3, at(0, -0.27, 0)));
+        const grass = TH.grass;
+        for (let k = 0; k < 2; k++) {
+            add(grass[0][k], g => { for (let c = 0; c < map.cols; c++) for (let rr = 0; rr < map.rows; rr++) if (!road.has(c + "," + rr) && (c + rr) % 2 === k) g.box(1, 0.06, 1, at(c - X0, 0, rr - Z0)); });
+            // (the edges beyond the map: darker)
+            add(grass[1][k], g => { for (let c = -2; c < map.cols + 2; c++) for (let rr = -1; rr < map.rows + 1; rr++) { if (c >= 0 && c < map.cols && rr >= 0 && rr < map.rows) continue; if ((c + rr) % 2 !== k) continue; if (rr === first[1] && c < 0) continue; if (rr === last[1] && c >= map.cols) continue; g.box(1, 0.06, 1, at(c - X0, -0.01, rr - Z0)); } });
+        }
+        // the road: packed earth, a little lower, with stones along its edges
+        add(TH.road, g => {
+            map.path.forEach(([c, rr]) => g.box(1, 0.05, 1, at(c - X0, -0.012, rr - Z0)));
+            for (let c = -2; c < 0; c++) g.box(1, 0.05, 1, at(c - X0, -0.012, first[1] - Z0));
+            for (let c = map.cols; c < map.cols + 2; c++) g.box(1, 0.05, 1, at(c - X0, -0.012, last[1] - Z0));
+        });
+        add(TH.speck, g => map.path.forEach(([c, rr]) => { for (let i = 0; i < 3; i++) g.box(0.12 + r() * 0.1, 0.03, 0.1 + r() * 0.1, at(c - X0 + (r() - 0.5) * 0.7, 0.02, rr - Z0 + (r() - 0.5) * 0.7)); }));
+        add(TH.edge, g => map.path.forEach(([c, rr]) => {
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => {
+                if (road.has((c + dx) + "," + (rr + dz))) return;
+                for (let i = 0; i < 2; i++) { const t = (r() - 0.5) * 0.8; g.ball(0.07 + r() * 0.04, 5, 3, sc(at(c - X0 + dx * 0.48 + (dz ? t : 0), 0.03, rr - Z0 + dz * 0.48 + (dx ? t : 0)), 1, 0.6, 1)); }
+            });
+        }));
+        // the pads: round stone platforms, a rim of lighter stone
+        add("#6f6a78", g => map.pads.forEach(([c, rr]) => g.cyl(0.42, 0.46, 0.14, 16, at(c - X0, 0.07, rr - Z0))));
+        add("#9c96a8", g => map.pads.forEach(([c, rr]) => g.ring(0.42, 0.035, 20, 3, at(c - X0, 0.145, rr - Z0))));
+        // trees and rocks: on the grass away from the road (and around the edges)
+        const free = [];
+        for (let c = -2; c < map.cols + 2; c++) for (let rr = -1; rr < map.rows + 1; rr++) {
+            const k = c + "," + rr;
+            if (road.has(k) || pad.has(k)) continue;
+            if (map.path.some(([pc, pr]) => Math.abs(pc - c) <= 1 && Math.abs(pr - rr) <= 1)) continue;
+            if ((rr === first[1] && c < 1) || (rr === last[1] && c > map.cols - 2)) continue;
+            if (Math.abs(rr - first[1]) <= 1 && c < 0) continue; if (Math.abs(rr - last[1]) <= 1.5 && c >= map.cols) continue; // (the portal and the gate)
+            free.push([c, rr]);
+        }
+        const trees = free.filter(() => r() < 0.45), rocks = free.filter(() => r() < 0.12);
+        const T = trees.map(([c, rr]) => [c - X0 + (r() - 0.5) * 0.4, rr - Z0 + (r() - 0.5) * 0.4, 0.75 + r() * 0.5]);
+        add(TH.trunk, g => T.forEach(([x, z, s]) => g.cyl(0.06 * s, 0.09 * s, 0.5 * s, 6, at(x, 0.25 * s, z))));
+        add(TH.leaf[0], g => T.forEach(([x, z, s]) => g.cyl(0, 0.42 * s, 0.7 * s, 7, at(x, 0.72 * s, z)).cyl(0, 0.32 * s, 0.55 * s, 7, at(x, 1.08 * s, z))));
+        add(TH.leaf[1], g => T.forEach(([x, z, s]) => g.cyl(0, 0.22 * s, 0.4 * s, 7, at(x, 1.38 * s, z))));
+        if (TH.ember) add(TH.ember, g => rocks.concat(free.filter(() => r() < 0.08)).forEach(([c, rr]) => g.box(0.18 + r() * 0.2, 0.02, 0.04, ry(at(c - X0 + (r() - 0.5) * 0.6, 0.04, rr - Z0 + (r() - 0.5) * 0.6), r() * 3))), 1);
+        add(TH.rock, g => rocks.forEach(([c, rr]) => g.ball(0.16 + r() * 0.12, 6, 4, sc(at(c - X0 + (r() - 0.5) * 0.5, 0.05, rr - Z0 + (r() - 0.5) * 0.5), 1.2, 0.7, 1))));
+        // 🌀 the portal the enemies come out of (on the left): two dark stones and a lintel
+        const px = -1.75 - X0, pz = first[1] - Z0, gx = map.cols + 0.55 - X0, gz = last[1] - Z0;
+        add("#3a3346", g => g.box(0.26, 1.5, 0.3, at(px, 0.75, pz - 0.62)).box(0.26, 1.5, 0.3, at(px, 0.75, pz + 0.62)).box(0.34, 0.26, 1.6, at(px, 1.55, pz)));
+        add("#c08aff", g => g.box(0.06, 0.06, 1.0, at(px + 0.15, 1.5, pz)), 1);
+        // 🏰 the gate you're keeping (on the right): a wall across the road's end, two towers, the arch
+        add("#8d8798", g => g.box(0.6, 1.25, 1.2, at(gx + 0.25, 0.62, gz - 1.25)).box(0.6, 1.25, 1.2, at(gx + 0.25, 0.62, gz + 1.25)).box(0.6, 0.35, 1.4, at(gx + 0.25, 1.32, gz))
+            .cyl(0.42, 0.46, 1.9, 10, at(gx + 0.25, 0.95, gz - 1.95)).cyl(0.42, 0.46, 1.9, 10, at(gx + 0.25, 0.95, gz + 1.95)));
+        add("#a39dae", g => { for (let i = -2; i <= 2; i++) if (i) g.box(0.62, 0.16, 0.22, at(gx + 0.25, 1.33, gz + i * 0.48)); g.box(0.66, 0.12, 0.22, at(gx + 0.25, 1.56, gz)); });
+        add("#b3412f", g => g.cyl(0, 0.55, 0.7, 10, at(gx + 0.25, 2.25, gz - 1.95)).cyl(0, 0.55, 0.7, 10, at(gx + 0.25, 2.25, gz + 1.95)));
+        add("#2a1c12", g => g.box(0.08, 1.0, 1.0, at(gx + 0.5, 0.5, gz)));
+        add("#3f6fd6", g => g.box(0.04, 0.55, 0.3, at(gx - 0.08, 0.85, gz - 1.25)).box(0.04, 0.55, 0.3, at(gx - 0.08, 0.85, gz + 1.25)));
+        add("#f0c75a", g => g.box(0.05, 0.08, 0.3, at(gx - 0.09, 0.62, gz - 1.25)).box(0.05, 0.08, 0.3, at(gx - 0.09, 0.62, gz + 1.25)), 0.4);
+        return { B, portal: [px, pz], gate: [gx, gz], bg: TH.bg };
+    }
+    function td(host, opts) {
+        const cat = opts.cat, map = opts.map;
+        host.innerHTML = "";
+        host.classList.add("w3-host");
+        const canvas = document.createElement("canvas"); canvas.className = "w3-canvas";
+        const ov = document.createElement("div"); ov.className = "w3-ov";
+        host.appendChild(canvas); host.appendChild(ov);
+        const eng = new Engine(canvas), S = sharedMeshes(eng), MAP = tdMeshes(eng, map, opts.theme);
+        eng.bg = hex(MAP.bg);
+        const models = {};
+        const modelOf = (k) => models[k] || (models[k] = buildModel(eng, cat[k]));
+        const stats = { frames: 0, draws: 0, fx: {}, models: 0 };
+        const count = (k) => { stats.fx[k] = (stats.fx[k] || 0) + 1; };
+        let speed = 1, clock = 0, last = performance.now(), raf = 0, alive = true, tick = 0, W = 1, H = 1, vp = ID(), eye = [0, 10, 8];
+        let inset = { top: 0, bottom: 0, left: 0, right: 0 }, glowPads = null, selPad = null, rangeOf = null;
+        const K = kit(eng, S, { count, speed: () => speed, tick: () => tick, scale: 0.92 });
+        const { particle, burst, fxAdd, ringFx, flashFx, pillarFx, shot, meteor, lightning, slash, posOf, scaleOf, handOf, drawUnit } = K;
+        const X0 = (map.cols - 1) / 2, Z0 = (map.rows - 1) / 2;
+        const wp = (p) => [p[0] - X0, p[1] - Z0];
+        const units = {};
+        // ---- a unit (yours on a pad, an enemy on the road, a helper)
+        function addUnit(id, k, p, side, extra) {
+            const M = modelOf(k), mine = side !== "foe";
+            const bar = document.createElement("div");
+            bar.className = "w3-bar" + (mine ? " tw" : " foe") + (side === "helper" ? " sum" : "") + (extra && extra.boss ? " boss" : "");
+            bar.innerHTML = mine ? (side === "helper" ? "" : `<span class="w3-cd"></span><em class="w3-st"></em>`) : `<b></b>`;
+            ov.appendChild(bar);
+            const face = mine ? -Math.PI / 2 : Math.PI / 2;
+            const u = units[id] = {
+                id, k, s: 1, side, mine, model: M, summoned: side === "helper", hp: 1, max: 1, x: p[0], z: p[1], fx: p[0], fz: p[1], tx: p[0], tz: p[1], mvAt: -9, mvDur: 0.1, leap: false,
+                face, faceTo: face, walk: 0, walkAmt: 0, seed: Number(String(id).replace(/[^0-9]/g, "")) * 1.7 || 1, atkAt: -9, castAt: -9, hitAt: -9, deadAt: null, bornAt: clock, flashCol: null, flashAt: -9,
+                stunUntil: 0, fearUntil: 0, shieldUntil: 0, rallyUntil: 0, blessUntil: 0, stunned: false, feared: false, bar, fill: bar.querySelector("b"), cdEl: bar.querySelector(".w3-cd"), stEl: bar.querySelector(".w3-st"), pending: 0, gone: false, ...(extra || {})
+            };
+            stats.models = Object.keys(models).length;
+            return u;
+        }
+        function drop(u) { if (u.bar) u.bar.remove(); delete units[u.id]; }
+        const setBar = (u) => { if (u.fill) u.fill.style.width = Math.max(0, 100 * u.hp / u.max) + "%"; };
+        function num(u, text, cls) {
+            if (!u || ov.childElementCount > 90) return;
+            const p = project([u.x, u.model.height * scaleOf(u) + (u.model.fly || 0) + 0.15, u.z]); if (!p) return;
+            const d = document.createElement("div"); d.className = "w3-num " + (cls || ""); d.textContent = text;
+            d.style.left = (p[0] + (Math.random() - 0.5) * 18) + "px"; d.style.top = p[1] + "px";
+            ov.appendChild(d); setTimeout(() => d.remove(), 900);
+        }
+        function label(u, text, cls) {
+            if (!u) return;
+            const p = project([u.x, u.model.height * scaleOf(u) + (u.model.fly || 0) + 0.4, u.z]); if (!p) return;
+            const d = document.createElement("div"); d.className = "w3-label " + (cls || ""); d.textContent = text;
+            d.style.left = p[0] + "px"; d.style.top = p[1] + "px";
+            ov.appendChild(d); setTimeout(() => d.remove(), 1300);
+        }
+        function die(u) { if (u.deadAt != null) return; u.deadAt = clock; u.hp = 0; setBar(u); count("die"); burst(posOf(u, 0.4), "#c9c3e6", 10, 1.2, 0.08, 1.4); }
+        // a blow lands: its number, a flash, the bar (a newer blow already shown is never undone)
+        function hurt(u, dmg, hpLeft, how, n) {
+            if (!u || u.deadAt != null) return;
+            if (n > (u.hpSeq || 0)) { u.hp = hpLeft; u.hpSeq = n; setBar(u); }
+            u.hitAt = clock; u.flashAt = clock; u.flashCol = how === "s" ? [1, 0.9, 0.5] : [1, 0.35, 0.3];
+            if (how === "s" || u.boss || dmg >= 60) num(u, String(dmg), how === "s" ? "big" : "");
+            burst(posOf(u), "#ffd6d6", how === "s" ? 6 : 3, 1.3, 0.05, 1.1);
+        }
+        const settle = (u) => { if (u && --u.pending <= 0) { u.pending = 0; if (u.dieQueued) { u.dieQueued = false; die(u); } } };
+        let seq = 0;
+        const faceAt = (u, v) => { if (u && v && u !== v) u.faceTo = Math.atan2(v.x - u.x, v.z - u.z); };
+        const later = (fn) => () => { if (alive) fn(); };
+        // ---- what the level's state says: units placed, upgraded or sold; enemies walking; helpers
+        function sync(st, posAt) {
+            tick = st.tick;
+            const seen = new Set();
+            st.towers.forEach(t => {
+                const id = "u" + t.id; seen.add(id);
+                let u = units[id];
+                if (!u) {
+                    u = addUnit(id, t.k, wp(map.pads[t.pad]), "mine", { pad: t.pad, kind: cat[t.k].ability.kind });
+                    count("place"); ringFx([u.x, 0, u.z], "#ffe27a", 0.7, 0.5); pillarFx([u.x, 0, u.z], "#ffe27a", 1.4, 0.3); burst([u.x, 0.2, u.z], "#ffe27a", 14, 1.4, 0.07, 2);
+                }
+                if (u.s !== t.star) {
+                    if (u.s && t.star > u.s) { count("upgrade"); ringFx([u.x, 0, u.z], "#ffd24a", 0.9, 0.6); pillarFx([u.x, 0, u.z], "#fff1a8", 1.8, 0.35); burst([u.x, 0.4, u.z], "#ffd24a", 18, 1.6, 0.08, 2.4); label(u, "▲".repeat(t.star)); }
+                    u.s = t.star; if (u.stEl) u.stEl.textContent = "▲".repeat(t.star);
+                }
+                u.rallyUntil = t.hasteT > 0 ? tick + t.hasteT : 0; u.blessUntil = t.blessT > 0 ? tick + t.blessT : 0;
+                const ready = t.ab <= 0, tap = ready && t.auto === false, txt = tap ? "✋ TAP" : ready ? "⚡" : String(Math.ceil(t.ab / 10));
+                if (u.cdEl && u.cdEl.textContent !== txt) { u.cdEl.textContent = txt; u.cdEl.classList.toggle("ready", ready); u.cdEl.classList.toggle("tap", tap); }
+                if (t.face != null && units["u" + t.face]) faceAt(u, units["u" + t.face]);
+            });
+            st.enemies.forEach(e => {
+                const id = "u" + e.id; seen.add(id);
+                let u = units[id];
+                const p = wp(e.pos || posAt(e.d));
+                if (!u) { u = addUnit(id, e.k, p, "foe", { boss: e.boss }); u.hp = e.hp; u.max = e.max; u.s = e.boss ? 5 : 1; setBar(u); }
+                if (Math.abs(p[0] - u.tx) > 1e-4 || Math.abs(p[1] - u.tz) > 1e-4) {
+                    u.fx = u.x; u.fz = u.z; u.tx = p[0]; u.tz = p[1]; u.mvAt = clock; u.mvDur = 0.1;
+                    const back = e.backT > 0;
+                    if (!back) u.faceTo = Math.atan2(u.tx - u.fx, u.tz - u.fz);
+                } else if (e.holdBy && units["u" + e.holdBy]) faceAt(u, units["u" + e.holdBy]);
+                u.stunned = e.stunT > 0; u.feared = e.backT > 0; u.slowed = e.slowT > 0;
+            });
+            st.helpers.forEach(h => {
+                const id = "u" + h.id; seen.add(id);
+                if (!units[id]) {
+                    const u = addUnit(id, h.k, wp(posAt(h.d)), "helper");
+                    count("helper"); ringFx([u.x, 0, u.z], "#c08aff", 0.8, 0.7); pillarFx([u.x, 0, u.z], "#b46bff", 1.6, 0.35); burst([u.x, 0.2, u.z], "#c08aff", 16, 1.2, 0.08, 2.5);
+                    faceAt(u, { x: u.x - 1, z: u.z }); // (facing the way the enemies come)
+                }
+            });
+            // gone from the level: sold (a puff), or an enemy that fell / got through (its own event shows that)
+            Object.values(units).forEach(u => {
+                if (seen.has(u.id) || u.deadAt != null || u.gone) return;
+                if (u.side === "mine") { count("sell"); burst([u.x, 0.4, u.z], "#ffd24a", 16, 1.4, 0.07, 2); ringFx([u.x, 0, u.z], "#ffd24a", 0.6, 0.4); drop(u); }
+                else if (u.side === "helper") die(u);
+            });
+        }
+        // ---- what happened this tick
+        function event(e) {
+            const kind = e[0];
+            if (kind === "spawn") { const u = units["u" + e[1]]; if (u) { u.bornAt = clock; } const p = MAP.portal; count("spawn"); burst([p[0] + 0.2, 0.8, p[1]], "#c08aff", 8, 1, 0.06, 1); if (e[3]) { count("boss"); ringFx([p[0] + 0.4, 0, p[1]], "#ff5a6a", 1.6, 0.8); K.shake = Math.max(K.shake, 0.15); } }
+            else if (kind === "hit") {
+                const a = units["u" + e[1]], b = units["u" + e[2]], n = ++seq; if (!b) return;
+                const dmg = e[3], left = e[4], how = e[5];
+                if (how === "p") { hurt(b, dmg, left, how, n); return; }
+                if (!a) { hurt(b, dmg, left, how, n); return; }
+                faceAt(a, b); a.atkAt = clock;
+                const M = a.model;
+                if (M.ranged && how === "a") {
+                    const kindP = M.proj || "orb";
+                    b.pending++;
+                    shot(kindP, handOf(a), posOf(b), kindP === "orb" ? M.magic : kindP === "fire" ? "#ff7a1a" : null, later(() => {
+                        hurt(b, dmg, left, how, n); settle(b);
+                        if (kindP === "bomb" || kindP === "rock" || kindP === "skull") { burst(posOf(b, 0.3), kindP === "skull" ? "#7cff9a" : "#ffb02e", 10, 2, 0.08, 2); ringFx([b.x, 0, b.z], kindP === "skull" ? "#7cff9a" : "#ff9f43", 0.8, 0.4); }
+                    }));
+                } else {
+                    b.pending++;
+                    setTimeout(later(() => { hurt(b, dmg, left, how, n); settle(b); }), 110 / speed);
+                    if (Math.random() < 0.5) slash(a, "#ffffff", false);
+                }
+            } else if (kind === "skill") skill(e);
+            else if (kind === "hold") { const a = units["u" + e[1]], b = units["u" + e[2]]; if (a && b) { count("hold"); faceAt(b, a); faceAt(a, b); burst([(a.x + b.x) / 2, 0.5, (a.z + b.z) / 2], "#ffffff", 6, 1.2, 0.05, 1); } }
+            else if (kind === "die") {
+                const u = units["u" + e[1]]; if (!u) return;
+                if (u.pending > 0) u.dieQueued = true; else die(u);
+                num(u, "+" + e[2], "gold");
+            } else if (kind === "leak") {
+                const u = units["u" + e[1]]; if (!u) return;
+                count("leak"); u.gone = true;
+                flashFx([u.x, 0.6, u.z], "#ff5a6a", 0.7); burst([u.x, 0.6, u.z], "#ff5a6a", 14, 1.6, 0.08, 1.6); K.shake = Math.max(K.shake, 0.12);
+                num(u, "−" + e[2] + " ❤️", "leak");
+                drop(u);
+            } else if (kind === "unhelp") { const u = units["u" + e[1]]; if (u) die(u); }
+        }
+        // ✨ an ability: the caster casts, then its own effect; the hits land with it
+        function skill(e) {
+            const u = units["u" + e[1]], k = e[2], v = e[3] != null ? units["u" + e[3]] : null, hits = e[4] || [];
+            if (!u) return;
+            count("skill:" + k);
+            const col = KIND_COL[k] || "#ffe27a", M = u.model, c = cat[u.k];
+            if (v) faceAt(u, v);
+            u.castAt = clock;
+            label(u, `${opts.abilityIconOf ? opts.abilityIconOf(k) : "✨"} ${c.ability.name}`);
+            ringFx([u.x, 0, u.z], col, 0.7, 0.6);
+            const tgt = v ? posOf(v) : posOf(u);
+            const land = () => hits.forEach(([id, dmg, left]) => { const b = units["u" + id]; if (b) { hurt(b, dmg, left, "s", ++seq); settle(b); } });
+            hits.forEach(([id]) => { const b = units["u" + id]; if (b) b.pending++; });
+            if (k === "blast") { const c2 = /Demon/.test(c.faction) || /fire|flame|lava|pyro|harkon|xana|phoenix|anavin|dragon/i.test(c.name) ? "#ff7a1a" : M.magic || col; meteor([tgt[0], 0, tgt[2]], c2, later(land)); return; }
+            if (k === "stun") {
+                if (M.ranged) { const ice = /ice|snow|sigurd|frost|water|keyra/i.test(c.name) || /snowball/i.test(c.ability.name); if (ice) { shot("orb", handOf(u), tgt, "#bff0ff", later(() => { land(); burst([tgt[0], 0.4, tgt[2]], "#bff0ff", 16, 2, 0.08, 1.5); ringFx([tgt[0], 0, tgt[2]], "#bff0ff", 1.1, 0.45); }), true); return; } lightning([tgt[0], 0, tgt[2]], "#9fe6ff", later(land)); return; }
+                setTimeout(later(() => { ringFx([tgt[0], 0, tgt[2]], "#9fe6ff", 1.2, 0.45); burst([tgt[0], 0.15, tgt[2]], "#c8b89a", 14, 2.4, 0.08, 1.5); K.shake = Math.max(K.shake, 0.1); land(); }), 180 / speed); return;
+            }
+            if (k === "strike" || k === "leap") {
+                if (M.ranged) { shot(M.proj === "arrow" || M.proj === "bolt" || M.proj === "spear" ? M.proj : "orb", handOf(u), tgt, M.magic || col, later(() => { land(); flashFx(tgt, "#ffe27a", 0.45); }), true); return; }
+                u.atkAt = clock + 0.1;
+                if (k === "leap") { u.leap = true; u.fx = u.x; u.fz = u.z; u.tx = u.x; u.tz = u.z; u.mvAt = clock; u.mvDur = 0.42; count("leap"); }
+                setTimeout(later(() => { slash(u, "#ffe27a", true); flashFx(tgt, "#ffe27a", 0.5); land(); u.leap = false; }), (k === "leap" ? 420 : 160) / speed); return;
+            }
+            if (k === "volley") {
+                hits.forEach(([id], i) => { const b = units["u" + id]; if (!b) return; setTimeout(later(() => shot(M.proj && M.proj !== "orb" ? M.proj : "orb", handOf(u), posOf(b), M.magic || col, later(() => { const h = hits[i]; hurt(b, h[1], h[2], "s", ++seq); settle(b); }), true)), i * 90 / speed); });
+                return;
+            }
+            if (k === "guard") { setTimeout(later(() => { ringFx([u.x, 0, u.z], "#7cc4ff", 1.6, 0.5); burst([u.x, 0.15, u.z], "#c8b89a", 16, 2.6, 0.08, 1.5); K.shake = Math.max(K.shake, 0.08); land(); }), 160 / speed); return; }
+            if (k === "fear") { ringFx([u.x, 0, u.z], "#b46bff", 2.4, 0.7); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; particle([u.x, 0.4, u.z], [Math.cos(a) * 2.5, 0.5, Math.sin(a) * 2.5], 0.7, 0.1, "#b46bff"); } land(); return; }
+            const allies = (e[6] || []).map(id => units["u" + id]).filter(Boolean);
+            if (k === "heal") { pillarFx([u.x, 0, u.z], "#6fe39a", 2, 0.5); ringFx([u.x, 0, u.z], "#6fe39a", 2.2, 0.7); allies.forEach(o => { for (let i = 0; i < 6; i++) particle([o.x + (Math.random() - 0.5) * 0.4, 0.1, o.z + (Math.random() - 0.5) * 0.4], [0, 1.4, 0], 0.7, 0.06, "#8cff9c", true, 0); }); if (e[5] != null) { label(u, "+1 ❤️", "heal"); count("life"); } land(); return; }
+            if (k === "shield") { ringFx([u.x, 0, u.z], "#ffe27a", 2.2, 0.6); allies.forEach(o => { flashFx(posOf(o), "#ffe27a", 0.4); }); land(); return; }
+            if (k === "rally") { ringFx([u.x, 0, u.z], "#ff9f43", 2.2, 0.7); allies.forEach(o => { for (let i = 0; i < 6; i++) particle([o.x + (Math.random() - 0.5) * 0.5, 0.2, o.z + (Math.random() - 0.5) * 0.5], [0, 1.6, 0], 0.6, 0.07, "#ffb02e", true, 0); }); land(); return; }
+            if (k === "summon") { ringFx([u.x, 0, u.z], "#c08aff", 1.2, 0.6); land(); return; }
+            land();
+        }
+        // ---- the camera: above the map, a little in front of it; the whole map (the portal and the gate too)
+        // in what's left of the screen between the page's bars (inset)
+        function fit() {
+            const r = host.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = Math.max(1, r.width); H = Math.max(1, r.height);
+            canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+            canvas.style.width = W + "px"; canvas.style.height = H + "px";
+        }
+        let dist = 12, fitPts = [];
+        function camera() {
+            const asp = W / H, pitch = asp < 1.2 ? 1.12 : 0.98, fov = 0.6, P = persp(fov, asp, 0.1, 90);
+            const tgt = [0.25, 0, 0.3];
+            const eyeAt = (d) => [tgt[0], tgt[1] + Math.sin(pitch) * d, tgt[2] + Math.cos(pitch) * d];
+            const x0 = -X0 - 2.2, x1 = map.cols - X0 + 1.1, z0 = -Z0 - 0.6, z1 = map.rows - Z0 - 0.4;
+            const pts = fitPts = [[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, 1.3, z0], [x1, 1.3, z0], [(x0 + x1) / 2, 1.3, z0], [MAP.gate[0] + 0.25, 2.6, MAP.gate[1] - 1.95]];
+            // the band between the bars, in screen units (−1 … 1)
+            const yTop = 1 - 2 * inset.top / H, yBot = -1 + 2 * inset.bottom / H, xL = -1 + 2 * inset.left / W, xR = 1 - 2 * inset.right / W;
+            const hw = Math.max(0.2, (xR - xL) / 2), hh = Math.max(0.2, (yTop - yBot) / 2);
+            // the map's own box on the screen from a distance (null if a corner is behind the camera)
+            const boxAt = (d) => { const m = mul(P, lookAt(eyeAt(d), tgt, [0, 1, 0])); let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity; for (const p of pts) { const q = xf(m, p); if (q[3] <= 0) return null; const x = q[0] / q[3], y = q[1] / q[3]; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); e = Math.max(e, y); } return [a, b, c, e]; };
+            const fits = (d) => { const b = boxAt(d); return !!b && (b[1] - b[0]) / 2 < hw * 0.98 && (b[3] - b[2]) / 2 < hh * 0.97; };
+            let lo = 4, hi = 60; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+            dist = hi;
+            // slide the picture so the map's box sits in the middle of the band
+            const bx = boxAt(dist) || [0, 0, 0, 0], dx = (xL + xR) / 2 - (bx[0] + bx[1]) / 2, dy = (yTop + yBot) / 2 - (bx[2] + bx[3]) / 2;
+            const shift = (m) => { const o = cp(m); for (let i = 0; i < 4; i++) { o[4 * i] = m[4 * i] + dx * m[4 * i + 3]; o[4 * i + 1] = m[4 * i + 1] + dy * m[4 * i + 3]; } return o; };
+            eye = eyeAt(dist);
+            if (K.shake > 0) eye = [eye[0] + (Math.random() - 0.5) * K.shake, eye[1] + (Math.random() - 0.5) * K.shake, eye[2]];
+            vp = shift(mul(P, lookAt(eye, tgt, [0, 1, 0])));
+        }
+        function project(p) { const q = xf(vp, p); if (q[3] <= 0) return null; return [(q[0] / q[3] * 0.5 + 0.5) * W, (1 - (q[1] / q[3] * 0.5 + 0.5)) * H]; }
+        // a tap: the pad there (or the unit standing on it)
+        function padAt(x, y) {
+            let best = null, bd = Infinity;
+            const p0 = project([0, 0, 0]), p1 = project([1, 0, 0]), tile = p0 && p1 ? Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) : 40;
+            map.pads.forEach(([c, rr], i) => {
+                const q = project([c - X0, 0.15, rr - Z0]), q2 = project([c - X0, 0.9, rr - Z0]); if (!q) return;
+                // (the pad, or the unit on it: anywhere from its foot to its chest)
+                const d = Math.min(Math.hypot(q[0] - x, q[1] - y), q2 ? Math.hypot(q2[0] - x, q2[1] - y) : Infinity);
+                if (d < bd) { bd = d; best = i; }
+            });
+            return bd <= Math.max(26, tile * 0.62) ? best : null;
+        }
+        let down = null;
+        canvas.addEventListener("pointerdown", (ev) => { down = { x: ev.clientX, y: ev.clientY }; });
+        canvas.addEventListener("pointerup", (ev) => {
+            if (!down) return; const d = down; down = null;
+            if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
+            const r = canvas.getBoundingClientRect();
+            if (opts.onTap) opts.onTap(padAt(ev.clientX - r.left, ev.clientY - r.top));
+        });
+        // ---- a frame
+        function placeBars() {
+            Object.values(units).forEach(u => {
+                const gone = u.deadAt != null && clock - u.deadAt > 0.5;
+                if (gone) { if (u.bar.style.display !== "none") u.bar.style.display = "none"; if (clock - u.deadAt > 2) drop(u); return; }
+                const p = project([u.x, u.model.height * scaleOf(u) + (u.model.fly || 0) + 0.18, u.z]);
+                if (!p) return;
+                u.bar.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`;
+            });
+        }
+        function frame(ms) {
+            if (!alive) return;
+            const dt = Math.min(0.05, (ms - last) / 1000); last = ms; clock += dt * speed;
+            const now = clock;
+            camera();
+            K.shake = Math.max(0, K.shake - dt * 0.8);
+            MAP.B.forEach(b => eng.draw(b.mesh, ID(), b.col, b.em, b.alpha, b.blend));
+            // the portal's swirl; the pads you can place on (glowing), the one picked, and its reach
+            const [px, pz] = MAP.portal;
+            for (let i = 0; i < 3; i++) eng.draw(S.ring, rz(ry(sc(at(px + 0.05, 0.78, pz), 0.5 - i * 0.13, 1, 0.5 - i * 0.13), now * (2 + i)), Math.PI / 2), hex(i ? "#b46bff" : "#e2c8ff"), 1, 0.75, 2);
+            eng.draw(S.disc, rz(sc(at(px + 0.08, 0.78, pz), 0.55, 1, 0.55), Math.PI / 2), hex("#3b1d5c"), 1, 0.85, 1);
+            if (Math.random() < 0.3) particle([px + 0.1, 0.4 + Math.random() * 0.8, pz + (Math.random() - 0.5) * 0.8], [0.6, 0.3, 0], 0.6, 0.05, "#c08aff", true, 0);
+            if (glowPads) glowPads.forEach(i => { const [c, rr] = map.pads[i]; eng.draw(S.ring, sc(at(c - X0, 0.17, rr - Z0), 0.4, 1, 0.4), hex("#6fe39a"), 1, 0.55 + 0.35 * Math.sin(now * 5), 2); });
+            if (selPad != null && map.pads[selPad]) {
+                const [c, rr] = map.pads[selPad];
+                eng.draw(S.ring, sc(at(c - X0, 0.18, rr - Z0), 0.46, 1, 0.46), hex("#ffd24a"), 1, 0.95, 2);
+                if (rangeOf) { eng.draw(S.disc, sc(at(c - X0, 0.035, rr - Z0), rangeOf, 1, rangeOf), hex("#ffe27a"), 1, 0.1, 1); eng.draw(S.thinRing, sc(at(c - X0, 0.05, rr - Z0), rangeOf, 1, rangeOf), hex("#ffe27a"), 1, 0.7, 2); }
+            }
+            Object.values(units).forEach(u => {
+                drawUnit(u, now);
+                if (u.deadAt == null && u.blessUntil > tick) eng.draw(S.ring, ry(sc(at(u.x, 0.1, u.z), 0.36, 1, 0.36), -now * 3), hex("#ffe27a"), 1, 0.6, 2);
+                if (u.deadAt == null && u.slowed) eng.draw(S.ring, sc(at(u.x, 0.06, u.z), 0.3, 1, 0.3), hex("#7cc4ff"), 1, 0.5, 2);
+            });
+            K.stepFx(dt);
+            stats.draws = eng.frame(vp, eye); stats.frames++;
+            placeBars();
+            raf = requestAnimationFrame(frame);
+        }
+        fit(); camera();
+        const onResize = () => fit();
+        window.addEventListener("resize", onResize);
+        canvas.addEventListener("webglcontextlost", (ev) => { ev.preventDefault(); if (!alive) return; alive = false; if (opts.onLost) opts.onLost(); });
+        raf = requestAnimationFrame(frame);
+        return {
+            sync, event,
+            setSpeed(s) { speed = s; },
+            setInset(o) { inset = { top: 0, bottom: 0, left: 0, right: 0, ...(o || {}) }; },
+            // the pads to glow (where a unit can go), the one picked, and the reach to show round it (tiles)
+            setPads(list, sel, range) { glowPads = list && list.length ? list.slice() : null; selPad = sel == null ? null : sel; rangeOf = range || null; },
+            padAt,
+            // the map on the screen (its corners, the trees at the back, the gate's towers): { left, right, top, bottom }
+            mapBox: () => { const q = fitPts.map(project).filter(Boolean); return { left: Math.min(...q.map(p => p[0])), right: Math.max(...q.map(p => p[0])), top: Math.min(...q.map(p => p[1])), bottom: Math.max(...q.map(p => p[1])) }; },
+            padScreen: (i) => { const p = map.pads[i]; return p ? project([p[0] - X0, 0.15, p[1] - Z0]) : null; },
+            stats: () => ({ ...stats, units: Object.keys(units).length, fxNow: K.fxs.length, parts: K.parts.length, w: W, h: H }),
+            unit: (id) => { const u = units["u" + id]; return u ? { x: u.x, z: u.z, hp: u.hp, dead: u.deadAt != null, drawn: u.drawn || null, walk: u.walk, walkAmt: u.walkAmt, atkAt: u.atkAt, castAt: u.castAt, now: clock, face: u.face, stars: u.s, stunned: u.stunned, body: u.model.body, weapon: u.model.weapon, screen: project(posOf(u, 0.5)) } : null; },
             resize: fit,
             destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); eng.free(); host.innerHTML = ""; host.classList.remove("w3-host"); }
         };
@@ -1318,7 +1708,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return { model: { body: M.body, weapon: M.weapon, squad: M.squad }, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); eng.free(); host.innerHTML = ""; } };
     }
 
-    const api = { supported, fight, preview, weaponOf, bodyOf, _m: { mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    const api = { supported, fight, td, preview, weaponOf, bodyOf, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);

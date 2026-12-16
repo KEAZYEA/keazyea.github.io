@@ -1,0 +1,712 @@
+/* gatekeepers-core.js — 🏯 Gatekeepers: a tower-defence game with the site's own troops and heroes.
+   The rules, shared by the page (window.GatekeepersCore), the server (api/_gatekeepers.js) and the tests —
+   no drawing here.
+
+   - A level: a map (a road from the left edge to the gate on the right, with stone pads beside it) and its
+     waves of enemies. 30 stages in 3 chapters, one after another (each opens when the one before is
+     cleared), and a 📅 daily map — the same for everyone that day (Singapore time).
+   - Your units: you start with 1 hero (1 of 3) and 3 troops; more come from clearing stages. Each has a
+     level (1–100) and ★ (1–5). Matches give XP; 👑 crowns turn it into levels. A unit stops at level 30,
+     50, 70, 90 and 100 until it breaks through with ✴️ gatestones — each breakthrough adds a ★ (the one at
+     90 doesn't; at 100 it awakens: ★★★★★) and a perk. Another unit can be merged into it for its XP.
+   - A level's squad: 1–6 of your units. In it, 💰 gold (the level's own money) places each on a pad once,
+     upgrades it (▲2, ▲3) or sells it back (60%). Kills and cleared waves pay gold; calling a wave early
+     pays a little more.
+   - Enemies walk the road; each one that reaches the gate costs ❤️ (a boss: 5). 0 ❤️: the level's lost.
+     Clear every wave: ★★★ with every ❤️ left, ★★ with 15+, ★ otherwise.
+   - Each unit has its own ability on a countdown. 🤖 Auto: it uses it by itself; ✋ Manual: it waits, ready,
+     until you tap it. Ranged units shoot far; melee units reach only the road beside them, but hit harder
+     and HOLD enemies for a moment.
+   - A match is played in the page; what you did (each tap, and the tick it was on) is sent at the end and
+     played again on the server (replay) — that result is the one that counts, and pays. */
+(function (root, factory) {
+    if (typeof module === "object" && module.exports) module.exports = factory();
+    else root.GatekeepersCore = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+    "use strict";
+
+    /* ---------------- random, from a seed (the same everywhere) ---------------- */
+    function hashString(s) {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+        return h >>> 0;
+    }
+    function rng(seed) {
+        let a = (typeof seed === "string" ? hashString(seed) : seed >>> 0) || 1;
+        return function () {
+            a = (a + 0x6D2B79F5) >>> 0;
+            let t = a;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+    const pick = (r, list) => list[Math.floor(r() * list.length)];
+
+    /* ---------------- a match's numbers ---------------- */
+    const VERSION = 2;
+    const COLS = 13, ROWS = 7, TPS = 10;          // the map, in tiles; ticks a second
+    const START_LIVES = 20, SQUAD = 6, START_GOLD = 250, DAILY_GOLD = 270;
+    const TIER_MULT = [0, 1, 1.8, 3.24];          // a unit's damage at ▲1, ▲2, ▲3 (upgraded in the match)
+    const RANGE = { Ranged: 2.6, Melee: 1.55 };   // in tiles (melee: the road beside its pad, corners too)
+    const placeCost = (c) => 50 + 15 * c.cost;    // 65 (a common) … 125 (a mythic)
+    const r5 = (n) => Math.round(n / 5) * 5;
+    const upgradeCost = (c, tier) => (tier === 1 ? r5(placeCost(c) * 1.2) : tier === 2 ? r5(placeCost(c) * 2.2) : null); // ▲1 → ▲2, ▲2 → ▲3
+    const SELL_BACK = 0.6;
+    const BREAK = 12 * TPS;     // after a wave's last enemy comes out: the next one, at the latest
+    const CLEAR_BREAK = 5 * TPS; // … or this long after the road's clear, if that's sooner
+    const bounty = (c, boss) => (boss ? 60 : 4 + c.cost);
+    const waveBonus = (w) => 25 + 5 * w;
+    const MAX_SPEED = 2;        // ⏩ the fastest a match can be played (a finished match can't have taken less)
+    const MAX_TICKS = 60 * 60 * TPS, MAX_INPUTS = 4000;
+
+    /* ---------------- what each ability does here ---------------- */
+    // (from its kind in Warband — WarbandCore.ABILITIES; x = the unit's damage)
+    const ABILITIES = {
+        blast: { icon: "☄️", desc: "hits every enemy around its target for 2×", cd: 1.5, aim: true },
+        strike: { icon: "💥", desc: "hits its target for 3.5×", cd: 1.5, aim: true },
+        stun: { icon: "💫", desc: "hits the enemies around its target for 1.5× and stuns them for 2 s", cd: 1.5, aim: true },
+        volley: { icon: "🏹", desc: "hits its target for 2× and two other enemies in reach for 1×", cd: 1.5, aim: true },
+        leap: { icon: "🌀", desc: "pounces on the toughest enemy in reach for 3×", cd: 1.5, aim: true },
+        fear: { icon: "😱", desc: "scares the enemies in reach back down the road", cd: 1.8, aim: true },
+        guard: { icon: "🛡️", desc: "slams the enemies in reach for 1.2× and slows them for 2 s", cd: 1.5, aim: true },
+        shield: { icon: "✨", desc: "blesses it and the units near it: +40% damage for 5 s", cd: 1.5, aim: false },
+        rally: { icon: "📯", desc: "it and the units near it attack 50% faster for 5 s", cd: 1.5, aim: false },
+        heal: { icon: "💚", desc: "brings back a lost ❤️, and blesses the units near it (+30% damage for 4 s)", cd: 2.2, aim: false },
+        summon: { icon: "👻", desc: "calls up a helper on the road: it holds back the enemies there for 6 s", cd: 2.5, aim: true }
+    };
+    const NEAR = 2.2;                 // "the units near it" (bless, rally, heal)
+
+    /* ---------------- your units: levels, ★, perks ---------------- */
+    const MAX_LV = 100;
+    const CAPS = [30, 50, 70, 90, 100];                 // where a unit stops until it breaks through (asc 0 … 4)
+    const capOf = (asc) => (asc >= CAPS.length ? MAX_LV : CAPS[asc]);
+    const STARS = [1, 2, 3, 4, 4, 5];                   // ★ by breakthroughs: <30 ★ · 30 ★★ · 50 ★★★ · 70 ★★★★ · (90) · 100 awakened ★★★★★
+    const starsOf = (u) => STARS[Math.max(0, Math.min(5, u.asc | 0))];
+    const AWAKENED = 5;
+    // XP for the next level, and the 👑 crowns that level costs
+    const xpNeed = (lv) => (lv >= MAX_LV ? Infinity : Math.round(20 + 6 * Math.pow(lv, 1.35)));
+    const levelCost = (lv) => Math.round(4 + 1.2 * Math.pow(lv, 1.3));
+    const xpToReach = (lv) => { let t = 0; for (let i = 1; i < lv; i++) t += xpNeed(i); return t; };
+    // a breakthrough (asc → asc + 1): ✴️ gatestones and 👑
+    const ASCEND = [{ stones: 5, crowns: 400 }, { stones: 12, crowns: 1200 }, { stones: 25, crowns: 3000 }, { stones: 45, crowns: 7000 }, { stones: 80, crowns: 15000 }];
+    // how much harder a unit hits for its level (and its veteran perk)
+    const power = (lv, asc) => (1 + 0.04 * (Math.max(1, lv) - 1)) * (asc >= 4 ? 1.2 : 1);
+    // 🎖️ perks: one for each breakthrough (by what the unit is)
+    const PERKS = [
+        { asc: 1, icon: "🎯", name: "Keen eye", desc: () => "reaches 15% further" },
+        { asc: 2, icon: "⏱️", name: "Quick hands", desc: () => "its ability comes back 20% sooner" },
+        { asc: 3, icon: "➕", name: "Second skill", desc: (c) => (c.attack === "Ranged" ? "Piercing shots: every 4th attack also hits 2 more enemies in reach (60%)" : "Hold firm: holds one more enemy, 50% longer") },
+        { asc: 4, icon: "🎖️", name: "Veteran", desc: () => "+20% damage" },
+        { asc: 5, icon: "🌟", name: "Awakened", desc: () => "its ability is 50% stronger (and lasts longer)" }
+    ];
+    const perksOf = (c, asc) => PERKS.map(p => ({ ...p, desc: p.desc(c), on: asc >= p.asc, at: CAPS[p.asc - 1] }));
+    // merging a unit into another: what it gives (its own worth, and most of the XP put into it)
+    const MERGE_BASE = { common: 80, rare: 200, epic: 450, legendary: 900, mythic: 1600 };
+    const mergeXp = (cat, u) => (MERGE_BASE[(cat[u.k] || {}).rarity] || 80) + Math.floor(0.8 * (xpToReach(u.lv) + (u.xp || 0)));
+
+    /* ---------------- the 30 stages (3 chapters), and the daily map ---------------- */
+    const CHAPTERS = [
+        { n: 1, name: "Greenwood", icon: "🌲", theme: "green" },
+        { n: 2, name: "Ashlands", icon: "🌋", theme: "ash" },
+        { n: 3, name: "Frostreach", icon: "❄️", theme: "frost" }
+    ];
+    const STAGE_LIST = [
+        ["Mossgate Road", ["Undead"]], ["Bonefield Ford", ["Undead", "Human"]], ["Willow Crossing", ["Human"]], ["Old Mill Lane", ["Undead", "Human"]], ["Whispering Fen", ["Mage"]],
+        ["Glasswater Mill", ["Mage", "Undead"]], ["Highwatch Steps", ["Human"]], ["Thornwood Gate", ["Human", "Mage"]], ["Hollow Oak Pass", ["Undead", "Mage"]], ["Greenwood Keep", ["Undead", "Human", "Mage"]],
+        ["Ember Pass", ["Demon", "Undead"]], ["Ashen Causeway", ["Demon", "Human"]], ["Cinder Vale", ["Demon", "Mage"]], ["Smoke Hollow", ["Undead"]], ["Sulfur Springs", ["Mage", "Demon"]],
+        ["Charred Bridge", ["Human", "Demon"]], ["Gravewind Moor", ["Undead", "Demon"]], ["Obsidian Steps", ["Mage"]], ["Furnace Road", ["Demon", "Human", "Undead"]], ["The Burning Gate", ["Demon", "Mage", "Undead"]],
+        ["Rimeglass Trail", ["Elevate", "Human"]], ["Snowveil Ford", ["Mage", "Elevate"]], ["Starfall Ridge", ["Elevate", "Mage"]], ["Icebound Mill", ["Undead", "Elevate"]], ["Silent Pines", ["Human", "Elevate"]],
+        ["Frozen Bastion", ["Human", "Mage", "Elevate"]], ["Glacier Stair", ["Undead", "Mage"]], ["Aurora Pass", ["Elevate", "Demon", "Undead"]], ["Winter's Throne", ["Mage", "Undead", "Elevate"]], ["The Last Gate", ["Undead", "Demon", "Mage", "Human", "Elevate"]]
+    ];
+    // how tough a stage's enemies are (tuned with the campaign bot: a player levelling as they go can clear them)
+    const stageHp = (n) => Math.round(100 * (1 + 0.11 * (n - 1) + 0.0035 * (n - 1) * (n - 1))) / 100;
+    const STAGES = STAGE_LIST.map(([name, foes], i) => {
+        const n = i + 1;
+        return {
+            name, foes, chapter: Math.floor(i / 10) + 1,
+            top: Math.min(5, 2 + Math.floor(i / 5)),
+            waves: Math.min(12, 6 + Math.floor(i / 4)),
+            turns: Math.min(5, 2 + ((n * 7) % 3) + (n > 20 ? 1 : 0)),
+            pads: Math.max(9, 12 - Math.floor(i / 7)),
+            hp: stageHp(n)
+        };
+    });
+    const FACTIONS = ["Undead", "Demon", "Mage", "Human", "Elevate"];
+    const DAILY_NAMES = ["Old Toll Road", "Lantern Crossing", "Hollow Bridge", "Thornwall Path", "Red Mire", "Frostbite Trail", "Ravens' Rest", "Copper Ford"];
+    const DAILY_LIKE = 12;                // the daily map is about as tough as this stage (and pays like it)
+    // today in Singapore (the site's day): "2026-12-15"
+    function sgDay(ms) { const d = new Date((ms == null ? Date.now() : ms) + 8 * 3600 * 1000); return d.toISOString().slice(0, 10); }
+    const isDaily = (id) => typeof id === "string" && /^d:\d{4}-\d{2}-\d{2}$/.test(id);
+
+    /* ---------------- a map: the road, and the pads beside it ---------------- */
+    // The road runs left to right, turning up or down `turns` times (never back on itself, never touching
+    // itself); pads are the tiles beside it that can reach the most road, no two side by side.
+    function makeMap(seed, turns, padCount) {
+        const r = rng("map:" + seed);
+        // the columns it turns at: 1 … COLS-3, at least 2 apart
+        const cols = [];
+        for (let tries = 0; cols.length < turns && tries < 400; tries++) {
+            const c = 1 + Math.floor(r() * (COLS - 3));
+            if (cols.every(x => Math.abs(x - c) >= 2)) cols.push(c);
+        }
+        cols.sort((a, b) => a - b);
+        let row = 1 + Math.floor(r() * (ROWS - 2));
+        const path = [[0, row]];
+        for (let c = 0; c < COLS; c++) {
+            if (c > 0) path.push([c, row]);
+            if (cols.includes(c)) {
+                let to = row;
+                for (let tries = 0; Math.abs(to - row) < 2 && tries < 50; tries++) to = Math.floor(r() * ROWS);
+                const step = to > row ? 1 : -1;
+                while (row !== to) { row += step; path.push([c, row]); }
+            }
+        }
+        const onRoad = new Set(path.map(([c, rr]) => c + "," + rr));
+        const reach = (c, rr, R) => path.filter(([pc, pr]) => Math.hypot(pc - c, pr - rr) <= R).length;
+        const cand = [];
+        for (let c = 0; c < COLS; c++) for (let rr = 0; rr < ROWS; rr++) {
+            if (onRoad.has(c + "," + rr)) continue;
+            if (!path.some(([pc, pr]) => Math.abs(pc - c) <= 1 && Math.abs(pr - rr) <= 1)) continue; // beside the road (corners too)
+            cand.push({ c, r: rr, score: reach(c, rr, RANGE.Ranged) * 10 + reach(c, rr, RANGE.Melee) * 4 + r() });
+        }
+        cand.sort((a, b) => b.score - a.score);
+        const pads = [];
+        cand.forEach(p => {
+            if (pads.length >= padCount) return;
+            if (pads.some(([qc, qr]) => Math.abs(qc - p.c) + Math.abs(qr - p.r) <= 1)) return; // none side by side
+            pads.push([p.c, p.r]);
+        });
+        pads.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        return { cols: COLS, rows: ROWS, path, pads, ...routeOf(path) };
+    }
+    // the way the enemies walk: from just off the left edge, along the road's tiles, into the gate
+    function routeOf(path) {
+        const first = path[0], end = path[path.length - 1];
+        const pts = [[-1.5, first[1]], ...path.map(p => [p[0], p[1]]), [COLS + 0.4, end[1]]];
+        const at = [0];
+        for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        return { route: pts, routeAt: at, length: at[at.length - 1] };
+    }
+    // where on the map (in tiles) something is, `d` tiles down the road
+    function posAt(map, d) {
+        const P = map.route, A = map.routeAt;
+        if (d <= 0) return [P[0][0], P[0][1]];
+        for (let i = 1; i < P.length; i++) {
+            if (d <= A[i]) { const k = (d - A[i - 1]) / (A[i] - A[i - 1]); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; }
+        }
+        const L = P[P.length - 1]; return [L[0], L[1]];
+    }
+
+    /* ---------------- the waves ---------------- */
+    // the enemies a level can send: troops of its factions up to its top cost; its boss: the dearest hero of them
+    function foesOf(cat, foes, top) {
+        const all = Object.values(cat).filter(c => foes.includes(c.faction));
+        const troops = all.filter(c => c.cost <= top && c.type !== "hero").sort((a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1));
+        const heroes = all.filter(c => c.type === "hero").sort((a, b) => b.cost - a.cost || (a.key < b.key ? -1 : 1));
+        const any = Object.values(cat).filter(c => c.cost <= top && c.type !== "hero").sort((a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1));
+        return { troops: troops.length ? troops : any, heroes: heroes.length ? heroes : all.length ? all : Object.values(cat) };
+    }
+    // each wave: when each enemy comes out (its tick, from the wave's start) and how tough it is
+    function makeWaves(cat, seed, L) {
+        const r = rng("waves:" + seed), { troops, heroes } = foesOf(cat, L.foes, L.top);
+        const out = [];
+        for (let w = 1; w <= L.waves; w++) {
+            const last = w === L.waves;
+            // the dearer troops come later in the level
+            const cap = Math.max(1, Math.min(L.top, 1 + Math.floor((w - 1) * L.top / Math.max(1, L.waves - 2))));
+            const pool = troops.filter(c => c.cost <= cap);
+            const pool2 = pool.length ? pool : troops;
+            const n = 5 + w + Math.floor(Math.min(L.hp, 3) * 2);
+            const kinds = [pick(r, pool2), pick(r, pool2)];
+            const hpMul = 0.3 * L.hp * Math.pow(1.12, w - 1);
+            const list = [];
+            let t = 0;
+            for (let i = 0; i < n; i++) {
+                const c = i < Math.ceil(n / 2) ? kinds[0] : kinds[1];
+                list.push({ at: t, k: c.key, hp: Math.max(20, Math.round(c.hp * hpMul)), boss: false });
+                t += c.attack === "Melee" && c.def > 30 ? 13 : 10;
+            }
+            if (last) {
+                const boss = heroes.find(h => h.cost <= L.top + 1) || heroes[0];
+                list.push({ at: t + 15, k: boss.key, hp: Math.round(boss.hp * hpMul * 6), boss: true });
+            }
+            out.push(list);
+        }
+        return out;
+    }
+
+    // a level by its id: 1 … 30 (a stage) or "d:2026-12-15" (that day's map)
+    function levelInfo(id) {
+        if (isDaily(id)) {
+            const day = id.slice(2), r = rng("daily:" + day);
+            const a = pick(r, ["Undead", "Mage", "Human"]), b = pick(r, FACTIONS.filter(f => f !== a)); // (the first has troops of its own)
+            return { seed: "daily:" + day, L: { id, daily: true, day, chapter: 1 + Math.floor(r() * CHAPTERS.length), name: `📅 ${pick(r, DAILY_NAMES)}`, foes: [a, b], top: 4, waves: 10, turns: 3 + Math.floor(r() * 2), pads: 10, hp: stageHp(DAILY_LIKE), gold: DAILY_GOLD } };
+        }
+        const n = Math.floor(Number(id));
+        if (!(n >= 1 && n <= STAGES.length) || String(n) !== String(id)) throw new Error("No such stage.");
+        return { seed: "stage:" + n, L: { id: n, daily: false, ...STAGES[n - 1], gold: START_GOLD } };
+    }
+    function level(cat, id) {
+        const { seed, L } = levelInfo(id);
+        return { ...L, map: makeMap(seed, L.turns, L.pads), waves: makeWaves(cat, seed, L) };
+    }
+
+    /* ---------------- a level being played ---------------- */
+    // squad: 1–6 of { k, lv, asc } (or just keys: level 1); no unit twice
+    function cleanSquad(cat, squad) {
+        const list = (squad || []).map(s => (typeof s === "string" ? { k: s, lv: 1, asc: 0 } : s)).filter(s => s && cat[s.k]);
+        const seen = new Set(), out = [];
+        list.forEach(s => { if (seen.has(s.k) || out.length >= SQUAD) return; seen.add(s.k); out.push({ k: s.k, lv: Math.max(1, Math.min(MAX_LV, s.lv | 0 || 1)), asc: Math.max(0, Math.min(AWAKENED, s.asc | 0)) }); });
+        return out;
+    }
+    function newGame(cat, id, squad) {
+        const sq = cleanSquad(cat, squad);
+        if (!sq.length) throw new Error("Pick at least one unit for your squad.");
+        const L = level(cat, id);
+        return {
+            v: VERSION, id: L.id, L, squad: sq, tick: 0, gold: L.gold, lives: START_LIVES, wave: 0, phase: "build",
+            towers: [], enemies: [], helpers: [], queue: [], waveStart: 0, spawnEnd: null, nextAt: null, clearAt: null,
+            nextId: 1, kills: 0, leaked: 0, healed: 0, paid: 0, auto: true, casts: 0
+        };
+    }
+    const towerOn = (st, pad) => st.towers.find(t => t.pad === pad) || null;
+    const towerById = (st, id) => st.towers.find(t => t.id === id) || null;
+    const tilePos = (st, pad) => st.L.map.pads[pad];
+    const over = (st) => st.phase === "won" || st.phase === "lost";
+    // a unit's ability countdown (in ticks), with its perks
+    const abCd = (c, asc) => Math.round((Math.max(4 * TPS, Math.round(c.ability.cd * ABILITIES[c.ability.kind].cd * TPS)) + (c.ability.kind === "summon" ? 6 * TPS : 0)) * ((asc | 0) >= 2 ? 0.8 : 1));
+    // what you can do (each throws a sentence if you can't)
+    function place(cat, st, pad, slot) {
+        if (over(st)) throw new Error("This level is over.");
+        if (!(pad >= 0 && pad < st.L.map.pads.length)) throw new Error("No such pad.");
+        if (towerOn(st, pad)) throw new Error("There's a unit on that pad already.");
+        const s = st.squad[slot];
+        if (!s) throw new Error("That unit isn't in your squad.");
+        if (st.towers.some(t => t.slot === slot)) throw new Error("That unit's on the map already.");
+        const c = cat[s.k], cost = placeCost(c);
+        if (st.gold < cost) throw new Error(`Not enough gold (it costs ${cost}).`);
+        st.gold -= cost;
+        const t = { id: st.nextId++, pad, slot, k: s.k, star: 1, spent: cost, cd: 0, ab: Math.round(abCd(c, s.asc) / 2), holding: [], blessT: 0, bless: 0, hasteT: 0, dmg: 0, face: null, auto: st.auto, shots: 0 };
+        st.towers.push(t);
+        return t;
+    }
+    function upgrade(cat, st, pad) {
+        if (over(st)) throw new Error("This level is over.");
+        const t = towerOn(st, pad); if (!t) throw new Error("No unit there.");
+        const cost = upgradeCost(cat[t.k], t.star);
+        if (cost == null) throw new Error("It's ▲3 already.");
+        if (st.gold < cost) throw new Error(`Not enough gold (it costs ${cost}).`);
+        st.gold -= cost; t.spent += cost; t.star++;
+        return t;
+    }
+    function sell(cat, st, pad) {
+        if (over(st)) throw new Error("This level is over.");
+        const t = towerOn(st, pad); if (!t) throw new Error("No unit there.");
+        const back = Math.floor(t.spent * SELL_BACK);
+        st.gold += back;
+        st.enemies.forEach(e => { if (e.holdBy === t.id) { e.holdBy = null; e.holdT = 0; } });
+        st.towers = st.towers.filter(x => x !== t);
+        return back;
+    }
+    // ▶ the first wave (or ⏭ the next one, early: +1 gold for each second sooner)
+    function callWave(st, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        if (st.wave >= st.L.waves.length) throw new Error("That was the last wave.");
+        if (st.queue.length) throw new Error("This wave's still coming.");
+        let bonus = 0;
+        if (st.nextAt != null) bonus = Math.max(0, Math.floor((st.nextAt - st.tick) / TPS));
+        st.gold += bonus;
+        startWave(st, ev);
+        return bonus;
+    }
+    function startWave(st, ev) {
+        const list = st.L.waves[st.wave];
+        st.wave++; st.phase = "wave"; st.waveStart = st.tick; st.nextAt = null; st.clearAt = null; st.spawnEnd = null;
+        st.queue = list.map(x => ({ ...x, at: st.tick + x.at, w: st.wave }));
+        if (ev) ev.push(["wave", st.wave]);
+    }
+    // 🤖 / ✋: every unit (and the ones placed after), or one
+    function setAuto(st, on) { st.auto = !!on; st.towers.forEach(t => { t.auto = !!on; }); }
+    function setMode(st, id, on) { const t = towerById(st, id); if (!t) throw new Error("No such unit."); t.auto = !!on; return t; }
+
+    /* ---------------- a tick ---------------- */
+    const facts = (cat, st, t) => {
+        const c = cat[t.k], s = st.squad[t.slot] || { lv: 1, asc: 0 }, tal = c.talent && c.talent.kind === "atk" ? 1 + c.talent.val / 100 : 1;
+        return {
+            c, asc: s.asc, range: RANGE[c.attack] * (s.asc >= 1 ? 1.15 : 1), melee: c.attack === "Melee",
+            dmg: c.atk * TIER_MULT[t.star] * tal * power(s.lv, s.asc) * (t.blessT > 0 ? 1 + t.bless : 1),
+            period: Math.round(TPS / c.aspd * (t.hasteT > 0 ? 2 / 3 : 1)),
+            holds: t.star + (c.attack === "Melee" && s.asc >= 3 ? 1 : 0), holdK: c.attack === "Melee" && s.asc >= 3 ? 1.5 : 1,
+            ab: s.asc >= AWAKENED ? 1.5 : 1
+        };
+    };
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const inReach = (st, p, R) => st.enemies.filter(e => e.hp > 0 && e.pos && dist(e.pos, p) <= R + 0.01);
+    const firstOf = (list) => list.reduce((a, b) => (!a || b.d > a.d ? b : a), null);
+    function hurt(st, ev, t, e, amt, how, list, from) {
+        if (e.hp <= 0) return;
+        const dmg = Math.max(1, Math.round(amt * 100 / (100 + e.def)));
+        e.hp = Math.max(0, e.hp - dmg); t.dmg += dmg;
+        if (list) list.push([e.id, dmg, e.hp]); else if (ev) ev.push(["hit", from || t.id, e.id, dmg, e.hp, how]);
+    }
+    // who it'd aim at now: one it's holding, else the enemy in reach furthest down the road
+    function aimOf(cat, st, t) {
+        const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range);
+        const target = (f.melee && t.holding.length ? st.enemies.find(e => e.id === t.holding[0] && e.hp > 0) : null) || firstOf(reach);
+        return { f, p, reach, target };
+    }
+    // ✨ its ability, now (it was ready)
+    function useAbility(cat, st, t, ev, a) {
+        const { f, p, reach, target } = a || aimOf(cat, st, t), kind = f.c.ability.kind, K = f.ab, T = st.tick, map = st.L.map;
+        const hits = [], ally = st.towers.filter(o => dist(tilePos(st, o.pad), p) <= NEAR + 0.01);
+        let tgt = target, extra = null;
+        const h2 = (e, x) => hurt(st, ev, t, e, f.dmg * x * K, "s", hits);
+        if (kind === "blast") inReach(st, target.pos, 1.2).forEach(e => h2(e, 2));
+        else if (kind === "strike") h2(target, 3.5);
+        else if (kind === "stun") inReach(st, target.pos, 1.0).forEach(e => { h2(e, 1.5); if (e.hp > 0) e.stunT = Math.round((e.boss ? TPS : 2 * TPS) * K); });
+        else if (kind === "volley") { h2(target, 2); reach.filter(e => e !== target).sort((a, b) => b.d - a.d).slice(0, 2).forEach(e => h2(e, 1)); }
+        else if (kind === "leap") { tgt = reach.reduce((a, b) => (b.hp > a.hp ? b : a)); h2(tgt, 3); }
+        else if (kind === "fear") reach.forEach(e => { if (e.boss) e.slowT = Math.round(2 * TPS * K); else { e.backT = Math.round(6 * K); e.holdT = 0; e.holdBy = null; } });
+        else if (kind === "guard") reach.forEach(e => { h2(e, 1.2); if (e.hp > 0) e.slowT = Math.round(2 * TPS * K); });
+        else if (kind === "shield") ally.forEach(o => { o.blessT = 5 * TPS; o.bless = 0.4 * K; });
+        else if (kind === "rally") ally.forEach(o => { o.hasteT = Math.round(5 * TPS * K); });
+        else if (kind === "heal") {
+            ally.forEach(o => { o.blessT = 4 * TPS; o.bless = Math.max(o.blessT > 0 ? o.bless : 0, 0.3); });
+            const back = Math.min(START_LIVES - st.lives, K > 1 ? 2 : 1);
+            if (back > 0) { st.lives += back; st.healed += back; extra = st.lives; }
+        } else if (kind === "summon") {
+            // on the road, just in front of the enemy furthest along
+            const h = { id: st.nextId++, k: t.k, from: t.id, d: Math.min(map.length - 0.6, target.d + 0.35), until: T + Math.round(6 * TPS * K), hit: 0, atk: f.dmg * 0.8 };
+            st.helpers.push(h); extra = [h.id, h.d];
+        }
+        t.ab = abCd(f.c, f.asc);
+        if (ev) ev.push(["skill", t.id, kind, tgt ? tgt.id : null, hits, extra, kind === "shield" || kind === "rally" || kind === "heal" ? ally.map(o => o.id) : null]);
+    }
+    // ✋ you use a unit's ability (it must be ready; most need an enemy in reach)
+    function cast(cat, st, id, ev) {
+        if (st.phase !== "wave") throw new Error(over(st) ? "This level is over." : "Start the first wave first.");
+        const t = towerById(st, id); if (!t) throw new Error("No such unit.");
+        if (t.ab > 0) throw new Error(`Not ready — ${Math.ceil(t.ab / TPS)} s`);
+        const a = aimOf(cat, st, t);
+        if (ABILITIES[a.f.c.ability.kind].aim && !a.target) throw new Error("No enemy in reach yet");
+        useAbility(cat, st, t, ev, a);
+        st.casts++;
+        return t;
+    }
+    function step(cat, st, ev) {
+        if (over(st) || st.phase === "build") return st;
+        const T = ++st.tick, map = st.L.map;
+        // 🚪 enemies coming out
+        while (st.queue.length && st.queue[0].at <= T) {
+            const q = st.queue.shift(), c = cat[q.k];
+            const e = { id: st.nextId++, k: q.k, w: q.w, boss: q.boss, d: 0, hp: q.hp, max: q.hp, def: c.def, spd: (1.05 - Math.max(0, Math.min(1, (c.def - 15) / 30)) * 0.4) * (q.boss ? 0.7 : 1), stunT: 0, slowT: 0, holdT: 0, holdBy: null, held: [], backT: 0, gold: bounty(c, q.boss), cost: q.boss ? 5 : 1 };
+            st.enemies.push(e);
+            if (ev) ev.push(["spawn", e.id, e.k, e.boss, e.max]);
+            if (!st.queue.length) st.spawnEnd = T;
+        }
+        if (st.spawnEnd != null && st.nextAt == null && st.wave < st.L.waves.length) st.nextAt = st.spawnEnd + BREAK;
+        // 🚶 walking (held, stunned, scared back, slowed)
+        st.enemies.forEach(e => {
+            e.pos = posAt(map, e.d);
+            if (e.stunT > 0) { e.stunT--; return; }
+            if (e.backT > 0) { e.backT--; e.d = Math.max(0, e.d - 2.6 / TPS); return; }
+            if (e.holdT > 0) { e.holdT--; if (!e.holdT) e.holdBy = null; return; }
+            const h = st.helpers.find(x => !e.boss && x.d - e.d >= -0.05 && x.d - e.d < 0.45); // (a helper just ahead: it holds them there)
+            if (h) return;
+            e.d += e.spd * (e.slowT > 0 ? 0.6 : 1) / TPS;
+            if (e.slowT > 0) e.slowT--;
+        });
+        st.enemies.forEach(e => { e.pos = posAt(map, e.d); });
+        // 🏰 at the gate
+        const out = st.enemies.filter(e => e.d >= map.length);
+        out.forEach(e => {
+            st.lives = Math.max(0, st.lives - e.cost); st.leaked++;
+            st.towers.forEach(t => { t.holding = t.holding.filter(id => id !== e.id); });
+            if (ev) ev.push(["leak", e.id, e.cost, st.lives]);
+        });
+        if (out.length) st.enemies = st.enemies.filter(e => e.d < map.length);
+        if (st.lives <= 0) { st.phase = "lost"; if (ev) ev.push(["over", false]); return st; }
+        // ⚔️ the units
+        st.towers.forEach(t => {
+            if (t.blessT > 0) t.blessT--; if (t.hasteT > 0) t.hasteT--;
+            if (t.cd > 0) t.cd--; if (t.ab > 0) t.ab--;
+            t.holding = t.holding.filter(id => st.enemies.some(e => e.id === id && e.holdBy === t.id && e.hp > 0));
+            const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range);
+            // 🛑 a melee unit holds who reaches it (one at a time; two at ▲2, three at ▲3; each once)
+            if (f.melee) reach.filter(e => !e.boss && !e.holdBy && !e.held.includes(t.id) && e.backT <= 0).sort((a, b) => b.d - a.d).forEach(e => {
+                if (t.holding.length >= f.holds) return;
+                e.holdBy = t.id; e.holdT = Math.round(TPS * (1 + Math.max(0, f.c.def - 15) / 30) * f.holdK); e.held.push(t.id); t.holding.push(e.id);
+                if (ev) ev.push(["hold", t.id, e.id]);
+            });
+            const target = (f.melee && t.holding.length ? st.enemies.find(e => e.id === t.holding[0]) : null) || firstOf(reach);
+            if (target) t.face = target.id;
+            // ✨ its ability (🤖 auto: by itself; ✋ manual: it waits for you)
+            if (t.auto && t.ab <= 0 && reach.length) useAbility(cat, st, t, ev, { f, p, reach, target });
+            // 🗡️ its attack
+            else if (target && t.cd <= 0 && target.hp > 0) {
+                hurt(st, ev, t, target, f.dmg, "a");
+                if (f.c.splash) inReach(st, target.pos, 0.8).forEach(e => { if (e !== target) hurt(st, ev, t, e, f.dmg * 0.5, "p"); });
+                // ➕ piercing shots (a ranged unit's second skill)
+                if (!f.melee && f.asc >= 3 && ++t.shots % 4 === 0) reach.filter(e => e !== target && e.hp > 0).sort((a, b) => b.d - a.d).slice(0, 2).forEach(e => hurt(st, ev, t, e, f.dmg * 0.6, "p"));
+                t.cd = f.period;
+            }
+        });
+        // 👻 helpers: hit an enemy they're holding, then go
+        st.helpers.forEach(h => {
+            if (h.hit > 0) h.hit--;
+            const e = st.enemies.find(x => x.hp > 0 && !x.boss && Math.abs(x.d - h.d) < 0.5);
+            if (e && h.hit <= 0) { const t = st.towers.find(x => x.id === h.from) || { dmg: 0 }; hurt(st, ev, t, e, h.atk, "h", null, h.id); h.hit = TPS; }
+        });
+        const gone = st.helpers.filter(h => h.until <= T);
+        if (gone.length) { st.helpers = st.helpers.filter(h => h.until > T); if (ev) gone.forEach(h => ev.push(["unhelp", h.id])); }
+        // 💀 the fallen
+        const dead = st.enemies.filter(e => e.hp <= 0);
+        dead.forEach(e => {
+            st.gold += e.gold; st.kills++;
+            st.towers.forEach(t => { t.holding = t.holding.filter(id => id !== e.id); });
+            if (ev) ev.push(["die", e.id, e.gold]);
+        });
+        if (dead.length) st.enemies = st.enemies.filter(e => e.hp > 0);
+        // 🌊 a wave's done (all of it out, and none of it left): its pay — even if the next one was called early
+        while (st.paid < st.wave && (st.paid + 1 < st.wave || !st.queue.length) && !st.enemies.some(e => e.w === st.paid + 1)) {
+            st.paid++; const pay = waveBonus(st.paid); st.gold += pay;
+            if (ev) ev.push(["cleared", st.paid, pay]);
+        }
+        if (st.paid >= st.L.waves.length) { st.phase = "won"; if (ev) ev.push(["over", true]); return st; }
+        // the road's clear: the next wave soon
+        if (!st.queue.length && !st.enemies.length && st.clearAt == null) { st.clearAt = T; st.nextAt = Math.min(st.nextAt == null ? Infinity : st.nextAt, T + CLEAR_BREAK); }
+        if (st.nextAt != null && T >= st.nextAt && !st.queue.length) startWave(st, ev);
+        return st;
+    }
+    // ★ for a won level
+    const starsFor = (st) => (st.phase !== "won" ? 0 : st.lives >= START_LIVES ? 3 : st.lives >= START_LIVES - 5 ? 2 : 1);
+
+    /* ---------------- 📼 what you did, played again ---------------- */
+    // One move: [tick, what, …]. The page records each one it made (at the tick it was on, before the next
+    // tick); played again from the start, the match comes out exactly the same.
+    function input(cat, st, m, ev) {
+        const a = m[2], b = m[3];
+        switch (m[1]) {
+            case "place": return place(cat, st, a | 0, b | 0);
+            case "up": return upgrade(cat, st, a | 0);
+            case "sell": return sell(cat, st, a | 0);
+            case "call": return callWave(st, ev);
+            case "cast": return cast(cat, st, a | 0, ev);
+            case "mode": return setMode(st, a | 0, b === true);
+            case "auto": return setAuto(st, a === true);
+            default: throw new Error("Unknown move.");
+        }
+    }
+    const cleanLog = (log) => (Array.isArray(log) ? log : []).slice(0, MAX_INPUTS).filter(m => Array.isArray(m) && m.length <= 4 && Number.isInteger(m[0]) && m[0] >= 0 && typeof m[1] === "string" && m.slice(2).every(x => typeof x === "number" || typeof x === "boolean"));
+    // plays a match from its start with these moves, to its end (no moves left: it carries on by itself)
+    function replay(cat, levelId, squad, log) {
+        const st = newGame(cat, levelId, squad), list = cleanLog(log);
+        let i = 0;
+        for (let n = 0; n < MAX_TICKS && !over(st); n++) {
+            while (i < list.length && list[i][0] <= st.tick) { try { input(cat, st, list[i]); } catch (e) { /* (the page didn't make it either) */ } i++; }
+            if (st.phase === "build") { if (i >= list.length) callWave(st); else if (list[i][0] > st.tick) callWave(st); continue; }
+            if (!over(st)) step(cat, st);
+        }
+        return st;
+    }
+
+    /* ---------------- your account: units, crowns, stones, stars ---------------- */
+    const STARTERS = ["swordmasterHero", "undeadGunner", "undeadWarrior"];   // pick 1 (rare heroes)
+    const START_TROOPS = ["archer", "undeadJavelin", "infantry"];
+    const START_CROWNS = 200;
+    // 🎁 a unit for clearing a stage the first time (stages 1–10, then every 5th)
+    const DROPS = { 1: "mageStudent", 2: "bomber", 3: "general", 4: "catapult", 5: "undeadMage", 6: "clericHero", 7: "ironGuards", 8: "magicArcher", 9: "pyrotechnician", 10: "fireMage", 15: "drunkTank", 20: "hunter", 25: "dragonRider", 30: "elevateArcher" };
+    // what a stage pays (before ★): 👑 and each squad unit's XP
+    const stagePay = (n) => ({ crowns: 40 + 16 * n, xp: 50 + 12 * n });
+    const STAR_PAY = [0.25, 0.7, 0.85, 1];       // a defeat (0) … ★★★
+    const firstBonus = (n) => 100 + 25 * n;
+    const FODDER = ["archer", "infantry", "undeadInfantry", "undeadJavelin", "golemInfantry", "mageStudent", "catapult", "assasin", "butcher", "imp", "gravedigger"];
+
+    function newAccount() { return { v: VERSION, starter: null, crowns: 0, stones: 0, units: [], nextUid: 1, stars: {}, daily: null, squad: [], match: null, stats: { matches: 0, wins: 0, three: 0 } }; }
+    // an account from the database (anything missing or broken: as new)
+    function cleanAccount(p) {
+        const a = newAccount();
+        if (!p || typeof p !== "object") return a;
+        a.starter = typeof p.starter === "string" ? p.starter : null;
+        a.crowns = Math.max(0, Math.floor(Number(p.crowns) || 0)); a.stones = Math.max(0, Math.floor(Number(p.stones) || 0));
+        a.units = Array.isArray(p.units) ? p.units.filter(u => u && typeof u.id === "string" && typeof u.k === "string").map(u => ({ id: u.id, k: u.k, lv: Math.max(1, Math.min(MAX_LV, u.lv | 0 || 1)), xp: Math.max(0, Math.floor(Number(u.xp) || 0)), asc: Math.max(0, Math.min(AWAKENED, u.asc | 0)) })) : [];
+        a.nextUid = Math.max(1, p.nextUid | 0, ...a.units.map(u => (parseInt(u.id.slice(1), 10) || 0) + 1));
+        a.stars = {}; if (p.stars && typeof p.stars === "object") Object.keys(p.stars).forEach(k => { const n = Number(k), s = p.stars[k] | 0; if (n >= 1 && n <= STAGES.length && s > 0) a.stars[n] = Math.min(3, s); });
+        a.daily = p.daily && typeof p.daily.day === "string" ? { day: p.daily.day, stars: Math.min(3, p.daily.stars | 0), paid: p.daily.paid === true } : null;
+        a.squad = Array.isArray(p.squad) ? p.squad.filter(id => a.units.some(u => u.id === id)).slice(0, SQUAD) : [];
+        a.match = p.match && typeof p.match.id === "string" ? p.match : null;
+        a.stats = { matches: Math.max(0, p.stats && p.stats.matches | 0), wins: Math.max(0, p.stats && p.stats.wins | 0), three: Math.max(0, p.stats && p.stats.three | 0) };
+        return a;
+    }
+    function addUnit(p, k) { const u = { id: "u" + p.nextUid++, k, lv: 1, xp: 0, asc: 0 }; p.units.push(u); return u; }
+    const unitOf = (p, id) => { const u = p.units.find(x => x.id === id); if (!u) throw new Error("You don't have that unit."); return u; };
+    const stageOpen = (p, n) => n === 1 || (p.stars[n - 1] | 0) > 0;
+    const totalStars = (p) => Object.values(p.stars).reduce((s, x) => s + (x | 0), 0);
+    // 🧙 your first hero (and the 3 troops everyone starts with)
+    function pickStarter(cat, p, k) {
+        if (p.starter) throw new Error("You've picked your hero already.");
+        if (!STARTERS.includes(k) || !cat[k]) throw new Error("Pick one of the three heroes.");
+        p.starter = k;
+        addUnit(p, k); START_TROOPS.forEach(t => { if (cat[t]) addUnit(p, t); });
+        p.crowns += START_CROWNS;
+        p.squad = p.units.map(u => u.id);
+        return p;
+    }
+    // ⬆ levels (n at most): each needs its XP, and costs 👑; it stops at the unit's cap
+    function canLevel(p, u) {
+        if (u.lv >= capOf(u.asc)) return u.lv >= MAX_LV ? "It's at the top level." : `It's at level ${u.lv} — break through to go higher.`;
+        if (u.xp < xpNeed(u.lv)) return `It needs ${(xpNeed(u.lv) - u.xp).toLocaleString("en-US")} more XP — play a match with it (or merge a unit into it).`;
+        if (p.crowns < levelCost(u.lv)) return `Not enough 👑 (it costs ${levelCost(u.lv).toLocaleString("en-US")}).`;
+        return null;
+    }
+    function levelUp(p, id, n) {
+        const u = unitOf(p, id), want = Math.max(1, Math.min(MAX_LV, n | 0 || 1));
+        const why = canLevel(p, u); if (why) throw new Error(why);
+        let done = 0, spent = 0;
+        while (done < want && !canLevel(p, u)) { const c = levelCost(u.lv); p.crowns -= c; spent += c; u.xp -= xpNeed(u.lv); u.lv++; done++; }
+        return { unit: u, levels: done, crowns: spent };
+    }
+    // ✴️ a breakthrough: at its cap, for gatestones and 👑 — a ★ (and a perk)
+    function canAscend(p, u) {
+        if (u.asc >= AWAKENED) return "It's awakened already.";
+        if (u.lv < capOf(u.asc)) return `Reach level ${capOf(u.asc)} first.`;
+        const c = ASCEND[u.asc];
+        if (p.stones < c.stones) return `Not enough ✴️ gatestones (it needs ${c.stones}).`;
+        if (p.crowns < c.crowns) return `Not enough 👑 (it needs ${c.crowns.toLocaleString("en-US")}).`;
+        return null;
+    }
+    function ascend(p, id) {
+        const u = unitOf(p, id), why = canAscend(p, u); if (why) throw new Error(why);
+        const c = ASCEND[u.asc]; p.stones -= c.stones; p.crowns -= c.crowns; u.asc++;
+        return u;
+    }
+    // 🔥 merging others into one: they're gone, it gets their XP
+    function merge(cat, p, id, fodder) {
+        const u = unitOf(p, id), ids = Array.from(new Set(Array.isArray(fodder) ? fodder : []));
+        if (!ids.length) throw new Error("Pick a unit to merge into it.");
+        if (ids.includes(id)) throw new Error("A unit can't be merged into itself.");
+        const list = ids.map(f => unitOf(p, f));
+        if (p.units.length - list.length < 1) throw new Error("Keep at least one unit.");
+        const xp = list.reduce((s, f) => s + mergeXp(cat, f), 0);
+        p.units = p.units.filter(x => !ids.includes(x.id));
+        p.squad = p.squad.filter(x => !ids.includes(x));
+        u.xp += xp;
+        return { unit: u, xp, gone: ids.length };
+    }
+    // ⚔️ a match: on an open stage (or today's map), with 1–6 of your units (as they are now)
+    function startMatch(cat, p, levelId, squadIds, now, matchId) {
+        if (!p.starter) throw new Error("Pick your hero first.");
+        if (isDaily(levelId)) { if (levelId !== "d:" + sgDay(now)) throw new Error("That's not today's map."); }
+        else { levelInfo(levelId); if (!stageOpen(p, Number(levelId))) throw new Error(`Clear stage ${Number(levelId) - 1} first.`); }
+        const ids = Array.from(new Set(Array.isArray(squadIds) ? squadIds : []));
+        if (!ids.length || ids.length > SQUAD) throw new Error(`Pick 1–${SQUAD} units for your squad.`);
+        const units = ids.map(id => unitOf(p, id));
+        if (new Set(units.map(u => u.k)).size !== units.length) throw new Error("A unit can only be in the squad once.");
+        p.match = { id: matchId, level: isDaily(levelId) ? levelId : Number(levelId), squad: units.map(u => ({ id: u.id, k: u.k, lv: u.lv, asc: u.asc })), at: now };
+        p.squad = ids;
+        return p.match;
+    }
+    // 🏳️ leaving a match: nothing paid
+    function quitMatch(p, matchId) {
+        if (!p.match || p.match.id !== matchId) throw new Error("This match is over.");
+        p.match = null;
+        p.stats.matches++;
+        return p;
+    }
+    // 🎁 what a match pays: by ★ (a defeat: a little), the first clear more (and its unit); today's map once a day
+    function rewardsFor(p, m, won, stars, rnd, now) {
+        const daily = isDaily(m.level), n = daily ? DAILY_LIKE : m.level, base = stagePay(n), k = won ? STAR_PAY[stars] : STAR_PAY[0];
+        const out = { crowns: Math.round(base.crowns * k), xp: Math.round(base.xp * k), stones: 0, units: [], first: false, dailyPaid: false };
+        if (daily) {
+            const today = sgDay(now), d = p.daily && p.daily.day === today ? p.daily : null;
+            if (won && !(d && d.paid)) { out.crowns += 300; out.stones += 5; out.xp = Math.round(out.xp * 1.5); out.dailyPaid = true; }
+            else if (d && d.paid) { out.crowns = Math.round(out.crowns * 0.3); out.xp = Math.round(out.xp * 0.5); }
+        } else if (won) {
+            const before = p.stars[n] | 0;
+            if (!before) { out.first = true; out.crowns += firstBonus(n); if (DROPS[n]) out.units.push(DROPS[n]); }
+            if (stars > before) out.stones += 2 * (stars - before);
+            if (stars === 3) out.stones += 1 + Math.floor(n / 6);
+            if (before && stars === 3 && (rnd || Math.random)() < 0.06) out.units.push(FODDER[Math.floor((rnd || Math.random)() * FODDER.length)]);
+        }
+        return out;
+    }
+    // the match's end: played again here from its moves — that's the result — then paid
+    // (opts.anyTime: 🧪 practice on this device — no check on how long it took)
+    function finishMatch(cat, p, matchId, log, now, rnd, opts) {
+        const m = p.match;
+        if (!m || m.id !== matchId) throw new Error("This match is over.");
+        const st = replay(cat, m.level, m.squad, log);
+        if (!(opts && opts.anyTime) && now - m.at < st.tick / TPS / MAX_SPEED * 1000 * 0.85) throw new Error("That was quicker than the match can be played — play it through.");
+        const won = st.phase === "won", stars = starsFor(st), out = rewardsFor(p, m, won, stars, rnd, now);
+        p.match = null;
+        p.crowns += out.crowns; p.stones += out.stones;
+        const ups = [];
+        m.squad.forEach(s => { const u = p.units.find(x => x.id === s.id); if (u) { u.xp += out.xp; if (!canLevel(p, u)) ups.push(u.id); } });
+        out.newUnits = out.units.filter(k => cat[k]).map(k => addUnit(p, k));
+        if (isDaily(m.level)) { const day = m.level.slice(2), d = p.daily && p.daily.day === day ? p.daily : { day, stars: 0, paid: false }; p.daily = { day, stars: Math.max(d.stars, stars), paid: d.paid || out.dailyPaid }; }
+        else if (won) p.stars[m.level] = Math.max(p.stars[m.level] | 0, stars);
+        p.stats.matches++; if (won) p.stats.wins++; if (stars === 3) p.stats.three++;
+        return { won, stars, lives: st.lives, kills: st.kills, wave: st.wave, waves: st.L.waves.length, tick: st.tick, rewards: out, ready: ups };
+    }
+    // what the page is told about a finished match
+    const resultView = (r) => ({
+        result: { won: r.won, stars: r.stars, lives: r.lives, kills: r.kills, wave: r.wave, waves: r.waves },
+        rewards: { crowns: r.rewards.crowns, stones: r.rewards.stones, xp: r.rewards.xp, first: r.rewards.first, dailyPaid: r.rewards.dailyPaid, units: r.rewards.newUnits.map(u => ({ id: u.id, k: u.k })) },
+        ready: r.ready
+    });
+    // about the level a stage suggests for your squad (what the campaign bot had, a little rounded)
+    const suggestedLevel = (n) => (isDaily(n) ? suggestedLevel(DAILY_LIKE) : n <= 12 ? n : Math.round(12 + (n - 12) * 2.2));
+    // what the page is shown (the match in progress: its level and squad, not its moves)
+    const view = (p) => ({ v: VERSION, starter: p.starter, crowns: p.crowns, stones: p.stones, units: p.units, stars: p.stars, daily: p.daily, squad: p.squad, match: p.match, stats: p.stats });
+
+    /* ---------------- a simple player (for the tests and the tuning) ---------------- */
+    // places its squad on the pads that reach the most road (melee units: where they reach the most), then upgrades
+    function autoPlay(cat, st, opts, rec) {
+        const map = st.L.map, o = opts || {}, log = (m) => { if (rec) rec.push([st.tick, ...m]); };
+        if (over(st)) return;
+        const reachOf = (pad, R) => map.path.filter(q => dist(q, map.pads[pad]) <= R).length;
+        const free = () => map.pads.map((_, i) => i).filter(i => !towerOn(st, i));
+        for (let guard = 0; guard < 20; guard++) {
+            const todo = st.squad.map((s, i) => i).filter(i => !st.towers.some(t => t.slot === i)).sort((a, b) => placeCost(cat[st.squad[a].k]) - placeCost(cat[st.squad[b].k]));
+            if (todo.length && !o.noPlace) {
+                const i = todo[0], c = cat[st.squad[i].k], R = RANGE[c.attack], pads = free().sort((a, b) => reachOf(b, R) - reachOf(a, R) || a - b);
+                if (pads.length && st.gold >= placeCost(c)) { place(cat, st, pads[0], i); log(["place", pads[0], i]); continue; }
+                if (pads.length) break;
+            }
+            if (o.noUpgrade) break;
+            const up = st.towers.filter(t => t.star < 3).sort((a, b) => upgradeCost(cat[a.k], a.star) - upgradeCost(cat[b.k], b.star))[0];
+            if (up && st.gold >= upgradeCost(cat[up.k], up.star)) { upgrade(cat, st, up.pad); log(["up", up.pad]); continue; }
+            break;
+        }
+    }
+    // plays a level to its end: { won, stars, lives, st, log } (squad: keys or { k, lv, asc })
+    function simulate(cat, id, squad, opts) {
+        const o = opts || {}, st = newGame(cat, id, squad), rec = [];
+        if (o.manual) { setAuto(st, false); rec.push([0, "auto", false]); }
+        autoPlay(cat, st, o, rec);
+        callWave(st); rec.push([0, "call"]);
+        for (let i = 0; i < MAX_TICKS && !over(st); i++) {
+            if (o.manual) st.towers.forEach(t => { if (t.ab <= 0) { try { cast(cat, st, t.id); rec.push([st.tick, "cast", t.id]); } catch (e) { } } });
+            step(cat, st);
+            if (!o.idle && st.tick % TPS === 0) autoPlay(cat, st, o, rec);
+        }
+        return { won: st.phase === "won", stars: starsFor(st), lives: st.lives, st, log: rec };
+    }
+    // the best squad of your units for a match: the strongest (by level, rarity) — 6 at most
+    function bestSquad(cat, p) {
+        const by = {};
+        p.units.forEach(u => { const c = cat[u.k]; if (!c) return; const s = power(u.lv, u.asc) * c.atk * (1 + 0.1 * u.asc); if (!by[u.k] || s > by[u.k].s) by[u.k] = { u, s }; });
+        return Object.values(by).sort((a, b) => b.s - a.s).slice(0, SQUAD).map(x => x.u.id);
+    }
+
+    return {
+        VERSION, COLS, ROWS, TPS, START_LIVES, SQUAD, START_GOLD, DAILY_GOLD, TIER_MULT, RANGE, SELL_BACK, BREAK, CLEAR_BREAK, ABILITIES, STAGES, CHAPTERS, FACTIONS, NEAR, MAX_SPEED, MAX_TICKS,
+        MAX_LV, CAPS, STARS, AWAKENED, ASCEND, PERKS, MERGE_BASE, STARTERS, START_TROOPS, START_CROWNS, DROPS, STAR_PAY, DAILY_LIKE, FODDER,
+        hashString, rng, sgDay, isDaily, makeMap, routeOf, posAt, foesOf, makeWaves, levelInfo, level, newGame, cleanSquad, place, upgrade, sell, callWave, setAuto, setMode, cast, step, starsFor, over,
+        placeCost, upgradeCost, bounty, waveBonus, abCd, towerOn, towerById, aimOf, input, cleanLog, replay,
+        capOf, starsOf, xpNeed, xpToReach, levelCost, power, perksOf, mergeXp, stageHp, stagePay, firstBonus,
+        newAccount, cleanAccount, addUnit, unitOf, stageOpen, totalStars, pickStarter, canLevel, levelUp, canAscend, ascend, merge, startMatch, quitMatch, rewardsFor, finishMatch, resultView, suggestedLevel, view,
+        autoPlay, simulate, bestSquad
+    };
+});
