@@ -57,7 +57,14 @@
     const SELL_BACK = 0.6;
     const BREAK = 12 * TPS;     // after a wave's last enemy comes out: the next one, at the latest
     const CLEAR_BREAK = 5 * TPS; // … or this long after the road's clear, if that's sooner
-    const bounty = (c, boss) => (boss ? 60 : 4 + c.cost);
+    const bounty = (m, boss) => (boss ? 60 : m.child ? 2 : 4 + m.tier);
+    // 💎 drops: how often, what (weights), how long they lie there; the site's currencies at most this much a day
+    const DROP_CHANCE = 0.05, DROP_LIFE = 12 * TPS;
+    const DROP_TABLE = [["crowns", 0.55], ["stones", 0.2], ["stardust", 0.15], ["hearts", 0.07], ["tokens", 0.03]];
+    const DROP_SITE = ["stardust", "hearts", "tokens"];
+    const DROP_CAPS = { stardust: 60, hearts: 2, tokens: 1 };
+    const DROP_ICON = { crowns: "👑", stones: "✴️", stardust: "✨", hearts: "💗", tokens: "🪙" };
+    const dropAmount = (kind, n, boss) => (kind === "crowns" ? (10 + 2 * n) * (boss ? 5 : 1) : kind === "stones" ? (boss ? 3 : 1) : kind === "stardust" ? (boss ? 15 : 5) : 1);
     const waveBonus = (w) => 25 + 5 * w;
     const MAX_SPEED = 2;        // ⏩ the fastest a match can be played (a finished match can't have taken less)
     const MAX_TICKS = 60 * 60 * TPS, MAX_INPUTS = 4000;
@@ -118,27 +125,27 @@
     ];
     const LANDS = CHAPTERS.length, PER_LAND = 10;
     const STAGE_LIST = [
-        ["Mossgate Road", ["Undead"]], ["Bonefield Ford", ["Undead", "Human"]], ["Willow Crossing", ["Human"]], ["Old Mill Lane", ["Undead", "Human"]], ["Whispering Fen", ["Mage"]],
-        ["Glasswater Mill", ["Mage", "Undead"]], ["Highwatch Steps", ["Human"]], ["Thornwood Gate", ["Human", "Mage"]], ["Hollow Oak Pass", ["Undead", "Mage"]], ["Greenwood Keep", ["Undead", "Human", "Mage"]],
-        ["Ember Pass", ["Demon", "Undead"]], ["Ashen Causeway", ["Demon", "Human"]], ["Cinder Vale", ["Demon", "Mage"]], ["Smoke Hollow", ["Undead"]], ["Sulfur Springs", ["Mage", "Demon"]],
-        ["Charred Bridge", ["Human", "Demon"]], ["Gravewind Moor", ["Undead", "Demon"]], ["Obsidian Steps", ["Mage"]], ["Furnace Road", ["Demon", "Human", "Undead"]], ["The Burning Gate", ["Demon", "Mage", "Undead"]],
-        ["Rimeglass Trail", ["Elevate", "Human"]], ["Snowveil Ford", ["Mage", "Elevate"]], ["Starfall Ridge", ["Elevate", "Mage"]], ["Icebound Mill", ["Undead", "Elevate"]], ["Silent Pines", ["Human", "Elevate"]],
-        ["Frozen Bastion", ["Human", "Mage", "Elevate"]], ["Glacier Stair", ["Undead", "Mage"]], ["Aurora Pass", ["Elevate", "Demon", "Undead"]], ["Winter's Throne", ["Mage", "Undead", "Elevate"]], ["The Last Gate", ["Undead", "Demon", "Mage", "Human", "Elevate"]],
-        ["Sunbleached Road", ["Human", "Undead"]], ["Dune Sea Ford", ["Mage", "Human"]], ["Scorpion Hollow", ["Undead"]], ["Mirage Wells", ["Mage", "Elevate"]], ["Sandstorm Pass", ["Human", "Demon"]],
-        ["Buried Temple", ["Undead", "Mage"]], ["Glass Flats", ["Mage", "Demon"]], ["Oasis Gate", ["Human", "Elevate"]], ["Bone Canyon", ["Undead", "Demon"]], ["The Sun Throne", ["Human", "Mage", "Elevate"]],
-        ["Mistwater Bridge", ["Undead", "Mage"]], ["Rotroot Path", ["Undead", "Demon"]], ["Toadstool Ring", ["Mage"]], ["Drowned Chapel", ["Human", "Undead"]], ["Witchlight Bog", ["Mage", "Demon"]],
-        ["Leech Marsh", ["Undead", "Human"]], ["Hangman's Wood", ["Human", "Demon"]], ["Sunken Keep", ["Undead", "Mage", "Human"]], ["Plague Hollow", ["Undead", "Demon"]], ["The Gloom Heart", ["Undead", "Demon", "Mage"]],
-        ["Skyward Stair", ["Elevate", "Human"]], ["Crystal Ridge", ["Mage", "Elevate"]], ["Moonlit Pass", ["Undead", "Elevate"]], ["Starglass Falls", ["Mage", "Demon"]], ["Comet Crossing", ["Human", "Elevate", "Demon"]],
-        ["Eclipse Gate", ["Undead", "Demon"]], ["Celestial Forge", ["Mage", "Human", "Elevate"]], ["Voidtouched Peak", ["Demon", "Undead", "Elevate"]], ["The Astral Bridge", ["Mage", "Demon", "Elevate"]], ["The First Gate", ["Undead", "Demon", "Mage", "Human", "Elevate"]]
+        "Mossgate Road", "Bonefield Ford", "Willow Crossing", "Old Mill Lane", "Whispering Fen",
+        "Glasswater Mill", "Highwatch Steps", "Thornwood Gate", "Hollow Oak Pass", "Greenwood Keep",
+        "Ember Pass", "Ashen Causeway", "Cinder Vale", "Smoke Hollow", "Sulfur Springs",
+        "Charred Bridge", "Gravewind Moor", "Obsidian Steps", "Furnace Road", "The Burning Gate",
+        "Rimeglass Trail", "Snowveil Ford", "Starfall Ridge", "Icebound Mill", "Silent Pines",
+        "Frozen Bastion", "Glacier Stair", "Aurora Pass", "Winter's Throne", "The Last Gate",
+        "Sunbleached Road", "Dune Sea Ford", "Scorpion Hollow", "Mirage Wells", "Sandstorm Pass",
+        "Buried Temple", "Glass Flats", "Oasis Gate", "Bone Canyon", "The Sun Throne",
+        "Mistwater Bridge", "Rotroot Path", "Toadstool Ring", "Drowned Chapel", "Witchlight Bog",
+        "Leech Marsh", "Hangman's Wood", "Sunken Keep", "Plague Hollow", "The Gloom Heart",
+        "Skyward Stair", "Crystal Ridge", "Moonlit Pass", "Starglass Falls", "Comet Crossing",
+        "Eclipse Gate", "Celestial Forge", "Voidtouched Peak", "The Astral Bridge", "The First Gate"
     ];
     const HP_STEP = 0.27, SUGG_STEP = 2;   // (stages 31–60: how much tougher each is; the level suggested for it)
     // how tough a stage's enemies are (tuned with the campaign bot: a player levelling as they go can clear them)
     // (after stage 30: a steady climb — your units' levels and breakthroughs keep up with it)
     const stageHp = (n) => Math.round(100 * (n <= 30 ? 1 + 0.11 * (n - 1) + 0.0035 * (n - 1) * (n - 1) : 7.1336 + HP_STEP * (n - 30))) / 100;
-    const STAGES = STAGE_LIST.map(([name, foes], i) => {
-        const n = i + 1;
+    const STAGES = STAGE_LIST.map((name, i) => {
+        const n = i + 1, chapter = Math.floor(i / PER_LAND) + 1;
         return {
-            name, foes, chapter: Math.floor(i / PER_LAND) + 1,
+            name, lands: [chapter], chapter,
             top: Math.min(5, 2 + Math.floor(i / 5)),
             waves: Math.min(12, 6 + Math.floor(i / 4)),
             turns: Math.min(5, 2 + ((n * 7) % 3) + (n > 20 ? 1 : 0)),
@@ -146,7 +153,6 @@
             hp: stageHp(n)
         };
     });
-    const FACTIONS = ["Undead", "Demon", "Mage", "Human", "Elevate"];
     const DAILY_NAMES = ["Old Toll Road", "Lantern Crossing", "Hollow Bridge", "Thornwall Path", "Red Mire", "Frostbite Trail", "Ravens' Rest", "Copper Ford"];
     const DAILY_LIKE = 12;                // the daily map is about as tough as this stage (and pays like it)
     // today in Singapore (the site's day): "2026-12-15"
@@ -212,39 +218,128 @@
         const L = P[P.length - 1]; return [L[0], L[1]];
     }
 
+    /* ---------------- 👹 the monsters: the road's own enemies (never your troops and heroes) ---------------- */
+    // Each land has its own: tier 1 … 5 (the tougher come later in a land, like a stage's top), its boss at the land's
+    // last stage. hp / def on the same scale as a troop's; spd: tiles a second. Their traits:
+    const TRAITS = {
+        fast: { icon: "💨", name: "Fast", desc: "Runs the road quicker than most." },
+        armored: { icon: "🛡️", name: "Armoured", desc: "Thick hide or plate — a high defence." },
+        regen: { icon: "💚", name: "Regenerates", desc: "Heals 1.2% of its HP every second." },
+        revive: { icon: "♻️", name: "Rises again", desc: "Falls once, then gets back up with 40% of its HP." },
+        split: { icon: "🫧", name: "Splits", desc: "Bursts into two little ones when it falls." },
+        flying: { icon: "🪽", name: "Flies", desc: "Melee units can't hold it, and helpers can't block it." },
+        ghost: { icon: "👻", name: "Ghostly", desc: "Takes half damage from attacks — abilities hit it in full." },
+        healer: { icon: "💗", name: "Healer", desc: "Every 4 seconds heals the monsters near it by 10%." },
+        steadfast: { icon: "🪨", name: "Steadfast", desc: "Can't be stunned or scared off; slows last half as long." },
+        charge: { icon: "😤", name: "Charges", desc: "Hurt below half its HP, it runs 60% faster." },
+        burrow: { icon: "🕳️", name: "Burrows", desc: "Every 6 seconds dives underground for 1.5 s — nothing can hit it there." },
+        summoner: { icon: "📯", name: "Calls help", desc: "Every 7 seconds calls two more onto the road." },
+        enrage: { icon: "🔥", name: "Enrages", desc: "Below 40% of its HP it runs 40% faster." }
+    };
+    const M_ = (name, icon, land, tier, hp, def, spd, traits, desc, more) => ({ name, icon, land, tier, hp, def, spd, traits, desc, ...(more || {}) });
+    const MONSTERS = {
+        // 🌲 Greenwood
+        goblin: M_("Goblin", "👺", 1, 1, 330, 14, 1.05, [], "Small, green and greedy — there are always more of them."),
+        wolf: M_("Grey Wolf", "🐺", 1, 1, 290, 12, 1.35, ["fast"], "Hunts in packs along the forest roads."),
+        boar: M_("Tusk Boar", "🐗", 1, 2, 520, 22, 0.95, ["charge"], "Wound it and it charges."),
+        goblinShaman: M_("Goblin Shaman", "🧙", 1, 2, 420, 14, 0.95, ["healer"], "Mutters spells that close its friends' wounds."),
+        forestSpider: M_("Thicket Spider", "🕷️", 1, 3, 560, 18, 1.0, ["split"], "Carries its young on its back.", { split: "spiderling" }),
+        troll: M_("Moss Troll", "🧌", 1, 3, 820, 26, 0.8, ["regen"], "Its wounds knit shut while you watch."),
+        goblinKing: M_("The Goblin King", "👑", 1, 5, 900, 30, 0.75, ["summoner"], "Rides to war on the shoulders of his horde.", { boss: true, summon: "goblin" }),
+        // 🌋 Ashlands
+        fireImp: M_("Fire Imp", "😈", 2, 1, 300, 12, 1.3, ["fast"], "A spark with teeth."),
+        skeleton: M_("Skeleton", "💀", 2, 1, 330, 16, 1.0, ["revive"], "Knock it down and it pulls itself together again."),
+        hellhound: M_("Hellhound", "🐕", 2, 2, 470, 18, 1.3, ["fast", "charge"], "Smoke pours from its jaws."),
+        lavaSlime: M_("Lava Slime", "🟠", 2, 2, 520, 16, 0.9, ["split"], "Molten rock that won't stay in one piece.", { split: "emberling" }),
+        orc: M_("Orc Brute", "👹", 2, 3, 800, 34, 0.9, ["armored"], "Plated in scrap iron, and proud of it."),
+        ashGolem: M_("Ash Golem", "🗿", 2, 4, 1000, 40, 0.7, ["steadfast"], "Nothing moves it but its own will."),
+        emberDrake: M_("Ember Drake", "🐉", 2, 5, 1150, 34, 0.95, ["flying"], "A young dragon, all wings and fire."),
+        emberLord: M_("The Ember Lord", "🔥", 2, 5, 1100, 36, 0.75, ["enrage"], "The fire mountain's king — angrier the more it burns.", { boss: true }),
+        // ❄️ Frostreach
+        frostWolf: M_("Frost Wolf", "🐺", 3, 1, 300, 14, 1.35, ["fast"], "Its breath freezes on its fur."),
+        snowGoblin: M_("Snow Goblin", "👺", 3, 1, 350, 16, 1.0, [], "A goblin in furs, just as greedy."),
+        iceSkeleton: M_("Frost Skeleton", "💀", 3, 2, 460, 20, 0.95, ["revive"], "Ice holds its bones together."),
+        frostWraith: M_("Frost Wraith", "👻", 3, 3, 600, 16, 1.05, ["ghost", "flying"], "A cold wind with a face."),
+        yeti: M_("Yeti", "🦍", 3, 4, 1000, 30, 0.85, ["steadfast"], "Too big to stun, too stubborn to scare."),
+        iceTroll: M_("Ice Troll", "🧌", 3, 4, 980, 32, 0.75, ["regen"], "Frost seals its wounds."),
+        glacierGolem: M_("Glacier Golem", "🧊", 3, 5, 1250, 45, 0.65, ["steadfast", "armored"], "A walking wall of ice."),
+        frostGiant: M_("The Frost Giant", "🥶", 3, 5, 1200, 40, 0.65, ["steadfast", "summoner"], "Calls the wolves of the north to run ahead of it.", { boss: true, summon: "frostWolf" }),
+        // 🏜️ Sunscorch Dunes
+        scarab: M_("Scarab", "🪲", 4, 1, 280, 24, 1.15, ["armored"], "A beetle with a shell like a shield."),
+        jackal: M_("Jackal", "🐕", 4, 1, 290, 12, 1.4, ["fast"], "Quick, lean and always hungry."),
+        mummy: M_("Mummy", "🧟", 4, 2, 520, 18, 0.85, ["revive"], "Wrapped for the grave — and not staying there."),
+        scorpion: M_("Giant Scorpion", "🦂", 4, 3, 700, 30, 0.95, ["burrow"], "Vanishes under the sand, then comes up further on."),
+        dustWraith: M_("Dust Wraith", "🌪️", 4, 3, 580, 14, 1.1, ["ghost"], "A sandstorm that walks."),
+        sandWorm: M_("Sand Worm", "🪱", 4, 4, 1050, 28, 0.85, ["burrow"], "Swims through the dunes like water."),
+        sandGolem: M_("Sandstone Golem", "🗿", 4, 5, 1250, 42, 0.7, ["steadfast"], "Carved from the desert's old temples."),
+        scorpionQueen: M_("The Scorpion Queen", "🦂", 4, 5, 1150, 38, 0.75, ["burrow", "summoner"], "Her brood of scarabs swarms out wherever she surfaces.", { boss: true, summon: "scarab" }),
+        // 🍄 Gloomfen
+        bogSlime: M_("Bog Slime", "🟢", 5, 1, 360, 10, 0.9, ["split"], "Squelches along, then splits in two.", { split: "slimeling" }),
+        bat: M_("Cave Bat", "🦇", 5, 1, 260, 10, 1.35, ["flying", "fast"], "Flits over everything."),
+        rat: M_("Plague Rat", "🐀", 5, 2, 400, 12, 1.35, ["fast"], "Big as a dog, twice as fast."),
+        bogHag: M_("Bog Hag", "🧙‍♀️", 5, 3, 620, 18, 0.9, ["healer"], "Stirs up healing brews for the swamp's beasts."),
+        swampTroll: M_("Swamp Troll", "🧌", 5, 4, 1000, 28, 0.8, ["regen"], "Mud and moss and a terrible appetite."),
+        shroom: M_("Toadstool Brute", "🍄", 5, 4, 950, 30, 0.8, ["split"], "Bursts into sporelings when it falls.", { split: "sporeling" }),
+        bogHorror: M_("Bog Horror", "🐙", 5, 5, 1250, 34, 0.8, ["regen", "armored"], "Something old that lives at the bottom of the fen."),
+        rotwood: M_("The Rotwood", "🌳", 5, 5, 1250, 36, 0.65, ["regen", "summoner"], "A rotting tree that walks — and shakes slimes from its branches.", { boss: true, summon: "bogSlime" }),
+        // 🌌 Starfall Peaks
+        voidWisp: M_("Void Wisp", "🔮", 6, 1, 280, 10, 1.2, ["ghost", "flying"], "A floating spark of the night sky."),
+        shade: M_("Shade", "👤", 6, 1, 330, 14, 1.15, ["ghost"], "A shadow that walked off without its owner."),
+        voidSpider: M_("Void Spider", "🕸️", 6, 2, 500, 18, 1.05, ["split"], "Weaves its webs between the stars.", { split: "spiderling" }),
+        shadowKnight: M_("Shadow Knight", "♞", 6, 3, 820, 40, 0.85, ["armored", "steadfast"], "A fallen knight in black armour."),
+        starSerpent: M_("Star Serpent", "🐍", 6, 3, 700, 22, 1.15, ["charge"], "Its scales are full of stars."),
+        crystalGolem: M_("Crystal Golem", "💎", 6, 4, 1100, 45, 0.7, ["steadfast"], "Living crystal from the peaks."),
+        voidDrake: M_("Void Drake", "🐲", 6, 5, 1200, 36, 0.95, ["flying", "regen"], "Born where the stars went out."),
+        voidDragon: M_("The Void Dragon", "🐉", 6, 5, 1300, 40, 0.7, ["flying", "enrage", "summoner"], "The last gate's keeper; wisps swirl round it.", { boss: true, summon: "voidWisp" }),
+        // the little ones (from a split, or called)
+        spiderling: M_("Spiderling", "🕷️", 0, 1, 180, 10, 1.3, ["fast"], "Small, but there are lots.", { child: true }),
+        slimeling: M_("Slimeling", "🟢", 0, 1, 160, 6, 1.0, [], "A blob of bog.", { child: true }),
+        emberling: M_("Emberling", "🟠", 0, 1, 170, 10, 1.0, [], "A drip of lava with eyes.", { child: true }),
+        sporeling: M_("Sporeling", "🍄", 0, 1, 180, 10, 1.05, [], "A walking mushroom, knee-high.", { child: true })
+    };
+    Object.keys(MONSTERS).forEach(k => { MONSTERS[k].key = k; });
+    const MON_KEYS = Object.keys(MONSTERS);
+    const isMonster = (k) => Object.prototype.hasOwnProperty.call(MONSTERS, k);
+    const has = (m, t) => m.traits.includes(t);
+    const landBoss = (land) => MONSTERS[MON_KEYS.find(k => MONSTERS[k].boss && MONSTERS[k].land === land)];
+    // the codex's order: land by land, tier by tier, the boss last; the little ones at the end
+    const CODEX = MON_KEYS.slice().sort((a, b) => { const A = MONSTERS[a], B = MONSTERS[b]; return ((A.land || 99) - (B.land || 99)) || ((A.boss ? 9 : A.tier) - (B.boss ? 9 : B.tier)) || (a < b ? -1 : 1); });
+    const REGEN = 0.012, HEAL_EVERY = 4 * TPS, HEAL_R = 1.5, HEAL_PART = 0.1, SUMMON_EVERY = 7 * TPS, BURROW_EVERY = 6 * TPS, BURROW_FOR = Math.round(1.5 * TPS);
+    const REVIVE_PART = 0.4, SPLIT_GAP = 0.15;
+    // how tough each land's monsters are, on top of the stage's own toughness (tuned with the campaign bot)
+    const LAND_HP = [1, 0.95, 0.8, 0.9, 0.9, 0.82];
+
     /* ---------------- the waves ---------------- */
-    // the enemies a level can send: troops of its factions up to its top cost; its boss: the dearest hero of them
-    function foesOf(cat, foes, top) {
-        const all = Object.values(cat).filter(c => foes.includes(c.faction));
-        const troops = all.filter(c => c.cost <= top && c.type !== "hero").sort((a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1));
-        const heroes = all.filter(c => c.type === "hero").sort((a, b) => b.cost - a.cost || (a.key < b.key ? -1 : 1));
-        const any = Object.values(cat).filter(c => c.cost <= top && c.type !== "hero").sort((a, b) => a.cost - b.cost || (a.key < b.key ? -1 : 1));
-        return { troops: troops.length ? troops : any, heroes: heroes.length ? heroes : all.length ? all : Object.values(cat) };
+    // the monsters a level can send: its lands' (not the little ones, not the bosses) up to its top tier; its boss: the
+    // land's own at its last stage (and on the day's map), else the toughest of them as a 👑 champion
+    function foesOf(lands, top, n) {
+        const all = MON_KEYS.map(k => MONSTERS[k]).filter(m => lands.includes(m.land) && !m.boss && !m.child).sort((a, b) => a.tier - b.tier || (a.key < b.key ? -1 : 1));
+        const troops = all.filter(m => m.tier <= top);
+        const named = n == null || n % PER_LAND === 0;
+        const boss = named ? landBoss(lands[0]) : all.filter(m => m.tier <= top + 1).sort((a, b) => b.tier - a.tier || b.hp - a.hp || (a.key < b.key ? -1 : 1))[0];
+        return { troops: troops.length ? troops : all.slice(0, 2), boss };
     }
     // each wave: when each enemy comes out (its tick, from the wave's start) and how tough it is
     function makeWaves(cat, seed, L) {
-        const r = rng("waves:" + seed), { troops, heroes } = foesOf(cat, L.foes, L.top);
+        const r = rng("waves:" + seed), { troops, boss } = foesOf(L.lands, L.top, L.daily ? null : L.id);
         const out = [];
         for (let w = 1; w <= L.waves; w++) {
             const last = w === L.waves;
             // the dearer troops come later in the level
             const cap = Math.max(1, Math.min(L.top, 1 + Math.floor((w - 1) * L.top / Math.max(1, L.waves - 2))));
-            const pool = troops.filter(c => c.cost <= cap);
+            const pool = troops.filter(c => c.tier <= cap);
             const pool2 = pool.length ? pool : troops;
             const n = 5 + w + Math.floor(Math.min(L.hp, 3) * 2);
             const kinds = [pick(r, pool2), pick(r, pool2)];
-            const hpMul = 0.3 * L.hp * Math.pow(1.12, w - 1);
+            const hpMul = 0.3 * L.hp * Math.pow(1.12, w - 1) * LAND_HP[L.lands[0] - 1];
             const list = [];
             let t = 0;
             for (let i = 0; i < n; i++) {
                 const c = i < Math.ceil(n / 2) ? kinds[0] : kinds[1];
-                list.push({ at: t, k: c.key, hp: Math.max(20, Math.round(c.hp * hpMul)), boss: false });
-                t += c.attack === "Melee" && c.def > 30 ? 13 : 10;
+                list.push({ at: t, k: c.key, hp: Math.max(20, Math.round(c.hp * hpMul)), boss: false, mul: hpMul });
+                t += c.spd < 0.85 ? 13 : c.spd > 1.2 ? 8 : 10;
             }
-            if (last) {
-                const boss = heroes.find(h => h.cost <= L.top + 1) || heroes[0];
-                list.push({ at: t + 15, k: boss.key, hp: Math.round(boss.hp * hpMul * 6), boss: true });
-            }
+            if (last) list.push({ at: t + 15, k: boss.key, hp: Math.round(boss.hp * hpMul * 6), boss: true, mul: hpMul });
             out.push(list);
         }
         return out;
@@ -254,8 +349,8 @@
     function levelInfo(id) {
         if (isDaily(id)) {
             const day = id.slice(2), r = rng("daily:" + day);
-            const a = pick(r, ["Undead", "Mage", "Human"]), b = pick(r, FACTIONS.filter(f => f !== a)); // (the first has troops of its own)
-            return { seed: "daily:" + day, L: { id, daily: true, day, chapter: 1 + Math.floor(r() * CHAPTERS.length), name: `📅 ${pick(r, DAILY_NAMES)}`, foes: [a, b], top: 4, waves: 10, turns: 3 + Math.floor(r() * 2), pads: 10, hp: stageHp(DAILY_LIKE), gold: DAILY_GOLD } };
+            const a = 1 + Math.floor(r() * LANDS), b = 1 + (a + Math.floor(r() * (LANDS - 1))) % LANDS; // (two lands' monsters; the first one's boss)
+            return { seed: "daily:" + day, L: { id, daily: true, day, chapter: a, name: `📅 ${pick(r, DAILY_NAMES)}`, lands: [a, b], top: 4, waves: 10, turns: 3 + Math.floor(r() * 2), pads: 10, hp: stageHp(DAILY_LIKE), gold: DAILY_GOLD } };
         }
         const n = Math.floor(Number(id));
         if (!(n >= 1 && n <= STAGES.length) || String(n) !== String(id)) throw new Error("No such stage.");
@@ -263,17 +358,18 @@
     }
     function level(cat, id) {
         const { seed, L } = levelInfo(id);
+        L.boss = foesOf(L.lands, L.top, L.daily ? null : L.id).boss.key;
         return { ...L, map: makeMap(seed, L.turns, L.pads), waves: makeWaves(cat, seed, L) };
     }
-    // 👟 an enemy's speed, in tiles a second (the tougher, the slower; a boss slower still)
-    const enemySpeed = (c, boss) => (1.05 - Math.max(0, Math.min(1, (c.def - 15) / 30)) * 0.4) * (boss ? 0.7 : 1);
-    // what a level sends (shown before you play it): each kind of enemy — how many, its HP (its first wave … its last),
-    // 🛡️ defence (your damage × 100 / (100 + def)), 👟 speed, the ❤️ it costs at the gate, the wave it first comes in
+    // 👟 a monster's speed, in tiles a second (a 👑 champion — one of the road's own, as its boss — slower)
+    const enemySpeed = (m, boss) => m.spd * (boss && !m.boss ? 0.7 : 1);
+    // what a level sends (shown before you play it): each kind of monster — how many, its HP (its first wave … its last),
+    // 🛡️ defence (your damage × 100 / (100 + def)), 👟 speed, the ❤️ it costs at the gate, the wave it first comes in, its traits
     function enemyStats(cat, id) {
         const L = level(cat, id), by = {};
         L.waves.forEach((list, w) => list.forEach(q => {
-            const key = q.k + (q.boss ? ":boss" : ""), c = cat[q.k];
-            const x = by[key] || (by[key] = { k: q.k, boss: q.boss, n: 0, hpMin: Infinity, hpMax: 0, from: w + 1, def: c.def, spd: enemySpeed(c, q.boss), cost: q.boss ? 5 : 1 });
+            const key = q.k + (q.boss ? ":boss" : ""), c = MONSTERS[q.k];
+            const x = by[key] || (by[key] = { k: q.k, boss: q.boss, n: 0, hpMin: Infinity, hpMax: 0, from: w + 1, def: c.def, spd: enemySpeed(c, q.boss), cost: q.boss ? 5 : 1, traits: c.traits.slice() });
             x.n++; x.hpMin = Math.min(x.hpMin, q.hp); x.hpMax = Math.max(x.hpMax, q.hp);
         }));
         return Object.values(by).sort((a, b) => (a.boss - b.boss) || a.from - b.from || (a.k < b.k ? -1 : 1));
@@ -287,14 +383,17 @@
         list.forEach(s => { if (seen.has(s.k) || out.length >= SQUAD) return; seen.add(s.k); out.push({ k: s.k, lv: Math.max(1, Math.min(MAX_LV, s.lv | 0 || 1)), asc: Math.max(0, Math.min(AWAKENED, s.asc | 0)) }); });
         return out;
     }
-    function newGame(cat, id, squad) {
+    // o: { salt (the match's id: what drops where), allow ({ stardust, hearts, tokens }: what the site's currencies can still drop today) }
+    function newGame(cat, id, squad, o) {
         const sq = cleanSquad(cat, squad);
         if (!sq.length) throw new Error("Pick at least one unit for your squad.");
-        const L = level(cat, id);
+        const L = level(cat, id), opt = o || {}, allow = {};
+        DROP_SITE.forEach(k => { allow[k] = Math.max(0, Math.floor(Number(opt.allow && opt.allow[k]) || 0)); });
         return {
             v: VERSION, id: L.id, L, squad: sq, tick: 0, gold: L.gold, lives: START_LIVES, wave: 0, phase: "build",
             towers: [], enemies: [], helpers: [], queue: [], waveStart: 0, spawnEnd: null, nextAt: null, clearAt: null,
-            nextId: 1, kills: 0, leaked: 0, healed: 0, paid: 0, auto: true, casts: 0, ups: 0, bosses: 0
+            nextId: 1, nextDrop: 1, kills: 0, leaked: 0, healed: 0, paid: 0, auto: true, casts: 0, ups: 0, bosses: 0,
+            killsBy: {}, drops: [], got: {}, dropped: {}, grabs: 0, allow, dr: rng("drops:" + L.id + ":" + String(opt.salt || ""))
         };
     }
     const towerOn = (st, pad) => st.towers.find(t => t.pad === pad) || null;
@@ -369,11 +468,11 @@
         };
     };
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-    const inReach = (st, p, R) => st.enemies.filter(e => e.hp > 0 && e.pos && dist(e.pos, p) <= R + 0.01);
+    const inReach = (st, p, R) => st.enemies.filter(e => e.hp > 0 && e.pos && !(e.burT > 0) && dist(e.pos, p) <= R + 0.01);
     const firstOf = (list) => list.reduce((a, b) => (!a || b.d > a.d ? b : a), null);
     function hurt(st, ev, t, e, amt, how, list, from) {
         if (e.hp <= 0) return;
-        const dmg = Math.max(1, Math.round(amt * 100 / (100 + e.def)));
+        const dmg = Math.max(1, Math.round(amt * (e.ghost && how !== "s" ? 0.5 : 1) * 100 / (100 + e.def)));
         e.hp = Math.max(0, e.hp - dmg); t.dmg += dmg;
         if (list) list.push([e.id, dmg, e.hp]); else if (ev) ev.push(["hit", from || t.id, e.id, dmg, e.hp, how]);
     }
@@ -391,11 +490,11 @@
         const h2 = (e, x) => hurt(st, ev, t, e, f.dmg * x * K, "s", hits);
         if (kind === "blast") inReach(st, target.pos, 1.2).forEach(e => h2(e, 2));
         else if (kind === "strike") h2(target, 3.5);
-        else if (kind === "stun") inReach(st, target.pos, 1.0).forEach(e => { h2(e, 1.5); if (e.hp > 0) e.stunT = Math.round((e.boss ? TPS : 2 * TPS) * K); });
+        else if (kind === "stun") inReach(st, target.pos, 1.0).forEach(e => { h2(e, 1.5); if (e.hp > 0 && !e.steady) e.stunT = Math.round((e.boss ? TPS : 2 * TPS) * K); });
         else if (kind === "volley") { h2(target, 2); reach.filter(e => e !== target).sort((a, b) => b.d - a.d).slice(0, 2).forEach(e => h2(e, 1)); }
         else if (kind === "leap") { tgt = reach.reduce((a, b) => (b.hp > a.hp ? b : a)); h2(tgt, 3); }
-        else if (kind === "fear") reach.forEach(e => { if (e.boss) e.slowT = Math.round(2 * TPS * K); else { e.backT = Math.round(6 * K); e.holdT = 0; e.holdBy = null; } });
-        else if (kind === "guard") reach.forEach(e => { h2(e, 1.2); if (e.hp > 0) e.slowT = Math.round(2 * TPS * K); });
+        else if (kind === "fear") reach.forEach(e => { if (e.steady) return; if (e.boss) e.slowT = Math.round(2 * TPS * K); else { e.backT = Math.round(6 * K); e.holdT = 0; e.holdBy = null; } });
+        else if (kind === "guard") reach.forEach(e => { h2(e, 1.2); if (e.hp > 0) e.slowT = Math.round(2 * TPS * K * (e.steady ? 0.5 : 1)); });
         else if (kind === "shield") ally.forEach(o => { o.blessT = 5 * TPS; o.bless = 0.4 * K; });
         else if (kind === "rally") ally.forEach(o => { o.hasteT = Math.round(5 * TPS * K); });
         else if (kind === "heal") {
@@ -421,17 +520,79 @@
         st.casts++;
         return t;
     }
+    // a monster onto the road (at d: a split's or a call's — the ones from the portal start at 0)
+    function monster(st, k, boss, hp, w, d, mul) {
+        const m = MONSTERS[k];
+        const e = { id: st.nextId++, k, w, boss, d: d || 0, hp, max: hp, def: m.def, spd: enemySpeed(m, boss), stunT: 0, slowT: 0, holdT: 0, holdBy: null, held: [], backT: 0, gold: bounty(m, boss), cost: boss ? 5 : 1, mul: mul || 1 };
+        if (has(m, "flying")) e.fly = true;
+        if (has(m, "ghost")) e.ghost = true;
+        if (has(m, "steadfast")) e.steady = true;
+        if (has(m, "charge")) e.charge = true;
+        if (has(m, "enrage")) e.enrage = true;
+        if (has(m, "regen")) e.regen = true;
+        if (has(m, "revive")) e.revive = true;
+        if (has(m, "healer")) { e.healer = true; e.healCd = HEAL_EVERY; }
+        if (has(m, "summoner") && m.summon) { e.summon = true; e.sumCd = SUMMON_EVERY; }
+        if (has(m, "burrow")) { e.burrow = true; e.burT = 0; e.burCd = BURROW_EVERY; }
+        e.pos = posAt(st.L.map, e.d);
+        st.enemies.push(e);
+        return e;
+    }
+    // 💎 what a fallen monster drops (sometimes; a boss always): tap it in time to keep it. Mostly 👑 and ✴️; now and then
+    // ✨ 💗 🪙 — only as much as today still allows (st.allow: the server's count). Rolled from the match's own seed.
+    function dropFrom(st, e, ev) {
+        const r = st.dr, roll = r(), what = r(), boss = e.boss, n = st.L.daily ? DAILY_LIKE : st.L.id;
+        if (!boss && roll >= DROP_CHANCE) return null;
+        let kind = "crowns", x = what;
+        for (const [k, w] of DROP_TABLE) { x -= w; if (x < 0) { kind = k; break; } }
+        let amt = dropAmount(kind, n, boss);
+        if (DROP_SITE.includes(kind) && (st.allow[kind] || 0) - (st.dropped[kind] || 0) < amt) { kind = "crowns"; amt = dropAmount(kind, n, boss); }
+        st.dropped[kind] = (st.dropped[kind] || 0) + amt;
+        const drop = { id: st.nextDrop++, kind, // (its own numbers: drops never change who's who on the road)
+            n: amt, d: e.d, until: st.tick + DROP_LIFE };
+        st.drops.push(drop);
+        if (ev) ev.push(["drop", drop.id, kind, amt, e.d, e.id]);
+        return drop;
+    }
+    // 👆 you tap a drop: yours (if it's still there)
+    function grab(st, id, ev) {
+        const at = st.drops.findIndex(x => x.id === id);
+        if (at < 0) throw new Error("It's gone.");
+        const x = st.drops.splice(at, 1)[0];
+        st.got[x.kind] = (st.got[x.kind] || 0) + x.n; st.grabs++;
+        if (ev) ev.push(["grab", x.id, x.kind, x.n]);
+        return x;
+    }
     function step(cat, st, ev) {
         if (over(st) || st.phase === "build") return st;
         const T = ++st.tick, map = st.L.map;
         // 🚪 enemies coming out
         while (st.queue.length && st.queue[0].at <= T) {
-            const q = st.queue.shift(), c = cat[q.k];
-            const e = { id: st.nextId++, k: q.k, w: q.w, boss: q.boss, d: 0, hp: q.hp, max: q.hp, def: c.def, spd: enemySpeed(c, q.boss), stunT: 0, slowT: 0, holdT: 0, holdBy: null, held: [], backT: 0, gold: bounty(c, q.boss), cost: q.boss ? 5 : 1 };
-            st.enemies.push(e);
+            const q = st.queue.shift(), e = monster(st, q.k, q.boss, q.hp, q.w, 0, q.mul);
             if (ev) ev.push(["spawn", e.id, e.k, e.boss, e.max]);
             if (!st.queue.length) st.spawnEnd = T;
         }
+        // 🧙 their traits: burrowing, healing, calling help, regenerating
+        const mend = [];
+        st.enemies.slice().forEach(e => {
+            if (e.hp <= 0) return;
+            const m = MONSTERS[e.k];
+            if (e.burrow) { if (e.burT > 0) { if (--e.burT === 0 && ev) ev.push(["burrow", e.id, false]); } else if (e.stunT <= 0 && --e.burCd <= 0) { e.burT = BURROW_FOR; e.burCd = BURROW_EVERY; if (e.holdBy) { const h = towerById(st, e.holdBy); if (h) h.holding = h.holding.filter(x => x !== e.id); e.holdBy = null; e.holdT = 0; } if (ev) ev.push(["burrow", e.id, true]); } }
+            if (e.healer && --e.healCd <= 0) {
+                e.healCd = HEAL_EVERY;
+                const near = st.enemies.filter(o => o !== e && o.hp > 0 && o.hp < o.max && o.pos && e.pos && dist(o.pos, e.pos) <= HEAL_R + 0.01);
+                near.forEach(o => { o.hp = Math.min(o.max, o.hp + Math.round(o.max * HEAL_PART)); mend.push([o.id, o.hp]); });
+                if (ev && near.length) ev.push(["heal", e.id, near.map(o => o.id)]);
+            }
+            if (e.summon && --e.sumCd <= 0) {
+                e.sumCd = SUMMON_EVERY;
+                const c = MONSTERS[m.summon], got = [];
+                [-0.25, -0.45].forEach(dd => { const x = monster(st, c.key, false, Math.max(20, Math.round(c.hp * e.mul)), e.w, Math.max(0, e.d + dd), e.mul); got.push(x.id); if (ev) ev.push(["spawn", x.id, x.k, false, x.max, e.id]); });
+                if (ev) ev.push(["call", e.id, got]);
+            }
+            if (e.regen && T % TPS === 0 && e.hp < e.max) { e.hp = Math.min(e.max, e.hp + Math.max(1, Math.round(e.max * REGEN))); mend.push([e.id, e.hp]); }
+        });
+        if (ev && mend.length) ev.push(["mend", mend]);
         if (st.spawnEnd != null && st.nextAt == null && st.wave < st.L.waves.length) st.nextAt = st.spawnEnd + BREAK;
         // 🚶 walking (held, stunned, scared back, slowed)
         st.enemies.forEach(e => {
@@ -439,9 +600,10 @@
             if (e.stunT > 0) { e.stunT--; return; }
             if (e.backT > 0) { e.backT--; e.d = Math.max(0, e.d - 2.6 / TPS); return; }
             if (e.holdT > 0) { e.holdT--; if (!e.holdT) e.holdBy = null; return; }
-            const h = st.helpers.find(x => !e.boss && x.d - e.d >= -0.05 && x.d - e.d < 0.45); // (a helper just ahead: it holds them there)
+            const h = !e.fly && st.helpers.find(x => !e.boss && x.d - e.d >= -0.05 && x.d - e.d < 0.45); // (a helper just ahead: it holds them there)
             if (h) return;
-            e.d += e.spd * (e.slowT > 0 ? 0.6 : 1) / TPS;
+            const rush = (e.charge && e.hp < e.max * 0.5 ? 1.6 : 1) * (e.enrage && e.hp < e.max * 0.4 ? 1.4 : 1);
+            e.d += e.spd * rush * (e.slowT > 0 ? 0.6 : 1) / TPS;
             if (e.slowT > 0) e.slowT--;
         });
         st.enemies.forEach(e => { e.pos = posAt(map, e.d); });
@@ -461,7 +623,7 @@
             t.holding = t.holding.filter(id => st.enemies.some(e => e.id === id && e.holdBy === t.id && e.hp > 0));
             const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range);
             // 🛑 a melee unit holds who reaches it (one at a time; two at ▲2, three at ▲3; each once)
-            if (f.melee) reach.filter(e => !e.boss && !e.holdBy && !e.held.includes(t.id) && e.backT <= 0).sort((a, b) => b.d - a.d).forEach(e => {
+            if (f.melee) reach.filter(e => !e.boss && !e.fly && !e.holdBy && !e.held.includes(t.id) && e.backT <= 0).sort((a, b) => b.d - a.d).forEach(e => {
                 if (t.holding.length >= f.holds) return;
                 e.holdBy = t.id; e.holdT = Math.round(TPS * (1 + Math.max(0, f.c.def - 15) / 30) * f.holdK); e.held.push(t.id); t.holding.push(e.id);
                 if (ev) ev.push(["hold", t.id, e.id]);
@@ -482,19 +644,31 @@
         // 👻 helpers: hit an enemy they're holding, then go
         st.helpers.forEach(h => {
             if (h.hit > 0) h.hit--;
-            const e = st.enemies.find(x => x.hp > 0 && !x.boss && Math.abs(x.d - h.d) < 0.5);
+            const e = st.enemies.find(x => x.hp > 0 && !x.boss && !x.fly && !(x.burT > 0) && Math.abs(x.d - h.d) < 0.5);
             if (e && h.hit <= 0) { const t = st.towers.find(x => x.id === h.from) || { dmg: 0 }; hurt(st, ev, t, e, h.atk, "h", null, h.id); h.hit = TPS; }
         });
         const gone = st.helpers.filter(h => h.until <= T);
         if (gone.length) { st.helpers = st.helpers.filter(h => h.until > T); if (ev) gone.forEach(h => ev.push(["unhelp", h.id])); }
-        // 💀 the fallen
+        // 💀 the fallen (♻️ one that rises again gets up; 🫧 one that splits leaves two little ones; 💎 sometimes a drop)
         const dead = st.enemies.filter(e => e.hp <= 0);
         dead.forEach(e => {
-            st.gold += e.gold; st.kills++; if (e.boss) st.bosses++;
             st.towers.forEach(t => { t.holding = t.holding.filter(id => id !== e.id); });
+            if (e.holdBy) e.holdBy = null;
+            if (e.revive && !e.revived) {
+                e.revived = true; e.hp = Math.max(1, Math.round(e.max * REVIVE_PART)); e.stunT = Math.round(1.5 * TPS); e.holdT = 0;
+                if (ev) ev.push(["revive", e.id, e.hp]);
+                return;
+            }
+            st.gold += e.gold; st.kills++; if (e.boss) st.bosses++;
+            st.killsBy[e.k] = (st.killsBy[e.k] || 0) + 1;
             if (ev) ev.push(["die", e.id, e.gold]);
+            const m = MONSTERS[e.k];
+            if (m.split) [-SPLIT_GAP, SPLIT_GAP].forEach(dd => { const c = MONSTERS[m.split], x = monster(st, c.key, false, Math.max(20, Math.round(c.hp * e.mul)), e.w, Math.max(0, Math.min(map.length - 0.05, e.d + dd)), e.mul); if (ev) ev.push(["spawn", x.id, x.k, false, x.max, e.id]); });
+            dropFrom(st, e, ev);
         });
         if (dead.length) st.enemies = st.enemies.filter(e => e.hp > 0);
+        // 💎 drops left lying too long: gone
+        if (st.drops.length && st.drops.some(x => x.until <= T)) { st.drops.filter(x => x.until <= T).forEach(x => { if (ev) ev.push(["undrop", x.id]); }); st.drops = st.drops.filter(x => x.until > T); }
         // 🌊 a wave's done (all of it out, and none of it left): its pay — even if the next one was called early
         while (st.paid < st.wave && (st.paid + 1 < st.wave || !st.queue.length) && !st.enemies.some(e => e.w === st.paid + 1)) {
             st.paid++; const pay = waveBonus(st.paid); st.gold += pay;
@@ -522,13 +696,14 @@
             case "cast": return cast(cat, st, a | 0, ev);
             case "mode": return setMode(st, a | 0, b === true);
             case "auto": return setAuto(st, a === true);
+            case "grab": return grab(st, a | 0, ev);
             default: throw new Error("Unknown move.");
         }
     }
     const cleanLog = (log) => (Array.isArray(log) ? log : []).slice(0, MAX_INPUTS).filter(m => Array.isArray(m) && m.length <= 4 && Number.isInteger(m[0]) && m[0] >= 0 && typeof m[1] === "string" && m.slice(2).every(x => typeof x === "number" || typeof x === "boolean"));
     // plays a match from its start with these moves, to its end (no moves left: it carries on by itself)
-    function replay(cat, levelId, squad, log) {
-        const st = newGame(cat, levelId, squad), list = cleanLog(log);
+    function replay(cat, levelId, squad, log, o) {
+        const st = newGame(cat, levelId, squad, o), list = cleanLog(log);
         let i = 0;
         for (let n = 0; n < MAX_TICKS && !over(st); n++) {
             while (i < list.length && list[i][0] <= st.tick) { try { input(cat, st, list[i]); } catch (e) { /* (the page didn't make it either) */ } i++; }
@@ -550,7 +725,7 @@
     const firstBonus = (n) => 100 + 25 * n;
     const FODDER = ["archer", "infantry", "undeadInfantry", "undeadJavelin", "golemInfantry", "mageStudent", "catapult", "assasin", "butcher", "imp", "gravedigger"];
 
-    function newAccount() { return { v: VERSION, starter: null, crowns: 0, stones: 0, units: [], nextUid: 1, stars: {}, daily: null, squad: [], match: null, stats: { matches: 0, wins: 0, three: 0 }, q: { d: null, w: null }, chests: [], nextCid: 1, dust: null, winDay: null }; }
+    function newAccount() { return { v: VERSION, starter: null, crowns: 0, stones: 0, units: [], nextUid: 1, stars: {}, daily: null, squad: [], match: null, stats: { matches: 0, wins: 0, three: 0, kills: 0, bosses: 0, dailyWins: 0, chests: 0, drops: 0 }, q: { d: null, w: null }, chests: [], nextCid: 1, dust: null, winDay: null, codex: {}, ach: {}, picked: null, shop: null }; }
     // an account from the database (anything missing or broken: as new)
     function cleanAccount(p) {
         const a = newAccount();
@@ -563,7 +738,11 @@
         a.daily = p.daily && typeof p.daily.day === "string" ? { day: p.daily.day, stars: Math.min(3, p.daily.stars | 0), paid: p.daily.paid === true } : null;
         a.squad = Array.isArray(p.squad) ? p.squad.filter(id => a.units.some(u => u.id === id)).slice(0, SQUAD) : [];
         a.match = p.match && typeof p.match.id === "string" ? p.match : null;
-        a.stats = { matches: Math.max(0, p.stats && p.stats.matches | 0), wins: Math.max(0, p.stats && p.stats.wins | 0), three: Math.max(0, p.stats && p.stats.three | 0) };
+        const statKeys = Object.keys(a.stats); a.stats = {}; statKeys.forEach(k => { a.stats[k] = Math.max(0, Math.floor(Number(p.stats && p.stats[k]) || 0)); });
+        a.codex = {}; if (p.codex && typeof p.codex === "object") MON_KEYS.forEach(k => { const n = Math.floor(Number(p.codex[k]) || 0); if (n > 0) a.codex[k] = n; });
+        a.ach = {}; if (p.ach && typeof p.ach === "object") ACHIEVEMENTS.forEach(x => { const t = Math.max(0, Math.min(x.goals.length, p.ach[x.k] | 0)); if (t) a.ach[x.k] = t; });
+        a.picked = p.picked && typeof p.picked.day === "string" ? { day: p.picked.day, stardust: Math.max(0, p.picked.stardust | 0), hearts: Math.max(0, p.picked.hearts | 0), tokens: Math.max(0, p.picked.tokens | 0) } : null;
+        a.shop = p.shop && typeof p.shop.day === "string" ? { day: p.shop.day, bought: [0, 1, 2, 3].map(i => Array.isArray(p.shop.bought) && p.shop.bought[i] === true) } : null;
         a.q = { d: cleanQ(p.q && p.q.d), w: cleanQ(p.q && p.q.w) };
         a.chests = Array.isArray(p.chests) ? p.chests.filter(c => c && typeof c.id === "string" && Object.prototype.hasOwnProperty.call(CHESTS, c.t)).slice(0, MAX_CHESTS).map(c => ({ id: c.id, t: c.t })) : [];
         a.nextCid = Math.max(1, p.nextCid | 0, ...a.chests.map(c => (parseInt(c.id.slice(1), 10) || 0) + 1));
@@ -637,7 +816,7 @@
         if (!ids.length || ids.length > SQUAD) throw new Error(`Pick 1–${SQUAD} units for your squad.`);
         const units = ids.map(id => unitOf(p, id));
         if (new Set(units.map(u => u.k)).size !== units.length) throw new Error("A unit can only be in the squad once.");
-        p.match = { id: matchId, level: isDaily(levelId) ? levelId : Number(levelId), squad: units.map(u => ({ id: u.id, k: u.k, lv: u.lv, asc: u.asc })), at: now };
+        p.match = { id: matchId, level: isDaily(levelId) ? levelId : Number(levelId), squad: units.map(u => ({ id: u.id, k: u.k, lv: u.lv, asc: u.asc })), at: now, allow: dropsLeft(p, now) };
         p.squad = ids;
         return p.match;
     }
@@ -678,15 +857,28 @@
     function finishMatch(cat, p, matchId, log, now, rnd, opts) {
         const m = p.match;
         if (!m || m.id !== matchId) throw new Error("This match is over.");
-        const st = replay(cat, m.level, m.squad, log);
+        const st = replay(cat, m.level, m.squad, log, { salt: m.id, allow: m.allow });
         if (!(opts && opts.anyTime) && now - m.at < st.tick / TPS / MAX_SPEED * 1000 * 0.85) throw new Error("That was quicker than the match can be played — play it through.");
         const won = st.phase === "won", stars = starsFor(st), out = rewardsFor(p, m, won, stars, rnd, now);
         p.match = null;
         p.crowns += out.crowns; p.stones += out.stones;
         const ups = [];
         m.squad.forEach(s => { const u = p.units.find(x => x.id === s.id); if (u) { u.xp += out.xp; if (!canLevel(p, u)) ups.push(u.id); } });
-        out.newUnits = out.units.filter(k => cat[k]).map(k => addUnit(p, k));
+        out.newUnits = out.units.filter(k => cat[k]).map(k => gainUnit(cat, p, k));
+        // 💎 what you picked up: 👑 ✴️ here; ✨ 💗 🪙 (the server pays them) — never past today's cap
+        const today = sgDay(now);
+        if (!p.picked || p.picked.day !== today) p.picked = { day: today, stardust: 0, hearts: 0, tokens: 0 };
+        out.drops = {}; out.site = {};
+        Object.keys(st.got).forEach(k => {
+            let n = st.got[k] | 0;
+            if (DROP_SITE.includes(k)) { n = Math.max(0, Math.min(n, DROP_CAPS[k] - p.picked[k])); p.picked[k] += n; if (n) out.site[k] = n; }
+            else if (k === "crowns") p.crowns += n; else if (k === "stones") p.stones += n; else n = 0;
+            if (n) out.drops[k] = n;
+        });
+        p.stats.kills += st.kills; p.stats.bosses += st.bosses; p.stats.drops += st.grabs;
+        Object.keys(st.killsBy).forEach(k => { if (isMonster(k)) p.codex[k] = (p.codex[k] || 0) + st.killsBy[k]; });
         if (isDaily(m.level)) { const day = m.level.slice(2), d = p.daily && p.daily.day === day ? p.daily : { day, stars: 0, paid: false }; p.daily = { day, stars: Math.max(d.stars, stars), paid: d.paid || out.dailyPaid }; }
+        if (out.dailyPaid) p.stats.dailyWins++;
         else if (won) p.stars[m.level] = Math.max(p.stars[m.level] | 0, stars);
         p.stats.matches++; if (won) p.stats.wins++; if (stars === 3) p.stats.three++;
         out.chestGot = out.chest ? addChest(p, out.chest) : null; out.chestFull = !!out.chest && !out.chestGot;
@@ -694,19 +886,19 @@
         // 📜 what the missions count
         const done = [].concat(bump(p, "play", 1), bump(p, "win", won ? 1 : 0), bump(p, "three", stars === 3 ? 1 : 0), bump(p, "kills", st.kills), bump(p, "boss", st.bosses),
             bump(p, "daily", out.dailyPaid ? 1 : 0), bump(p, "cast", st.casts), bump(p, "upgrade", st.ups));
-        return { won, stars, lives: st.lives, kills: st.kills, wave: st.wave, waves: st.L.waves.length, tick: st.tick, rewards: out, ready: ups, missions: done };
+        return { won, stars, lives: st.lives, kills: st.kills, wave: st.wave, waves: st.L.waves.length, tick: st.tick, rewards: out, ready: ups, missions: done, site: out.site };
     }
     // what the page is told about a finished match
     const resultView = (r) => ({
         result: { won: r.won, stars: r.stars, lives: r.lives, kills: r.kills, wave: r.wave, waves: r.waves },
-        rewards: { crowns: r.rewards.crowns, stones: r.rewards.stones, xp: r.rewards.xp, first: r.rewards.first, dailyPaid: r.rewards.dailyPaid, units: r.rewards.newUnits.map(u => ({ id: u.id, k: u.k })),
-            chest: r.rewards.chestGot ? { id: r.rewards.chestGot.id, t: r.rewards.chestGot.t } : null, chestFull: r.rewards.chestFull },
+        rewards: { crowns: r.rewards.crowns, stones: r.rewards.stones, xp: r.rewards.xp, first: r.rewards.first, dailyPaid: r.rewards.dailyPaid, units: r.rewards.newUnits.map(unitView),
+            chest: r.rewards.chestGot ? { id: r.rewards.chestGot.id, t: r.rewards.chestGot.t } : null, chestFull: r.rewards.chestFull, drops: r.rewards.drops || {} },
         ready: r.ready, missions: r.missions || []
     });
     // about the level a stage suggests for your squad (what the campaign bot had, a little rounded)
     const suggestedLevel = (n) => (isDaily(n) ? suggestedLevel(DAILY_LIKE) : n <= 12 ? n : n <= 30 ? Math.round(12 + (n - 12) * 2.2) : Math.min(MAX_LV, Math.round(52 + (n - 30) * SUGG_STEP)));
     // what the page is shown (the match in progress: its level and squad, not its moves)
-    const view = (p) => ({ v: VERSION, starter: p.starter, crowns: p.crowns, stones: p.stones, units: p.units, stars: p.stars, daily: p.daily, squad: p.squad, match: p.match, stats: p.stats, q: p.q, chests: p.chests, dust: p.dust });
+    const view = (p) => ({ v: VERSION, starter: p.starter, crowns: p.crowns, stones: p.stones, units: p.units, stars: p.stars, daily: p.daily, squad: p.squad, match: p.match, stats: p.stats, q: p.q, chests: p.chests, dust: p.dust, codex: p.codex, ach: p.ach, picked: p.picked, shop: p.shop });
 
     /* ---------------- 📜 daily and weekly missions ---------------- */
     // what they count: matches played / won / won with ★★★, enemies and 👹 bosses defeated, today's map won, levels
@@ -830,18 +1022,126 @@
         if (!p.dust || p.dust.day !== today) p.dust = { day: today, n: 0 };
         if (p.dust.n < DUST_CHESTS) { p.dust.n++; out.site.stardust = CHEST_DUST[0] + Math.floor(r() * (CHEST_DUST[1] - CHEST_DUST[0] + 1)); }
         p.crowns += out.crowns; p.stones += out.stones;
-        out.units = keys.map(k => addUnit(p, k));
+        out.units = keys.map(k => gainUnit(cat, p, k));
+        p.stats.chests++;
         out.missions = bump(p, "chest", 1);
         return out;
     }
     // what a chest's opening shows the page
-    const chestView = (o) => ({ id: o.id, t: o.t, crowns: o.crowns, stones: o.stones, units: o.units.map(u => ({ id: u.id, k: u.k })), site: o.site });
+    const chestView = (o) => ({ id: o.id, t: o.t, crowns: o.crowns, stones: o.stones, units: o.units.map(unitView), site: o.site });
+
+    /* ---------------- 🧙 a unit you get: new — or one you have already, as XP for it (maxed: 👑) ---------------- */
+    const DUP_XP = { common: 400, rare: 1000, epic: 2500, legendary: 5000, mythic: 9000 };
+    const DUP_CROWNS = 0.5;                      // (XP it can't take any more: 👑 at this much each)
+    const xpRoom = (u) => Math.max(0, xpToReach(MAX_LV) - xpToReach(u.lv) - u.xp);
+    function gainUnit(cat, p, k) {
+        const mine = p.units.filter(u => u.k === k).sort((a, b) => b.lv - a.lv || b.asc - a.asc || b.xp - a.xp)[0];
+        if (!mine) { const u = addUnit(p, k); return { id: u.id, k, isNew: true }; }
+        const xp = DUP_XP[(cat[k] || {}).rarity] || DUP_XP.common, take = Math.min(xp, xpRoom(mine)), crowns = Math.round((xp - take) * DUP_CROWNS);
+        mine.xp += take; p.crowns += crowns;
+        return { id: mine.id, k, isNew: false, xp: take, crowns };
+    }
+    const unitView = (u) => (u.isNew === false ? { id: u.id, k: u.k, dup: true, xp: u.xp, crowns: u.crowns } : { id: u.id, k: u.k });
+
+    /* ---------------- 💎 drops: what today still allows ---------------- */
+    function dropsLeft(p, now) {
+        const today = sgDay(now), used = p.picked && p.picked.day === today ? p.picked : { stardust: 0, hearts: 0, tokens: 0 }, out = {};
+        DROP_SITE.forEach(k => { out[k] = Math.max(0, DROP_CAPS[k] - (used[k] | 0)); });
+        return out;
+    }
+
+    /* ---------------- 🏆 achievements ---------------- */
+    // five tiers each; a tier's reward once. The top two pay 🪙 too.
+    const ACHIEVEMENTS = [
+        { k: "stages", icon: "🗺️", name: "Road Warden", text: (n) => `Clear ${n} stages`, goals: [5, 15, 30, 45, 60], of: (p) => Object.values(p.stars).filter(s => s > 0).length },
+        { k: "stars", icon: "⭐", name: "Starcatcher", text: (n) => `Earn ${n} ★`, goals: [15, 45, 90, 135, 180], of: (p) => totalStars(p) },
+        { k: "kills", icon: "⚔️", name: "Monster Slayer", text: (n) => `Defeat ${fmtN(n)} monsters`, goals: [500, 2500, 10000, 30000, 75000], of: (p) => p.stats.kills },
+        { k: "bosses", icon: "👹", name: "Boss Hunter", text: (n) => `Defeat ${n} bosses`, goals: [5, 25, 60, 120, 250], of: (p) => p.stats.bosses },
+        { k: "three", icon: "🌟", name: "Flawless", text: (n) => `Win ${n} matches with ★★★`, goals: [5, 20, 50, 100, 200], of: (p) => p.stats.three },
+        { k: "daily", icon: "📅", name: "Daily Defender", text: (n) => `Win the day's map ${n} times`, goals: [3, 10, 30, 60, 120], of: (p) => p.stats.dailyWins },
+        { k: "units", icon: "🧙", name: "Collector", text: (n) => `Own ${n} different units`, goals: [8, 15, 25, 40, 60], of: (p) => new Set(p.units.map(u => u.k)).size },
+        { k: "level", icon: "⬆", name: "Trainer", text: (n) => `Raise a unit to level ${n}`, goals: [20, 40, 60, 80, 100], of: (p) => Math.max(0, ...p.units.map(u => u.lv)) },
+        { k: "awake", icon: "🌠", name: "Awakener", text: (n) => (n === 1 ? "Awaken a unit" : `Awaken ${n} units`), goals: [1, 2, 3, 4, 6], of: (p) => p.units.filter(u => u.asc >= AWAKENED).length },
+        { k: "chests", icon: "🧰", name: "Treasure Opener", text: (n) => `Open ${n} chests`, goals: [5, 25, 75, 150, 300], of: (p) => p.stats.chests },
+        { k: "drops", icon: "💎", name: "Quick Hands", text: (n) => `Pick up ${n} drops`, goals: [10, 50, 150, 400, 1000], of: (p) => p.stats.drops },
+        { k: "codex", icon: "📖", name: "Monster Scholar", text: (n) => `Defeat ${n} kinds of monster`, goals: [5, 12, 20, 32, 46], of: (p) => Object.keys(p.codex).filter(k => (p.codex[k] | 0) > 0 && !MONSTERS[k].child).length }
+    ];
+    const ACH_PAY = [
+        { crowns: 200, stones: 2, stardust: 20 },
+        { crowns: 500, stones: 5, stardust: 50, hearts: 1 },
+        { crowns: 1200, stones: 10, stardust: 100, hearts: 2, chest: "silver" },
+        { crowns: 3000, stones: 20, stardust: 200, hearts: 3, chest: "gold", tokens: 2 },
+        { crowns: 6000, stones: 35, stardust: 300, hearts: 5, chest: "royal", tokens: 5 }
+    ];
+    const achOf = (k) => ACHIEVEMENTS.find(x => x.k === k) || null;
+    // each one now: { k, tier (claimed), have, goal (the next), ready }
+    const achView = (p) => ACHIEVEMENTS.map(x => { const t = p.ach[x.k] | 0, have = x.of(p), goal = x.goals[Math.min(t, x.goals.length - 1)]; return { k: x.k, tier: t, have, goal, ready: t < x.goals.length && have >= goal }; });
+    // 🏆 claim an achievement's next tier (k), or every one that's ready ("all")
+    function claimAch(p, k) {
+        const ks = k === "all" ? achView(p).filter(a => a.ready).map(a => a.k) : [k];
+        if (k !== "all" && !achOf(k)) throw new Error("No such achievement.");
+        if (!ks.length) throw new Error("Nothing to claim yet.");
+        const out = { crowns: 0, stones: 0, chests: [], site: {}, claimed: [] };
+        ks.forEach(key => {
+            const x = achOf(key);
+            for (;;) {
+                const t = p.ach[key] | 0;
+                if (t >= x.goals.length) { if (k !== "all") throw new Error("You've claimed every tier."); break; }
+                if (x.of(p) < x.goals[t]) { if (k !== "all" && !out.claimed.length) throw new Error(`Not yet — ${fmtN(x.of(p))} / ${fmtN(x.goals[t])}.`); break; }
+                const g = grant(p, ACH_PAY[t]);
+                p.ach[key] = t + 1;
+                out.crowns += g.crowns; out.stones += g.stones; if (g.chest) out.chests.push(g.chest);
+                Object.keys(g.site).forEach(s => { out.site[s] = (out.site[s] || 0) + g.site[s]; });
+                out.claimed.push({ k: key, tier: t + 1 });
+            }
+        });
+        return out;
+    }
+
+    /* ---------------- 🛒 the daily shop, 🪙 → 👑 ---------------- */
+    // 4 offers a day (the same for everyone; prices grow with how far you are), each bought once that day, for 👑
+    const SHOP_SLOTS = [[["wood", 0.6], ["silver", 0.4]], [["silver", 0.65], ["gold", 0.35]], [["stones", 1]], [["gold", 0.7], ["royal", 0.3]]];
+    const CHEST_EXTRA = { wood: 150, silver: 600, gold: 2500, royal: 8000 };
+    const STONE_PRICE = 100, STONE_PACKS = [5, 10, 15];
+    const TOKEN_CROWNS = 100;                  // 🪙 1 → 👑 100 (never the other way)
+    function shopFor(p, now) {
+        const day = sgDay(now), r = rng("shop:" + day), best = bestStage(p);
+        return SHOP_SLOTS.map((slot, i) => {
+            const t = rollRarity(r, slot), n = STONE_PACKS[Math.floor(r() * STONE_PACKS.length)];
+            const bought = !!(p.shop && p.shop.day === day && p.shop.bought[i]);
+            if (t === "stones") return { i, kind: "stones", n, price: n * STONE_PRICE, bought };
+            const C = CHESTS[t];
+            return { i, kind: "chest", t, price: Math.round(((C.crowns[0] + C.crowns[1] * best) * 1.25 + CHEST_EXTRA[t]) / 50) * 50, bought };
+        });
+    }
+    function buyShop(p, i, now) {
+        const list = shopFor(p, now), o = list[i];
+        if (!o) throw new Error("No such offer.");
+        if (o.bought) throw new Error("You've bought that today — new offers tomorrow.");
+        if (p.crowns < o.price) throw new Error(`Not enough 👑 (it's ${fmtN(o.price)}).`);
+        if (o.kind === "chest" && p.chests.length >= MAX_CHESTS) throw new Error(`Your chests are full (${MAX_CHESTS}) — open some first.`);
+        const day = sgDay(now);
+        if (!p.shop || p.shop.day !== day) p.shop = { day, bought: [false, false, false, false] };
+        p.crowns -= o.price; p.shop.bought[i] = true;
+        bump(p, "spend", o.price);
+        if (o.kind === "stones") { p.stones += o.n; return { offer: o, stones: o.n }; }
+        return { offer: o, chest: addChest(p, o.t) };
+    }
+    // 🪙 → 👑: n tokens (the server takes them from your wallet — `balance` is what it holds)
+    function convertTokens(p, n, balance) {
+        if (!Number.isInteger(n) || n < 1 || n > 10000) throw new Error("Pick how many 🪙 to turn into 👑.");
+        if (!(balance >= n)) throw new Error(`You have ${fmtN(balance | 0)} 🪙.`);
+        const crowns = n * TOKEN_CROWNS;
+        p.crowns += crowns;
+        return { tokens: n, crowns };
+    }
 
     /* ---------------- a simple player (for the tests and the tuning) ---------------- */
     // places its squad on the pads that reach the most road (melee units: where they reach the most), then upgrades
     function autoPlay(cat, st, opts, rec) {
         const map = st.L.map, o = opts || {}, log = (m) => { if (rec) rec.push([st.tick, ...m]); };
         if (over(st)) return;
+        if (o.grab) st.drops.slice().forEach(x => { grab(st, x.id); log(["grab", x.id]); });
         const reachOf = (pad, R) => map.path.filter(q => dist(q, map.pads[pad]) <= R).length;
         const free = () => map.pads.map((_, i) => i).filter(i => !towerOn(st, i));
         for (let guard = 0; guard < 20; guard++) {
@@ -859,7 +1159,7 @@
     }
     // plays a level to its end: { won, stars, lives, st, log } (squad: keys or { k, lv, asc })
     function simulate(cat, id, squad, opts) {
-        const o = opts || {}, st = newGame(cat, id, squad), rec = [];
+        const o = opts || {}, st = newGame(cat, id, squad, o), rec = [];
         if (o.manual) { setAuto(st, false); rec.push([0, "auto", false]); }
         autoPlay(cat, st, o, rec);
         callWave(st); rec.push([0, "call"]);
@@ -878,7 +1178,10 @@
     }
 
     return {
-        VERSION, COLS, ROWS, TPS, START_LIVES, SQUAD, START_GOLD, DAILY_GOLD, TIER_MULT, RANGE, SELL_BACK, BREAK, CLEAR_BREAK, ABILITIES, STAGES, CHAPTERS, FACTIONS, NEAR, MAX_SPEED, MAX_TICKS,
+        VERSION, COLS, ROWS, TPS, START_LIVES, SQUAD, START_GOLD, DAILY_GOLD, TIER_MULT, RANGE, SELL_BACK, BREAK, CLEAR_BREAK, ABILITIES, STAGES, CHAPTERS, NEAR, MAX_SPEED, MAX_TICKS,
+        MONSTERS, MON_KEYS, TRAITS, CODEX, isMonster, landBoss, monster, dropFrom, grab, DROP_CHANCE, DROP_LIFE, DROP_TABLE, DROP_SITE, DROP_CAPS, DROP_ICON, dropAmount, dropsLeft,
+        REGEN, HEAL_EVERY, HEAL_R, HEAL_PART, SUMMON_EVERY, BURROW_EVERY, BURROW_FOR, REVIVE_PART,
+        DUP_XP, DUP_CROWNS, xpRoom, gainUnit, unitView, ACHIEVEMENTS, ACH_PAY, achView, claimAch, SHOP_SLOTS, CHEST_EXTRA, STONE_PRICE, TOKEN_CROWNS, shopFor, buyShop, convertTokens,
         MAX_LV, CAPS, STARS, AWAKENED, ASCEND, PERKS, MERGE_BASE, STARTERS, START_TROOPS, START_CROWNS, DROPS, STAR_PAY, DAILY_LIKE, FODDER,
         hashString, rng, sgDay, isDaily, makeMap, routeOf, posAt, foesOf, makeWaves, levelInfo, level, newGame, cleanSquad, place, upgrade, sell, callWave, setAuto, setMode, cast, step, starsFor, over,
         placeCost, upgradeCost, bounty, waveBonus, abCd, towerOn, towerById, aimOf, input, cleanLog, replay,

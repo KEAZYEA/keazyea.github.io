@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
     <title>Gatekeepers</title>
-    <meta name="description" content="Gatekeepers: a tower-defence game with the troops and heroes you know — collect them, level them up, and hold the road across 60 stages.">
+    <meta name="description" content="Gatekeepers: a tower-defence game with the troops and heroes you know — collect them, level them up, and hold the road against goblins, trolls, dragons and more across 60 stages.">
     <link rel="icon" href="images/KIH.jpg">
     <style>
         :root { --ink: #f3efff; --dim: #b9b2dc; --panel: rgba(24, 21, 44, 0.92); --card: #221d3d; --line: rgba(255, 255, 255, 0.14); --gold: #ffd24a; --red: #ff5a6a; --green: #6fe39a; --blue: #8fd8ff;
@@ -66,12 +66,24 @@
         @media (max-width: 560px) { .side { min-width: 50px; padding: 6px 4px 5px; font-size: .62rem; } .side .ic { font-size: 1.25rem; } .battle { min-width: 0; flex: 1; padding: 9px 10px 8px; font-size: 1.1rem; } }
         @media (max-height: 420px) { .node { width: 42px; height: 42px; margin: -21px 0 0 -21px; font-size: .92rem; } .node.boss { width: 52px; height: 52px; margin: -26px 0 0 -26px; } .side .ic { font-size: 1.2rem; } .battle { font-size: 1.15rem; padding: 8px 18px 7px; } .land h2 { font-size: .95rem; } }
         /* 👹 a stage's enemies */
-        .foes { display: grid; gap: 5px; margin-top: 6px; }
-        .foe { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
-        .foe img { width: 42px; height: 42px; flex-shrink: 0; border-radius: 9px; object-fit: cover; border: 2px solid var(--c, var(--common)); }
-        .foe b { display: block; font-size: .82rem; } .foe b small { color: var(--dim); font-weight: 800; }
-        .foe .st { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; font-size: .7rem; color: var(--dim); font-weight: 800; } .foe .st b { display: inline; color: var(--ink); font-size: .72rem; }
-        .foe.boss { border-color: rgba(255, 90, 106, 0.6); background: rgba(255, 90, 106, 0.1); }
+        /* 👹 monsters: a row of pictures (tap one), and one up close */
+        .mons { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+        .mon { position: relative; display: block; flex-shrink: 0; width: 64px; height: 64px; padding: 0; border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.18); background: radial-gradient(circle at 50% 62%, rgba(255, 255, 255, 0.14), rgba(10, 8, 22, 0.6) 72%); cursor: pointer; overflow: hidden; }
+        .mon img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+        .mon .em { display: grid; place-items: center; width: 100%; height: 100%; font-size: 2rem; }
+        .mon .n { position: absolute; right: 3px; bottom: 3px; padding: 0 5px; border-radius: 7px; background: rgba(0, 0, 0, 0.75); font-size: .64rem; font-weight: 900; }
+        .mon.boss { width: 76px; height: 76px; border-color: #ff5a6a; background: radial-gradient(circle at 50% 62%, rgba(255, 90, 106, 0.32), rgba(10, 8, 22, 0.6) 72%); box-shadow: 0 0 12px rgba(255, 90, 106, 0.45); }
+        .mon.boss::after { content: "👹"; position: absolute; right: 3px; top: 2px; font-size: .85rem; }
+        .mon.off img, .mon.off .em, .md-model.off img, .md-model.off .em { filter: brightness(0) drop-shadow(0 0 1px rgba(255, 255, 255, 0.6)); opacity: .7; }
+        .md { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 12px; align-items: start; }
+        .md-model { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 70%, rgba(255, 90, 106, 0.2), #1c1836 70%); border: 2px solid rgba(255, 255, 255, 0.16); }
+        .md-model > img { width: 100%; height: 100%; object-fit: contain; } .md-model > .em { display: grid; place-items: center; height: 100%; font-size: 4rem; }
+        .md h2 { margin: 0; font-size: 1.12rem; } .md .sub { color: var(--dim); font-size: .76rem; margin: 3px 0 4px; }
+        .mst { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 6px 0; font-size: .76rem; color: var(--dim); font-weight: 800; } .mst b { color: var(--ink); }
+        .trs { display: grid; gap: 5px; margin-top: 6px; }
+        .tr { display: flex; gap: 8px; align-items: flex-start; padding: 6px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); font-size: .76rem; color: var(--dim); line-height: 1.35; } .tr b { color: var(--ink); } .tr .ic { font-size: 1rem; line-height: 1.2; }
+        @media (max-width: 440px) { .md { grid-template-columns: 1fr; } .md-model { width: 62%; margin: 0 auto; } }
+        .sheet .row.stick { position: sticky; bottom: -14px; z-index: 2; margin: 10px -16px -14px; padding: 10px 16px 14px; background: linear-gradient(180deg, rgba(28, 24, 54, 0), #1c1836 35%); }
         .tagb { margin-left: 5px; padding: 1px 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: .58rem; vertical-align: 1px; }
         /* 📜 missions */
         .tabs { display: flex; gap: 6px; }
@@ -94,12 +106,22 @@
         .chest .lock { left: 50%; top: 13px; width: 11px; height: 13px; margin-left: -5.5px; border-radius: 3px; background: var(--m); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
         .chest.silver { --a: #d6dee8; --b: #7d8898; --m: #f4f8fc; } .chest.gold { --a: #ffd24a; --b: #c98a00; --m: #fff1a8; } .chest.royal { --a: #b46bff; --b: #4e2290; --m: #ffd24a; }
         .chest.big { transform: scale(2.4); }
-        .chests { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-        .ch { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 900; font-size: .72rem; }
-        .ch:hover .chest { animation: wobble .5s ease-in-out; }
-        .odds { display: grid; gap: 6px; }
-        .odd { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); }
-        .odd b { display: block; font-size: .84rem; } .odd small { display: block; color: var(--dim); font-size: .72rem; margin-top: 2px; }
+        /* 🧰 chests: just their pictures (× how many; ⓘ what's inside) */
+        .ctiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+        @media (max-width: 420px) { .ctiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .ct { position: relative; }
+        .ct-open { position: relative; width: 100%; height: 124px; display: grid; place-items: center; border-radius: 18px; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 60%, var(--g, rgba(255, 210, 74, 0.2)), var(--panel) 70%); cursor: pointer; }
+        .ct-open .chest { transform: scale(1.5); } .ct-open:not(:disabled):hover .chest, .ct-open:not(:disabled):focus-visible .chest { animation: wobbleB .5s ease-in-out; }
+        .ct-open:disabled { cursor: default; } .ct-open:disabled .chest { filter: grayscale(1) brightness(.45); }
+        .ct.wood { --g: rgba(216, 180, 106, 0.22); } .ct.silver { --g: rgba(214, 222, 232, 0.22); } .ct.gold { --g: rgba(255, 210, 74, 0.3); } .ct.royal { --g: rgba(180, 107, 255, 0.34); }
+        .ct .cnt { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 1px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); border: 1px solid var(--line); font-weight: 900; font-size: .84rem; pointer-events: none; }
+        .ct.has .ct-open { border-color: rgba(255, 210, 74, 0.55); box-shadow: 0 0 14px var(--g); }
+        @keyframes wobbleB { 0%, 100% { transform: scale(1.5) rotate(0); } 30% { transform: scale(1.5) rotate(-8deg); } 70% { transform: scale(1.5) rotate(8deg); } }
+        .cbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+        .odds2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 6px; }
+        .odds2 > div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); } .odds2 .ic { font-size: 1.5rem; } .odds2 b { font-size: .9rem; } .odds2 small { color: var(--dim); font-size: .64rem; font-weight: 800; text-align: center; }
+        .rar { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; } .rar span { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); font-size: .72rem; font-weight: 900; }
+        .oddchest { display: grid; place-items: center; height: 92px; } .oddchest .chest { transform: scale(1.7); }
         .gotchest { display: flex; align-items: center; gap: 14px; margin: 8px 0; padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 74, 0.45); background: rgba(255, 210, 74, 0.08); animation: glowIn .8s ease-out; }
         .gotchest b { display: block; } .gotchest small { color: var(--dim); font-size: .74rem; }
         .opening { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: calc(16px + var(--st)) 16px calc(16px + var(--sb)); background: rgba(6, 4, 14, 0.92); overflow-y: auto; }
@@ -253,6 +275,62 @@
         .rotate b { display: block; font-size: 1.2rem; margin-top: 10px; } .rotate small { display: block; color: var(--dim); margin-top: 4px; }
         .rot-ic { display: inline-block; font-size: 3rem; animation: rotIt 2s ease-in-out infinite; } @keyframes rotIt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
         @media (orientation: portrait) and (pointer: coarse) and (max-width: 900px) { body.playing .rotate { display: flex; } }
+        /* 📖 the codex */
+        .cx { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; }
+        .cxc { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 4px 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+        .cxc .mon { pointer-events: none; } .cxc .nm { max-width: 100%; font-size: .68rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cxc small { color: var(--dim); font-size: .6rem; font-weight: 800; }
+        .cxc.off .nm { color: var(--dim); }
+        /* 🏠 the little row under the land: 📖 🏆 🛒 */
+        .quick { display: flex; justify-content: center; gap: 6px; }
+        .pill { position: relative; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-weight: 900; font-size: .78rem; cursor: pointer; white-space: nowrap; }
+        .pill .dot { right: -6px; top: -7px; }
+        @media (max-height: 420px) { .pill { height: 28px; font-size: .72rem; } }
+        /* 🏆 achievements (laid out as missions are, with their tiers) */
+        .mis .tiers { margin-left: 4px; color: var(--gold); font-size: .72rem; letter-spacing: -1px; } .mis .tiers i { color: #4b4566; font-style: normal; }
+        .mis .what { display: block; color: var(--dim); font-size: .74rem; margin-top: 1px; }
+        /* 🛒 the shop, and 🪙 → 👑 */
+        .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+        .offer { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px 10px; border-radius: 16px; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 28%, rgba(255, 210, 74, 0.16), var(--panel) 70%); overflow: hidden; }
+        .offer .art { height: 64px; display: grid; place-items: center; } .offer .art .chest { transform: scale(1.35); } .offer .stn { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 0 8px rgba(255, 176, 46, 0.6)); }
+        .offer b { font-size: .86rem; text-align: center; } .offer .btn { width: 100%; }
+        .offer.sold { opacity: .55; } .offer.sold .info { display: none; } .offer.sold::after { content: "SOLD"; position: absolute; top: 12px; right: -24px; width: 90px; text-align: center; transform: rotate(35deg); background: var(--red); color: #fff; font-weight: 900; font-size: .66rem; padding: 2px 0; }
+        .info { position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.55); font-size: .78rem; cursor: pointer; z-index: 1; }
+        .conv { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 74, 0.45); background: linear-gradient(120deg, rgba(255, 210, 74, 0.16), rgba(24, 21, 44, 0.95) 60%); }
+        .conv .big { font-size: 2.2rem; line-height: 1; } .conv .mid { flex: 1; min-width: 150px; } .conv b { display: block; } .conv small { display: block; color: var(--dim); font-size: .74rem; margin-top: 2px; }
+        .conv .step { display: flex; align-items: center; gap: 5px; }
+        .conv input { width: 76px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: #14112a; color: var(--ink); font-weight: 900; font-size: .95rem; text-align: center; }
+        /* 🔓 opening: it drops in, shakes harder and harder, bursts open — then what's inside, card by card */
+        .opening .op-stage .chest.big { animation: dropIn .45s cubic-bezier(.3, 1.6, .5, 1) both, shake .5s ease-in-out .45s infinite; }
+        .opening.hard .op-stage .chest.big { animation: shake .2s ease-in-out infinite; }
+        .opening.open .op-stage .chest.big { animation: none; }
+        .op-stage .glow { position: absolute; left: 50%; top: 55%; width: 160px; height: 160px; margin: -80px 0 0 -80px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 122, 0.55), transparent 65%); opacity: .35; transition: opacity .3s, transform .3s; }
+        .opening.hard .op-stage .glow { opacity: .75; transform: scale(1.25); } .opening.open .op-stage .glow { opacity: 1; transform: scale(1.8); }
+        .op-flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 35%, #fff, rgba(255, 226, 122, 0.7) 25%, transparent 65%); }
+        .opening.open .op-flash { animation: flash .7s ease-out; }
+        .spark { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--k); box-shadow: 0 0 8px var(--k); opacity: 0; }
+        .opening.open .spark { animation: spark 1.1s cubic-bezier(.2, .8, .4, 1) var(--d) forwards; }
+        .pcards { display: flex; flex-wrap: wrap; gap: 12px 10px; justify-content: center; max-width: 640px; }
+        .pc { --c: var(--gold); position: relative; width: 96px; padding: 12px 6px 8px; border-radius: 16px; border: 2px solid var(--c); background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--c) 34%, transparent), #1c1836 75%); display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; animation: flipIn .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+        .pc .big { font-size: 2.1rem; line-height: 1.15; } .pc img { width: 66px; height: 66px; border-radius: 12px; object-fit: cover; } .pc b { font-size: .86rem; } .pc small { color: var(--dim); font-size: .62rem; font-weight: 800; line-height: 1.25; }
+        .pc .tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 1px 8px; border-radius: 999px; background: var(--c); color: #1a1430; font-size: .58rem; font-weight: 900; white-space: nowrap; }
+        .pc.new { box-shadow: 0 0 18px var(--c); } .pc.dup img { filter: saturate(.6); }
+        .opening.skip .pc { animation-delay: 0s !important; }
+        @media (max-height: 460px) { .opening .op-stage .chest.big { animation: shakeS .5s ease-in-out infinite; } .opening.hard .op-stage .chest.big { animation: shakeS .2s ease-in-out infinite; } .opening.open .op-stage .chest.big { animation: none; } }
+        @keyframes dropIn { from { transform: translateY(-120px) scale(2.4); opacity: 0; } to { transform: scale(2.4); opacity: 1; } }
+        @keyframes flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+        @keyframes spark { 0% { opacity: 1; transform: translate(0, 0) scale(1.2); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
+        @keyframes flipIn { from { opacity: 0; transform: perspective(500px) rotateY(90deg) scale(.7); } to { opacity: 1; transform: none; } }
+        /* 💎 a drop on the road: tap it before it fades */
+        .w3-drop { position: absolute; left: 0; top: 0; width: 52px; height: 52px; margin: -44px 0 0 -26px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; z-index: 4; will-change: transform; }
+        .w3-drop i { display: grid; place-items: center; width: 40px; height: 40px; margin: 6px; border-radius: 50%; border: 2px solid #ffe27a; font-style: normal; font-size: 1.4rem; background: radial-gradient(circle, rgba(52, 40, 92, 0.95), rgba(26, 20, 48, 0.95)); box-shadow: 0 0 14px rgba(255, 210, 74, 0.85), 0 3px 6px rgba(0, 0, 0, 0.5); animation: bob .9s ease-in-out infinite alternate; }
+        .w3-drop.k-stardust i { border-color: #8fd8ff; box-shadow: 0 0 14px rgba(138, 216, 255, 0.9), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-hearts i { border-color: #ff9fd0; box-shadow: 0 0 14px rgba(255, 122, 176, 0.9), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-tokens i { box-shadow: 0 0 20px rgba(255, 210, 74, 1), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-stones i { border-color: #ffb02e; }
+        .w3-drop b { position: absolute; right: 0; bottom: 3px; padding: 0 4px; border-radius: 7px; background: rgba(0, 0, 0, 0.78); color: #fff; font-size: .58rem; font-weight: 900; }
+        .w3-drop.got i { animation: grabbed .6s ease-out forwards; } .w3-drop.got b { opacity: 0; } .w3-drop.gone { animation: fadeOut .6s forwards; } .w3-drop:disabled { cursor: default; }
+        .chip.loot { font-size: .78rem; }
+        @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+        @keyframes grabbed { 0% { transform: scale(1); opacity: 1; } 35% { transform: translateY(-16px) scale(1.6); opacity: 1; } 100% { transform: translateY(-46px) scale(.5); opacity: 0; } }
+        @keyframes fadeOut { to { opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .w3-drop i, .pc, .spark, .op-flash, .opening .op-stage .chest.big, .ct-open .chest { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
         @media (prefers-reduced-motion: reduce) { .w3-num, .w3-label, .banner, .card.tap, .w3-cd.tap, .newu, .node.cur, .battle, .prize, .op-stage .rays, .opening .chest.big { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
     </style>
 </head>
@@ -295,7 +373,7 @@
     const roleOf = (c) => (c.attack === "Ranged" ? "🏹 Ranged — reaches far" : "⚔️ Melee — holds enemies on the road beside it");
 
     /* ---------------- 🔌 the server (or 🧪 practice: the same rules, on this device) ---------------- */
-    let A = null, me = null, day = GK.sgDay();
+    let A = null, me = null, day = GK.sgDay(), bal = null; // (bal: your 🪙, as the server last said)
     const LKEY = "kih_gatekeepers_local";
     function localApi(action, b) {
         let raw = null; try { raw = JSON.parse(localStorage.getItem(LKEY)); } catch (e) { }
@@ -312,6 +390,9 @@
             else if (action === "gkMerge") out = { xp: GK.merge(cat, p, b.unit, b.fodder).xp };
             else if (action === "gkClaim") { const r = GK.claimMission(p, b.kind, b.i, now); out = { claimed: { crowns: r.crowns, stones: r.stones, xp: r.xp, chest: r.chest, site: r.site } }; }
             else if (action === "gkOpen") { const ids = b.chest === "all" ? p.chests.map(c => c.id) : [b.chest]; if (!ids.length) throw new Error("You haven't any chests."); out = { opened: ids.map(id => GK.chestView(GK.openChest(cat, p, id, Math.random, now))) }; }
+            else if (action === "gkAch") out = { claimed: GK.claimAch(p, b.a) };
+            else if (action === "gkShop") { const r = GK.buyShop(p, b.i, now); out = { bought: { offer: r.offer, stones: r.stones || 0, chest: r.chest || null } }; }
+            else if (action === "gkConvert") throw new Error("🧪 Practice has no 🪙 — sign in to turn yours into 👑.");
             else throw new Error("Unknown action.");
         } catch (e) { const x = new Error(e.message); x.status = 400; throw x; }
         try { localStorage.setItem(LKEY, JSON.stringify(p)); } catch (e) { }
@@ -322,6 +403,7 @@
         const r = LOCAL ? localApi(action, payload || {}) : await A.gatekeepers(action, payload || {});
         if (r && r.me) { me = r.me; remember(); }
         if (r && r.day) day = r.day;
+        if (r && typeof r.balance === "number") bal = r.balance;
         if (action !== "gkGet" && action !== "gkFinish") { const now = doneMissions(me), fresh = [...now.keys()].filter(k => !before.has(k)); if (fresh.length) setTimeout(() => toast(`📜 Mission done: ${now.get(fresh[0])}`), 900); }
         return r;
     }
@@ -361,12 +443,37 @@
     let screen = "loading", land = null, mtab = "d", demo = null, ufilter = "all", unitId = null, pickFor = null, squadSel = [], preview = null, starterPick = null, view = null, st = null;
     function show(html, keepScroll) { dropPreview(); stopDemo(); $("app").innerHTML = html; if (!keepScroll) window.scrollTo(0, 0); }
     function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2000); }
-    function sheet(html) { $("sheet").innerHTML = html; $("sheetBg").hidden = false; }
-    function closeSheet() { $("sheetBg").hidden = true; $("sheet").innerHTML = ""; delete $("sheetBg").dataset.stay; }
+    function sheet(html) { dropMon(); $("sheet").innerHTML = html; $("sheetBg").hidden = false; }
+    function closeSheet() { dropMon(); $("sheetBg").hidden = true; $("sheet").innerHTML = ""; delete $("sheetBg").dataset.stay; }
     $("sheetBg").addEventListener("click", (e) => { if (e.target === $("sheetBg") && !$("sheetBg").dataset.stay) closeSheet(); });
     const purse = () => `<span class="purse"><span class="coin" title="Crowns: level your units up">👑 ${fmt(me.crowns)}</span><span class="coin" title="Gatestones: break through a level cap">✴️ ${fmt(me.stones)}</span></span>`;
     const topBar = (title, sub, backId) => `<div class="top"><button type="button" class="icon-btn" id="${backId || "backBtn"}" aria-label="Back">←</button><h1>${title}${sub ? `<small>${sub}</small>` : ""}</h1>${purse()}<button type="button" class="icon-btn" id="helpBtn" aria-label="How to play">❔</button></div>`;
     function dropPreview() { if (preview) { preview.destroy(); preview = null; } }
+    // 👹 a monster turning in a sheet (its own: the page's model stays)
+    let mprev = null;
+    function dropMon() { if (mprev) { try { mprev.destroy(); } catch (e) { } mprev = null; } }
+    // 👹 a monster's picture: its 3D model, drawn once (an emoji until it's ready — and with no 3D)
+    const snaps = {};
+    const can3d = () => !!(window.Warband3D && window.Warband3D.supported());
+    const monPic = (k) => (snaps[k] && snaps[k] !== "none" ? `<img src="${snaps[k]}" alt="">` : `<span class="em"${snaps[k] ? "" : ` data-snap="${esc(k)}"`}>${GK.MONSTERS[k].icon}</span>`);
+    function fillSnaps() {
+        if (!can3d()) return;
+        clearTimeout(fillSnaps.t);
+        const run = () => {
+            const list = [...document.querySelectorAll("[data-snap]")];
+            if (!list.length) return;
+            const t0 = performance.now();
+            for (const el of list) {
+                const k = el.dataset.snap;
+                if (!snaps[k]) snaps[k] = (GK.MONSTERS[k] && window.Warband3D.snapshot(GK.MONSTERS[k], 160, 160, true)) || "none";
+                if (el.isConnected) { if (snaps[k] !== "none") el.outerHTML = `<img src="${snaps[k]}" alt="">`; else el.removeAttribute("data-snap"); }
+                if (performance.now() - t0 > 30) break;
+            }
+            fillSnaps.t = setTimeout(run, 16);
+        };
+        fillSnaps.t = setTimeout(run, 0);
+    }
+    const monTile = (k, o) => `<button type="button" class="mon${o.boss ? " boss" : ""}${o.off ? " off" : ""}" ${o.attr || ""} aria-label="${o.off ? "A monster you haven't met" : esc(GK.MONSTERS[k].name)}${o.boss ? " (boss)" : ""}">${monPic(k)}${o.n ? `<span class="n">×${o.n}</span>` : ""}</button>`;
     function model(host, c) { dropPreview(); if (host && window.Warband3D && window.Warband3D.supported()) { try { preview = window.Warband3D.preview(host, c, 1); } catch (e) { preview = null; } } }
 
     // ✋ not signed in
@@ -405,12 +512,13 @@
         const next = nextStage();
         if (land == null) land = next ? GK.STAGES[next - 1].chapter : GK.LANDS;
         const C = GK.CHAPTERS[land - 1], nx = next ? GK.STAGES[next - 1] : null, d = me.daily && me.daily.day === day ? me.daily : null;
-        const growable = me.units.filter(canGrow).length, ready = readyMissions(), open = GK.stageOpen(me, firstOf(land));
+        const growable = me.units.filter(canGrow).length, ready = readyMissions(), open = GK.stageOpen(me, firstOf(land)), achReady = GK.achView(me).filter(a => a.ready).length;
         show(`<div class="home-bg" id="homeBg"></div><div class="home-shade"></div><div class="home" id="home">
             ${topBar("🏯 Gatekeepers", `★ ${GK.totalStars(me)}/${GK.STAGES.length * 3}${LOCAL ? " · 🧪 practice (this device)" : ""}`)}
             <div class="land"><button type="button" class="icon-btn" id="landPrev" aria-label="The land before"${land <= 1 ? " disabled" : ""}>‹</button>
                 <h2>${C.icon} ${esc(C.name)}<small>Land ${land} of ${GK.LANDS} · ${open ? `★ ${landStars(land)}/${GK.PER_LAND * 3}` : `🔒 clear stage ${firstOf(land) - 1}`}</small></h2>
                 <button type="button" class="icon-btn" id="landNext" aria-label="The next land"${land >= GK.LANDS ? " disabled" : ""}>›</button></div>
+            <div class="quick"><button type="button" class="pill" id="codexBtn">📖 Codex</button><button type="button" class="pill" id="achBtn">🏆 Achievements${achReady ? `<span class="dot">${achReady}</span>` : ""}</button><button type="button" class="pill" id="shopBtn">🛒 Shop</button></div>
             <div class="path" id="path"></div>
             <div class="dockbar">
                 <button type="button" class="side" id="missionsBtn"><span class="ic">📜</span>Missions${ready ? `<span class="dot">${ready}</span>` : ""}</button>
@@ -444,7 +552,7 @@
         const next = nextStage(), n = next && GK.STAGES[next - 1].chapter === land ? next : firstOf(land) + Math.floor(Math.random() * GK.PER_LAND);
         const sq = squadUnits().map(u => ({ k: u.k, lv: u.lv, asc: u.asc }));
         let g, v;
-        try { g = GK.newGame(cat, n, sq.length ? sq : GK.START_TROOPS); v = window.Warband3D.td(host, { cat, map: g.L.map, theme: GK.CHAPTERS[g.L.chapter - 1].theme, abilityIconOf: abIcon, onTap: () => { } }); }
+        try { g = GK.newGame(cat, n, sq.length ? sq : GK.START_TROOPS); v = window.Warband3D.td(host, { cat, monsters: GK.MONSTERS, map: g.L.map, theme: GK.CHAPTERS[g.L.chapter - 1].theme, abilityIconOf: abIcon, onTap: () => { } }); }
         catch (e) { return; }
         const at = (x) => GK.posAt(g.L.map, x), me2 = { view: v, st: g, raf: 0, acc: 0, last: performance.now(), again: 0 };
         demo = me2;
@@ -474,7 +582,7 @@
         squadSel = squadUnits().map(u => u.id);
         busy(() => startLevel(id));
     }
-    // 👹 a stage (or today's map): its enemies — HP, defence, speed, the ❤️ each costs at the gate — and what it pays
+    // 👹 a stage (or today's map): a row of its monsters (tap one: what it does), what it pays — ⚔️ Battle always in reach
     function stageSheet(id) {
         const daily = GK.isDaily(id), L = GK.levelInfo(id).L, C = GK.CHAPTERS[(L.chapter || 1) - 1];
         const open = daily || GK.stageOpen(me, id), s = daily ? (me.daily && me.daily.day === day ? me.daily.stars : 0) : me.stars[id] | 0;
@@ -483,19 +591,114 @@
         const paidToday = daily && me.daily && me.daily.day === day && me.daily.paid;
         const loot = daily ? (paidToday ? `<span>Won today ✓ — again for a little</span>` : `<span>📅 A win today: 👑 +300 · ✴️ +5 · 🥈 chest</span>`)
             : (first ? `<span>🎉 First clear: 👑 +${fmt(GK.firstBonus(id))}</span><span>${id % GK.PER_LAND === 0 ? "🥇 Golden" : "🥈 Silver"} chest</span>${dk && cat[dk] ? `<span>🎁 ${esc(cat[dk].name)} joins you</span>` : ""}` : "");
-        const row = (f) => { const c = cat[f.k]; return `<div class="foe${f.boss ? " boss" : ""}" style="--c:var(--${c.rarity})"><img src="${img(f.k)}" alt=""><div><b>${FACTION_ICON[c.faction] || ""} ${esc(c.name)}${f.boss ? `<span class="tagb">👹 BOSS</span>` : ` <small>×${f.n}</small>`}</b>
-            <div class="st"><span>❤️ <b>${f.hpMin === f.hpMax ? fmt(f.hpMin) : `${fmt(f.hpMin)}–${fmt(f.hpMax)}`}</b></span><span>🛡️ <b>${f.def}</b></span><span>👟 <b>${f.spd.toFixed(2)}</b></span><span>⚔️ <b>${f.cost} ❤️</b></span><span>wave ${f.from}${f.boss ? "" : "+"}</span></div></div></div>`; };
+        const lands = L.lands.map(n => `${GK.CHAPTERS[n - 1].icon} ${esc(GK.CHAPTERS[n - 1].name)}`).join(" & ");
         sheet(`<h2>${daily ? esc(L.name) : `${C.icon} Stage ${id} · ${esc(L.name)}`}</h2>
-            <p>${stars3(s)} · 🌊 ${L.waves} waves · ${L.foes.map(f => `${FACTION_ICON[f] || ""} ${esc(f)}`).join(" · ")}${daily ? " · the same for everyone today" : ""}</p>
+            <p>${stars3(s)} · 🌊 ${L.waves} waves${daily ? ` · ${lands} · the same for everyone today` : ""}</p>
             <p class="sugg">Suggested Lv <b>${sug}+</b> · your squad: <b class="${avg >= sug ? "ok" : "low"}">Lv ${avg}</b></p>
-            <div class="h2">👹 Enemies</div>
-            <div class="foes" id="foes">${foes.map(row).join("")}</div>
-            <p class="note" style="text-align:left;margin-top:6px">❤️ HP · 🛡️ defence (cuts your damage) · 👟 speed (tiles a second) · ⚔️ the ❤️ it takes if it reaches your gate</p>
+            <div class="mons" id="foes">${foes.map(f => monTile(f.k, { boss: f.boss, n: f.boss ? 0 : f.n, attr: `data-foe="${esc(f.k)}${f.boss ? ":boss" : ""}"` })).join("")}</div>
+            <p class="note" style="margin-top:4px">Tap a monster to see what it does</p>
             <div class="loot">${loot}<span>👑 up to ${fmt(pay.crowns)}</span><span>XP up to ${fmt(pay.xp)}</span></div>
-            <div class="row">${open ? `<button type="button" class="btn go" id="sgBattle">⚔️ Battle</button><button type="button" class="btn" id="sgSquad">🧑‍🤝‍🧑 Squad</button>` : `<button type="button" class="btn" disabled>🔒 Clear stage ${id - 1} first</button>`}<button type="button" class="btn" id="sgClose">Close</button></div>`);
+            <div class="row stick">${open ? `<button type="button" class="btn go" id="sgBattle">⚔️ Battle</button><button type="button" class="btn" id="sgSquad">🧑‍🤝‍🧑 Squad</button>` : `<button type="button" class="btn" disabled>🔒 Clear stage ${id - 1} first</button>`}<button type="button" class="btn" id="sgClose">Close</button></div>`);
+        fillSnaps();
+        $("foes").onclick = (e) => { const b = e.target.closest("[data-foe]"); if (!b) return; const [k, boss] = b.dataset.foe.split(":"); monSheet(k, foes.find(f => f.k === k && !!f.boss === (boss === "boss")), () => stageSheet(id), open ? id : null); };
         if ($("sgBattle")) $("sgBattle").onclick = () => battle(id);
         if ($("sgSquad")) $("sgSquad").onclick = () => { closeSheet(); openLevel(id); };
         $("sgClose").onclick = closeSheet;
+    }
+    // 👹 one monster up close: turning, what it does (its traits), its numbers — f: as a stage sends it (else from the 📖 codex)
+    const plural = (n) => (/f$/.test(n) ? n.slice(0, -1) + "ves" : n + "s");
+    function monSheet(k, f, back, battleId) {
+        const m = GK.MONSTERS[k]; if (!m) return;
+        const kills = (me.codex && me.codex[k]) | 0, known = kills > 0 || !!f, boss = f ? f.boss : !!m.boss, champ = boss && !m.boss;
+        const home = m.land ? GK.CHAPTERS[m.land - 1] : null, parents = GK.MON_KEYS.filter(x => GK.MONSTERS[x].split === k);
+        const where = home ? `${home.icon} ${esc(home.name)}` : `🫧 Comes out of ${parents.map(x => known || (me.codex && me.codex[x]) ? esc(GK.MONSTERS[x].name) : "???").join(" and ")}`;
+        const more = (t) => (t === "split" && m.split ? ` Into two ${esc(plural(GK.MONSTERS[m.split].name))}.` : t === "summoner" && m.summon ? ` (${esc(plural(GK.MONSTERS[m.summon].name))})` : "");
+        const hp = f ? (f.hpMin === f.hpMax ? fmt(f.hpMin) : `${fmt(f.hpMin)}–${fmt(f.hpMax)}`) : null, spd = f ? f.spd : GK.enemySpeed(m, false);
+        sheet(`<div class="md"><div class="md-model${known ? "" : " off"}" id="mdModel">${monPic(k)}</div><div>
+                <h2>${known ? esc(m.name) : "???"}${boss ? `<span class="tagb">👹 ${champ ? "CHAMPION" : "BOSS"}</span>` : ""}</h2>
+                <p class="sub">${where}${m.child || m.boss ? "" : ` · tier ${m.tier}`}${kills ? ` · 💀 ${fmt(kills)} defeated` : ""}</p>
+                ${known ? `<p>${esc(m.desc)}</p>
+                <div class="mst">${hp ? `<span>❤️ <b>${hp}</b></span>` : ""}<span>🛡️ <b>${m.def}</b></span><span>👟 <b>${spd.toFixed(2)}</b></span><span>⚔️ <b>${boss ? 5 : 1} ❤️</b></span>${f ? `<span>${f.boss ? "in the last wave" : `×${f.n} · from wave ${f.from}`}</span>` : ""}</div>
+                ${m.traits.length ? `<div class="trs">${m.traits.map(t => { const T = GK.TRAITS[t]; return `<div class="tr"><span class="ic">${T.icon}</span><span><b>${esc(T.name)}</b> — ${esc(T.desc)}${more(t)}</span></div>`; }).join("")}</div>` : `<p class="note" style="text-align:left">No tricks — it just walks the road.</p>`}
+                ${champ ? `<p class="note" style="text-align:left;margin-top:6px">👑 A champion: one of the road's own leading the last wave — far tougher than the rest, and a little slower.</p>` : ""}`
+                : `<p>You haven't met one yet — defeat one to learn about it.</p>`}
+            </div></div>
+            ${known ? `<p class="note" style="text-align:left">${hp ? "❤️ HP · " : "❤️ HP grows from stage to stage — a stage's own monsters show theirs · "}🛡️ defence (cuts your damage) · 👟 tiles a second · ⚔️ the ❤️ it takes at your gate</p>` : ""}
+            <div class="row stick">${battleId != null ? `<button type="button" class="btn go" id="mdBattle">⚔️ Battle</button>` : ""}<button type="button" class="btn${battleId != null ? "" : " go"}" id="mdBack">${back ? "← Back" : "Close"}</button></div>`);
+        fillSnaps();
+        $("mdBack").onclick = () => (back ? back() : closeSheet());
+        if ($("mdBattle")) $("mdBattle").onclick = () => battle(battleId);
+        if (known && can3d()) { try { mprev = window.Warband3D.previewMonster($("mdModel"), m); } catch (e) { mprev = null; } }
+    }
+
+    /* ---------------- 📖 the codex ---------------- */
+    const cxCard = (k) => { const m = GK.MONSTERS[k], n = (me.codex && me.codex[k]) | 0; return `<button type="button" class="cxc${n ? "" : " off"}" data-mon="${esc(k)}"><span class="mon${m.boss ? " boss" : ""}${n ? "" : " off"}">${monPic(k)}</span><span class="nm">${n ? esc(m.name) : "???"}</span><small>${n ? `💀 ${fmt(n)}` : "not met yet"}</small></button>`; };
+    function renderCodex(keepScroll) {
+        screen = "codex"; document.body.classList.remove("playing");
+        const seen = (k) => ((me.codex && me.codex[k]) | 0) > 0, main = GK.CODEX.filter(k => !GK.MONSTERS[k].child), kids = GK.CODEX.filter(k => GK.MONSTERS[k].child);
+        show(`<div class="menu">${topBar("📖 Codex", `${main.filter(seen).length}/${main.length} monsters defeated`)}
+            ${GK.CHAPTERS.map((C, i) => { const list = main.filter(k => GK.MONSTERS[k].land === i + 1); return `<div class="h2">${C.icon} ${esc(C.name)} · ${list.filter(seen).length}/${list.length}</div><div class="cx">${list.map(cxCard).join("")}</div>`; }).join("")}
+            <div class="h2">🫧 Little ones · ${kids.filter(seen).length}/${kids.length}</div><div class="cx">${kids.map(cxCard).join("")}</div>
+            <p class="note">Tap one to see what it does · defeat one to learn about it</p>
+        </div>`, keepScroll);
+        fillSnaps();
+    }
+
+    /* ---------------- 🏆 achievements ---------------- */
+    const payChips = (x) => [x.crowns ? `👑 ${fmt(x.crowns)}` : "", x.stones ? `✴️ ${x.stones}` : "", x.chest ? `${GK.CHESTS[x.chest].icon} ${esc(GK.CHESTS[x.chest].name)}` : "", ...GK.SITE.filter(k => x[k] > 0).map(k => `${SITE_ICON[k]} ${fmt(x[k])}`)].filter(Boolean).join(" · ");
+    function renderAch(keepScroll) {
+        screen = "ach"; document.body.classList.remove("playing");
+        const list = GK.achView(me), ready = list.filter(a => a.ready).length, tiers = list.reduce((t, a) => t + a.tier, 0);
+        show(`<div class="menu">${topBar("🏆 Achievements", `★ ${tiers}/${list.length * GK.ACH_PAY.length} tiers`)}
+            ${ready ? `<div class="cbar"><button type="button" class="btn go" id="achAll">🎁 Claim all (${ready})</button></div>` : ""}
+            ${list.map(a => { const X = GK.ACHIEVEMENTS.find(x => x.k === a.k), top = a.tier >= X.goals.length, p = Math.min(a.have, a.goal);
+                return `<div class="mis${top ? " claimed" : a.ready ? " ready" : ""}"><span class="ic">${X.icon}</span><div class="mid"><b>${esc(X.name)}<span class="tiers">${"★".repeat(a.tier)}<i>${"★".repeat(X.goals.length - a.tier)}</i></span></b><span class="what">${top ? "Every tier done!" : esc(X.text(a.goal))}</span>
+                    ${top ? "" : `<div class="bar"><i style="width:${100 * p / a.goal}%"></i><span>${fmt(p)}/${fmt(a.goal)}</span></div><div class="pay">${payChips(GK.ACH_PAY[a.tier])}</div>`}</div>
+                    ${top ? `<button type="button" class="btn" disabled>✓</button>` : `<button type="button" class="btn${a.ready ? " go" : ""}" data-ach="${esc(a.k)}"${a.ready ? "" : " disabled"}>Claim</button>`}</div>`; }).join("")}
+            <p class="note">Five tiers each — the top two also pay 🪙${LOCAL ? " · 🧪 practice: 🪙 ✨ 💗 aren't paid here" : " · 🪙 ✨ 💗 go straight to your account"}</p>
+        </div>`, keepScroll);
+    }
+
+    /* ---------------- 🛒 the daily shop, 🪙 → 👑 ---------------- */
+    const untilSgDay = () => { const ms = 86400e3 - ((Date.now() + 8 * 3600e3) % 86400e3), h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60; return `${h} h ${m} m`; };
+    function renderShop(keepScroll) {
+        screen = "shop"; document.body.classList.remove("playing");
+        const offers = GK.shopFor(me, Date.now());
+        show(`<div class="menu">${topBar("🛒 Shop", `New offers in ${untilSgDay()} · the same for everyone`)}
+            <div class="shop">${offers.map(o => `<div class="offer${o.bought ? " sold" : ""}"><div class="art">${o.kind === "chest" ? chestHtml(o.t) : `<span class="stn">✴️</span>`}</div>${o.kind === "chest" ? `<button type="button" class="info" data-odds="${esc(o.t)}" aria-label="What's in a ${esc(GK.CHESTS[o.t].name)}">ⓘ</button>` : ""}
+                <b>${o.kind === "chest" ? esc(GK.CHESTS[o.t].name) : `✴️ ×${o.n}`}</b><button type="button" class="btn${!o.bought && me.crowns >= o.price ? " go" : ""}" data-buy="${o.i}"${o.bought ? " disabled" : ""}>${o.bought ? "✓ Bought" : `👑 ${fmt(o.price)}`}</button></div>`).join("")}</div>
+            <div class="h2">🪙 → 👑</div>
+            <div class="conv" id="conv"><span class="big">🪙</span><div class="mid"><b>Turn your 🪙 into 👑</b><small>1 🪙 = ${GK.TOKEN_CROWNS} 👑 · one way only${LOCAL ? " · not in 🧪 practice" : bal != null ? ` · you have <b style="display:inline">🪙 ${fmt(bal)}</b>` : ""}</small></div>
+                <div class="step"><button type="button" class="icon-btn" id="cvMinus" aria-label="One less">−</button><input id="cvN" type="number" inputmode="numeric" min="1" max="10000" value="1" aria-label="How many 🪙"><button type="button" class="icon-btn" id="cvPlus" aria-label="One more">+</button></div>
+                <button type="button" class="btn go" id="cvGo"${LOCAL ? " disabled" : ""}>👑 +<span id="cvOut">${fmt(GK.TOKEN_CROWNS)}</span></button></div>
+            <p class="note">Each offer once a day · prices grow as you clear more stages · 🪙 are the site's tokens, from your account</p>
+        </div>`, keepScroll);
+        $("cvN").oninput = cvUpd;
+    }
+    const cvN = () => Math.max(1, Math.min(10000, parseInt($("cvN").value, 10) || 1));
+    function cvUpd() { if ($("cvOut")) $("cvOut").textContent = fmt(cvN() * GK.TOKEN_CROWNS); }
+    function buyOffer(i) {
+        const o = GK.shopFor(me, Date.now())[i]; if (!o || o.bought) return;
+        if (me.crowns < o.price) { toast(`Not enough 👑 — it's ${fmt(o.price)}. Turn 🪙 into 👑 below`); const c = $("conv"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+        busy(async () => {
+            const r = await api("gkShop", { i });
+            renderShop(true);
+            const b = r.bought;
+            if (b.chest) {
+                sheet(`<h2>🛒 Bought!</h2><div class="gotchest">${chestHtml(b.chest.t)}<div><b>${esc(GK.CHESTS[b.chest.t].name)}!</b><small>Waiting in 🧰 Chests</small></div></div>
+                    <div class="row"><button type="button" class="btn go" id="openNow">🔓 Open it</button><button type="button" class="btn" id="okBtn">OK</button></div>`);
+                $("okBtn").onclick = closeSheet;
+                $("openNow").onclick = () => { closeSheet(); openChests(b.chest.id); };
+            } else toast(`🛒 ✴️ +${b.stones}`);
+        });
+    }
+    function convertSheet() {
+        const n = cvN();
+        if (bal != null && n > bal) { toast(`You have 🪙 ${fmt(bal)}`); return; }
+        sheet(`<h2>🪙 → 👑</h2><p style="text-align:center;font-size:1.1rem"><b>🪙 ${fmt(n)}</b> → <b>👑 ${fmt(n * GK.TOKEN_CROWNS)}</b></p><p style="text-align:center">🪙 turned into 👑 can't be turned back.</p>
+            <div class="row"><button type="button" class="btn go" id="cvYes">✔ Turn them</button><button type="button" class="btn" id="cvNo">Cancel</button></div>`);
+        $("cvNo").onclick = closeSheet;
+        $("cvYes").onclick = () => busy(async () => { const r = await api("gkConvert", { tokens: n }); closeSheet(); renderShop(true); toast(`🪙 ${fmt(r.converted.tokens)} → 👑 +${fmt(r.converted.crowns)}`); });
     }
 
     /* ---------------- 📜 missions ---------------- */
@@ -526,51 +729,72 @@
     }
     // what a claim (or a match) gave: a sheet
     function claimedSheet(r) {
+        const chests = r.chests || (r.chest ? [r.chest] : []);
+        const what = (r.claimed || []).map(c => { const X = GK.ACHIEVEMENTS.find(x => x.k === c.k); return X ? `<span>${X.icon} ${esc(X.name)} ${"★".repeat(c.tier)}</span>` : ""; }).join("");
         const chips = [r.crowns ? `👑 +${fmt(r.crowns)}` : "", r.stones ? `✴️ +${r.stones}` : "", r.xp ? `XP +${fmt(r.xp)} (squad)` : "", ...GK.SITE.filter(k => r.site && r.site[k] > 0).map(k => `${SITE_ICON[k]} +${r.site[k]}${k === "draws" ? " free draw" : ""}${LOCAL ? " (practice)" : ""}`)].filter(Boolean);
-        sheet(`<h2>🎁 Claimed!</h2><div class="loot">${chips.map(c => `<span>${c}</span>`).join("")}</div>
-            ${r.chest ? `<div class="gotchest">${chestHtml(r.chest.t)}<div><b>${esc(GK.CHESTS[r.chest.t].name)}!</b><small>Waiting in 🧰 Chests</small></div></div>` : ""}
+        sheet(`<h2>🎁 Claimed!</h2>${what ? `<div class="loot">${what}</div>` : ""}<div class="loot">${chips.map(c => `<span>${c}</span>`).join("")}</div>
+            ${chests.map(c => `<div class="gotchest">${chestHtml(c.t)}<div><b>${esc(GK.CHESTS[c.t].name)}!</b><small>Waiting in 🧰 Chests</small></div></div>`).join("")}
             ${GK.SITE.some(k => r.site && r.site[k] > 0) && !LOCAL ? `<p style="text-align:center">🪙 ✨ 💗 go straight to your account — spend them anywhere on the site</p>` : ""}
-            <div class="row">${r.chest ? `<button type="button" class="btn go" id="openNow">🔓 Open it</button>` : ""}<button type="button" class="btn${r.chest ? "" : " go"}" id="okBtn">OK</button></div>`);
+            <div class="row">${chests.length === 1 ? `<button type="button" class="btn go" id="openNow">🔓 Open it</button>` : chests.length ? `<button type="button" class="btn go" id="toChests">🧰 Chests</button>` : ""}<button type="button" class="btn${chests.length ? "" : " go"}" id="okBtn">OK</button></div>`);
         $("okBtn").onclick = closeSheet;
-        if ($("openNow")) $("openNow").onclick = () => { closeSheet(); openChests(r.chest.id); };
+        if ($("openNow")) $("openNow").onclick = () => { closeSheet(); openChests(chests[0].id); };
+        if ($("toChests")) $("toChests").onclick = () => { closeSheet(); renderChests(); };
     }
 
     /* ---------------- 🧰 chests ---------------- */
     const chestHtml = (t, big) => `<span class="chest ${esc(t)}${big ? " big" : ""}" aria-hidden="true"><i class="box"></i><i class="lid"></i><i class="lock"></i></span>`;
     function renderChests() {
         screen = "chests"; document.body.classList.remove("playing");
-        const dustLeft = Math.max(0, GK.DUST_CHESTS - (me.dust && me.dust.day === day ? me.dust.n : 0));
-        const order = me.chests.slice().sort((a, b) => GK.CHEST_ORDER.indexOf(b.t) - GK.CHEST_ORDER.indexOf(a.t));
-        show(`<div class="menu">${topBar("🧰 Chests", `${me.chests.length}/${GK.MAX_CHESTS} · ✨ in the next ${dustLeft} you open today`)}
-            ${order.length ? `<div class="chests">${order.map(c => `<button type="button" class="ch" data-chest="${esc(c.id)}">${chestHtml(c.t)}<span>${esc(GK.CHESTS[c.t].name)}</span></button>`).join("")}</div>
-                <div class="row" style="display:flex;justify-content:center;gap:8px"><button type="button" class="btn go" id="openAll">🔓 Open all (${order.length})</button></div>`
-                : `<div class="loading" style="min-height:34vh"><div><div style="font-size:2.4rem">🧰</div><p class="note">No chests yet — win matches (your first win each day always drops one), clear new stages and claim missions.</p></div></div>`}
-            <div class="h2">What's inside</div>
-            <div class="odds">${GK.CHEST_ORDER.map(t => { const C = GK.CHESTS[t]; return `<div class="odd">${chestHtml(t)}<div><b>${esc(C.name)}</b><small>👑 (more the further you are) · ✴️ ${C.stones[0]}–${C.stones[1]} · ${C.unit >= 1 ? "a unit for sure" : `a unit ${Math.round(C.unit * 100)}% of the time`}: ${C.pool.map(([r, w]) => `${RARITY[r]} ${Math.round(w * 100)}%`).join(", ")}${C.more ? ` — and a ${RARITY[C.more]}` : ""}</small></div></div>`; }).join("")}</div>
-            <p class="note">The first ${GK.DUST_CHESTS} chests you open each day also hold ✨ ${GK.CHEST_DUST[0]}–${GK.CHEST_DUST[1]} stardust${LOCAL ? " (not in 🧪 practice)" : " — straight to your account"}</p>
+        const dustLeft = Math.max(0, GK.DUST_CHESTS - (me.dust && me.dust.day === day ? me.dust.n : 0)), count = {};
+        me.chests.forEach(c => { count[c.t] = (count[c.t] || 0) + 1; });
+        show(`<div class="menu">${topBar("🧰 Chests", `${me.chests.length}/${GK.MAX_CHESTS}${dustLeft ? ` · ✨ in the next ${dustLeft} you open today` : ""}`)}
+            <div class="ctiles">${GK.CHEST_ORDER.map(t => { const n = count[t] | 0, C = GK.CHESTS[t]; return `<div class="ct ${esc(t)}${n ? " has" : ""}"><button type="button" class="ct-open" data-chestt="${esc(t)}"${n ? "" : " disabled"} aria-label="${n ? `Open a ${esc(C.name)} (you have ${n})` : `No ${esc(C.name)}s`}">${chestHtml(t)}${n ? `<span class="cnt">×${n}</span>` : ""}</button><button type="button" class="info" data-odds="${esc(t)}" aria-label="What's in a ${esc(C.name)}">ⓘ</button></div>`; }).join("")}</div>
+            <div class="cbar">${me.chests.length ? `<button type="button" class="btn go" id="openAll">🔓 Open all · ${me.chests.length}</button>` : ""}<button type="button" class="btn" id="toShop">🛒 Shop</button></div>
+            ${me.chests.length ? `<p class="note">Tap a chest to open one</p>` : `<p class="note">No chests yet — win matches (your first win each day always drops one), clear new stages, claim missions — or buy one in 🛒</p>`}
         </div>`);
     }
-    // 🔓 one (or all): it shakes, the lid flies, what's inside comes out one by one
+    // ⓘ what's in a chest
+    function oddsSheet(t) {
+        const C = GK.CHESTS[t], best = GK.bestStage(me), lo = Math.round(C.crowns[0] + C.crowns[1] * best), hi = Math.round((C.crowns[0] + C.crowns[1] * best) * 1.5);
+        const xp = [...new Set(C.pool.map(([r]) => r).concat(C.more ? [C.more] : []))].map(r => GK.DUP_XP[r]);
+        sheet(`<div class="oddchest">${chestHtml(t)}</div><h2 style="text-align:center">${esc(C.name)}</h2>
+            <div class="odds2"><div><span class="ic">👑</span><b>${fmt(lo)}–${fmt(hi)}</b><small>crowns · more as you clear stages</small></div><div><span class="ic">✴️</span><b>${C.stones[0]}–${C.stones[1]}</b><small>gatestones</small></div><div><span class="ic">🧙</span><b>${C.unit >= 1 ? "100%" : `${Math.round(C.unit * 100)}%`}</b><small>a unit${C.more ? ` — and a ${RARITY[C.more]} for sure` : ""}</small></div></div>
+            <div class="rar">${C.pool.map(([r, w]) => `<span style="--c:var(--${r})">${RARITY[r]} ${Math.round(w * 100)}%</span>`).join("")}</div>
+            <p style="text-align:center">Got that unit already? It turns into XP for yours (+${fmt(Math.min(...xp))}${xp.length > 1 ? `–${fmt(Math.max(...xp))}` : ""}) — and 👑 once it's at the top level.${GK.DUST_CHESTS ? ` The first ${GK.DUST_CHESTS} chests you open each day also hold ✨ ${GK.CHEST_DUST[0]}–${GK.CHEST_DUST[1]}.` : ""}</p>
+            <div class="row"><button type="button" class="btn go" id="okBtn">OK</button></div>`);
+        $("okBtn").onclick = closeSheet;
+    }
+    // 🔓 one (or all): it drops in, shakes harder and harder, bursts open — and what's inside comes out card by card (tap: all at once)
     async function openChests(id) {
         const list = id === "all" ? me.chests.slice() : me.chests.filter(c => c.id === id);
         if (!list.length || $("opening")) return;
         const t = list.map(c => c.t).sort((a, b) => GK.CHEST_ORDER.indexOf(b) - GK.CHEST_ORDER.indexOf(a))[0];
+        const sparks = [...Array(28)].map((_, i) => { const a = i / 28 * Math.PI * 2, r = 120 + (i * 37 % 110); return `<i class="spark" style="--x:${(Math.cos(a) * r).toFixed(0)}px;--y:${(Math.sin(a) * r - 30).toFixed(0)}px;--d:${((i % 4) * 0.04).toFixed(2)}s;--k:${["#ffd24a", "#fff1a8", "#8fd8ff", "#ff9fd0", "#b46bff"][i % 5]}"></i>`; }).join("");
         const ov = document.createElement("div"); ov.className = "opening"; ov.id = "opening";
-        ov.innerHTML = `<div class="op-stage"><span class="rays"></span>${chestHtml(t, true)}</div><b class="op-title" id="opTitle">${list.length > 1 ? `Opening ${list.length} chests…` : `${esc(GK.CHESTS[t].name)}…`}</b><div class="prizes" id="prizes"></div><button type="button" class="btn go" id="opDone" hidden>Great!</button>`;
+        ov.innerHTML = `<i class="op-flash"></i><div class="op-stage"><span class="rays"></span><span class="glow"></span>${chestHtml(t, true)}${sparks}</div><b class="op-title" id="opTitle">${list.length > 1 ? `Opening ${list.length} chests…` : `${esc(GK.CHESTS[t].name)}…`}</b><div class="pcards" id="prizes"></div><button type="button" class="btn go" id="opDone" hidden>Great!</button>`;
         document.body.appendChild(ov);
+        const hard = setTimeout(() => ov.classList.add("hard"), 700);
         const t0 = performance.now();
         let r;
-        try { r = await api("gkOpen", { chest: id }); } catch (e) { ov.remove(); toast(e.message); return; }
-        await new Promise(res => setTimeout(res, Math.max(0, 900 - (performance.now() - t0))));
-        ov.classList.add("open");
+        try { r = await api("gkOpen", { chest: id }); } catch (e) { clearTimeout(hard); ov.remove(); toast(e.message); return; }
+        await new Promise(res => setTimeout(res, Math.max(0, 1300 - (performance.now() - t0))));
+        clearTimeout(hard); ov.classList.add("open");
         const sum = { crowns: 0, stones: 0, stardust: 0 }, units = [];
         r.opened.forEach(o => { sum.crowns += o.crowns; sum.stones += o.stones; sum.stardust += (o.site && o.site.stardust) || 0; units.push(...o.units); });
-        const items = [`👑 +${fmt(sum.crowns)}`, sum.stones ? `✴️ +${sum.stones}` : "", sum.stardust ? `✨ +${sum.stardust}${LOCAL ? " (practice)" : ""}` : ""].filter(Boolean);
+        const cards = [`<div class="pc"><span class="big">👑</span><b>+${fmt(sum.crowns)}</b><small>crowns</small></div>`,
+            sum.stones ? `<div class="pc" style="--c:#ffb02e"><span class="big">✴️</span><b>+${sum.stones}</b><small>gatestones</small></div>` : "",
+            sum.stardust ? `<div class="pc" style="--c:#8fd8ff"><span class="big">✨</span><b>+${sum.stardust}</b><small>stardust${LOCAL ? " (practice)" : " · to your account"}</small></div>` : "",
+            ...units.map(u => { const c = cat[u.k]; return u.dup
+                ? `<div class="pc dup" style="--c:var(--${c.rarity})"><span class="tag">Got it already</span><img src="${img(u.k)}" alt=""><b>${esc(c.name)}</b><small>${[u.xp ? `+${fmt(u.xp)} XP` : "", u.crowns ? `👑 +${fmt(u.crowns)}${u.xp ? "" : " · it's at the top"}` : ""].filter(Boolean).join(" · ")}</small></div>`
+                : `<div class="pc new" style="--c:var(--${c.rarity})"><span class="tag">${RARITY[c.rarity]} · NEW!</span><img src="${img(u.k)}" alt=""><b>${esc(c.name)}</b><small>${c.type === "hero" ? "Hero" : "Troop"} · ${abIcon(c.ability.kind)} ${esc(c.ability.name)}</small></div>`; })].filter(Boolean);
         $("opTitle").textContent = r.opened.length > 1 ? `${r.opened.length} chests opened!` : `${GK.CHESTS[r.opened[0].t].name}!`;
-        $("prizes").innerHTML = items.map((x, i) => `<span class="prize" style="animation-delay:${(0.2 + i * 0.2).toFixed(2)}s">${x}</span>`).join("")
-            + units.map((u, i) => { const c = cat[u.k]; return `<div class="newu prize" style="--c:var(--${c.rarity});animation-delay:${(0.3 + (items.length + i) * 0.2).toFixed(2)}s"><img src="${img(u.k)}" alt=""><div><span class="tag">${RARITY[c.rarity]} · joins you!</span><b>${esc(c.name)}</b><small>${c.type === "hero" ? "Hero" : "Troop"} · ${abIcon(c.ability.kind)} ${esc(c.ability.name)}</small></div></div>`; }).join("");
-        const done = $("opDone"); done.hidden = false;
-        done.onclick = () => { ov.remove(); if (screen === "chests") renderChests(); else if (screen === "home") renderHome(); };
+        $("prizes").innerHTML = cards.join("");
+        [...$("prizes").children].forEach((el, i) => { el.style.animationDelay = `${(0.35 + i * 0.28).toFixed(2)}s`; });
+        const done = $("opDone");
+        const showDone = () => { clearTimeout(showDone.t); done.hidden = false; };
+        showDone.t = setTimeout(showDone, (350 + cards.length * 280 + 200));
+        ov.onclick = (e) => { if (e.target.closest("#opDone")) return; ov.classList.add("skip"); showDone(); };
+        done.onclick = () => { ov.remove(); if (screen === "chests") renderChests(); else if (screen === "home") renderHome(); else if (screen === "shop") renderShop(true); };
     }
     // 🧙 your units (and the ones still to find)
     function renderHeroes(keepScroll) {
@@ -648,13 +872,13 @@
     // 🧑‍🤝‍🧑 your squad for a level: 1–6 of your units
     function renderSquad(keepScroll) {
         screen = "squad"; document.body.classList.remove("playing");
-        const { L } = GK.levelInfo(pickFor), lvl = GK.level(cat, pickFor), boss = cat[lvl.waves[lvl.waves.length - 1].slice(-1)[0].k];
+        const { L } = GK.levelInfo(pickFor), lvl = GK.level(cat, pickFor), boss = GK.MONSTERS[lvl.boss];
         squadSel = squadSel.filter(id => myUnit(id));
         const picked = squadSel.map(myUnit), sug = GK.suggestedLevel(pickFor);
         const avg = picked.length ? Math.round(picked.reduce((s, u) => s + u.lv, 0) / picked.length) : 0;
         const list = sortUnits(me.units);
         show(`<div class="menu">
-            <div class="sq-top"><div class="sq-head"><button type="button" class="icon-btn" id="sqBack" aria-label="Back">←</button><h2>${esc(L.daily ? L.name : `Stage ${L.id} · ${L.name}`)}<small>${L.foes.map(f => FACTION_ICON[f] + " " + f).join(" & ")} · ${L.waves} waves · 👑 ${esc(boss.name)} at the end</small></h2>
+            <div class="sq-top"><div class="sq-head"><button type="button" class="icon-btn" id="sqBack" aria-label="Back">←</button><h2>${esc(L.daily ? L.name : `Stage ${L.id} · ${L.name}`)}<small>${L.lands.map(n => GK.CHAPTERS[n - 1].icon).join(" ")} · ${L.waves} waves · 👹 ${esc(boss.name)} at the end</small></h2>
                 <button type="button" class="btn go" id="goBtn"${picked.length ? "" : " disabled"}>⚔️ Defend</button></div>
             <div class="slots">${[...Array(GK.SQUAD).keys()].map(i => { const u = picked[i], c = u && cat[u.k]; return c ? `<button type="button" class="slot on" style="--c:var(--${c.rarity})" data-drop="${esc(u.id)}" aria-label="Drop ${esc(c.name)}"><img src="${img(u.k)}" alt=""><span class="lv">Lv ${u.lv}</span></button>` : `<div class="slot"></div>`; }).join("")}</div>
             <p class="sugg">Your squad ${picked.length}/${GK.SQUAD} · average <b class="${avg >= sug ? "ok" : "low"}">Lv ${avg}</b> · suggested Lv ${sug}+ — tap to add or drop · ⓘ to see one</p></div>
@@ -671,13 +895,16 @@
     }
     function helpSheet() {
         sheet(`<h2>🏯 How to play</h2>
-            <p>Enemies walk the road from the 🌀 portal to your 🏰 gate. Each one that gets through costs ❤️ (a 👑 boss: 5). Keep the gate through every wave.</p>
+            <p>Monsters walk the road from the 🌀 portal to your 🏰 gate — goblins, wolves, trolls, wraiths, dragons… Each one that gets through costs ❤️ (a 👹 boss: 5). Keep the gate through every wave.</p>
+            <p><b>👹 Monsters</b> have their own tricks: some 🪽 fly (melee units can't hold them), 👻 ghosts take half damage, some 💗 heal, 🫧 split, ♻️ rise again or 🕳️ burrow. Tap a stage to see its monsters; tap one for what it does. The 📖 Codex keeps every kind you've met.</p>
+            <p><b>💎 Drops:</b> now and then a monster drops something — tap it before it fades. Mostly 👑 and ✴️; now and then the site's ✨ 💗 🪙 (up to ✨ ${GK.DROP_CAPS.stardust}, 💗 ${GK.DROP_CAPS.hearts} and 🪙 ${GK.DROP_CAPS.tokens} a day).</p>
             <p><b>In a match:</b> tap one of your units at the bottom, then a glowing pad, to place it (💰 gold). Tap a placed unit to ⬆ upgrade it (▲2, ▲3) or sell it. Gold comes from enemies that fall and waves you clear; ⏭ calling the next wave early pays a little more.</p>
             <p><b>Abilities:</b> 🤖 Auto — your units use them by themselves. ✋ Manual — they wait, ready, until you tap them (at the bottom, or on the map). Switch all at the top, or one unit at a time.</p>
             <p><b>Your units:</b> matches give XP; spend 👑 crowns to turn it into levels. At level 30, 50, 70 and 90 a unit needs ✴️ gatestones to break through — each one gives it a ★ and a perk; at 100 it awakens (★★★★★). Merge units you don't need into one you do, for their XP.</p>
             <p><b>Rewards:</b> ★★★ (every ❤️ kept) pays the most; a defeat pays a little; leaving pays nothing. Clearing a stage for the first time pays more — and some send a new unit to join you (🎁). 📅 Today's map pays extra once a day.</p>
             <p><b>📜 Missions:</b> 5 a day and 5 a week, the same for everyone. Claim each one when it's done — and all five for a chest and the site's own 🪙 ✨ 💗, paid to your account.</p>
-            <p><b>🧰 Chests:</b> your first win each day always drops one; first clears and missions give better ones. Inside: 👑, ✴️ and sometimes a unit (🥇 Golden and 👑 Royal: always). The first ${GK.DUST_CHESTS} you open each day hold ✨ too.</p>
+            <p><b>🧰 Chests:</b> your first win each day always drops one; first clears and missions give better ones. Inside: 👑, ✴️ and sometimes a unit (🥇 Golden and 👑 Royal: always) — one you have already turns into XP for it, or 👑 once it's at the top level. The first ${GK.DUST_CHESTS} you open each day hold ✨ too.</p>
+            <p><b>🏆 Achievements</b> pay once per tier (the top ones in 🪙 too). <b>🛒 The shop</b> has 4 offers a day for 👑 — and turns your 🪙 into 👑 (1 🪙 = ${GK.TOKEN_CROWNS} 👑).</p>
             <p><b>60 stages in 6 lands</b> — tap a stage on the road to see its enemies before you fight. ⚔️ Battle plays your next one with your squad.</p>
             <div class="row"><button type="button" class="btn go" id="closeIt">Got it</button></div>`);
         $("closeIt").onclick = closeSheet;
@@ -691,19 +918,19 @@
         let r;
         try { r = await api("gkStart", { level: id, squad: squadSel }); } catch (e) { toast(e.message); return; }
         match = r.match; log = []; ending = false; lastResult = null;
-        st = GK.newGame(cat, match.level, match.squad);
+        st = GK.newGame(cat, match.level, match.squad, { salt: match.id, allow: match.allow });
         screen = "play"; document.body.classList.add("playing");
         selCard = null; selPad = null; paused = false; acc = 0;
         show(`<div id="play">
             <div class="w3-stage" id="stage"></div>
-            <div class="hud" id="hud"><span class="chip lives" id="hLives">❤️ 20</span><span class="chip" id="hGold">💰 0</span><span class="wave" id="hWave"></span>
+            <div class="hud" id="hud"><span class="chip lives" id="hLives">❤️ 20</span><span class="chip" id="hGold">💰 0</span><span class="chip loot" id="hLoot" hidden></span><span class="wave" id="hWave"></span>
                 <button type="button" class="mode-btn" id="modeBtn" aria-label="Abilities: auto or manual"></button><button type="button" class="icon-btn" id="speedBtn" aria-label="Speed">▶</button><button type="button" class="icon-btn" id="pauseBtn" aria-label="Pause">⏸</button></div>
             <div class="hint" id="hint"></div>
             <div class="dock" id="dock"></div>
         </div>`);
         if (view) { view.destroy(); view = null; }
         if (window.Warband3D && window.Warband3D.supported()) {
-            try { view = window.Warband3D.td($("stage"), { cat, map: st.L.map, theme: GK.CHAPTERS[(st.L.chapter || 1) - 1].theme, abilityIconOf: abIcon, onTap: tapPad, onLost: () => { toast("The 3D view stopped — reopen the level"); } }); }
+            try { view = window.Warband3D.td($("stage"), { cat, monsters: GK.MONSTERS, map: st.L.map, theme: GK.CHAPTERS[(st.L.chapter || 1) - 1].theme, abilityIconOf: abIcon, onTap: tapPad, dropIcon: (k) => GK.DROP_ICON[k] || "💎", onGrab: grabDrop, onLost: () => { toast("The 3D view stopped — reopen the level"); } }); }
             catch (e) { view = null; }
         }
         if (!view) $("stage").innerHTML = `<p class="note" style="padding-top:40vh">Gatekeepers needs WebGL (3D) — try another browser.</p>`;
@@ -715,6 +942,13 @@
     }
     // a move: made here now, and kept (with its tick) for the server to play again
     function move(m, ev) { const r = GK.input(cat, st, [st.tick, ...m], ev); log.push([st.tick, ...m]); return r; }
+    // 💎 you tapped a drop (gone already: nothing happens)
+    function grabDrop(id) {
+        if (!st || GK.over(st) || ending) return;
+        const ev = [];
+        try { move(["grab", id], ev); } catch (e) { return; }
+        showEvents(ev); hud();
+    }
     function insets() {
         if (!view) return;
         const hudR = $("hud").getBoundingClientRect(), dockR = $("dock").getBoundingClientRect();
@@ -748,6 +982,7 @@
         if (!$("hLives")) return;
         $("hLives").textContent = `❤️ ${st.lives}`;
         $("hGold").textContent = `💰 ${st.gold}`;
+        const lt = $("hLoot"); if (lt) { const txt = Object.keys(st.got).filter(k => st.got[k] > 0).map(k => `${GK.DROP_ICON[k]} ${fmt(st.got[k])}`).join(" "); if (lt.textContent !== txt) lt.textContent = txt; lt.hidden = !txt; }
         $("hWave").innerHTML = st.wave ? `🌊 <b>${st.wave}</b>/${st.L.waves.length}` : `<b>${st.L.waves.length}</b> waves`;
         const mb = $("modeBtn"), mh = st.auto ? `🤖<span class="t"> Auto</span>` : `✋<span class="t"> Manual</span>`;
         if (mb.innerHTML !== mh) { mb.innerHTML = mh; mb.classList.toggle("manual", !st.auto); }
@@ -878,8 +1113,9 @@
         const L = st.L, res = r.result, rw = r.rewards, won = res.won;
         const nextN = !L.daily && won && L.id < GK.STAGES.length ? L.id + 1 : null;
         const squadXp = match.squad.map(s => { const u = myUnit(s.id), c = cat[s.k]; return `<div style="--c:var(--${c.rarity})"><img src="${img(s.k)}" alt="">${(r.ready || []).includes(s.id) ? `<span class="rd">⬆</span>` : ""}+${fmt(rw.xp)} XP${u ? "" : ""}</div>`; }).join("");
-        const news = (rw.units || []).map(x => { const c = cat[x.k]; return `<div class="newu" style="--c:var(--${c.rarity})"><img src="${img(x.k)}" alt=""><div><span class="tag">NEW · joins you!</span><b>${esc(c.name)}</b><small>${RARITY[c.rarity]} ${c.type === "hero" ? "hero" : "troop"} · ${abIcon(c.ability.kind)} ${esc(c.ability.name)}</small></div></div>`; }).join("");
-        const loot = `<div class="loot"><span>👑 +${fmt(rw.crowns)}</span>${rw.stones ? `<span>✴️ +${rw.stones}</span>` : ""}${rw.first ? `<span>🎉 First clear</span>` : ""}${rw.dailyPaid ? `<span>📅 Today's reward</span>` : ""}</div>`;
+        const news = (rw.units || []).map(x => { const c = cat[x.k]; return x.dup ? `<div class="newu" style="--c:var(--${c.rarity})"><img src="${img(x.k)}" alt=""><div><span class="tag">Got it already</span><b>${esc(c.name)}</b><small>${[x.xp ? `+${fmt(x.xp)} XP for yours` : "", x.crowns ? `👑 +${fmt(x.crowns)}` : ""].filter(Boolean).join(" · ")}</small></div></div>` : `<div class="newu" style="--c:var(--${c.rarity})"><img src="${img(x.k)}" alt=""><div><span class="tag">NEW · joins you!</span><b>${esc(c.name)}</b><small>${RARITY[c.rarity]} ${c.type === "hero" ? "hero" : "troop"} · ${abIcon(c.ability.kind)} ${esc(c.ability.name)}</small></div></div>`; }).join("");
+        const dk = Object.keys(rw.drops || {}).filter(k => rw.drops[k] > 0);
+        const loot = `<div class="loot"><span>👑 +${fmt(rw.crowns)}</span>${rw.stones ? `<span>✴️ +${rw.stones}</span>` : ""}${dk.length ? `<span>💎 ${dk.map(k => `${GK.DROP_ICON[k]} +${fmt(rw.drops[k])}`).join(" ")}${LOCAL && dk.some(k => GK.DROP_SITE.includes(k)) ? " (practice)" : ""}</span>` : ""}${rw.first ? `<span>🎉 First clear</span>` : ""}${rw.dailyPaid ? `<span>📅 Today's reward</span>` : ""}</div>`;
         const chest = rw.chest ? `<div class="gotchest" id="gotChest">${chestHtml(rw.chest.t)}<div><b>${esc(GK.CHESTS[rw.chest.t].name)}!</b><small>Open it now — or later in 🧰 Chests</small></div></div>` : rw.chestFull ? `<p class="note">🧰 Your chests are full (${GK.MAX_CHESTS}) — open some to get more</p>` : "";
         const mis = (r.missions || []).map(m => `<div class="misdone">📜 ${m.kind === "w" ? "Weekly" : "Daily"} mission done: ${esc(GK.MISSIONS[m.k].text(m.n))} — claim it in 📜 Missions</div>`).join("");
         $("sheetBg").dataset.stay = "1";
@@ -901,7 +1137,7 @@
 
     /* ---------------- taps ---------------- */
     function back() {
-        if (screen === "squad" || screen === "heroes" || screen === "missions" || screen === "chests") { renderHome(); return; }
+        if (["squad", "heroes", "missions", "chests", "codex", "ach", "shop"].includes(screen)) { renderHome(); return; }
         if (screen === "unit") { dropPreview(); renderUnit.from === "squad" ? renderSquad() : renderHeroes(); return; }
         if (inApp) { try { window.parent.postMessage({ kih: "keepClose" }, location.origin); return; } catch (e) { } }
         location.href = "games.html";
@@ -933,6 +1169,17 @@
         const cl = t.closest("[data-claim]"); if (cl) return busy(async () => { const r = await api("gkClaim", { kind: mtab, i: Number(cl.dataset.claim) }); renderMissions(); claimedSheet(r.claimed); });
         if (t.closest("#allBtn")) return busy(async () => { const r = await api("gkClaim", { kind: mtab, i: "all" }); renderMissions(); claimedSheet(r.claimed); });
         const cs = t.closest("[data-chest]"); if (cs) return openChests(cs.dataset.chest);
+        const ctt = t.closest("[data-chestt]"); if (ctt) { const c = me.chests.find(x => x.t === ctt.dataset.chestt); if (c) openChests(c.id); return; }
+        const od = t.closest("[data-odds]"); if (od) return oddsSheet(od.dataset.odds);
+        if (t.closest("#codexBtn")) return renderCodex();
+        if (t.closest("#achBtn")) return renderAch();
+        if (t.closest("#shopBtn") || t.closest("#toShop")) return renderShop();
+        const mo = t.closest("[data-mon]"); if (mo) return monSheet(mo.dataset.mon);
+        const ac = t.closest("[data-ach]"); if (ac) return busy(async () => { const r = await api("gkAch", { a: ac.dataset.ach }); renderAch(true); claimedSheet(r.claimed); });
+        if (t.closest("#achAll")) return busy(async () => { const r = await api("gkAch", { a: "all" }); renderAch(true); claimedSheet(r.claimed); });
+        const bu = t.closest("[data-buy]"); if (bu) return buyOffer(Number(bu.dataset.buy));
+        if (t.closest("#cvMinus") || t.closest("#cvPlus")) { $("cvN").value = Math.max(1, Math.min(10000, cvN() + (t.closest("#cvPlus") ? 1 : -1))); return cvUpd(); }
+        if (t.closest("#cvGo")) return convertSheet();
         if (t.closest("#openAll")) return openChests("all");
         const uf = t.closest("[data-uf]"); if (uf) { ufilter = uf.dataset.uf; return renderHeroes(true); }
         const ms = t.closest("[data-missing]"); if (ms) return missingSheet(ms.dataset.missing);
@@ -963,8 +1210,8 @@
         get st() { return st; }, get cat() { return cat; }, get view() { return view; }, get screen() { return screen; }, get me() { return me; }, get log() { return log; }, get match() { return match; }, get result() { return lastResult; }, get squadSel() { return squadSel; },
         run(n) { for (let i = 0; i < n && st && st.phase === "wave"; i++) tickOnce(); return st && st.phase; },
         freeze(on) { paused = !!on; if (!on) lastMs = performance.now(); }, // (the clock stopped, with no ⏸ sheet over the screen)
-        home: () => renderHome(), tapPad, tapCard, endLevel, api, stageSheet, battle, openChests, missions: () => renderMissions(), chests: () => renderChests(), get demo() { return demo; }, get land() { return land; },
-        grant(x) { if (!LOCAL) return; const p = GK.cleanAccount(JSON.parse(localStorage.getItem(LKEY) || "null")); Object.keys(x).forEach(k => { if (k === "xp") p.units.forEach(u => { u.xp += x.xp; }); else if (k === "units") x.units.forEach(kk => GK.addUnit(p, kk)); else if (k === "stars") Object.assign(p.stars, x.stars); else if (k === "chests") x.chests.forEach(t => GK.addChest(p, t)); else if (k === "missions") { GK.rollQuests(p, Date.now()); ["d", "w"].forEach(kind => GK.missionsFor(kind, p.q[kind].key).forEach((m, i) => { p.q[kind].p[i] = m.n; })); } else p[k] = (p[k] || 0) + x[k]; }); localStorage.setItem(LKEY, JSON.stringify(p)); me = GK.view(p); }
+        home: () => renderHome(), tapPad, tapCard, endLevel, api, stageSheet, battle, openChests, missions: () => renderMissions(), chests: () => renderChests(), codex: () => renderCodex(), ach: () => renderAch(), shop: () => renderShop(), monSheet, grabDrop, get bal() { return bal; }, get snaps() { return snaps; }, get demo() { return demo; }, get land() { return land; },
+        grant(x) { if (!LOCAL) return; const p = GK.cleanAccount(JSON.parse(localStorage.getItem(LKEY) || "null")); Object.keys(x).forEach(k => { if (k === "xp") p.units.forEach(u => { u.xp += x.xp; }); else if (k === "units") x.units.forEach(kk => GK.addUnit(p, kk)); else if (k === "stars") Object.assign(p.stars, x.stars); else if (k === "chests") x.chests.forEach(t => GK.addChest(p, t)); else if (k === "stats" || k === "codex") Object.keys(x[k]).forEach(s => { p[k][s] = (p[k][s] | 0) + x[k][s]; }); else if (k === "missions") { GK.rollQuests(p, Date.now()); ["d", "w"].forEach(kind => GK.missionsFor(kind, p.q[kind].key).forEach((m, i) => { p.q[kind].p[i] = m.n; })); } else p[k] = (p[k] || 0) + x[k]; }); localStorage.setItem(LKEY, JSON.stringify(p)); me = GK.view(p); }
     };
 
     (async () => {
