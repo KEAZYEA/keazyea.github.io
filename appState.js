@@ -70,14 +70,14 @@ const storage = getStorage(app);
 const googleProvider = new GoogleAuthProvider();
 
 const ADMIN_UID = "Ts92RY0ipMYDRJa2s5toQfDYxtp1"; // your uid — only this account can use admin.html
-/* 🛠️ The Keep, closed for maintenance (2026-12): only your account (ADMIN_UID) can open it — everyone else
-   sees "Sorry — under maintenance". To open it to everyone again: KEEP_OPEN = true. (A notice in the page —
-   it keeps players out; the Keep pays out nothing real, so that's all it needs.) */
-const KEEP_OPEN = false;
-/* 🔒 🏯 Gatekeepers, not open yet: only your account (ADMIN_UID) sees its card and can play it — everyone else
-   gets "coming soon". To open it to everyone: GATEKEEPERS_OPEN = true, and GK_OPEN in api/_gatekeepers.js
-   (the server refuses everyone else too). */
-const GATEKEEPERS_OPEN = false;
+/* 🛠️ The Keep: open to everyone again (2026-12-17). To close it for maintenance: KEEP_OPEN = false — then only your
+   account (ADMIN_UID) can open it, everyone else sees "Sorry — under maintenance". (A notice in the page — it keeps
+   players out; the Keep pays out nothing real, so that's all it needs.) */
+const KEEP_OPEN = true;
+/* 🔓 🏯 Gatekeepers: open to everyone (2026-12-17). To close it: GATEKEEPERS_OPEN = false — then only your account
+   (ADMIN_UID) sees its card and can play it, everyone else gets "coming soon" — and GK_OPEN = false in
+   api/_gatekeepers.js (the server refuses everyone else too). */
+const GATEKEEPERS_OPEN = true;
 // Same Vercel API store.html calls. Only when the site is run on your own
 // computer (localhost) can it point somewhere else, to try a test deployment
 // of the API before it goes live: localStorage.setItem("kih_api_base", "<url>").

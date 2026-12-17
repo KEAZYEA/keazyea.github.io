@@ -1343,8 +1343,8 @@ describe("📱 a phone held sideways · ⬅ leaving keeps everything · 🛠️ 
         assert.match(page, /function leaveKeep\(\) \{ bankTrip\(\); keepVit\(\); writeSave\(save\); cloudNow\(\); goBack\(\); \}/);
         assert.match(page, /if \(document\.hidden\) \{ if \(typeof keepVit === "function" && G && !G\.over\) \{ bankTrip\(\); keepVit\(\); \} cloudNow\(\); \}/);
     });
-    test("🛠️ under maintenance: only the owner's account (ADMIN_UID) gets in; everyone else gets the notice — on Games and from the link", () => {
-        assert.match(app, /const KEEP_OPEN = false;/, "closed for now");
+    test("🛠️ the maintenance switch (KEEP_OPEN): open — everyone; closed — only the owner's account (ADMIN_UID), everyone else gets the notice, on Games and from the link", () => {
+        assert.match(app, /const KEEP_OPEN = true;/, "open to everyone again (2026-12-17) — false closes it for maintenance");
         // the check: in AppState, where the signed-in user is known (outside it, it couldn't see them — it threw, and kept even the owner out)
         const fnAt = app.indexOf("function canPlayKeep()"), scopeAt = app.indexOf("const AppState = (function () {"), userAt = app.indexOf("let currentUser = null;", scopeAt);
         assert.ok(scopeAt >= 0 && userAt > scopeAt && fnAt > userAt, "canPlayKeep sits inside AppState, after currentUser");

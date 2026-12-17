@@ -1039,21 +1039,23 @@ describe("💎 drops, units you have already, 🏆 achievements, 🛒 the shop, 
 
 describe("🏯 on the server (api/games.js → api/_gatekeepers.js): your account, and every match played again", () => {
     let db;
-    // (🔒 not open yet: only the owner's account plays — so these play as the owner)
+    // (these play as the owner's account; 🔓 open to everyone since 2026-12-17 — see the first test)
     const ME = ADMIN_UID, KEY = "gkPlayers/" + ME;
     const act = (body, token = "admin-token") => call("games.js", { token, body });
     const doc = () => GK.cleanAccount(JSON.parse(db._data.get(KEY).data));
     const backdate = (ms) => { const d = db._data.get(KEY), p = JSON.parse(d.data); p.match.at -= ms; db._data.set(KEY, { ...d, data: JSON.stringify(p) }); };
     beforeEach(() => { db = memoryFirestore(); db._data.set("users/" + ME, { name: "Ezra" }); db._data.set("users/player1", { name: "Mo" }); state.db = db; });
-    test("🔒 not open yet: anyone but the owner is refused, whatever they ask — nothing kept for them", async () => {
+    test("🔓 open to everyone (2026-12-17): any signed-in player gets their own account — and the lock is still there to close it again", async () => {
         const GKS = require("../api/_gatekeepers.js");
-        assert.equal(GKS.GK_OPEN, false);
-        for (const action of GKS.GK_ACTIONS) {
-            const r = await act({ action, k: GK.STARTERS[0], level: 1, squad: ["u1"], matchId: "abc", log: [], unit: "u1", fodder: ["u2"] }, "player-token");
-            assert.equal(r.status, 403, action); assert.match(r.body.error, /isn't open yet/);
-        }
-        assert.ok(![...db._data.keys()].some(k => k.startsWith("gkPlayers/")), "nothing saved");
-        assert.equal((await act({ action: "gkGet" })).status, 200, "the owner gets in");
+        assert.equal(GKS.GK_OPEN, true);
+        const g = await act({ action: "gkGet" }, "player-token");
+        assert.equal(g.status, 200, "a player (not the owner) gets in");
+        const p = await act({ action: "gkPick", k: GK.STARTERS[0] }, "player-token");
+        assert.equal(p.status, 200); assert.equal(p.body.me.starter, GK.STARTERS[0]);
+        assert.ok(db._data.has("gkPlayers/player1") && !db._data.has(KEY), "their own account — not the owner's");
+        assert.equal((await act({ action: "gkGet" })).status, 200, "the owner too");
+        const src = require("fs").readFileSync(require("path").join(__dirname, "..", "api/_gatekeepers.js"), "utf8");
+        assert.match(src, /if \(!GK_OPEN && uid !== ADMIN_UID\) throw new HttpError\(403, "Gatekeepers isn't open yet\."\);/, "GK_OPEN = false closes it to all but the owner");
     });
     test("signed in only; a new account has no hero yet — then you pick one", async () => {
         assert.equal((await call("games.js", { body: { action: "gkGet" } })).status, 401);
@@ -1256,8 +1258,8 @@ test("🎮 Games → ⚔️ Adventures opens it full screen, like Warband; its p
     assert.match(app, /const gatekeepers = \(action, payload\) => callGamesApi\(action, payload \|\| \{\}\);/);
     assert.match(app, /warbandBoard, gatekeepers, gamesPing,/);
     assert.match(api, /if \(GK_ACTIONS\.includes\(body\.action\)\) \{ result = await gkAction\(body\.action, db, await verifyCaller\(admin, req, true, body\), body, now, \{ HttpError, assertNotBanned \}\); break; \}/);
-    // 🔒 not open yet: the card only for the owner; the page (practice too) lets only the owner in
-    assert.match(app, /const GATEKEEPERS_OPEN = false;/);
+    // 🔓 open to everyone (2026-12-17); GATEKEEPERS_OPEN = false: the card only for the owner, the page (practice too) lets only the owner in
+    assert.match(app, /const GATEKEEPERS_OPEN = true;/);
     assert.match(app, /function canPlayGatekeepers\(\) \{ const u = currentUser; return GATEKEEPERS_OPEN \|\| \(!!u && u\.uid === ADMIN_UID\); \}/);
     assert.match(app, /canPlayKeep, canPlayGatekeepers,/);
     assert.match(games, /id="gkCard" hidden>/);
