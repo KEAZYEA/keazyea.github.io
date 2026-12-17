@@ -65,7 +65,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     const VERSION = 3; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime)
-    const PLAYERS = 8, START_HP = 100, BENCH = 9, SHOP = 5, MAX_LEVEL = 9, MAX_ROUNDS = 30, START_LEVEL = 3, START_GOLD = 10;
+    const PLAYERS = 8, START_HP = 100, BENCH = 9, SHOP = 7, MAX_LEVEL = 9, MAX_ROUNDS = 30, START_LEVEL = 3, START_GOLD = 10;
     const COLS = 7, ROWS = 4; // your half of the board (the fight's board is 8 × 7)
     const COST = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
     const POOL = { 1: 29, 2: 22, 3: 18, 4: 12, 5: 10 }; // copies of each unit, shared by all 8
@@ -340,7 +340,7 @@
             p.rolls = 0;
             // 🔒 a locked shop keeps what's left in it; what was bought from it is filled again
             const fresh = rollShop(cat, st, p.id, 0);
-            p.shop = p.locked && st.round > 1 && p.shop.length ? p.shop.map((k, i) => k || fresh[i] || null) : fresh;
+            p.shop = p.locked && st.round > 1 && p.shop.length ? fresh.map((f, i) => p.shop[i] || f || null) : fresh; // (SHOP cards: a shop locked when it had fewer grows to SHOP)
         });
         // 🏕️ a rest stage: everyone against the same camp; otherwise the pairs
         st.rest = isRest(st.round);
