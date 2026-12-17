@@ -15,6 +15,8 @@
      upgrades it (▲2, ▲3) or sells it back (60%). Kills and cleared waves pay gold; calling a wave early
      pays a little more.
    - Enemies walk the road; each one that reaches the gate costs ❤️ (a boss: 5). 0 ❤️: the level's lost.
+     Some stages have more than one road in: a second (or third) comes in from the top or bottom and joins the
+     first. 🪽 Flying monsters go over the road: only 🏹 ranged units and the units that fly themselves can hit them.
      Clear every wave: ★★★ with every ❤️ left, ★★ with 15+, ★ otherwise.
    - Each unit has its own ability on a countdown. 🤖 Auto: it uses it by itself; ✋ Manual: it waits, ready,
      until you tap it. Ranged units shoot far; melee units reach only the road beside them, but hit harder
@@ -49,11 +51,15 @@
     const VERSION = 2;
     // 🔄 which update of this file it is: gatekeepers.html checks it (a browser can keep an old copy for a while
     // after an update). Raise it — and the page's BUILD — whenever the page needs something new from here.
-    const BUILD = 3;
+    const BUILD = 4;
     const COLS = 13, ROWS = 7, TPS = 10;          // the map, in tiles; ticks a second
     const START_LIVES = 20, SQUAD = 6, START_GOLD = 250, DAILY_GOLD = 270;
     const TIER_MULT = [0, 1, 1.8, 3.24];          // a unit's damage at ▲1, ▲2, ▲3 (upgraded in the match)
     const RANGE = { Ranged: 2.6, Melee: 1.55 };   // in tiles (melee: the road beside its pad, corners too)
+    // 🪽 the units that fly themselves: they can hit 🪽 flying monsters even up close (a ranged unit always can)
+    const SKY = ["boneDragon", "dragonRider", "flyingMonster", "phoenix", "windElemental"];
+    const flies = (c) => !!c && SKY.includes(c.key);
+    const hitsAir = (c) => !!c && (c.attack === "Ranged" || flies(c));
     const placeCost = (c) => 50 + 15 * c.cost;    // 65 (a common) … 125 (a mythic)
     const r5 = (n) => Math.round(n / 5) * 5;
     const upgradeCost = (c, tier) => (tier === 1 ? r5(placeCost(c) * 1.2) : tier === 2 ? r5(placeCost(c) * 2.2) : null); // ▲1 → ▲2, ▲2 → ▲3
@@ -144,6 +150,8 @@
     const HP_STEP = 0.27, SUGG_STEP = 2;   // (stages 31–60: how much tougher each is; the level suggested for it)
     // how tough a stage's enemies are (tuned with the campaign bot: a player levelling as they go can clear them)
     // (after stage 30: a steady climb — your units' levels and breakthroughs keep up with it)
+    // 🛣️ how many roads come in: one at first; from stage 5, every third stage two; two late ones three
+    const roadsOf = (n) => (n < 5 || n % 3 !== 2 ? 1 : n > 35 && n % 9 === 8 ? 3 : 2);
     const stageHp = (n) => Math.round(100 * (n <= 30 ? 1 + 0.11 * (n - 1) + 0.0035 * (n - 1) * (n - 1) : 7.1336 + HP_STEP * (n - 30))) / 100;
     const STAGES = STAGE_LIST.map((name, i) => {
         const n = i + 1, chapter = Math.floor(i / PER_LAND) + 1;
@@ -153,6 +161,7 @@
             waves: Math.min(12, 6 + Math.floor(i / 4)),
             turns: Math.min(5, 2 + ((n * 7) % 3) + (n > 20 ? 1 : 0)),
             pads: Math.max(9, 12 - Math.floor(i / 7)),
+            roads: roadsOf(n),
             hp: stageHp(n)
         };
     });
@@ -165,7 +174,11 @@
     /* ---------------- a map: the road, and the pads beside it ---------------- */
     // The road runs left to right, turning up or down `turns` times (never back on itself, never touching
     // itself); pads are the tiles beside it that can reach the most road, no two side by side.
-    function makeMap(seed, turns, padCount) {
+    // 🛣️ roads > 1: each more one comes straight in from the top or the bottom edge, down (or up) one column, and
+    // joins the first where it runs straight (never beside another one). Its own random numbers, so a one-road map
+    // is just as it was. map.roads: each road's way in to the gate (0: the first); map.tiles: every road tile.
+    const JOIN_TAIL = 0.45;
+    function makeMap(seed, turns, padCount, roads) {
         const r = rng("map:" + seed);
         // the columns it turns at: 1 … COLS-3, at least 2 apart
         const cols = [];
@@ -185,12 +198,37 @@
                 while (row !== to) { row += step; path.push([c, row]); }
             }
         }
-        const onRoad = new Set(path.map(([c, rr]) => c + "," + rr));
-        const reach = (c, rr, R) => path.filter(([pc, pr]) => Math.hypot(pc - c, pr - rr) <= R).length;
+        const side = [];
+        if ((roads | 0) > 1) {
+            const r2 = rng("roads:" + seed), ok = [];
+            const colOf = (c) => path.filter(p => p[0] === c);
+            const down = (m, ra, from) => { const t = []; if (from === "top") for (let y = 0; y < ra; y++) t.push([m, y]); else for (let y = ROWS - 1; y > ra; y--) t.push([m, y]); return t; };
+            // (2+ tiles long, and nowhere beside the first but where they meet)
+            const clear = (tiles, ra) => tiles.length >= 2 && tiles.every(([c, y]) => !path.some(([pc, pr]) => pr !== ra && Math.abs(pc - c) <= 1 && Math.abs(pr - y) <= 1));
+            // (where they meet: far enough from the gate that most of the way is the same road — a road that met the first
+            // just before the gate would let half of them walk straight in)
+            const way = routeOf(path), farEnough = (m, ra) => way.length - way.routeAt[path.findIndex(p => p[0] === m && p[1] === ra) + 1] >= JOIN_TAIL * way.length;
+            for (let m = 2; m <= COLS - 3; m++) {
+                const col = colOf(m);
+                if (col.length !== 1) continue; // (the first crosses that column, not runs along it)
+                const ra = col[0][1];
+                if (!farEnough(m, ra)) continue;
+                ["top", "bottom"].forEach(from => { const tiles = down(m, ra, from); if (clear(tiles, ra)) ok.push({ m, ra, from, tiles }); });
+            }
+            for (let k = 1; k < roads && ok.length; k++) {
+                const o = ok.splice(Math.floor(r2() * ok.length), 1)[0];
+                side.push({ from: o.from, col: o.m, join: path.findIndex(p => p[0] === o.m && p[1] === o.ra), tiles: o.tiles });
+                for (let i = ok.length - 1; i >= 0; i--) if (Math.abs(ok[i].m - o.m) <= 2) ok.splice(i, 1); // (never side by side)
+            }
+            side.sort((a, b) => a.col - b.col);
+        }
+        const all = path.concat(...side.map(s => s.tiles));
+        const onRoad = new Set(all.map(([c, rr]) => c + "," + rr));
+        const reach = (c, rr, R) => all.filter(([pc, pr]) => Math.hypot(pc - c, pr - rr) <= R).length;
         const cand = [];
         for (let c = 0; c < COLS; c++) for (let rr = 0; rr < ROWS; rr++) {
             if (onRoad.has(c + "," + rr)) continue;
-            if (!path.some(([pc, pr]) => Math.abs(pc - c) <= 1 && Math.abs(pr - rr) <= 1)) continue; // beside the road (corners too)
+            if (!all.some(([pc, pr]) => Math.abs(pc - c) <= 1 && Math.abs(pr - rr) <= 1)) continue; // beside the road (corners too)
             cand.push({ c, r: rr, score: reach(c, rr, RANGE.Ranged) * 10 + reach(c, rr, RANGE.Melee) * 4 + r() });
         }
         cand.sort((a, b) => b.score - a.score);
@@ -201,19 +239,28 @@
             pads.push([p.c, p.r]);
         });
         pads.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-        return { cols: COLS, rows: ROWS, path, pads, ...routeOf(path) };
+        const main = routeOf(path);
+        // each more road: in from its edge, down its column, then on along the first from where they meet (tail: how
+        // far that is from the gate — from there on, it's the same road)
+        const more = side.map(s => {
+            const way = routeOf(s.tiles.concat(path.slice(s.join)), [s.col, s.from === "top" ? -1.5 : ROWS + 0.5]);
+            return { ...way, from: s.from, col: s.col, tiles: s.tiles, tail: way.length - way.routeAt[s.tiles.length + 1] };
+        });
+        return { cols: COLS, rows: ROWS, path, pads, ...main, roads: [{ ...main, from: "left", tail: Infinity }, ...more], tiles: all };
     }
-    // the way the enemies walk: from just off the left edge, along the road's tiles, into the gate
-    function routeOf(path) {
+    // the way the enemies walk: from just off the left edge (or `start`), along the road's tiles, into the gate
+    function routeOf(path, start) {
         const first = path[0], end = path[path.length - 1];
-        const pts = [[-1.5, first[1]], ...path.map(p => [p[0], p[1]]), [COLS + 0.4, end[1]]];
+        const pts = [start || [-1.5, first[1]], ...path.map(p => [p[0], p[1]]), [COLS + 0.4, end[1]]];
         const at = [0];
         for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
         return { route: pts, routeAt: at, length: at[at.length - 1] };
     }
-    // where on the map (in tiles) something is, `d` tiles down the road
-    function posAt(map, d) {
-        const P = map.route, A = map.routeAt;
+    // a road of a map (0: the first; a map from before there were more: just its own)
+    const roadOf = (map, ri) => (ri && map.roads && map.roads[ri]) || map;
+    // where on the map (in tiles) something is, `d` tiles down its road (ri: which road)
+    function posAt(map, d, ri) {
+        const R = roadOf(map, ri), P = R.route, A = R.routeAt;
         if (d <= 0) return [P[0][0], P[0][1]];
         for (let i = 1; i < P.length; i++) {
             if (d <= A[i]) { const k = (d - A[i - 1]) / (A[i] - A[i - 1]); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; }
@@ -230,7 +277,7 @@
         regen: { icon: "💚", name: "Regenerates", desc: "Heals 1.2% of its HP every second." },
         revive: { icon: "♻️", name: "Rises again", desc: "Falls once, then gets back up with 40% of its HP." },
         split: { icon: "🫧", name: "Splits", desc: "Bursts into two little ones when it falls." },
-        flying: { icon: "🪽", name: "Flies", desc: "Melee units can't hold it, and helpers can't block it." },
+        flying: { icon: "🪽", name: "Flies", desc: "Over the road: only 🏹 ranged units and units that fly themselves can hit it — and helpers can't block it." },
         ghost: { icon: "👻", name: "Ghostly", desc: "Takes half damage from attacks — abilities hit it in full." },
         healer: { icon: "💗", name: "Healer", desc: "Every 4 seconds heals the monsters near it by 10%." },
         steadfast: { icon: "🪨", name: "Steadfast", desc: "Can't be stunned or scared off; slows last half as long." },
@@ -245,6 +292,7 @@
         goblin: M_("Goblin", "👺", 1, 1, 330, 14, 1.05, [], "Small, green and greedy — there are always more of them."),
         wolf: M_("Grey Wolf", "🐺", 1, 1, 290, 12, 1.35, ["fast"], "Hunts in packs along the forest roads."),
         boar: M_("Tusk Boar", "🐗", 1, 2, 520, 22, 0.95, ["charge"], "Wound it and it charges."),
+        duskBat: M_("Dusk Bat", "🦇", 1, 3, 380, 10, 1.2, ["flying"], "Swoops out of the trees at nightfall."),
         goblinShaman: M_("Goblin Shaman", "🧙", 1, 2, 420, 14, 0.95, ["healer"], "Mutters spells that close its friends' wounds."),
         forestSpider: M_("Thicket Spider", "🕷️", 1, 3, 560, 18, 1.0, ["split"], "Carries its young on its back.", { split: "spiderling" }),
         troll: M_("Moss Troll", "🧌", 1, 3, 820, 26, 0.8, ["regen"], "Its wounds knit shut while you watch."),
@@ -273,6 +321,7 @@
         mummy: M_("Mummy", "🧟", 4, 2, 520, 18, 0.85, ["revive"], "Wrapped for the grave — and not staying there."),
         scorpion: M_("Giant Scorpion", "🦂", 4, 3, 700, 30, 0.95, ["burrow"], "Vanishes under the sand, then comes up further on."),
         dustWraith: M_("Dust Wraith", "🌪️", 4, 3, 580, 14, 1.1, ["ghost"], "A sandstorm that walks."),
+        duneWyvern: M_("Dune Wyvern", "🐉", 4, 3, 640, 22, 1.05, ["flying"], "Rides the hot winds over the dunes."),
         sandWorm: M_("Sand Worm", "🪱", 4, 4, 1050, 28, 0.85, ["burrow"], "Swims through the dunes like water."),
         sandGolem: M_("Sandstone Golem", "🗿", 4, 5, 1250, 42, 0.7, ["steadfast"], "Carved from the desert's old temples."),
         scorpionQueen: M_("The Scorpion Queen", "🦂", 4, 5, 1150, 38, 0.75, ["burrow", "summoner"], "Her brood of scarabs swarms out wherever she surfaces.", { boss: true, summon: "scarab" }),
@@ -310,7 +359,10 @@
     const REGEN = 0.012, HEAL_EVERY = 4 * TPS, HEAL_R = 1.5, HEAL_PART = 0.1, SUMMON_EVERY = 7 * TPS, BURROW_EVERY = 6 * TPS, BURROW_FOR = Math.round(1.5 * TPS);
     const REVIVE_PART = 0.4, SPLIT_GAP = 0.15;
     // how tough each land's monsters are, on top of the stage's own toughness (tuned with the campaign bot)
-    const LAND_HP = [1, 0.95, 0.8, 0.9, 0.9, 0.82];
+    const LAND_HP = [1, 0.95, 0.8, 0.9, 0.9, 0.78];
+    // … and with more than one road in (they're split between them, and the ones on a new road miss the units along
+    // the first): each a little less tough (1 road, 2, 3)
+    const ROAD_HP = [1, 0.8, 0.7];
 
     /* ---------------- the waves ---------------- */
     // the monsters a level can send: its lands' (not the little ones, not the bosses) up to its top tier; its boss: the
@@ -319,11 +371,14 @@
         const all = MON_KEYS.map(k => MONSTERS[k]).filter(m => lands.includes(m.land) && !m.boss && !m.child).sort((a, b) => a.tier - b.tier || (a.key < b.key ? -1 : 1));
         const troops = all.filter(m => m.tier <= top);
         const named = n == null || n % PER_LAND === 0;
-        const boss = named ? landBoss(lands[0]) : all.filter(m => m.tier <= top + 1).sort((a, b) => b.tier - a.tier || b.hp - a.hp || (a.key < b.key ? -1 : 1))[0];
+        // (a 👑 champion walks: one of the toughest on the ground — a flying one, six times as tough, only your ranged could fight)
+        const boss = named ? landBoss(lands[0]) : all.filter(m => m.tier <= top + 1 && !has(m, "flying")).sort((a, b) => b.tier - a.tier || b.hp - a.hp || (a.key < b.key ? -1 : 1))[0];
         return { troops: troops.length ? troops : all.slice(0, 2), boss };
     }
-    // each wave: when each enemy comes out (its tick, from the wave's start) and how tough it is
-    function makeWaves(cat, seed, L) {
+    // each wave: when each enemy comes out (its tick, from the wave's start), how tough it is, and its road (r: taking
+    // turns, with more than one; the boss on the first)
+    function makeWaves(cat, seed, L, roads) {
+        const nr = Math.max(1, roads | 0);
         const r = rng("waves:" + seed), { troops, boss } = foesOf(L.lands, L.top, L.daily ? null : L.id);
         const out = [];
         for (let w = 1; w <= L.waves; w++) {
@@ -334,15 +389,15 @@
             const pool2 = pool.length ? pool : troops;
             const n = 5 + w + Math.floor(Math.min(L.hp, 3) * 2);
             const kinds = [pick(r, pool2), pick(r, pool2)];
-            const hpMul = 0.3 * L.hp * Math.pow(1.12, w - 1) * LAND_HP[L.lands[0] - 1];
+            const hpMul = 0.3 * L.hp * Math.pow(1.12, w - 1) * LAND_HP[L.lands[0] - 1] * ROAD_HP[nr - 1];
             const list = [];
             let t = 0;
             for (let i = 0; i < n; i++) {
                 const c = i < Math.ceil(n / 2) ? kinds[0] : kinds[1];
-                list.push({ at: t, k: c.key, hp: Math.max(20, Math.round(c.hp * hpMul)), boss: false, mul: hpMul });
+                list.push({ at: t, k: c.key, hp: Math.max(20, Math.round(c.hp * hpMul)), boss: false, mul: hpMul, r: i % nr });
                 t += c.spd < 0.85 ? 13 : c.spd > 1.2 ? 8 : 10;
             }
-            if (last) list.push({ at: t + 15, k: boss.key, hp: Math.round(boss.hp * hpMul * 6), boss: true, mul: hpMul });
+            if (last) list.push({ at: t + 15, k: boss.key, hp: Math.round(boss.hp * hpMul * 6), boss: true, mul: hpMul, r: 0 });
             out.push(list);
         }
         return out;
@@ -353,7 +408,7 @@
         if (isDaily(id)) {
             const day = id.slice(2), r = rng("daily:" + day);
             const a = 1 + Math.floor(r() * LANDS), b = 1 + (a + Math.floor(r() * (LANDS - 1))) % LANDS; // (two lands' monsters; the first one's boss)
-            return { seed: "daily:" + day, L: { id, daily: true, day, chapter: a, name: `📅 ${pick(r, DAILY_NAMES)}`, lands: [a, b], top: 4, waves: 10, turns: 3 + Math.floor(r() * 2), pads: 10, hp: stageHp(DAILY_LIKE), gold: DAILY_GOLD } };
+            return { seed: "daily:" + day, L: { id, daily: true, day, chapter: a, name: `📅 ${pick(r, DAILY_NAMES)}`, lands: [a, b], top: 4, waves: 10, turns: 3 + Math.floor(r() * 2), pads: 10, roads: r() < 0.5 ? 2 : 1, hp: stageHp(DAILY_LIKE), gold: DAILY_GOLD } };
         }
         const n = Math.floor(Number(id));
         if (!(n >= 1 && n <= STAGES.length) || String(n) !== String(id)) throw new Error("No such stage.");
@@ -362,7 +417,16 @@
     function level(cat, id) {
         const { seed, L } = levelInfo(id);
         L.boss = foesOf(L.lands, L.top, L.daily ? null : L.id).boss.key;
-        return { ...L, map: makeMap(seed, L.turns, L.pads), waves: makeWaves(cat, seed, L) };
+        // (a stage with more roads and no room for them on its map: another way for its first road, up to 24 tries;
+        // the one with the most roads)
+        let map = null;
+        for (let k = 0; k < ((L.roads | 0) > 1 ? 24 : 1); k++) {
+            const m = makeMap(k ? seed + "#" + k : seed, L.turns, L.pads, L.roads);
+            if (!map || m.roads.length > map.roads.length) map = m;
+            if (map.roads.length >= L.roads) break;
+        }
+        L.roads = map.roads.length; // (as many as there was room for)
+        return { ...L, map, waves: makeWaves(cat, seed, L, L.roads) };
     }
     // 👟 a monster's speed, in tiles a second (a 👑 champion — one of the road's own, as its boss — slower)
     const enemySpeed = (m, boss) => m.spd * (boss && !m.boss ? 0.7 : 1);
@@ -463,7 +527,7 @@
     const facts = (cat, st, t) => {
         const c = cat[t.k], s = st.squad[t.slot] || { lv: 1, asc: 0 }, tal = c.talent && c.talent.kind === "atk" ? 1 + c.talent.val / 100 : 1;
         return {
-            c, asc: s.asc, range: RANGE[c.attack] * (s.asc >= 1 ? 1.15 : 1), melee: c.attack === "Melee",
+            c, asc: s.asc, range: RANGE[c.attack] * (s.asc >= 1 ? 1.15 : 1), melee: c.attack === "Melee", air: hitsAir(c),
             dmg: c.atk * TIER_MULT[t.star] * tal * power(s.lv, s.asc) * (t.blessT > 0 ? 1 + t.bless : 1),
             period: Math.round(TPS / c.aspd * (t.hasteT > 0 ? 2 / 3 : 1)),
             holds: t.star + (c.attack === "Melee" && s.asc >= 3 ? 1 : 0), holdK: c.attack === "Melee" && s.asc >= 3 ? 1.5 : 1,
@@ -471,8 +535,15 @@
         };
     };
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-    const inReach = (st, p, R) => st.enemies.filter(e => e.hp > 0 && e.pos && !(e.burT > 0) && dist(e.pos, p) <= R + 0.01);
-    const firstOf = (list) => list.reduce((a, b) => (!a || b.d > a.d ? b : a), null);
+    // the enemies within R of p (air: 🪽 flying ones too — a unit on the ground, up close, can't reach those)
+    const inReach = (st, p, R, air) => st.enemies.filter(e => e.hp > 0 && e.pos && !(e.burT > 0) && (air || !e.fly) && dist(e.pos, p) <= R + 0.01);
+    // how far it still has to go to the gate (roads differ in length: this is what "furthest along" means)
+    const togo = (e) => e.len - e.d;
+    const byFirst = (a, b) => togo(a) - togo(b);
+    const firstOf = (list) => list.reduce((a, b) => (!a || togo(b) < togo(a) ? b : a), null);
+    // on the same stretch of road: the same road — or both past where theirs joined the first (it's one road from there)
+    const tailOf = (map, ri) => (ri ? roadOf(map, ri).tail : Infinity); // (the first road: all of it is the one road)
+    const sameWay = (map, a, b) => (a.r | 0) === (b.r | 0) || (togo(a) <= tailOf(map, a.r) && togo(b) <= tailOf(map, b.r));
     function hurt(st, ev, t, e, amt, how, list, from) {
         if (e.hp <= 0) return;
         const dmg = Math.max(1, Math.round(amt * (e.ghost && how !== "s" ? 0.5 : 1) * 100 / (100 + e.def)));
@@ -481,7 +552,7 @@
     }
     // who it'd aim at now: one it's holding, else the enemy in reach furthest down the road
     function aimOf(cat, st, t) {
-        const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range);
+        const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range, f.air);
         const target = (f.melee && t.holding.length ? st.enemies.find(e => e.id === t.holding[0] && e.hp > 0) : null) || firstOf(reach);
         return { f, p, reach, target };
     }
@@ -491,10 +562,10 @@
         const hits = [], ally = st.towers.filter(o => dist(tilePos(st, o.pad), p) <= NEAR + 0.01);
         let tgt = target, extra = null;
         const h2 = (e, x) => hurt(st, ev, t, e, f.dmg * x * K, "s", hits);
-        if (kind === "blast") inReach(st, target.pos, 1.2).forEach(e => h2(e, 2));
+        if (kind === "blast") inReach(st, target.pos, 1.2, f.air).forEach(e => h2(e, 2));
         else if (kind === "strike") h2(target, 3.5);
-        else if (kind === "stun") inReach(st, target.pos, 1.0).forEach(e => { h2(e, 1.5); if (e.hp > 0 && !e.steady) e.stunT = Math.round((e.boss ? TPS : 2 * TPS) * K); });
-        else if (kind === "volley") { h2(target, 2); reach.filter(e => e !== target).sort((a, b) => b.d - a.d).slice(0, 2).forEach(e => h2(e, 1)); }
+        else if (kind === "stun") inReach(st, target.pos, 1.0, f.air).forEach(e => { h2(e, 1.5); if (e.hp > 0 && !e.steady) e.stunT = Math.round((e.boss ? TPS : 2 * TPS) * K); });
+        else if (kind === "volley") { h2(target, 2); reach.filter(e => e !== target).sort(byFirst).slice(0, 2).forEach(e => h2(e, 1)); }
         else if (kind === "leap") { tgt = reach.reduce((a, b) => (b.hp > a.hp ? b : a)); h2(tgt, 3); }
         else if (kind === "fear") reach.forEach(e => { if (e.steady) return; if (e.boss) e.slowT = Math.round(2 * TPS * K); else { e.backT = Math.round(6 * K); e.holdT = 0; e.holdBy = null; } });
         else if (kind === "guard") reach.forEach(e => { h2(e, 1.2); if (e.hp > 0) e.slowT = Math.round(2 * TPS * K * (e.steady ? 0.5 : 1)); });
@@ -505,8 +576,9 @@
             const back = Math.min(START_LIVES - st.lives, K > 1 ? 2 : 1);
             if (back > 0) { st.lives += back; st.healed += back; extra = st.lives; }
         } else if (kind === "summon") {
-            // on the road, just in front of the enemy furthest along
-            const h = { id: st.nextId++, k: t.k, from: t.id, d: Math.min(map.length - 0.6, target.d + 0.35), until: T + Math.round(6 * TPS * K), hit: 0, atk: f.dmg * 0.8 };
+            // on the road, just in front of the enemy furthest along (on its road)
+            const h = { id: st.nextId++, k: t.k, from: t.id, r: target.r | 0, len: target.len, d: Math.min(target.len - 0.6, target.d + 0.35), until: T + Math.round(6 * TPS * K), hit: 0, atk: f.dmg * 0.8 };
+            h.pos = posAt(map, h.d, h.r);
             st.helpers.push(h); extra = [h.id, h.d];
         }
         t.ab = abCd(f.c, f.asc);
@@ -523,10 +595,10 @@
         st.casts++;
         return t;
     }
-    // a monster onto the road (at d: a split's or a call's — the ones from the portal start at 0)
-    function monster(st, k, boss, hp, w, d, mul) {
-        const m = MONSTERS[k];
-        const e = { id: st.nextId++, k, w, boss, d: d || 0, hp, max: hp, def: m.def, spd: enemySpeed(m, boss), stunT: 0, slowT: 0, holdT: 0, holdBy: null, held: [], backT: 0, gold: bounty(m, boss), cost: boss ? 5 : 1, mul: mul || 1 };
+    // a monster onto a road (r; at d: a split's or a call's — the ones from a portal start at 0)
+    function monster(st, k, boss, hp, w, d, mul, r) {
+        const m = MONSTERS[k], ri = r | 0;
+        const e = { id: st.nextId++, k, w, boss, r: ri, len: roadOf(st.L.map, ri).length, d: d || 0, hp, max: hp, def: m.def, spd: enemySpeed(m, boss), stunT: 0, slowT: 0, holdT: 0, holdBy: null, held: [], backT: 0, gold: bounty(m, boss), cost: boss ? 5 : 1, mul: mul || 1 };
         if (has(m, "flying")) e.fly = true;
         if (has(m, "ghost")) e.ghost = true;
         if (has(m, "steadfast")) e.steady = true;
@@ -537,7 +609,7 @@
         if (has(m, "healer")) { e.healer = true; e.healCd = HEAL_EVERY; }
         if (has(m, "summoner") && m.summon) { e.summon = true; e.sumCd = SUMMON_EVERY; }
         if (has(m, "burrow")) { e.burrow = true; e.burT = 0; e.burCd = BURROW_EVERY; }
-        e.pos = posAt(st.L.map, e.d);
+        e.pos = posAt(st.L.map, e.d, ri);
         st.enemies.push(e);
         return e;
     }
@@ -552,9 +624,9 @@
         if (DROP_SITE.includes(kind) && (st.allow[kind] || 0) - (st.dropped[kind] || 0) < amt) { kind = "crowns"; amt = dropAmount(kind, n, boss); }
         st.dropped[kind] = (st.dropped[kind] || 0) + amt;
         const drop = { id: st.nextDrop++, kind, // (its own numbers: drops never change who's who on the road)
-            n: amt, d: e.d, until: st.tick + DROP_LIFE };
+            n: amt, d: e.d, r: e.r | 0, pos: e.pos ? [e.pos[0], e.pos[1]] : posAt(st.L.map, e.d, e.r), until: st.tick + DROP_LIFE };
         st.drops.push(drop);
-        if (ev) ev.push(["drop", drop.id, kind, amt, e.d, e.id]);
+        if (ev) ev.push(["drop", drop.id, kind, amt, e.d, e.id, drop.pos]);
         return drop;
     }
     // 👆 you tap a drop: yours (if it's still there)
@@ -571,7 +643,7 @@
         const T = ++st.tick, map = st.L.map;
         // 🚪 enemies coming out
         while (st.queue.length && st.queue[0].at <= T) {
-            const q = st.queue.shift(), e = monster(st, q.k, q.boss, q.hp, q.w, 0, q.mul);
+            const q = st.queue.shift(), e = monster(st, q.k, q.boss, q.hp, q.w, 0, q.mul, q.r);
             if (ev) ev.push(["spawn", e.id, e.k, e.boss, e.max]);
             if (!st.queue.length) st.spawnEnd = T;
         }
@@ -590,7 +662,7 @@
             if (e.summon && --e.sumCd <= 0) {
                 e.sumCd = SUMMON_EVERY;
                 const c = MONSTERS[m.summon], got = [];
-                [-0.25, -0.45].forEach(dd => { const x = monster(st, c.key, false, Math.max(20, Math.round(c.hp * e.mul)), e.w, Math.max(0, e.d + dd), e.mul); got.push(x.id); if (ev) ev.push(["spawn", x.id, x.k, false, x.max, e.id]); });
+                [-0.25, -0.45].forEach(dd => { const x = monster(st, c.key, false, Math.max(20, Math.round(c.hp * e.mul)), e.w, Math.max(0, e.d + dd), e.mul, e.r); got.push(x.id); if (ev) ev.push(["spawn", x.id, x.k, false, x.max, e.id]); });
                 if (ev) ev.push(["call", e.id, got]);
             }
             if (e.regen && T % TPS === 0 && e.hp < e.max) { e.hp = Math.min(e.max, e.hp + Math.max(1, Math.round(e.max * REGEN))); mend.push([e.id, e.hp]); }
@@ -599,34 +671,35 @@
         if (st.spawnEnd != null && st.nextAt == null && st.wave < st.L.waves.length) st.nextAt = st.spawnEnd + BREAK;
         // 🚶 walking (held, stunned, scared back, slowed)
         st.enemies.forEach(e => {
-            e.pos = posAt(map, e.d);
+            e.pos = posAt(map, e.d, e.r);
             if (e.stunT > 0) { e.stunT--; return; }
             if (e.backT > 0) { e.backT--; e.d = Math.max(0, e.d - 2.6 / TPS); return; }
             if (e.holdT > 0) { e.holdT--; if (!e.holdT) e.holdBy = null; return; }
-            const h = !e.fly && st.helpers.find(x => !e.boss && x.d - e.d >= -0.05 && x.d - e.d < 0.45); // (a helper just ahead: it holds them there)
+            const h = !e.fly && st.helpers.find(x => !e.boss && togo(e) - togo(x) >= -0.05 && togo(e) - togo(x) < 0.45 && sameWay(map, e, x)); // (a helper just ahead: it holds them there)
             if (h) return;
             const rush = (e.charge && e.hp < e.max * 0.5 ? 1.6 : 1) * (e.enrage && e.hp < e.max * 0.4 ? 1.4 : 1);
             e.d += e.spd * rush * (e.slowT > 0 ? 0.6 : 1) / TPS;
             if (e.slowT > 0) e.slowT--;
         });
-        st.enemies.forEach(e => { e.pos = posAt(map, e.d); });
+        st.enemies.forEach(e => { e.pos = posAt(map, e.d, e.r); });
         // 🏰 at the gate
-        const out = st.enemies.filter(e => e.d >= map.length);
+        const out = st.enemies.filter(e => e.d >= e.len);
         out.forEach(e => {
             st.lives = Math.max(0, st.lives - e.cost); st.leaked++;
             st.towers.forEach(t => { t.holding = t.holding.filter(id => id !== e.id); });
             if (ev) ev.push(["leak", e.id, e.cost, st.lives]);
         });
-        if (out.length) st.enemies = st.enemies.filter(e => e.d < map.length);
+        if (out.length) st.enemies = st.enemies.filter(e => e.d < e.len);
         if (st.lives <= 0) { st.phase = "lost"; if (ev) ev.push(["over", false]); return st; }
         // ⚔️ the units
         st.towers.forEach(t => {
             if (t.blessT > 0) t.blessT--; if (t.hasteT > 0) t.hasteT--;
             if (t.cd > 0) t.cd--; if (t.ab > 0) t.ab--;
             t.holding = t.holding.filter(id => st.enemies.some(e => e.id === id && e.holdBy === t.id && e.hp > 0));
-            const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range);
-            // 🛑 a melee unit holds who reaches it (one at a time; two at ▲2, three at ▲3; each once)
-            if (f.melee) reach.filter(e => !e.boss && !e.fly && !e.holdBy && !e.held.includes(t.id) && e.backT <= 0).sort((a, b) => b.d - a.d).forEach(e => {
+            const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range, f.air);
+            // 🛑 a melee unit holds who reaches it (one at a time; two at ▲2, three at ▲3; each once — 🪽 a flying one: only
+            // if it flies itself)
+            if (f.melee) reach.filter(e => !e.boss && !e.holdBy && !e.held.includes(t.id) && e.backT <= 0).sort(byFirst).forEach(e => {
                 if (t.holding.length >= f.holds) return;
                 e.holdBy = t.id; e.holdT = Math.round(TPS * (1 + Math.max(0, f.c.def - 15) / 30) * f.holdK); e.held.push(t.id); t.holding.push(e.id);
                 if (ev) ev.push(["hold", t.id, e.id]);
@@ -638,16 +711,16 @@
             // 🗡️ its attack
             else if (target && t.cd <= 0 && target.hp > 0) {
                 hurt(st, ev, t, target, f.dmg, "a");
-                if (f.c.splash) inReach(st, target.pos, 0.8).forEach(e => { if (e !== target) hurt(st, ev, t, e, f.dmg * 0.5, "p"); });
+                if (f.c.splash) inReach(st, target.pos, 0.8, f.air).forEach(e => { if (e !== target) hurt(st, ev, t, e, f.dmg * 0.5, "p"); });
                 // ➕ piercing shots (a ranged unit's second skill)
-                if (!f.melee && f.asc >= 3 && ++t.shots % 4 === 0) reach.filter(e => e !== target && e.hp > 0).sort((a, b) => b.d - a.d).slice(0, 2).forEach(e => hurt(st, ev, t, e, f.dmg * 0.6, "p"));
+                if (!f.melee && f.asc >= 3 && ++t.shots % 4 === 0) reach.filter(e => e !== target && e.hp > 0).sort(byFirst).slice(0, 2).forEach(e => hurt(st, ev, t, e, f.dmg * 0.6, "p"));
                 t.cd = f.period;
             }
         });
         // 👻 helpers: hit an enemy they're holding, then go
         st.helpers.forEach(h => {
             if (h.hit > 0) h.hit--;
-            const e = st.enemies.find(x => x.hp > 0 && !x.boss && !x.fly && !(x.burT > 0) && Math.abs(x.d - h.d) < 0.5);
+            const e = st.enemies.find(x => x.hp > 0 && !x.boss && !x.fly && !(x.burT > 0) && Math.abs(togo(x) - togo(h)) < 0.5 && sameWay(map, x, h));
             if (e && h.hit <= 0) { const t = st.towers.find(x => x.id === h.from) || { dmg: 0 }; hurt(st, ev, t, e, h.atk, "h", null, h.id); h.hit = TPS; }
         });
         const gone = st.helpers.filter(h => h.until <= T);
@@ -666,7 +739,7 @@
             st.killsBy[e.k] = (st.killsBy[e.k] || 0) + 1;
             if (ev) ev.push(["die", e.id, e.gold]);
             const m = MONSTERS[e.k];
-            if (m.split) [-SPLIT_GAP, SPLIT_GAP].forEach(dd => { const c = MONSTERS[m.split], x = monster(st, c.key, false, Math.max(20, Math.round(c.hp * e.mul)), e.w, Math.max(0, Math.min(map.length - 0.05, e.d + dd)), e.mul); if (ev) ev.push(["spawn", x.id, x.k, false, x.max, e.id]); });
+            if (m.split) [-SPLIT_GAP, SPLIT_GAP].forEach(dd => { const c = MONSTERS[m.split], x = monster(st, c.key, false, Math.max(20, Math.round(c.hp * e.mul)), e.w, Math.max(0, Math.min(e.len - 0.05, e.d + dd)), e.mul, e.r); if (ev) ev.push(["spawn", x.id, x.k, false, x.max, e.id]); });
             dropFrom(st, e, ev);
         });
         if (dead.length) st.enemies = st.enemies.filter(e => e.hp > 0);
@@ -745,7 +818,7 @@
         a.codex = {}; if (p.codex && typeof p.codex === "object") MON_KEYS.forEach(k => { const n = Math.floor(Number(p.codex[k]) || 0); if (n > 0) a.codex[k] = n; });
         a.ach = {}; if (p.ach && typeof p.ach === "object") ACHIEVEMENTS.forEach(x => { const t = Math.max(0, Math.min(x.goals.length, p.ach[x.k] | 0)); if (t) a.ach[x.k] = t; });
         a.picked = p.picked && typeof p.picked.day === "string" ? { day: p.picked.day, stardust: Math.max(0, p.picked.stardust | 0), hearts: Math.max(0, p.picked.hearts | 0), tokens: Math.max(0, p.picked.tokens | 0) } : null;
-        a.shop = p.shop && typeof p.shop.day === "string" ? { day: p.shop.day, bought: [0, 1, 2, 3].map(i => Array.isArray(p.shop.bought) && p.shop.bought[i] === true) } : null;
+        a.shop = p.shop && typeof p.shop.day === "string" ? { day: p.shop.day, bought: [...Array(SHOP_SIZE).keys()].map(i => Array.isArray(p.shop.bought) && p.shop.bought[i] === true), gift: p.shop.gift === true } : null;
         a.q = { d: cleanQ(p.q && p.q.d), w: cleanQ(p.q && p.q.w) };
         a.chests = Array.isArray(p.chests) ? p.chests.filter(c => c && typeof c.id === "string" && Object.prototype.hasOwnProperty.call(CHESTS, c.t)).slice(0, MAX_CHESTS).map(c => ({ id: c.id, t: c.t })) : [];
         a.nextCid = Math.max(1, p.nextCid | 0, ...a.chests.map(c => (parseInt(c.id.slice(1), 10) || 0) + 1));
@@ -1107,28 +1180,60 @@
     const CHEST_EXTRA = { wood: 150, silver: 600, gold: 2500, royal: 8000 };
     const STONE_PRICE = 100, STONE_PACKS = [5, 10, 15];
     const TOKEN_CROWNS = 100;                  // 🪙 1 → 👑 100 (never the other way)
-    function shopFor(p, now) {
+    // 🧙 and 2 units a day: a troop and a hero (how rare: rolled — the same for everyone), for 👑; one you have already
+    // comes as XP for it (as from a chest)
+    const UNIT_SLOTS = [{ type: "troop", pool: [["common", 0.5], ["rare", 0.35], ["epic", 0.15]] }, { type: "hero", pool: [["rare", 0.5], ["epic", 0.38], ["legendary", 0.12]] }];
+    const UNIT_PRICE = { common: 1500, rare: 4000, epic: 9000, legendary: 20000, mythic: 40000 };
+    const SHOP_SIZE = SHOP_SLOTS.length + UNIT_SLOTS.length;
+    // 🎁 a free gift every day (more the further you are)
+    const giftFor = (p) => ({ crowns: 100 + 20 * bestStage(p), stones: 2 });
+    const today = (p, day) => !!(p.shop && p.shop.day === day);
+    const giftReady = (p, now) => !(today(p, sgDay(now)) && p.shop.gift);
+    // today's offers (cat: the units', for the 2 units — without it, just the 4)
+    function shopFor(p, now, cat) {
         const day = sgDay(now), r = rng("shop:" + day), best = bestStage(p);
-        return SHOP_SLOTS.map((slot, i) => {
+        const bought = (i) => !!(today(p, day) && p.shop.bought[i]);
+        const list = SHOP_SLOTS.map((slot, i) => {
             const t = rollRarity(r, slot), n = STONE_PACKS[Math.floor(r() * STONE_PACKS.length)];
-            const bought = !!(p.shop && p.shop.day === day && p.shop.bought[i]);
-            if (t === "stones") return { i, kind: "stones", n, price: n * STONE_PRICE, bought };
+            if (t === "stones") return { i, kind: "stones", n, price: n * STONE_PRICE, bought: bought(i) };
             const C = CHESTS[t];
-            return { i, kind: "chest", t, price: Math.round(((C.crowns[0] + C.crowns[1] * best) * 1.25 + CHEST_EXTRA[t]) / 50) * 50, bought };
+            return { i, kind: "chest", t, price: Math.round(((C.crowns[0] + C.crowns[1] * best) * 1.25 + CHEST_EXTRA[t]) / 50) * 50, bought: bought(i) };
         });
+        if (cat) {
+            const ru = rng("shopu:" + day); // (their own random numbers: the 4 above are as they were)
+            UNIT_SLOTS.forEach((slot, j) => {
+                const i = SHOP_SLOTS.length + j, rarity = rollRarity(ru, slot.pool), x = ru();
+                const pool = Object.values(cat).filter(c => c.type === slot.type && c.rarity === rarity).sort((a, b) => (a.key < b.key ? -1 : 1));
+                if (!pool.length) return;
+                const c = pool[Math.floor(x * pool.length)];
+                list.push({ i, kind: "unit", k: c.key, type: slot.type, rarity, price: UNIT_PRICE[rarity], bought: bought(i), have: p.units.some(u => u.k === c.key) });
+            });
+        }
+        return list;
     }
-    function buyShop(p, i, now) {
-        const list = shopFor(p, now), o = list[i];
+    const freshShop = (day) => ({ day, bought: new Array(SHOP_SIZE).fill(false), gift: false });
+    function buyShop(p, i, now, cat) {
+        const list = shopFor(p, now, cat), o = list.find(x => x.i === i);
         if (!o) throw new Error("No such offer.");
         if (o.bought) throw new Error("You've bought that today — new offers tomorrow.");
         if (p.crowns < o.price) throw new Error(`Not enough 👑 (it's ${fmtN(o.price)}).`);
         if (o.kind === "chest" && p.chests.length >= MAX_CHESTS) throw new Error(`Your chests are full (${MAX_CHESTS}) — open some first.`);
         const day = sgDay(now);
-        if (!p.shop || p.shop.day !== day) p.shop = { day, bought: [false, false, false, false] };
+        if (!today(p, day)) p.shop = freshShop(day);
         p.crowns -= o.price; p.shop.bought[i] = true;
         bump(p, "spend", o.price);
         if (o.kind === "stones") { p.stones += o.n; return { offer: o, stones: o.n }; }
+        if (o.kind === "unit") return { offer: o, unit: unitView(gainUnit(cat, p, o.k)) };
         return { offer: o, chest: addChest(p, o.t) };
+    }
+    // 🎁 today's free gift
+    function claimGift(p, now) {
+        const day = sgDay(now);
+        if (!giftReady(p, now)) throw new Error("You've had today's gift — another tomorrow.");
+        if (!today(p, day)) p.shop = freshShop(day);
+        const g = giftFor(p);
+        p.crowns += g.crowns; p.stones += g.stones; p.shop.gift = true;
+        return g;
     }
     // 🪙 → 👑: n tokens (the server takes them from your wallet — `balance` is what it holds)
     function convertTokens(p, n, balance) {
@@ -1145,7 +1250,7 @@
         const map = st.L.map, o = opts || {}, log = (m) => { if (rec) rec.push([st.tick, ...m]); };
         if (over(st)) return;
         if (o.grab) st.drops.slice().forEach(x => { grab(st, x.id); log(["grab", x.id]); });
-        const reachOf = (pad, R) => map.path.filter(q => dist(q, map.pads[pad]) <= R).length;
+        const reachOf = (pad, R) => (map.tiles || map.path).filter(q => dist(q, map.pads[pad]) <= R).length;
         const free = () => map.pads.map((_, i) => i).filter(i => !towerOn(st, i));
         for (let guard = 0; guard < 20; guard++) {
             const todo = st.squad.map((s, i) => i).filter(i => !st.towers.some(t => t.slot === i)).sort((a, b) => placeCost(cat[st.squad[a].k]) - placeCost(cat[st.squad[b].k]));
@@ -1181,10 +1286,10 @@
     }
 
     return {
-        VERSION, BUILD, COLS, ROWS, TPS, START_LIVES, SQUAD, START_GOLD, DAILY_GOLD, TIER_MULT, RANGE, SELL_BACK, BREAK, CLEAR_BREAK, ABILITIES, STAGES, CHAPTERS, NEAR, MAX_SPEED, MAX_TICKS,
+        VERSION, BUILD, COLS, ROWS, TPS, START_LIVES, SQUAD, START_GOLD, DAILY_GOLD, TIER_MULT, RANGE, SKY, flies, hitsAir, roadsOf, roadOf, ROAD_HP, LAND_HP, JOIN_TAIL, SELL_BACK, BREAK, CLEAR_BREAK, ABILITIES, STAGES, CHAPTERS, NEAR, MAX_SPEED, MAX_TICKS,
         MONSTERS, MON_KEYS, TRAITS, CODEX, isMonster, landBoss, monster, dropFrom, grab, DROP_CHANCE, DROP_LIFE, DROP_TABLE, DROP_SITE, DROP_CAPS, DROP_ICON, dropAmount, dropsLeft,
         REGEN, HEAL_EVERY, HEAL_R, HEAL_PART, SUMMON_EVERY, BURROW_EVERY, BURROW_FOR, REVIVE_PART,
-        DUP_XP, DUP_CROWNS, xpRoom, gainUnit, unitView, ACHIEVEMENTS, ACH_PAY, achView, claimAch, SHOP_SLOTS, CHEST_EXTRA, STONE_PRICE, TOKEN_CROWNS, shopFor, buyShop, convertTokens,
+        DUP_XP, DUP_CROWNS, xpRoom, gainUnit, unitView, ACHIEVEMENTS, ACH_PAY, achView, claimAch, SHOP_SLOTS, CHEST_EXTRA, STONE_PRICE, TOKEN_CROWNS, UNIT_SLOTS, UNIT_PRICE, SHOP_SIZE, giftFor, giftReady, claimGift, shopFor, buyShop, convertTokens,
         MAX_LV, CAPS, STARS, AWAKENED, ASCEND, PERKS, MERGE_BASE, STARTERS, START_TROOPS, START_CROWNS, DROPS, STAR_PAY, DAILY_LIKE, FODDER,
         hashString, rng, sgDay, isDaily, makeMap, routeOf, posAt, foesOf, makeWaves, levelInfo, level, newGame, cleanSquad, place, upgrade, sell, callWave, setAuto, setMode, cast, step, starsFor, over,
         placeCost, upgradeCost, bounty, waveBonus, abCd, towerOn, towerById, aimOf, input, cleanLog, replay,

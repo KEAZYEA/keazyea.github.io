@@ -186,6 +186,28 @@
         .sheet-card { width: 100%; max-width: 420px; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; padding: 16px; border-radius: 20px; background: linear-gradient(170deg, #241f44, #14112a); border: 1px solid rgba(255, 210, 74, 0.5); box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.5); animation: sheetUp .22s ease-out; text-align: left; }
         @keyframes sheetUp { from { transform: translateY(30px); opacity: 0; } }
         .sheet-card h2 { margin: 0 0 4px; font-size: 1.15rem; }
+        /* a sheet's buttons: kept at its bottom while what's above scrolls (2026-12-17, the user: "people dont have to keep
+           scrolling down when pressing yes or no") */
+        .sheet-acts { position: sticky; bottom: -16px; margin: 6px -16px -16px; padding: 4px 16px 16px; background: linear-gradient(180deg, rgba(20, 17, 42, 0), #14112a 14px); z-index: 1; }
+        .sheet-acts > :first-child { margin-top: 6px; }
+        /* 📱 a phone held sideways (short): smaller words and pictures, wider (fewer lines), as tall as the screen, and its
+           buttons side by side */
+        @media (orientation: landscape) and (max-height: 430px) {
+            #sheet { padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px)); }
+            #sheet .sheet-card { max-width: min(620px, 100%); max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px); padding: 10px 14px; border-radius: 16px; font-size: .86rem; }
+            #sheet .sheet-card h2, #sheet .sheet-card h3 { font-size: .98rem; margin: 0 0 2px; }
+            #sheet .sheet-card p, #sheet .sheet-card .sub { font-size: .8rem; line-height: 1.35; margin: 0 0 6px; }
+            #sheet .sheet-card p.talk, #sheet .sheet-card .quest-full { font-size: .86rem; line-height: 1.4; margin: 0 0 6px; }
+            #sheet .sheet-card ul { font-size: .78rem; line-height: 1.45; margin: 0 0 6px; }
+            #sheet .sheet-card .art { margin: 0 0 4px; } #sheet .sheet-card .art > *, #sheet .sheet-card .art .pic { width: 48px !important; height: 48px !important; }
+            #sheet .sheet-hero { padding: 7px 10px; gap: 10px; margin: 0 0 6px; border-radius: 12px; }
+            #sheet .sheet-hero .big { width: 42px; height: 42px; font-size: 1.55rem; border-radius: 12px; }
+            #sheet .sheet-hero b { font-size: .95rem; } #sheet .sheet-hero small { font-size: .6rem; }
+            #sheet .facts { margin: 0 0 6px; }
+            #sheet .sheet-acts { display: flex; flex-wrap: wrap; gap: 8px; bottom: -10px; margin: 4px -14px -10px; padding: 6px 14px 10px; }
+            #sheet .sheet-acts > * { flex: 1 1 140px; width: auto; margin: 0 !important; padding: 9px 10px; font-size: .9rem; border-radius: 12px; }
+            #sheet .sheet-acts .big-btn { box-shadow: 0 3px 0 #c26a1a; }
+        }
         /* the top of a join sheet: a big picture, what it is */
         .sheet-hero { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 12px; border-radius: 16px; background: linear-gradient(135deg, var(--c1, #3a2a6a), var(--c2, #1d1838)); border: 1px solid rgba(255, 255, 255, 0.16); }
         .sheet-hero .big { flex-shrink: 0; width: 62px; height: 62px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 2.3rem; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.2); }
@@ -2152,7 +2174,8 @@
         dropBanner();
         const card = $("sheetCard");
         const was = !$("sheet").hidden ? [sheetSel, sheetBtnsAll().length] : null; // (the same sheet drawn again — a haggle's +5: stay on that button)
-        card.innerHTML = html + sheetBtns.map((b, i) => `<button type="button" class="${b.main ? "big-btn" : "ghost-btn"}" data-sb="${i}"${b.id ? ` id="${b.id}"` : ""}${b.disabled ? " disabled" : ""}>${b.label}</button>`).join("");
+        // (its buttons in a bar kept at the sheet's bottom: on a short screen they're in sight without scrolling down to them)
+        card.innerHTML = html + (sheetBtns.length ? `<div class="sheet-acts">${sheetBtns.map((b, i) => `<button type="button" class="${b.main ? "big-btn" : "ghost-btn"}" data-sb="${i}"${b.id ? ` id="${b.id}"` : ""}${b.disabled ? " disabled" : ""}>${b.label}</button>`).join("")}</div>` : "");
         if ($("sheet").hidden) { $("sheet").hidden = false; freeze(true); }
         sheetSel = was && was[1] === sheetBtnsAll().length ? was[0] : -1;
         card.scrollTop = 0;

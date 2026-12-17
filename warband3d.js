@@ -1250,8 +1250,11 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         const TH = TD_THEMES[themeName] || TD_THEMES.green;
         const B = [], X0 = (map.cols - 1) / 2, Z0 = (map.rows - 1) / 2;
         const add = (color, fn, em, blend, alpha) => { const g = new Geo(); fn(g); if (g.p.length) B.push({ mesh: eng.mesh(g), col: hex(color), em: em || 0, blend: blend || 0, alpha: alpha == null ? 1 : alpha }); };
-        const road = new Set(map.path.map(([c, r]) => c + "," + r)), pad = new Set(map.pads.map(([c, r]) => c + "," + r));
+        // (🛣️ every road: a map can have more — each comes in from the top or the bottom, down one column)
+        const tiles = map.tiles || map.path, sides = (map.roads || []).slice(1);
+        const road = new Set(tiles.map(([c, r]) => c + "," + r)), pad = new Set(map.pads.map(([c, r]) => c + "," + r));
         const first = map.path[0], last = map.path[map.path.length - 1];
+        const offEdge = (c, rr) => sides.some(w => c === w.col && (w.from === "top" ? rr < 0 : rr >= map.rows)); // (a road's way in, off the map)
         const r = seeded(map.path.reduce((h, [c, rr]) => (h * 31 + c * 7 + rr) >>> 0, 17));
         // the ground under it all, and the grass (a checkerboard of two greens) around the road
         add(TH.base, g => g.disc(30, 40, at(0, -0.5, 0)));
@@ -1260,18 +1263,19 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         for (let k = 0; k < 2; k++) {
             add(grass[0][k], g => { for (let c = 0; c < map.cols; c++) for (let rr = 0; rr < map.rows; rr++) if (!road.has(c + "," + rr) && (c + rr) % 2 === k) g.box(1, 0.06, 1, at(c - X0, 0, rr - Z0)); });
             // (the edges beyond the map: darker)
-            add(grass[1][k], g => { for (let c = -2; c < map.cols + 2; c++) for (let rr = -1; rr < map.rows + 1; rr++) { if (c >= 0 && c < map.cols && rr >= 0 && rr < map.rows) continue; if ((c + rr) % 2 !== k) continue; if (rr === first[1] && c < 0) continue; if (rr === last[1] && c >= map.cols) continue; g.box(1, 0.06, 1, at(c - X0, -0.01, rr - Z0)); } });
+            add(grass[1][k], g => { for (let c = -2; c < map.cols + 2; c++) for (let rr = -1; rr < map.rows + 1; rr++) { if (c >= 0 && c < map.cols && rr >= 0 && rr < map.rows) continue; if ((c + rr) % 2 !== k) continue; if (rr === first[1] && c < 0) continue; if (rr === last[1] && c >= map.cols) continue; if (offEdge(c, rr)) continue; g.box(1, 0.06, 1, at(c - X0, -0.01, rr - Z0)); } });
         }
         // the road: packed earth, a little lower, with stones along its edges
         add(TH.road, g => {
-            map.path.forEach(([c, rr]) => g.box(1, 0.05, 1, at(c - X0, -0.012, rr - Z0)));
+            tiles.forEach(([c, rr]) => g.box(1, 0.05, 1, at(c - X0, -0.012, rr - Z0)));
             for (let c = -2; c < 0; c++) g.box(1, 0.05, 1, at(c - X0, -0.012, first[1] - Z0));
+            sides.forEach(w => { for (let i = 1; i <= 2; i++) g.box(1, 0.05, 1, at(w.col - X0, -0.012, (w.from === "top" ? -i : map.rows - 1 + i) - Z0)); });
             for (let c = map.cols; c < map.cols + 2; c++) g.box(1, 0.05, 1, at(c - X0, -0.012, last[1] - Z0));
         });
-        add(TH.speck, g => map.path.forEach(([c, rr]) => { for (let i = 0; i < 3; i++) g.box(0.12 + r() * 0.1, 0.03, 0.1 + r() * 0.1, at(c - X0 + (r() - 0.5) * 0.7, 0.02, rr - Z0 + (r() - 0.5) * 0.7)); }));
-        add(TH.edge, g => map.path.forEach(([c, rr]) => {
+        add(TH.speck, g => tiles.forEach(([c, rr]) => { for (let i = 0; i < 3; i++) g.box(0.12 + r() * 0.1, 0.03, 0.1 + r() * 0.1, at(c - X0 + (r() - 0.5) * 0.7, 0.02, rr - Z0 + (r() - 0.5) * 0.7)); }));
+        add(TH.edge, g => tiles.forEach(([c, rr]) => {
             [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => {
-                if (road.has((c + dx) + "," + (rr + dz))) return;
+                if (road.has((c + dx) + "," + (rr + dz)) || offEdge(c + dx, rr + dz)) return;
                 for (let i = 0; i < 2; i++) { const t = (r() - 0.5) * 0.8; g.ball(0.07 + r() * 0.04, 5, 3, sc(at(c - X0 + dx * 0.48 + (dz ? t : 0), 0.03, rr - Z0 + dz * 0.48 + (dx ? t : 0)), 1, 0.6, 1)); }
             });
         }));
@@ -1283,8 +1287,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         for (let c = -2; c < map.cols + 2; c++) for (let rr = -1; rr < map.rows + 1; rr++) {
             const k = c + "," + rr;
             if (road.has(k) || pad.has(k)) continue;
-            if (map.path.some(([pc, pr]) => Math.abs(pc - c) <= 1 && Math.abs(pr - rr) <= 1)) continue;
+            if (tiles.some(([pc, pr]) => Math.abs(pc - c) <= 1 && Math.abs(pr - rr) <= 1)) continue;
             if ((rr === first[1] && c < 1) || (rr === last[1] && c > map.cols - 2)) continue;
+            if (sides.some(w => Math.abs(c - w.col) <= 1 && (w.from === "top" ? rr < 1 : rr > map.rows - 2))) continue; // (a road's portal)
             if (Math.abs(rr - first[1]) <= 1 && c < 0) continue; if (Math.abs(rr - last[1]) <= 1.5 && c >= map.cols) continue; // (the portal and the gate)
             free.push([c, rr]);
         }
@@ -1299,6 +1304,13 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         const px = -1.75 - X0, pz = first[1] - Z0, gx = map.cols + 0.55 - X0, gz = last[1] - Z0;
         add("#3a3346", g => g.box(0.26, 1.5, 0.3, at(px, 0.75, pz - 0.62)).box(0.26, 1.5, 0.3, at(px, 0.75, pz + 0.62)).box(0.34, 0.26, 1.6, at(px, 1.55, pz)));
         add("#c08aff", g => g.box(0.06, 0.06, 1.0, at(px + 0.15, 1.5, pz)), 1);
+        // … and one at the top or bottom for each more road (turned to face the map)
+        const portals = [{ x: px, z: pz, dir: "left" }, ...sides.map(w => ({ x: w.col - X0, z: (w.from === "top" ? -1.75 : map.rows + 0.75) - Z0, dir: w.from }))];
+        portals.slice(1).forEach(P => {
+            const s2 = P.dir === "top" ? 1 : -1;
+            add("#3a3346", g => g.box(0.3, 1.5, 0.26, at(P.x - 0.62, 0.75, P.z)).box(0.3, 1.5, 0.26, at(P.x + 0.62, 0.75, P.z)).box(1.6, 0.26, 0.34, at(P.x, 1.55, P.z)));
+            add("#c08aff", g => g.box(1.0, 0.06, 0.06, at(P.x, 1.5, P.z + 0.15 * s2)), 1);
+        });
         // 🏰 the gate you're keeping (on the right): a wall across the road's end, two towers, the arch
         add("#8d8798", g => g.box(0.6, 1.25, 1.2, at(gx + 0.25, 0.62, gz - 1.25)).box(0.6, 1.25, 1.2, at(gx + 0.25, 0.62, gz + 1.25)).box(0.6, 0.35, 1.4, at(gx + 0.25, 1.32, gz))
             .cyl(0.42, 0.46, 1.9, 10, at(gx + 0.25, 0.95, gz - 1.95)).cyl(0.42, 0.46, 1.9, 10, at(gx + 0.25, 0.95, gz + 1.95)));
@@ -1307,7 +1319,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         add("#2a1c12", g => g.box(0.08, 1.0, 1.0, at(gx + 0.5, 0.5, gz)));
         add("#3f6fd6", g => g.box(0.04, 0.55, 0.3, at(gx - 0.08, 0.85, gz - 1.25)).box(0.04, 0.55, 0.3, at(gx - 0.08, 0.85, gz + 1.25)));
         add("#f0c75a", g => g.box(0.05, 0.08, 0.3, at(gx - 0.09, 0.62, gz - 1.25)).box(0.05, 0.08, 0.3, at(gx - 0.09, 0.62, gz + 1.25)), 0.4);
-        return { B, portal: [px, pz], gate: [gx, gz], bg: TH.bg };
+        return { B, portal: [px, pz], portals, gate: [gx, gz], bg: TH.bg };
     }
     function td(host, opts) {
         const cat = opts.cat, map = opts.map;
@@ -1413,7 +1425,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             st.helpers.forEach(h => {
                 const id = "u" + h.id; seen.add(id);
                 if (!units[id]) {
-                    const u = addUnit(id, h.k, wp(posAt(h.d)), "helper");
+                    const u = addUnit(id, h.k, wp(h.pos || posAt(h.d)), "helper");
                     count("helper"); ringFx([u.x, 0, u.z], "#c08aff", 0.8, 0.7); pillarFx([u.x, 0, u.z], "#b46bff", 1.6, 0.35); burst([u.x, 0.2, u.z], "#c08aff", 16, 1.2, 0.08, 2.5);
                     faceAt(u, { x: u.x - 1, z: u.z }); // (facing the way the enemies come)
                 }
@@ -1434,10 +1446,10 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             if (kind === "mend") { (e[1] || []).forEach(([id, hp]) => { const o = units["u" + id]; if (o && o.deadAt == null) { o.hp = hp; setBar(o); } }); return; }
             if (kind === "call") { const u = units["u" + e[1]]; count("call"); if (u) { ringFx([u.x, 0, u.z], "#ffd24a", 1.4, 0.6); label(u, "📯"); } return; }
             if (kind === "burrow") return;
-            if (kind === "drop") { addDrop(e[1], e[2], e[3], e[4]); return; }
+            if (kind === "drop") { addDrop(e[1], e[2], e[3], e[4], e[6]); return; }
             if (kind === "grab") { takeDrop(e[1], true); return; }
             if (kind === "undrop") { takeDrop(e[1], false); return; }
-            if (kind === "spawn") { const u = units["u" + e[1]]; if (u) { u.bornAt = clock; } const p = MAP.portal; count("spawn"); burst([p[0] + 0.2, 0.8, p[1]], "#c08aff", 8, 1, 0.06, 1); if (e[3]) { count("boss"); ringFx([p[0] + 0.4, 0, p[1]], "#ff5a6a", 1.6, 0.8); K.shake = Math.max(K.shake, 0.15); } }
+            if (kind === "spawn") { const u = units["u" + e[1]]; if (u) { u.bornAt = clock; } const P = u ? MAP.portals.reduce((a, b) => (Math.hypot(b.x - u.x, b.z - u.z) < Math.hypot(a.x - u.x, a.z - u.z) ? b : a)) : MAP.portals[0], p = [P.x, P.z]; count("spawn"); burst([p[0] + 0.2, 0.8, p[1]], "#c08aff", 8, 1, 0.06, 1); if (e[3]) { count("boss"); ringFx([p[0] + 0.4, 0, p[1]], "#ff5a6a", 1.6, 0.8); K.shake = Math.max(K.shake, 0.15); } }
             else if (kind === "hit") {
                 const a = units["u" + e[1]], b = units["u" + e[2]], n = ++seq; if (!b) return;
                 const dmg = e[3], left = e[4], how = e[5];
@@ -1522,7 +1534,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             const tgt = [0.25, 0, 0.3];
             const eyeAt = (d) => [tgt[0], tgt[1] + Math.sin(pitch) * d, tgt[2] + Math.cos(pitch) * d];
             const x0 = -X0 - 2.2, x1 = map.cols - X0 + 1.1, z0 = -Z0 - 0.6, z1 = map.rows - Z0 - 0.4;
-            const pts = fitPts = [[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, 1.3, z0], [x1, 1.3, z0], [(x0 + x1) / 2, 1.3, z0], [MAP.gate[0] + 0.25, 2.6, MAP.gate[1] - 1.95]];
+            const pts = fitPts = [[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, 1.3, z0], [x1, 1.3, z0], [(x0 + x1) / 2, 1.3, z0], [MAP.gate[0] + 0.25, 2.6, MAP.gate[1] - 1.95],
+                ...MAP.portals.slice(1).map(P => [P.x, 1.7, P.z])]; // (🛣️ a road's portal at the top or bottom: in sight too)
             // the band between the bars, in screen units (−1 … 1)
             const yTop = 1 - 2 * inset.top / H, yBot = -1 + 2 * inset.bottom / H, xL = -1 + 2 * inset.left / W, xR = 1 - 2 * inset.right / W;
             const hw = Math.max(0.2, (xR - xL) / 2), hh = Math.max(0.2, (yTop - yBot) / 2);
@@ -1559,9 +1572,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             const r = canvas.getBoundingClientRect();
             if (opts.onTap) opts.onTap(padAt(ev.clientX - r.left, ev.clientY - r.top));
         });
-        function addDrop(id, kind, n, d) {
-            if (!roadAt) return;
-            const q = roadAt(d), p = wp(q), el = document.createElement("button");
+        function addDrop(id, kind, n, d, pos) {
+            if (!roadAt && !pos) return;
+            const q = pos || roadAt(d), p = wp(q), el = document.createElement("button"); // (pos: where it fell — on whichever road)
             el.type = "button"; el.className = "w3-drop k-" + kind; el.dataset.drop = id;
             el.innerHTML = `<i>${opts.dropIcon ? opts.dropIcon(kind) : "💎"}</i>${n > 1 ? `<b>${n}</b>` : ""}`;
             el.addEventListener("pointerdown", (ev) => { ev.stopPropagation(); });
@@ -1595,10 +1608,13 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             K.shake = Math.max(0, K.shake - dt * 0.8);
             MAP.B.forEach(b => eng.draw(b.mesh, ID(), b.col, b.em, b.alpha, b.blend));
             // the portal's swirl; the pads you can place on (glowing), the one picked, and its reach
-            const [px, pz] = MAP.portal;
-            for (let i = 0; i < 3; i++) eng.draw(S.ring, rz(ry(sc(at(px + 0.05, 0.78, pz), 0.5 - i * 0.13, 1, 0.5 - i * 0.13), now * (2 + i)), Math.PI / 2), hex(i ? "#b46bff" : "#e2c8ff"), 1, 0.75, 2);
-            eng.draw(S.disc, rz(sc(at(px + 0.08, 0.78, pz), 0.55, 1, 0.55), Math.PI / 2), hex("#3b1d5c"), 1, 0.85, 1);
-            if (Math.random() < 0.3) particle([px + 0.1, 0.4 + Math.random() * 0.8, pz + (Math.random() - 0.5) * 0.8], [0.6, 0.3, 0], 0.6, 0.05, "#c08aff", true, 0);
+            MAP.portals.forEach(P => {
+                const side = P.dir !== "left", s2 = P.dir === "top" ? 1 : -1, turn = (m) => (side ? rx(m, -Math.PI / 2 * s2) : rz(m, Math.PI / 2));
+                const ox = side ? 0 : 0.05, oz = side ? 0.05 * s2 : 0;
+                for (let i = 0; i < 3; i++) eng.draw(S.ring, turn(ry(sc(at(P.x + ox, 0.78, P.z + oz), 0.5 - i * 0.13, 1, 0.5 - i * 0.13), now * (2 + i))), hex(i ? "#b46bff" : "#e2c8ff"), 1, 0.75, 2);
+                eng.draw(S.disc, turn(sc(at(P.x + ox * 1.6, 0.78, P.z + oz * 1.6), 0.55, 1, 0.55)), hex("#3b1d5c"), 1, 0.85, 1);
+                if (Math.random() < 0.3) particle(side ? [P.x + (Math.random() - 0.5) * 0.8, 0.4 + Math.random() * 0.8, P.z + 0.1 * s2] : [P.x + 0.1, 0.4 + Math.random() * 0.8, P.z + (Math.random() - 0.5) * 0.8], side ? [0, 0.3, 0.6 * s2] : [0.6, 0.3, 0], 0.6, 0.05, "#c08aff", true, 0);
+            });
             if (glowPads) glowPads.forEach(i => { const [c, rr] = map.pads[i]; eng.draw(S.ring, sc(at(c - X0, 0.17, rr - Z0), 0.4, 1, 0.4), hex("#6fe39a"), 1, 0.55 + 0.35 * Math.sin(now * 5), 2); });
             if (selPad != null && map.pads[selPad]) {
                 const [c, rr] = map.pads[selPad];
@@ -1634,7 +1650,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             padScreen: (i) => { const p = map.pads[i]; return p ? project([p[0] - X0, 0.15, p[1] - Z0]) : null; },
             stats: () => ({ ...stats, units: Object.keys(units).length, fxNow: K.fxs.length, parts: K.parts.length, w: W, h: H }),
             drops: () => Object.keys(drops).map(id => { const x = drops[id], p = project([x.x, 0.35, x.z]); return { id: +id, screen: p }; }),
-            unit: (id) => { const u = units["u" + id]; return u ? { burrowed: !!u.burrowed, monster: u.model.monster || null, height: u.model.height, x: u.x, z: u.z, hp: u.hp, dead: u.deadAt != null, drawn: u.drawn || null, walk: u.walk, walkAmt: u.walkAmt, atkAt: u.atkAt, castAt: u.castAt, now: clock, face: u.face, stars: u.s, stunned: u.stunned, body: u.model.body, weapon: u.model.weapon, screen: project(posOf(u, 0.5)) } : null; },
+            // 🛣️ where the monsters come in (the left one, and a road's at the top or bottom), on the screen
+            portals: () => MAP.portals.map(P => ({ dir: P.dir, x: P.x, z: P.z, screen: project([P.x, 0.8, P.z]) })),
+            unit: (id) => { const u = units["u" + id]; return u ? { burrowed: !!u.burrowed, monster: u.model.monster || null, height: u.model.height, fly: u.model.fly || 0, x: u.x, z: u.z, hp: u.hp, dead: u.deadAt != null, drawn: u.drawn || null, walk: u.walk, walkAmt: u.walkAmt, atkAt: u.atkAt, castAt: u.castAt, now: clock, face: u.face, stars: u.s, stunned: u.stunned, body: u.model.body, weapon: u.model.weapon, screen: project(posOf(u, 0.5)) } : null; },
             resize: fit,
             destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); eng.free(); host.innerHTML = ""; host.classList.remove("w3-host"); }
         };
@@ -1895,6 +1913,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         goblin: { b: mHumanoid, skin: "#6fae3a", cloth: "#7a5634", pants: "#4a3220", ears: 1, snout: 1, weapon: "club", scale: 0.72, head: 1.25, hunch: 0.4, eye: "#ffe23a" },
         wolf: { b: mBeast, fur: "#8c8f96", belly: "#c8c8c8", ears: "pointy", snout: 1.2, eye: "#ffd24a", scale: 0.9 },
         boar: { b: mBeast, fur: "#6a4a32", belly: "#8a6a4a", ears: "round", tusks: 1, ridge: "#2a1a10", tail: "curl", snout: 0.9, ht: 0.95, wide: 1.2, scale: 0.95, eye: "#ff6a3a" },
+        duskBat: { b: mBat, col: "#4a3a2a", wing: "#6a4a30", eye: "#ffd24a", scale: 1.05 },
         goblinShaman: { b: mHumanoid, skin: "#7cb84a", cloth: "#6a3a8a", robe: 1, ears: 1, snout: 1, hat: "feathers", hatCol: "#e0503a", weapon: "staff", magic: "#8cff6a", scale: 0.74, head: 1.25, hunch: 0.3, eye: "#ffe23a" },
         forestSpider: { b: mSpider, body: "#3a2a1e", abdomen: "#4a6a2a", glow: "#a8ff4a", young: 1, eye: "#ffb03a", scale: 1.0 },
         troll: { b: mHumanoid, skin: "#5f8a5a", cloth: "#4a5a3a", pants: "#3a3222", arms: 1.35, wide: 1.25, hunch: 0.6, fists: 1.5, tusks: 1, snout: 1, weapon: "club", wpnCol: "#5a4a3a", scale: 1.15, eye: "#ffd24a", fur: "#7a9a5a" },
@@ -1920,6 +1939,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         mummy: { b: mHumanoid, skin: "#d8c8a0", cloth: "#cbbb92", pants: "#bfae86", wraps: "#a89a74", eye: "#ffd24a", arms: 1.05, hunch: 0.25, scale: 0.92 },
         scorpion: { b: mBug, shell: "#8a3a1e", dark: "#2a0f08", claws: 1, stinger: 1, sting: "#ffd24a", eye: "#ff3a3a", scale: 1.0 },
         dustWraith: { b: mWraith, col: "#d8b878", storm: 1, ring: "#f0d9a0", eye: "#ffb03a", scale: 1.0 },
+        duneWyvern: { b: mDragon, skin: "#c8964a", belly: "#f0d9a0", memb: "#8a5a2a", spines: "#6a3a1a", eye: "#ff5a3a", scale: 0.75 },
         sandWorm: { b: mWorm, col: "#b8865a", belly: "#e0b88a", sand: "#d8b878", eye: "#ff5a3a", scale: 1.0 },
         sandGolem: { b: mGolem, stone: "#c8a46a", deep: "#9a7a4a", glow: "#4ae0ff", headdress: "#2a6ab8", scale: 1.0 },
         scorpionQueen: { b: mBug, shell: "#5a1a3a", dark: "#1a0610", claws: 1, stinger: 1, sting: "#ff4aff", crown: 1, gleam: "#ff8af0", eye: "#ffd24a", scale: 1.15 },
@@ -1948,6 +1968,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     function buildMonster(eng, m) {
         const L = MON_LOOKS[m && m.key] || MON_LOOKS.goblin, M = new Model(eng);
         L.b(M, L);
+        // 🪽 one that flies: up off the ground (over your melee units' heads — they can't reach it)
+        if (m && Array.isArray(m.traits) && m.traits.includes("flying")) M.fly = Math.max(M.fly || 0, 0.55);
         M.weapon = M.weapon || "claws"; M.proj = null; M.magic = L.magic || L.eye || "#ffe27a"; M.trim = L.eye || "#ff5a6a";
         M.body = "monster"; M.monster = m && m.key; M.squad = false; M.ranged = false;
         return M.done();
@@ -2083,7 +2105,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     }
 
     // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's)
-    const api = { BUILD: 3, supported, fight, td, preview, previewMonster, snapshot, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    const api = { BUILD: 4, supported, fight, td, preview, previewMonster, snapshot, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);
