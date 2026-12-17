@@ -81,10 +81,10 @@ describe("⚔️ the units", () => {
 });
 
 describe("⚔️ a match: gold, the shop, buying, merging", () => {
-    test("you and 7 bots, 100 ❤️ each; you start at level 3 with 💰 10 and a shop of 5 — the same seed, the same match", () => {
+    test("you and 7 bots, 100 ❤️ each; you start at level 3 with 💰 10 and a shop of 7 — the same seed, the same match", () => {
         const st = match("a");
         assert.equal(st.players.length, 8);
-        st.players.forEach((p, i) => { assert.equal(p.hp, 100); assert.equal(p.level, 3); assert.equal(p.shop.length, 5); assert.equal(!!p.bot, i > 0); });
+        st.players.forEach((p, i) => { assert.equal(p.hp, 100); assert.equal(p.level, 3); assert.equal(p.shop.length, 7); assert.equal(!!p.bot, i > 0); });
         assert.equal(me(st).gold, 10);
         st.players.filter(p => p.bot).forEach(p => assert.ok(p.board.length >= 1, "the bots have planned already"));
         assert.equal(st.round, 1);
@@ -107,7 +107,7 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         for (let i = 0; i < 100; i++) assert.ok(!W.rollShop(cat, st, 0, i).includes(gone));
         // every 1-gold unit gone: a level-1 shop is empty
         Object.values(cat).filter(u => u.cost === 1).forEach(u => { st.pool[u.key] = 0; });
-        assert.deepEqual(W.rollShop(cat, st, 0, 7), [null, null, null, null, null]);
+        assert.deepEqual(W.rollShop(cat, st, 0, 7), Array(W.SHOP).fill(null));
     });
     test("a shop comes from the round's key — the page can redo a refresh, but not see next round's shop", () => {
         const key = (r) => "secret-" + r;
@@ -208,6 +208,10 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         const rolled = p.shop.slice();
         W.endRound(cat, st);
         assert.deepEqual(p.shop, rolled, "…and the refreshed one's kept");
+        // a shop locked back when it had 5 cards (a match from before 7): its 5 kept, 2 more added
+        const old = p.shop.slice(0, 5); p.shop = old.slice();
+        W.endRound(cat, st);
+        assert.equal(p.shop.length, W.SHOP); assert.deepEqual(p.shop.slice(0, 5), old); assert.ok(p.shop[5] && p.shop[6]);
         W.planAction(cat, st, 0, { t: "lock" });
         assert.equal(p.locked, false);
         W.endRound(cat, st);
@@ -502,7 +506,7 @@ describe("⚔️ rounds, the bots, the end", () => {
         assert.equal(new Set(res.results.flatMap(r => [r.a, r.b])).size, 8);
         st.players.filter(p => p.bot).forEach(p => assert.ok(p.board.length >= 1, "every bot fields someone"));
         assert.equal(st.round, 2);
-        assert.ok(st.players.filter(p => p.alive).every(p => p.shop.length === 5 && p.level >= 3));
+        assert.ok(st.players.filter(p => p.alive).every(p => p.shop.length === 7 && p.level >= 3));
         // you fielded nobody: you lost
         const mine = res.results.find(r => r.a === 0 || r.b === 0);
         assert.equal(mine.winner, mine.a === 0 ? 1 : 0);
@@ -537,16 +541,18 @@ describe("⚔️ rounds, the bots, the end", () => {
         }
     });
     test("a better bot does better (over many matches)", () => {
+        // (35 matches, each team style in turn: one style alone over a few matches is mostly luck)
+        const STYLES = ["Undead", "Human", "Mage", "Demon", "Elevate", "Melee", "Ranged"], G = 35;
         const avg = (skill) => {
             let total = 0;
-            for (let g = 0; g < 20; g++) {
+            for (let g = 0; g < G; g++) {
                 const st = match("skill" + g, { skill: 0.5 });
-                me(st).bot = { skill, style: "Undead" };
+                me(st).bot = { skill, style: STYLES[g % STYLES.length] };
                 W.botPlan(cat, st, 0); // (round 1 too)
                 while (!st.over) W.endRound(cat, st);
                 total += me(st).place;
             }
-            return total / 20;
+            return total / G;
         };
         const good = avg(0.95), poor = avg(0.05);
         assert.ok(good <= 4.3 && good + 2 < poor, `skill 0.95: ${good} · skill 0.05: ${poor} (a good bot fields its strongest — ranks will need this)`);

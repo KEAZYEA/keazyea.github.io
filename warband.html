@@ -140,7 +140,7 @@
         .info b { color: var(--ink); }
         .info .grow { flex: 1; min-width: 0; }
         .sell-btn { padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255, 90, 106, 0.5); background: rgba(255, 90, 106, 0.15); font-weight: 900; font-size: .78rem; cursor: pointer; white-space: nowrap; }
-        .shop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } /* (minmax: a long name never widens a card) */
+        .shop { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } /* (minmax: a long name never widens a card) */
         .card { min-width: 0; position: relative; padding: 4px 3px 5px; border-radius: 11px; border: 2px solid var(--c, var(--common)); background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.2)); cursor: pointer; text-align: center; min-height: 92px; }
         .card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 7px; display: block; }
         .card .nm { display: block; font-size: .58rem; font-weight: 800; line-height: 1.1; margin-top: 2px; height: 1.3em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -231,6 +231,12 @@
         body.wide #app[data-layout="plan"] .sec > * { grid-column: 2; }
         body.wide #app[data-layout="plan"] .sec > .stage { grid-column: 1; grid-row: 1 / span 12; align-self: start; margin-top: 0; }
         body.wide #app[data-layout="fight"] { max-width: 1240px; }
+        /* 📱 a phone on its side (wide but short): the idle hint goes (👥 says how many more), the buttons' labels on one line, and the buttons stay in sight at the bottom */
+        body.wide.compact #app[data-layout="plan"] .info.idle { display: none; }
+        body.wide.compact #app[data-layout="plan"] .acts { position: sticky; bottom: 0; z-index: 5; padding-bottom: env(safe-area-inset-bottom, 0px); background: linear-gradient(180deg, transparent, var(--bg, #0d0b1a) 30%); }
+        body.wide.compact .acts button small { display: inline; margin-left: 3px; }
+        body.wide.compact #app[data-layout="plan"] { grid-template-columns: minmax(0, 1fr) clamp(300px, 46vw, 430px); } /* (the board's short here: more room for the 7 shop cards) */
+        body.wide.compact .card .inf { width: 14px; height: 14px; font-size: .5rem; line-height: 12px; } body.wide.compact .card .co { font-size: .54rem; padding: 0 3px; }
         body.wide .sheet { max-width: 620px; border-radius: 20px; margin-bottom: 4vh; }
         body.wide .sheet-bg { align-items: center; }
         /* ⚔️ the fight, in 3D: it fills the screen between the top and ⏩ Skip */
@@ -588,7 +594,7 @@
             if (u) return `<div class="info">${unitInfo(u, true)}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>+${W.sellValue(cat, u)} 💰 back</small></button></div>`;
         }
         const room = W.fieldMax(p) - p.board.length;
-        return `<div class="info"><div class="grow">${room > 0 && W.units(p).length > p.board.length ? `<b>You can field ${room} more</b> — tap one on your bench, then a square.` : p.board.length ? "☄️5 over a unit: its ability in 5 s. Tap a unit to move it or ✕ delete it." : "<b>Buy units below</b>, put them on your half. ☄️5 over a unit: its ability in 5 s."}</div></div>`;
+        return `<div class="info idle"><div class="grow">${room > 0 && W.units(p).length > p.board.length ? `<b>You can field ${room} more</b> — tap one on your bench, then a square.` : p.board.length ? "☄️5 over a unit: its ability in 5 s. Tap a unit to move it or ✕ delete it." : "<b>Buy units below</b>, put them on your half. ☄️5 over a unit: its ability in 5 s."}</div></div>`;
     }
     // 🛡️ how many different units of a faction you have (board and bench) — not counting `but`
     function factionHave(faction, but) { return new Set(W.units(me()).filter(u => cat[u.k] && cat[u.k].faction === faction && u.k !== but).map(u => u.k)).size; }
