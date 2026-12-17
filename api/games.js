@@ -651,9 +651,10 @@ function wbCleanActions(list) {
   if (list.length > WB_MAX_ACTIONS) throw new HttpError(400, "Too many moves in one round.");
   const int = (v) => (Number.isInteger(v) && v >= 0 && v < 100 ? v : undefined);
   return list.map(a => {
-    if (!a || typeof a !== "object" || !["buy", "sell", "reroll", "xp", "lock", "move"].includes(a.t)) throw new HttpError(400, "Unknown move.");
+    if (!a || typeof a !== "object" || !["buy", "sell", "reroll", "xp", "lock", "move", "pick", "equip", "unequip"].includes(a.t)) throw new HttpError(400, "Unknown move.");
     const out = { t: a.t };
     if (a.i !== undefined) out.i = int(a.i);
+    if (a.n !== undefined) out.n = int(a.n); // (🎒 which piece of equipment in your bag)
     if (a.slot !== undefined) out.slot = int(a.slot);
     if (a.x !== undefined) out.x = int(a.x);
     if (a.y !== undefined) out.y = int(a.y);

@@ -24,11 +24,17 @@
      only + − × ÷ and rounding, so the browser and the server always agree.
      It can record what happens (moves, hits, abilities, heals, stuns…) for
      the page to play back.
-   - A match is about 10 rounds: you start at level 3 with 💰 10, and a loss
+   - A match is about 14 rounds (rest stages included): you start at level 3 with 💰 10, and a loss
      costs more each round (lossDamage).
    - The bots (botPlan) play by the same rules; their skill (0–1) comes from
      your rank: low ones buy at random, high ones save, chase pairs and a
      faction, level on time and place tanks in front.
+   - 🏕️ Rest stages (REST: rounds 3, 7, 11…): no rival that round — everyone fights a camp of wild
+     ones (makeCamp, the same for all). Losing costs no ❤️; after it, a reward to pick (makeOffer:
+     win — 1 of 3, lose — 1 of 2): 🎒 equipment (ITEMS, worn by a unit: one each), a troop or hero,
+     👥 room for one more unit on the board (EXTRA_MAX), 💰 gold or ⬆️ XP.
+   - ⏩ No time limit: a fight still going at MAX_TICKS goes on in overtime — every blow a little
+     harder each tick, so it soon ends (HARD_TICKS: a backstop that's never reached in practice).
    - planAction() is every move you can make while planning; endRound() runs
      the bots, the fights, the ❤️ and the next round. The server replays your
      moves with the same functions, then plays the round itself. */
@@ -58,7 +64,7 @@
     function shuffle(r, list) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
     /* ---------------- the rules' numbers ---------------- */
-    const VERSION = 2; // a saved match from before this is ended, not carried on
+    const VERSION = 3; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime)
     const PLAYERS = 8, START_HP = 100, BENCH = 9, SHOP = 5, MAX_LEVEL = 9, MAX_ROUNDS = 30, START_LEVEL = 3, START_GOLD = 10;
     const COLS = 7, ROWS = 4; // your half of the board (the fight's board is 8 × 7)
     const COST = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
@@ -71,8 +77,25 @@
     const XP_TO_NEXT = { 1: 2, 2: 2, 3: 4, 4: 8, 5: 14, 6: 22, 7: 32, 8: 44 };
     const ECON = { base: 6, interestPer: 10, interestMax: 5, reroll: 2, xpCost: 4, xpBuy: 4, xpPerRound: 4, streak: [[5, 3], [4, 2], [2, 1]] };
     const STAR_MULT = { 1: 1, 2: 1.8, 3: 3.24 };
-    // ❤️ a loss costs: 2 + the round, plus 2 for each ★ of the enemy units still standing (about 10 rounds a match)
+    // ❤️ a loss costs: 2 + the round, plus 2 for each ★ of the enemy units still standing (about 14 rounds a match)
     const lossDamage = (round, survivorStars) => 2 + round + 2 * survivorStars;
+    /* 🏕️ rest stages: round 3, then every 4th (7, 11, 15…) */
+    const isRest = (round) => round >= 3 && (round - 3) % 4 === 0;
+    const EXTRA_MAX = 2; // 👥 at most 2 more units on the board than your level, from rest-stage rewards
+    const fieldMax = (p) => p.level + (p.extra || 0);
+    const CAMP_NAMES = ["Raiders' camp", "Bandit hideout", "Deserters' fort", "Outlaws' wood", "Smugglers' cove", "Brigands' pass"];
+    /* 🎒 equipment: one on a unit, for as long as it's on it (sold, it comes back to your bag) */
+    const ITEMS = {
+        blade: { icon: "🗡️", name: "Bloodied Blade", desc: "+25% attack" },
+        heart: { icon: "❤️", name: "Giant's Heart", desc: "+30% HP" },
+        plate: { icon: "🛡️", name: "Iron Plate", desc: "+35 defense" },
+        gloves: { icon: "⚡", name: "Quick Gloves", desc: "attacks 30% faster" },
+        fang: { icon: "🩸", name: "Vampire Fang", desc: "heals 20% of the damage it deals" },
+        orb: { icon: "🔮", name: "Sage's Orb", desc: "its ability 40% stronger, and its first comes sooner" },
+        thorns: { icon: "🌵", name: "Thorn Mail", desc: "sends back 25% of the damage it takes" },
+        cloak: { icon: "🍃", name: "Wind Cloak", desc: "dodges 20% of attacks" }
+    };
+    const ITEM_KEYS = Object.keys(ITEMS);
 
     /* ---------------- team bonuses ---------------- */
     // counted by different units on the board (two Archers count once)
@@ -266,10 +289,11 @@
                 id: i, name: i === 0 ? String(opts.name || "You").slice(0, 40) : names[i - 1],
                 bot: i === 0 ? null : { skill: Math.max(0, Math.min(1, skill + (r() - 0.5) * 0.3)), style: pick(r, styles) },
                 hp: START_HP, gold: 0, level: START_LEVEL, xp: 0, streak: 0, board: [], bench: Array(BENCH).fill(null), shop: [], rolls: 0, locked: false,
+                items: [], extra: 0, offer: null, // 🎒 equipment not on anyone yet; 👥 extra room on the board; 🏕️ a reward to pick
                 alive: true, place: null, last: null
             });
         }
-        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", pool, players, pairs: [], over: false, log: [] };
+        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", pool, players, pairs: [], rest: false, camp: null, over: false, log: [] };
         startRound(cat, st, opts.roundKey);
         return st;
     }
@@ -314,12 +338,75 @@
             p.gold += pay;
             if (st.round > 1) addXp(p, ECON.xpPerRound);
             p.rolls = 0;
-            // 🔒 a locked shop stays as it is (what's been bought from it stays empty) until it's unlocked
-            if (!(p.locked && st.round > 1 && p.shop.length)) p.shop = rollShop(cat, st, p.id, 0);
+            // 🔒 a locked shop keeps what's left in it; what was bought from it is filled again
+            const fresh = rollShop(cat, st, p.id, 0);
+            p.shop = p.locked && st.round > 1 && p.shop.length ? p.shop.map((k, i) => k || fresh[i] || null) : fresh;
         });
+        // 🏕️ a rest stage: everyone against the same camp; otherwise the pairs
+        st.rest = isRest(st.round);
+        st.camp = st.rest ? makeCamp(cat, st) : null;
         // the bots plan now, and the pairs are made — so you can see who you'll fight, and their board
         st.players.forEach(p => { if (p.alive && p.bot) botPlan(cat, st, p.id); });
-        st.pairs = makePairs(st);
+        st.pairs = st.rest ? [] : makePairs(st);
+    }
+    /* 🏕️ a rest stage's camp: wild troops and heroes, more and stronger as the match goes on (not from the shared
+       pool — nobody's shop loses them). CAMPS[k]: the k-th rest stage's — n units, of cost lo–hi, the first `two` ★2
+       (and `three` of them ★3); after the last, the last. (Tuned with all-bot matches: most beat the camp, not all.) */
+    const CAMPS = [
+        { n: 4, lo: 1, hi: 2, two: 0, three: 0 }, // round 3
+        { n: 5, lo: 2, hi: 3, two: 1, three: 0 }, // round 7
+        { n: 6, lo: 2, hi: 3, two: 3, three: 0 }, // round 11
+        { n: 6, lo: 3, hi: 4, two: 4, three: 0 }, // round 15
+        { n: 7, lo: 3, hi: 4, two: 7, three: 0 }, // round 19
+        { n: 7, lo: 3, hi: 5, two: 7, three: 1 } // round 23 on
+    ];
+    function makeCamp(cat, st) {
+        const r = rng(`camp:${st.seed}:${st.round}`), C = CAMPS[Math.min(CAMPS.length - 1, Math.max(0, Math.floor((st.round - 3) / 4)))];
+        const keys = Object.values(cat).filter(c => c.cost >= C.lo && c.cost <= C.hi).map(c => c.key).sort();
+        const chosen = shuffle(r, keys).slice(0, C.n);
+        const front = [3, 2, 4, 1, 5, 0, 6], used = new Set();
+        const board = chosen.map((k, i) => {
+            const s = i < C.three ? 3 : i < C.two ? 2 : 1;
+            const rows = cat[k].attack === "Ranged" ? [3, 2, 1, 0] : [0, 1, 2, 3];
+            for (const y of rows) for (const x of front) if (!used.has(x + "," + y)) { used.add(x + "," + y); return { k, s, x, y }; }
+            return null;
+        }).filter(Boolean);
+        return { name: pick(r, CAMP_NAMES), board };
+    }
+    /* 🎁 what a rest stage offers you after its fight — won: 1 of 3, lost: 1 of 2. Always a piece of 🎒 equipment;
+       then a troop or hero (its cost by the round — 💰1 at round 3, up to 💰5), or 👥 room for one more; and 💰 or ⬆️ XP */
+    function makeOffer(cat, st, p, won) {
+        const r = rng(`offer:${st.rk}:${p.id}`), round = st.round;
+        const item = { t: "item", it: pick(r, ITEM_KEYS) };
+        const tier = Math.min(5, 1 + Math.floor(round / 4));
+        const keys = Object.values(cat).filter(c => c.cost === tier && st.pool[c.key] > 0).map(c => c.key).sort();
+        const unit = keys.length ? { t: "unit", k: pick(r, keys) } : { t: "gold", n: 2 + tier * 2 };
+        const gold = { t: "gold", n: 3 + Math.floor(round / 2) }, xp = { t: "xp", n: 6 };
+        const second = (p.extra || 0) < EXTRA_MAX && r() < 0.4 ? { t: "slot" } : unit;
+        const third = r() < 0.5 ? gold : xp;
+        return { won: !!won, list: won ? [item, second, third] : [item, r() < 0.5 ? unit : third] };
+    }
+    // 🎁 taking one of them (throws if it can't be had — a full bench for a unit)
+    function takeOffer(st, p, i) {
+        const o = p.offer && p.offer.list[i];
+        if (!o) throw new Error("No such reward.");
+        if (o.t === "unit") {
+            const slot = p.bench.indexOf(null);
+            if (slot < 0) throw new Error("Your bench is full — make room for it first.");
+            if (st.pool[o.k] > 0) { st.pool[o.k]--; p.bench[slot] = { k: o.k, s: 1 }; mergeAll(p); }
+            else p.gold += 3; // (none left by now: its worth in gold)
+        } else if (o.t === "item") p.items.push(o.it);
+        else if (o.t === "slot") { if ((p.extra || 0) >= EXTRA_MAX) throw new Error("You've all the room you can have."); p.extra = (p.extra || 0) + 1; }
+        else if (o.t === "gold") p.gold += o.n;
+        else if (o.t === "xp") addXp(p, o.n);
+        p.offer = null;
+        return o;
+    }
+    // (a reward not picked by the end of the round: the first that can be had)
+    function autoPick(st, p) {
+        if (!p.offer) return;
+        for (let i = 0; i < p.offer.list.length; i++) { try { takeOffer(st, p, i); return; } catch (e) { } }
+        p.offer = null;
     }
     // this round's fights: [a, b, ghost] — not the same as last round when it can be helped; one left over fights a copy of someone
     function makePairs(st) {
@@ -358,17 +445,23 @@
             const three = g.slice(0, 3), keep = three.find(x => x.where === "board") || three[0], up = { k: keep.u.k, s: keep.u.s + 1 };
             // take the other two away (bench slots emptied, board units removed), then upgrade the kept one
             const drop = three.filter(x => x !== keep);
+            // 🎒 their equipment: the kept one keeps its own (or takes theirs); the rest back to the bag
+            const worn = drop.map(x => x.u.it).filter(Boolean);
+            if (keep.u.it) up.it = keep.u.it; else if (worn.length) up.it = worn.shift();
+            worn.forEach(it => (p.items = p.items || []).push(it));
             drop.filter(x => x.where === "bench").forEach(x => { p.bench[x.i] = null; });
             const boardDrop = new Set(drop.filter(x => x.where === "board").map(x => x.u));
-            if (keep.where === "board") { keep.u.s = up.s; } else { p.bench[keep.i] = up; }
+            if (keep.where === "board") { keep.u.s = up.s; if (up.it) keep.u.it = up.it; } else { p.bench[keep.i] = up; }
             p.board = p.board.filter(u => !boardDrop.has(u));
             merged.push(up);
         }
         return merged;
     }
     const units = (p) => [...p.board, ...p.bench.filter(Boolean)];
+    const withIt = (u, it) => { if (it) u.it = it; return u; }; // (a unit moved keeps its 🎒 equipment)
     // one planning move; throws if it isn't allowed. a: { t: "buy", i } | { t: "sell", from, i } |
-    // { t: "reroll" } | { t: "xp" } | { t: "lock" } (🔒 / 🔓 the shop) | { t: "move", from, i, to, x, y, slot }
+    // { t: "reroll" } | { t: "xp" } | { t: "lock" } (🔒 / 🔓 the shop) | { t: "move", from, i, to, x, y, slot } |
+    // { t: "pick", i } (🎁 a rest stage's reward) | { t: "equip", n, from, i } (🎒 the bag's n-th onto a unit) | { t: "unequip", from, i }
     function planAction(cat, st, pid, a) {
         if (st.over) throw new Error("The match is over.");
         const p = st.players[pid];
@@ -392,7 +485,7 @@
             else { // merge straight away, with the two you have
                 const two = [...p.board.map((x, j) => ({ where: "board", j, x })), ...p.bench.map((x, j) => ({ where: "bench", j, x }))].filter(o => o.x && o.x.k === key && o.x.s === 1).slice(0, 2);
                 const keep = two.find(o => o.where === "board") || two[0];
-                two.filter(o => o !== keep).forEach(o => { if (o.where === "bench") p.bench[o.j] = null; else p.board = p.board.filter(x => x !== o.x); });
+                two.filter(o => o !== keep).forEach(o => { if (o.x.it) { if (keep.x.it) (p.items = p.items || []).push(o.x.it); else keep.x.it = o.x.it; } if (o.where === "bench") p.bench[o.j] = null; else p.board = p.board.filter(x => x !== o.x); });
                 keep.x.s = 2;
             }
             return { merged: mergeAll(p) };
@@ -403,10 +496,25 @@
             if (!u) throw new Error("Nothing to sell there.");
             p.gold += sellValue(cat, u);
             st.pool[u.k] += copiesOf(u.s);
+            if (u.it) (p.items = p.items || []).push(u.it); // 🎒 its equipment back to the bag
             if (a.from === "board") p.board.splice(a.i, 1); else p.bench[a.i] = null;
             return {};
         }
         if (a.t === "lock") { p.locked = !p.locked; return { locked: p.locked }; } // 🔒 keep this shop for the next round (or 🔓 not)
+        if (a.t === "pick") { if (!p.offer) throw new Error("No reward to pick."); return { took: takeOffer(st, p, a.i) }; }
+        if (a.t === "equip" || a.t === "unequip") {
+            const list = a.from === "board" ? p.board : a.from === "bench" ? p.bench : null;
+            const u = list && Number.isInteger(a.i) ? list[a.i] : null;
+            if (!u) throw new Error("No unit there.");
+            p.items = p.items || [];
+            if (a.t === "unequip") { if (!u.it) throw new Error("It isn't wearing anything."); p.items.push(u.it); delete u.it; return {}; }
+            const it = Number.isInteger(a.n) ? p.items[a.n] : null;
+            if (!it) throw new Error("No such item.");
+            p.items.splice(a.n, 1);
+            if (u.it) p.items.push(u.it); // (swapped: what it wore, back to the bag)
+            u.it = it;
+            return {};
+        }
         if (a.t === "reroll") {
             if (p.gold < ECON.reroll) throw new Error("Not enough gold.");
             p.gold -= ECON.reroll; p.rolls++;
@@ -427,9 +535,9 @@
                 if (!inHalf(a.x, a.y)) throw new Error("That's not your side of the board.");
                 const there = onBoard(p, a.x, a.y);
                 if (fromBench) {
-                    if (there) { p.bench[a.i] = { k: there.k, s: there.s }; there.k = u.k; there.s = u.s; return {}; } // swap
-                    if (p.board.length >= p.level) throw new Error(`You can field ${p.level} unit${p.level === 1 ? "" : "s"} — level up for more.`);
-                    p.bench[a.i] = null; p.board.push({ k: u.k, s: u.s, x: a.x, y: a.y });
+                    if (there) { p.bench[a.i] = withIt({ k: there.k, s: there.s }, there.it); there.k = u.k; there.s = u.s; if (u.it) there.it = u.it; else delete there.it; return {}; } // swap
+                    if (p.board.length >= fieldMax(p)) throw new Error(`You can field ${fieldMax(p)} unit${fieldMax(p) === 1 ? "" : "s"} — level up for more.`);
+                    p.bench[a.i] = null; p.board.push(withIt({ k: u.k, s: u.s, x: a.x, y: a.y }, u.it));
                     return {};
                 }
                 if (there && there !== u) { there.x = u.x; there.y = u.y; }
@@ -441,8 +549,8 @@
                 if (!Number.isInteger(slot) || slot < 0 || slot >= BENCH) throw new Error("No such bench slot.");
                 if (fromBench) { const t = p.bench[slot]; p.bench[slot] = u; p.bench[a.i] = t; return {}; }
                 const t = p.bench[slot];
-                if (t) { p.board[a.i] = { k: t.k, s: t.s, x: u.x, y: u.y }; } else p.board.splice(a.i, 1);
-                p.bench[slot] = { k: u.k, s: u.s };
+                if (t) { p.board[a.i] = withIt({ k: t.k, s: t.s, x: u.x, y: u.y }, t.it); } else p.board.splice(a.i, 1);
+                p.bench[slot] = withIt({ k: u.k, s: u.s }, u.it);
                 return {};
             }
             throw new Error("Move it where?");
@@ -453,7 +561,9 @@
     /* ---------------- the fight ---------------- */
     // the fight's board: 8 rows × 7. Side 0 (a) on rows 4–7 (your row 0 = row 4,
     // the front), side 1 (b) on rows 3–0, mirrored, facing you.
-    const FIGHT_ROWS = 8, TICKS = 10, MAX_TICKS = 400, MOVE_TICKS = 4;
+    // ⏩ MAX_TICKS (40 s): overtime from there — every blow 2% harder each tick (twice as hard 5 s in), so it ends;
+    // HARD_TICKS: a backstop (the most ❤️ left, as a share, wins) that a real fight never gets near
+    const FIGHT_ROWS = 8, TICKS = 10, MAX_TICKS = 400, HARD_TICKS = 3000, OT_RAMP = 50, MOVE_TICKS = 4;
     const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     function fighters(cat, board, side, traits) {
         return board.map(u => {
@@ -470,25 +580,37 @@
             if (tal && tal.kind === "atk") atk *= 1 + tal.val / 100;
             if (tal && tal.kind === "hp") hp *= 1 + tal.val / 100;
             if (tal && tal.kind === "def") def += tal.val;
+            // 🎒 what it's wearing
+            let thorns = tal && tal.kind === "thorns" ? tal.val : 0, dodge = tal && tal.kind === "dodge" ? tal.val : 0;
+            const it = u.it;
+            if (it === "blade") atk *= 1.25;
+            else if (it === "heart") hp *= 1.3;
+            else if (it === "plate") def += 35;
+            else if (it === "gloves") aspd *= 1.3;
+            else if (it === "fang") steal += 20;
+            else if (it === "orb") { spell += 0.4; first = Math.min(first, 0.1); }
+            else if (it === "thorns") thorns += 25;
+            else if (it === "cloak") dodge = Math.min(60, dodge + 20);
             hp = Math.round(hp); atk = Math.round(atk);
             const x = side === 0 ? u.x : COLS - 1 - u.x, y = side === 0 ? 4 + u.y : 3 - u.y;
             const cdMax = ab.cd * TICKS;
             return { k: u.k, s: u.s, side, x, y, hp, max: hp, atk, def, range: c.range, cd: Math.max(3, Math.round(TICKS / aspd)), next: Math.round(TICKS / aspd / 2),
                 ab: ab.kind, abName: ab.name, cdMax, cdLeft: Math.round(cdMax * first), spell, steal, splash: c.splash,
-                thorns: tal && tal.kind === "thorns" ? tal.val : 0, dodge: tal && tal.kind === "dodge" ? tal.val : 0, talent: tal ? tal.name : null,
+                thorns, dodge, talent: tal ? tal.name : null, it: it || null,
                 shield: 0, shieldT: 0, moveT: 0, stunT: 0, fearT: 0, rallyT: 0, summon: false };
         });
     }
-    // a vs b (boards of { k, s, x, y }): { winner: 0 | 1 | null (time ran out), survivors: [stars of a's, b's], ticks, events? }
+    // a vs b (boards of { k, s, x, y, it? }): { winner: 0 | 1 | null (only if even the backstop's reached, dead level),
+    // survivors: [stars of a's, b's], ticks, overtime, events? }
     // events (recorded): [t, "move", id, x, y, leap?] · [t, "hit", from, to, dmg, hpLeft, "a" attack | "s" ability | "r" thorns] ·
     // [t, "miss", from, to] · [t, "die", id] · [t, "skill", id, kind, targetId] · [t, "heal", id, amount, hp] ·
     // [t, "shield", id, amount] · [t, "stun", id, untilTick] · [t, "fear", id, untilTick] · [t, "rally", id, untilTick] ·
-    // [t, "summon", id, k, x, y, hp, side, fromId]
+    // [t, "summon", id, k, x, y, hp, side, fromId] · [t, "overtime"]
     function fight(cat, boardA, boardB, seed, record) {
         const ta = traitsOf(boardA.map(u => cat[u.k])), tb = traitsOf(boardB.map(u => cat[u.k]));
         const all = [...fighters(cat, boardA, 0, ta), ...fighters(cat, boardB, 1, tb)];
         all.forEach((f, i) => { f.id = i; });
-        const start = record ? all.map(f => ({ id: f.id, k: f.k, s: f.s, side: f.side, x: f.x, y: f.y, hp: f.max, ab: f.ab, abName: f.abName, cdMax: f.cdMax, cdLeft: f.cdLeft, talent: f.talent })) : null;
+        const start = record ? all.map(f => ({ id: f.id, k: f.k, s: f.s, side: f.side, x: f.x, y: f.y, hp: f.max, ab: f.ab, abName: f.abName, cdMax: f.cdMax, cdLeft: f.cdLeft, talent: f.talent, it: f.it })) : null;
         const r = rng("fight:" + seed);
         const ev = record ? [] : null;
         const alive = (side) => all.filter(f => f.hp > 0 && f.side === side);
@@ -498,7 +620,8 @@
         const hit = (from, to, raw, how) => {
             if (to.hp <= 0) return;
             if (how === "a" && to.dodge && r() * 100 < to.dodge) { if (ev) ev.push([t, "miss", from.id, to.id]); return; }
-            let dmg = Math.max(1, Math.round(how === "s" ? raw : raw * 100 / (100 + to.def)));
+            const ot = t >= MAX_TICKS && how !== "r" ? 1 + (t - MAX_TICKS) / OT_RAMP : 1; // ⏩ overtime: harder and harder
+            let dmg = Math.max(1, Math.round((how === "s" ? raw : raw * 100 / (100 + to.def)) * ot));
             if (to.shield > 0) { const sh = Math.min(to.shield, dmg); to.shield -= sh; dmg -= sh; }
             to.hp -= dmg;
             if (from.steal && how !== "r") from.hp = Math.min(from.max, from.hp + Math.round(dmg * from.steal / 100));
@@ -524,7 +647,7 @@
                     const h = Math.round(f.max * 0.35 * f.spell);
                     const m = { k: f.k, s: 0, side: f.side, x: spot[0], y: spot[1], hp: h, max: h, atk: Math.round(f.atk * 0.45), def: 10, range: 1, cd: 12, next: 6,
                         ab: "strike", abName: "", cdMax: 99999, cdLeft: 99999, spell: 1, steal: 0, splash: false, thorns: 0, dodge: 0, talent: null,
-                        shield: 0, shieldT: 0, moveT: 0, stunT: 0, fearT: 0, rallyT: 0, summon: true, id: all.length };
+                        shield: 0, shieldT: 0, moveT: 0, stunT: 0, fearT: 0, rallyT: 0, summon: true, it: null, id: all.length };
                     all.push(m);
                     if (ev) ev.push([t, "summon", m.id, m.k, m.x, m.y, m.hp, m.side, f.id]);
                 }
@@ -540,8 +663,9 @@
                 shuffle(r, foes.filter(g => g !== target && g.hp > 0)).slice(0, 2).forEach(g => hit(f, g, p, "s"));
             }
         };
-        for (; t < MAX_TICKS; t++) {
+        for (; t < HARD_TICKS; t++) {
             if (!alive(0).length || !alive(1).length) break;
+            if (t === MAX_TICKS && ev) ev.push([t, "overtime"]);
             const order = all.filter(f => f.hp > 0);
             for (const f of order) {
                 if (f.hp <= 0) continue;
@@ -575,8 +699,12 @@
             }
         }
         const a = alive(0), b = alive(1);
-        const winner = a.length && !b.length ? 0 : b.length && !a.length ? 1 : null;
-        const out = { winner, ticks: t, survivors: [a.reduce((s, f) => s + f.s, 0), b.reduce((s, f) => s + f.s, 0)] };
+        let winner = a.length && !b.length ? 0 : b.length && !a.length ? 1 : null;
+        if (winner == null && a.length && b.length) { // (the backstop: the bigger share of its ❤️ left)
+            const share = (list) => list.reduce((s, f) => s + f.hp / f.max, 0) / list.length, sa = share(a), sb = share(b);
+            winner = sa > sb ? 0 : sb > sa ? 1 : null;
+        }
+        const out = { winner, ticks: t, overtime: t > MAX_TICKS, survivors: [a.reduce((s, f) => s + f.s, 0), b.reduce((s, f) => s + f.s, 0)] };
         if (ev) { out.events = ev; out.start = start; }
         return out;
     }
@@ -589,6 +717,13 @@
         const p = st.players[pid], b = p.bot, r = rng(`bot:${st.seed}:${st.round}:${pid}`);
         const skill = b.skill, noise = () => (r() - 0.5) * 6 * (1 - skill);
         const tryDo = (a) => { try { planAction(cat, st, pid, a); return true; } catch (e) { return false; } };
+        // 🎁 a rest stage's reward: room for one more, then equipment, a unit, XP, gold (a poor bot: the first it's shown)
+        if (p.offer) {
+            const rankOf = { slot: 0, item: 1, unit: 2, xp: 3, gold: 4 };
+            const order = p.offer.list.map((o, i) => ({ o, i })).sort((x, y) => (skill < 0.25 ? x.i - y.i : rankOf[x.o.t] - rankOf[y.o.t] || x.i - y.i));
+            for (const x of order) if (tryDo({ t: "pick", i: x.i })) break;
+            if (p.offer) p.offer = null;
+        }
         // how much it keeps for interest (a good bot saves up to 50 from round 5)
         const reserve = () => (skill >= 0.5 && st.round >= 3 && st.round <= 6 ? Math.min(20, 10 * Math.floor(skill * 2.5)) : 0); // (a short match: a little interest, early)
         // level on time (a good bot), or now and then (a poor one)
@@ -618,11 +753,11 @@
             if (!tryDo({ t: "reroll" })) break;
         }
         // field the best it has: the strongest units, tanks in front, ranged at the back
-        const pool = units(p).map(u => ({ k: u.k, s: u.s }));
+        const pool = units(p).map(u => withIt({ k: u.k, s: u.s }, u.it));
         const style = (u) => (cat[u.k].faction === b.style || cat[u.k].attack === b.style ? 1 : 0);
         // (its strongest — its own faction a little ahead; a poor bot muddles the order)
         pool.sort((x, y) => (unitValue(cat, y) * (1 + 0.15 * style(y)) + (r() - 0.5) * 4 * (1 - skill)) - (unitValue(cat, x) * (1 + 0.15 * style(x))));
-        const field = pool.slice(0, p.level), rest = pool.slice(p.level);
+        const field = pool.slice(0, fieldMax(p)), rest = pool.slice(fieldMax(p));
         const used = new Set();
         const spot = (u, i) => {
             const c = cat[u.k];
@@ -635,7 +770,11 @@
         p.board = field.map((u, i) => ({ ...u, ...spot(u, i) }));
         p.bench = Array(BENCH).fill(null);
         rest.slice(0, BENCH).forEach((u, i) => { p.bench[i] = u; });
-        rest.slice(BENCH).forEach(u => { p.gold += sellValue(cat, u); st.pool[u.k] += copiesOf(u.s); });
+        rest.slice(BENCH).forEach(u => { p.gold += sellValue(cat, u); st.pool[u.k] += copiesOf(u.s); if (u.it) p.items.push(u.it); });
+        // 🎒 its equipment onto its strongest units that have none (those on the bench give theirs up first)
+        p.items = p.items || [];
+        p.bench.forEach(u => { if (u && u.it) { p.items.push(u.it); delete u.it; } });
+        p.board.forEach(u => { if (!u.it && p.items.length) u.it = p.items.shift(); });
     }
 
     /* ---------------- the end of a round ---------------- */
@@ -643,10 +782,17 @@
     function endRound(cat, st, roundKey) {
         if (st.over) throw new Error("The match is over.");
         const live = st.players.filter(p => p.alive);
-        const pairs = st.pairs && st.pairs.length ? st.pairs : makePairs(st); // (made when the round started)
+        live.forEach(p => autoPick(st, p)); // (🎁 a reward left unpicked: the first that can be had)
+        const pairs = st.rest ? [] : st.pairs && st.pairs.length ? st.pairs : makePairs(st); // (made when the round started)
         const results = [];
         const before = {};
         live.forEach(p => { before[p.id] = p.hp; });
+        // 🏕️ a rest stage: each against the camp — no ❤️ lost, no streak; then a reward to pick (next round)
+        if (st.rest && st.camp) live.forEach(P => {
+            const seed = `${st.rk}:c${P.id}`, res = fight(cat, P.board, st.camp.board, seed);
+            P.offer = makeOffer(cat, st, P, res.winner === 0);
+            results.push({ a: P.id, b: -1, camp: true, ghost: false, seed, winner: res.winner, dmg: [0, 0], boards: [P.board.map(u => ({ ...u })), st.camp.board.map(u => ({ ...u }))] });
+        });
         pairs.forEach(([a, b, ghost], n) => {
             const A = st.players[a], B = st.players[b];
             const seed = `${st.rk}:f${n}`; // (from the round's key, never the match's seed: the page replays it)
@@ -665,10 +811,10 @@
         out.forEach(p => {
             p.alive = false; p.place = placeNext--;
             units(p).forEach(u => { st.pool[u.k] += copiesOf(u.s); });
-            p.board = []; p.bench = Array(BENCH).fill(null); p.shop = [];
+            p.board = []; p.bench = Array(BENCH).fill(null); p.shop = []; p.items = []; p.offer = null;
         });
         const still = st.players.filter(p => p.alive);
-        st.log.push({ round: st.round, results: results.map(x => ({ a: x.a, b: x.b, ghost: x.ghost, winner: x.winner, dmg: x.dmg })) });
+        st.log.push({ round: st.round, results: results.map(x => ({ a: x.a, b: x.b, ghost: x.ghost, winner: x.winner, dmg: x.dmg, ...(x.camp ? { camp: true } : {}) })) });
         if (st.log.length > 40) st.log.shift();
         const me = st.players[0];
         if (still.length <= 1 || !me.alive || st.round >= MAX_ROUNDS) {
@@ -693,6 +839,7 @@
     return {
         hashString, rng, VERSION, PLAYERS, START_HP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
         REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, SEASON_PRIZES, SEASON_MIN, tierOf, seasonOf, rankPoints, seasonStartRp, seasonPrize, rankFor, rankAfter, rankSkill, rankProgress, RANK_STARS, starRp, rankStars, TRAITS, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
-        newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, TICKS
+        newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, HARD_TICKS, OT_RAMP, TICKS,
+        isRest, EXTRA_MAX, fieldMax, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES
     };
 });
