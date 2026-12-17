@@ -28,7 +28,10 @@
         .top h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .top h1 small { display: block; color: var(--dim); font-size: .68rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .purse { display: flex; gap: 5px; flex-shrink: 0; }
-        .coin { display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-weight: 900; font-size: .8rem; white-space: nowrap; }
+        .coin { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 30px; padding: 0 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); color: var(--ink); font: inherit; font-weight: 900; font-size: .8rem; white-space: nowrap; cursor: pointer; }
+        /* (the ❗ on 👑 and ✴️: tap — what it's for, and where it comes from) */
+        .coin .bang { position: absolute; right: -5px; top: -6px; width: 15px; height: 15px; border-radius: 50%; background: var(--gold); color: #1a1430; font-style: normal; font-size: .62rem; font-weight: 900; display: grid; place-items: center; box-shadow: 0 0 0 2px #14112a; }
+        .cur-sheet .big { font-size: 2.6rem; text-align: center; line-height: 1.1; } .cur-sheet ul { margin: 6px 0 10px; padding-left: 20px; font-size: .86rem; line-height: 1.5; } .cur-sheet table { width: 100%; border-collapse: collapse; font-size: .8rem; margin: 4px 0 10px; } .cur-sheet td, .cur-sheet th { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; } .cur-sheet th { color: var(--dim); font-size: .7rem; }
         .note { color: var(--dim); font-size: .76rem; text-align: center; margin: 0; }
         .h2 { margin: 6px 2px 0; font-size: .82rem; color: var(--dim); font-weight: 900; letter-spacing: .5px; text-transform: uppercase; }
         /* 🏠 home: the 3D road behind (a match playing by itself), a land's winding path of stages, ⚔️ Battle in the middle */
@@ -83,7 +86,9 @@
         .trs { display: grid; gap: 5px; margin-top: 6px; }
         .tr { display: flex; gap: 8px; align-items: flex-start; padding: 6px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); font-size: .76rem; color: var(--dim); line-height: 1.35; } .tr b { color: var(--ink); } .tr .ic { font-size: 1rem; line-height: 1.2; }
         @media (max-width: 440px) { .md { grid-template-columns: 1fr; } .md-model { width: 62%; margin: 0 auto; } }
-        .sheet .row.stick { position: sticky; bottom: -14px; z-index: 2; margin: 10px -16px -14px; padding: 10px 16px 14px; background: linear-gradient(180deg, rgba(28, 24, 54, 0), #1c1836 35%); }
+        /* a sheet's buttons at its end: kept at the bottom while what's above scrolls — sideways on a phone, in sight without
+           scrolling down to them (2026-12-17) */
+        .sheet .row.stick, .sheet > .row:last-child { position: sticky; bottom: -14px; z-index: 2; margin: 10px -16px -14px; padding: 10px 16px 14px; background: linear-gradient(180deg, rgba(28, 24, 54, 0), #1c1836 35%); }
         .tagb { margin-left: 5px; padding: 1px 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: .58rem; vertical-align: 1px; }
         /* 📜 missions */
         .tabs { display: flex; gap: 6px; }
@@ -182,6 +187,7 @@
         .slot { position: relative; aspect-ratio: 1; border-radius: 12px; border: 2px dashed rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.03); overflow: hidden; cursor: pointer; padding: 0; }
         .slot.on { border-style: solid; border-color: var(--c, var(--common)); } .slot .lv { position: absolute; left: 2px; bottom: 2px; padding: 0 4px; border-radius: 6px; background: rgba(0, 0, 0, 0.72); font-size: .6rem; font-weight: 900; }
         .sugg { font-size: .74rem; text-align: center; color: var(--dim); margin: 0; } .sugg b.ok { color: var(--green); } .sugg b.low { color: #ffb46b; }
+        .sugg.warn { color: #ffb46b; font-weight: 800; }
         /* 🎬 the first pick */
         .starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
         .starter { padding: 0; border-radius: 16px; border: 2px solid var(--line); background: var(--card); overflow: hidden; cursor: pointer; text-align: left; }
@@ -295,6 +301,13 @@
         .offer b { font-size: .86rem; text-align: center; } .offer .btn { width: 100%; }
         .offer.sold { opacity: .55; } .offer.sold .info { display: none; } .offer.sold::after { content: "SOLD"; position: absolute; top: 12px; right: -24px; width: 90px; text-align: center; transform: rotate(35deg); background: var(--red); color: #fff; font-weight: 900; font-size: .66rem; padding: 2px 0; }
         .info { position: absolute; right: 6px; top: 6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.55); font-size: .78rem; cursor: pointer; z-index: 1; }
+        /* 🎁 the day's free gift; 🧙 a unit for sale */
+        .gift { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(111, 227, 154, 0.55); background: linear-gradient(120deg, rgba(111, 227, 154, 0.18), rgba(24, 21, 44, 0.95) 60%); }
+        .gift .big { font-size: 2.2rem; line-height: 1; } .gift .mid { flex: 1; min-width: 150px; } .gift b { display: block; } .gift small { display: block; color: var(--dim); font-size: .74rem; margin-top: 2px; }
+        .gift.got { opacity: .6; }
+        .offer.unit { --c: var(--gold); border-color: var(--c); background: radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--c) 26%, transparent), var(--panel) 70%); }
+        .offer.unit .art img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; border: 2px solid var(--c); }
+        .offer .kind { color: var(--dim); font-size: .66rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; margin-top: -4px; text-align: center; }
         .conv { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 74, 0.45); background: linear-gradient(120deg, rgba(255, 210, 74, 0.16), rgba(24, 21, 44, 0.95) 60%); }
         .conv .big { font-size: 2.2rem; line-height: 1; } .conv .mid { flex: 1; min-width: 150px; } .conv b { display: block; } .conv small { display: block; color: var(--dim); font-size: .74rem; margin-top: 2px; }
         .conv .step { display: flex; align-items: center; gap: 5px; }
@@ -351,7 +364,7 @@
     // 🔄 after an update a browser can keep an old copy of the game's scripts for a while (and the Games page fetches
     // them ahead of time): with an old one this page can't start — so fresh copies, then once more. (Tried in the last
     // minute already: it says so, with ↻.) BUILD: what this page needs — raise it with gatekeepers-core.js's.
-    const BUILD = 3;
+    const BUILD = 4;
     if (!GK || (GK.BUILD | 0) < BUILD || !window.Warband3D || (window.Warband3D.BUILD | 0) < BUILD || !W || !G) {
         let tried = 0; try { tried = Number(sessionStorage.getItem("gk_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
@@ -382,7 +395,8 @@
         const byName = Object.fromEntries(G.ALL_DATA_FILES.map((f, i) => [f, files[i]]));
         cat = W.catalog(G.unitsFromFiles(f => byName[f]));
     }
-    const roleOf = (c) => (c.attack === "Ranged" ? "🏹 Ranged — reaches far" : "⚔️ Melee — holds enemies on the road beside it");
+    // (🪽 who can hit a flying monster: a ranged unit, or one that flies itself)
+    const roleOf = (c) => (c.attack === "Ranged" ? `🏹 Ranged — reaches far, 🪽 fliers too${GK.flies(c) ? " (it flies)" : ""}` : GK.flies(c) ? "🪽 Flying melee — holds enemies beside it, fliers too" : "⚔️ Melee — holds enemies on the road beside it (can't reach 🪽 fliers)");
 
     /* ---------------- 🔌 the server (or 🧪 practice: the same rules, on this device) ---------------- */
     let A = null, me = null, day = GK.sgDay(), bal = null; // (bal: your 🪙, as the server last said)
@@ -403,7 +417,8 @@
             else if (action === "gkClaim") { const r = GK.claimMission(p, b.kind, b.i, now); out = { claimed: { crowns: r.crowns, stones: r.stones, xp: r.xp, chest: r.chest, site: r.site } }; }
             else if (action === "gkOpen") { const ids = b.chest === "all" ? p.chests.map(c => c.id) : [b.chest]; if (!ids.length) throw new Error("You haven't any chests."); out = { opened: ids.map(id => GK.chestView(GK.openChest(cat, p, id, Math.random, now))) }; }
             else if (action === "gkAch") out = { claimed: GK.claimAch(p, b.a) };
-            else if (action === "gkShop") { const r = GK.buyShop(p, b.i, now); out = { bought: { offer: r.offer, stones: r.stones || 0, chest: r.chest || null } }; }
+            else if (action === "gkShop" && b.i === "gift") out = { gift: GK.claimGift(p, now) };
+            else if (action === "gkShop") { const r = GK.buyShop(p, b.i, now, cat); out = { bought: { offer: r.offer, stones: r.stones || 0, chest: r.chest || null, unit: r.unit || null } }; }
             else if (action === "gkConvert") throw new Error("🧪 Practice has no 🪙 — sign in to turn yours into 👑.");
             else throw new Error("Unknown action.");
         } catch (e) { const x = new Error(e.message); x.status = 400; throw x; }
@@ -446,9 +461,11 @@
     const dmgAt = (c, lv, asc) => Math.round(c.atk * GK.power(lv, asc));
     // where a unit you haven't got comes from
     function whereFrom(k) {
-        const n = Object.keys(GK.DROPS).find(s => GK.DROPS[s] === k);
-        if (n) return `🎁 Clear stage ${n} for the first time — or find it in a 🧰 chest`;
-        return `🧰 From chests — ${RARITY[cat[k].rarity]} ones are in ${({ common: "🪵 Wooden and 🥈 Silver", rare: "🥈 Silver, 🥇 Golden and 👑 Royal", epic: "🥇 Golden and 👑 Royal", legendary: "🥇 Golden and 👑 Royal", mythic: "👑 Royal" })[cat[k].rarity] || "chests"} chests`;
+        const n = Object.keys(GK.DROPS).find(s => GK.DROPS[s] === k), c = cat[k];
+        // (🛒 the shop's troop and hero: only the rarities it sells for each)
+        const shop = GK.UNIT_SLOTS.some(sl => sl.type === c.type && sl.pool.some(([r]) => r === c.rarity)) ? ", or the 🛒 shop some days" : "";
+        if (n) return `🎁 Clear stage ${n} for the first time — or find it in a 🧰 chest${shop}`;
+        return `🧰 From chests — ${RARITY[cat[k].rarity]} ones are in ${({ common: "🪵 Wooden and 🥈 Silver", rare: "🥈 Silver, 🥇 Golden and 👑 Royal", epic: "🥇 Golden and 👑 Royal", legendary: "🥇 Golden and 👑 Royal", mythic: "👑 Royal" })[cat[k].rarity] || "chests"} chests${shop ? " — or the 🛒 shop some days" : ""}`;
     }
 
     /* ---------------- screens ---------------- */
@@ -458,7 +475,7 @@
     function sheet(html) { dropMon(); $("sheet").innerHTML = html; $("sheetBg").hidden = false; }
     function closeSheet() { dropMon(); $("sheetBg").hidden = true; $("sheet").innerHTML = ""; delete $("sheetBg").dataset.stay; }
     $("sheetBg").addEventListener("click", (e) => { if (e.target === $("sheetBg") && !$("sheetBg").dataset.stay) closeSheet(); });
-    const purse = () => `<span class="purse"><span class="coin" title="Crowns: level your units up">👑 ${fmt(me.crowns)}</span><span class="coin" title="Gatestones: break through a level cap">✴️ ${fmt(me.stones)}</span></span>`;
+    const purse = () => `<span class="purse"><button type="button" class="coin" data-cur="crowns" aria-label="Crowns: what they're for">👑 ${fmt(me.crowns)}<i class="bang">!</i></button><button type="button" class="coin" data-cur="stones" aria-label="Gatestones: what they're for">✴️ ${fmt(me.stones)}<i class="bang">!</i></button></span>`;
     const topBar = (title, sub, backId) => `<div class="top"><button type="button" class="icon-btn" id="${backId || "backBtn"}" aria-label="Back">←</button><h1>${title}${sub ? `<small>${sub}</small>` : ""}</h1>${purse()}<button type="button" class="icon-btn" id="helpBtn" aria-label="How to play">❔</button></div>`;
     function dropPreview() { if (preview) { preview.destroy(); preview = null; } }
     // 👹 a monster turning in a sheet (its own: the page's model stays)
@@ -530,7 +547,7 @@
             <div class="land"><button type="button" class="icon-btn" id="landPrev" aria-label="The land before"${land <= 1 ? " disabled" : ""}>‹</button>
                 <h2>${C.icon} ${esc(C.name)}<small>Land ${land} of ${GK.LANDS} · ${open ? `★ ${landStars(land)}/${GK.PER_LAND * 3}` : `🔒 clear stage ${firstOf(land) - 1}`}</small></h2>
                 <button type="button" class="icon-btn" id="landNext" aria-label="The next land"${land >= GK.LANDS ? " disabled" : ""}>›</button></div>
-            <div class="quick"><button type="button" class="pill" id="codexBtn">📖 Codex</button><button type="button" class="pill" id="achBtn">🏆 Achievements${achReady ? `<span class="dot">${achReady}</span>` : ""}</button><button type="button" class="pill" id="shopBtn">🛒 Shop</button></div>
+            <div class="quick"><button type="button" class="pill" id="codexBtn">📖 Codex</button><button type="button" class="pill" id="achBtn">🏆 Achievements${achReady ? `<span class="dot">${achReady}</span>` : ""}</button><button type="button" class="pill" id="shopBtn">🛒 Shop${GK.giftReady(me, Date.now()) ? `<span class="dot">🎁</span>` : ""}</button></div>
             <div class="path" id="path"></div>
             <div class="dockbar">
                 <button type="button" class="side" id="missionsBtn"><span class="ic">📜</span>Missions${ready ? `<span class="dot">${ready}</span>` : ""}</button>
@@ -600,13 +617,16 @@
         const open = daily || GK.stageOpen(me, id), s = daily ? (me.daily && me.daily.day === day ? me.daily.stars : 0) : me.stars[id] | 0;
         const foes = GK.enemyStats(cat, id), sq = squadUnits(), avg = sq.length ? Math.round(sq.reduce((t, u) => t + u.lv, 0) / sq.length) : 0, sug = GK.suggestedLevel(id);
         const pay = GK.stagePay(daily ? GK.DAILY_LIKE : id), dk = !daily && GK.DROPS[id], first = !daily && !s;
+        // 🛣️ how many roads in; 🪽 fliers — and whether your squad can hit them
+        const roads = GK.level(cat, id).roads, fliers = foes.some(f => f.traits.includes("flying")), air = sq.filter(u => GK.hitsAir(cat[u.k])).length;
         const paidToday = daily && me.daily && me.daily.day === day && me.daily.paid;
         const loot = daily ? (paidToday ? `<span>Won today ✓ — again for a little</span>` : `<span>📅 A win today: 👑 +300 · ✴️ +5 · 🥈 chest</span>`)
             : (first ? `<span>🎉 First clear: 👑 +${fmt(GK.firstBonus(id))}</span><span>${id % GK.PER_LAND === 0 ? "🥇 Golden" : "🥈 Silver"} chest</span>${dk && cat[dk] ? `<span>🎁 ${esc(cat[dk].name)} joins you</span>` : ""}` : "");
         const lands = L.lands.map(n => `${GK.CHAPTERS[n - 1].icon} ${esc(GK.CHAPTERS[n - 1].name)}`).join(" & ");
         sheet(`<h2>${daily ? esc(L.name) : `${C.icon} Stage ${id} · ${esc(L.name)}`}</h2>
             <p>${stars3(s)} · 🌊 ${L.waves} waves${daily ? ` · ${lands} · the same for everyone today` : ""}</p>
-            <p class="sugg">Suggested Lv <b>${sug}+</b> · your squad: <b class="${avg >= sug ? "ok" : "low"}">Lv ${avg}</b></p>
+            <p class="sugg">Suggested Lv <b>${sug}+</b> · your squad: <b class="${avg >= sug ? "ok" : "low"}">Lv ${avg}</b>${roads > 1 ? ` · 🛣️ <b>${roads} roads</b> in` : ""}</p>
+            ${fliers ? `<p class="sugg${air ? "" : " warn"}" id="flyNote">🪽 Some of them fly — only 🏹 ranged units (and ones that fly) can hit them${air ? ` · your squad has ${air}` : " · your squad has none!"}</p>` : ""}
             <div class="mons" id="foes">${foes.map(f => monTile(f.k, { boss: f.boss, n: f.boss ? 0 : f.n, attr: `data-foe="${esc(f.k)}${f.boss ? ":boss" : ""}"` })).join("")}</div>
             <p class="note" style="margin-top:4px">Tap a monster to see what it does</p>
             <div class="loot">${loot}<span>👑 up to ${fmt(pay.crowns)}</span><span>XP up to ${fmt(pay.xp)}</span></div>
@@ -671,26 +691,49 @@
         </div>`, keepScroll);
     }
 
-    /* ---------------- 🛒 the daily shop, 🪙 → 👑 ---------------- */
+    /* ---------------- ❗ 👑 crowns and ✴️ gatestones: what they're for ---------------- */
+    function currencySheet(k) {
+        const stones = k === "stones";
+        sheet(`<div class="cur-sheet"><div class="big">${stones ? "✴️" : "👑"}</div><h2 style="text-align:center">${stones ? "Gatestones" : "Crowns"}</h2>
+            <p style="text-align:center">You have <b>${stones ? "✴️" : "👑"} ${fmt(stones ? me.stones : me.crowns)}</b></p>
+            ${stones ? `<p><b>What they're for:</b> a unit stops growing at level ${GK.CAPS.slice(0, 4).join(", ")} and 100 until it <b>breaks through</b> — that takes ✴️ gatestones (and 👑). Each breakthrough gives it a ★ and a perk; the last one, at 100, awakens it (★★★★★).</p>
+                <table><tr><th>At level</th><th>✴️</th><th>👑</th><th>Gives</th></tr>${GK.ASCEND.map((x, i) => `<tr><td>${GK.CAPS[i]}</td><td>${fmt(x.stones)}</td><td>${fmt(x.crowns)}</td><td>${esc(GK.PERKS[i].icon + " " + GK.PERKS[i].name)}</td></tr>`).join("")}</table>
+                <p><b>Where they come from:</b></p><ul><li>💎 Drops in a match — tap them before they fade</li><li>🧰 Chests (better chests: more)</li><li>📜 Daily missions · 🏆 achievements</li><li>📅 A win on today's map</li><li>🛒 The shop: a pack most days, and ✴️ ${GK.giftFor(me).stones} in the free 🎁 daily gift</li></ul>`
+            : `<p><b>What they're for:</b> ⬆ levelling your units up (matches give XP — crowns turn it into levels), breaking through (with ✴️), and buying from the 🛒 shop — chests, ✴️, troops and heroes.</p>
+                <p><b>Where they come from:</b></p><ul><li>⚔️ Every match (★★★ pays the most; a first clear more)</li><li>🧰 Chests · 📜 missions · 🏆 achievements</li><li>💎 Drops in a match</li><li>🎁 The shop's free daily gift</li><li>🪙 → 👑 in the shop (1 🪙 = ${GK.TOKEN_CROWNS} 👑)</li></ul>`}
+            </div><div class="row"><button type="button" class="btn go" id="closeIt">Got it</button>${screen !== "shop" ? `<button type="button" class="btn" id="curShop">🛒 Shop</button>` : ""}</div>`);
+        $("closeIt").onclick = closeSheet;
+        if ($("curShop")) $("curShop").onclick = () => { closeSheet(); renderShop(); };
+    }
+
+    /* ---------------- 🛒 the daily shop: 🎁 a free gift, chests, ✴️, a troop and a hero; 🪙 → 👑 ---------------- */
     const untilSgDay = () => { const ms = 86400e3 - ((Date.now() + 8 * 3600e3) % 86400e3), h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60; return `${h} h ${m} m`; };
+    const offerArt = (o) => (o.kind === "chest" ? chestHtml(o.t) : o.kind === "unit" ? `<img src="${img(o.k)}" alt="">` : `<span class="stn">✴️</span>`);
+    const offerName = (o) => (o.kind === "chest" ? esc(GK.CHESTS[o.t].name) : o.kind === "unit" ? esc(cat[o.k].name) : `✴️ ×${o.n}`);
     function renderShop(keepScroll) {
         screen = "shop"; document.body.classList.remove("playing");
-        const offers = GK.shopFor(me, Date.now());
+        const now = Date.now(), offers = GK.shopFor(me, now, cat), g = GK.giftFor(me), ready = GK.giftReady(me, now);
         show(`<div class="menu">${topBar("🛒 Shop", `New offers in ${untilSgDay()} · the same for everyone`)}
-            <div class="shop">${offers.map(o => `<div class="offer${o.bought ? " sold" : ""}"><div class="art">${o.kind === "chest" ? chestHtml(o.t) : `<span class="stn">✴️</span>`}</div>${o.kind === "chest" ? `<button type="button" class="info" data-odds="${esc(o.t)}" aria-label="What's in a ${esc(GK.CHESTS[o.t].name)}">ⓘ</button>` : ""}
-                <b>${o.kind === "chest" ? esc(GK.CHESTS[o.t].name) : `✴️ ×${o.n}`}</b><button type="button" class="btn${!o.bought && me.crowns >= o.price ? " go" : ""}" data-buy="${o.i}"${o.bought ? " disabled" : ""}>${o.bought ? "✓ Bought" : `👑 ${fmt(o.price)}`}</button></div>`).join("")}</div>
+            <div class="gift${ready ? "" : " got"}" id="gift"><span class="big">🎁</span><div class="mid"><b>Today's free gift</b><small>👑 ${fmt(g.crowns)} · ✴️ ${g.stones} — once a day${ready ? "" : ` · the next in ${untilSgDay()}`}</small></div>
+                <button type="button" class="btn${ready ? " go" : ""}" id="giftBtn"${ready ? "" : " disabled"}>${ready ? "🎁 Claim" : "✓ Claimed"}</button></div>
+            ${[offers.filter(o => o.kind !== "unit"), offers.filter(o => o.kind === "unit")].map((list, n) => (n && list.length ? `<div class="h2">🧙 Today's troop and hero</div>` : "") + `<div class="shop">${list.map(o => `<div class="offer${o.kind === "unit" ? " unit" : ""}${o.bought ? " sold" : ""}"${o.kind === "unit" ? ` style="--c:var(--${o.rarity})"` : ""}><div class="art">${offerArt(o)}</div>${o.kind === "chest" ? `<button type="button" class="info" data-odds="${esc(o.t)}" aria-label="What's in a ${esc(GK.CHESTS[o.t].name)}">ⓘ</button>` : o.kind === "unit" ? `<button type="button" class="info" data-missing="${esc(o.k)}" aria-label="About ${esc(cat[o.k].name)}">ⓘ</button>` : ""}
+                <b>${offerName(o)}</b>${o.kind === "unit" ? `<span class="kind">${RARITY[o.rarity]} ${o.type === "hero" ? "hero" : "troop"}${o.have ? " · you have it: XP for it" : ""}</span>` : ""}<button type="button" class="btn${!o.bought && me.crowns >= o.price ? " go" : ""}" data-buy="${o.i}"${o.bought ? " disabled" : ""}>${o.bought ? "✓ Bought" : `👑 ${fmt(o.price)}`}</button></div>`).join("")}</div>`).join("")}
             <div class="h2">🪙 → 👑</div>
             <div class="conv" id="conv"><span class="big">🪙</span><div class="mid"><b>Turn your 🪙 into 👑</b><small>1 🪙 = ${GK.TOKEN_CROWNS} 👑 · one way only${LOCAL ? " · not in 🧪 practice" : bal != null ? ` · you have <b style="display:inline">🪙 ${fmt(bal)}</b>` : ""}</small></div>
                 <div class="step"><button type="button" class="icon-btn" id="cvMinus" aria-label="One less">−</button><input id="cvN" type="number" inputmode="numeric" min="1" max="10000" value="1" aria-label="How many 🪙"><button type="button" class="icon-btn" id="cvPlus" aria-label="One more">+</button></div>
                 <button type="button" class="btn go" id="cvGo"${LOCAL ? " disabled" : ""}>👑 +<span id="cvOut">${fmt(GK.TOKEN_CROWNS)}</span></button></div>
-            <p class="note">Each offer once a day · prices grow as you clear more stages · 🪙 are the site's tokens, from your account</p>
+            <p class="note">Each offer once a day · chests cost more as you clear more stages · a troop or hero you have already comes as XP for it · 🪙 are the site's tokens, from your account</p>
         </div>`, keepScroll);
         $("cvN").oninput = cvUpd;
     }
     const cvN = () => Math.max(1, Math.min(10000, parseInt($("cvN").value, 10) || 1));
     function cvUpd() { if ($("cvOut")) $("cvOut").textContent = fmt(cvN() * GK.TOKEN_CROWNS); }
+    function claimGift() {
+        if (!GK.giftReady(me, Date.now())) return;
+        busy(async () => { const r = await api("gkShop", { i: "gift" }); renderShop(true); toast(`🎁 👑 +${fmt(r.gift.crowns)} · ✴️ +${r.gift.stones}`); });
+    }
     function buyOffer(i) {
-        const o = GK.shopFor(me, Date.now())[i]; if (!o || o.bought) return;
+        const o = GK.shopFor(me, Date.now(), cat).find(x => x.i === i); if (!o || o.bought) return;
         if (me.crowns < o.price) { toast(`Not enough 👑 — it's ${fmt(o.price)}. Turn 🪙 into 👑 below`); const c = $("conv"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
         busy(async () => {
             const r = await api("gkShop", { i });
@@ -701,6 +744,12 @@
                     <div class="row"><button type="button" class="btn go" id="openNow">🔓 Open it</button><button type="button" class="btn" id="okBtn">OK</button></div>`);
                 $("okBtn").onclick = closeSheet;
                 $("openNow").onclick = () => { closeSheet(); openChests(b.chest.id); };
+            } else if (b.unit) {
+                const u = b.unit, c = cat[u.k];
+                sheet(`<h2>🛒 Bought!</h2><div class="pcards"><div class="pc${u.dup ? " dup" : " new"}" style="--c:var(--${c.rarity})"><span class="tag">${u.dup ? "XP" : "NEW"}</span><img src="${img(u.k)}" alt=""><b>${esc(c.name)}</b><small>${u.dup ? `+${fmt(u.xp)} XP${u.crowns ? ` · 👑 +${fmt(u.crowns)}` : ""}` : `${RARITY[c.rarity]} ${c.type === "hero" ? "hero" : "troop"} — joins you`}</small></div></div>
+                    <div class="row"><button type="button" class="btn go" id="okBtn">OK</button>${u.dup ? "" : `<button type="button" class="btn" id="seeIt">🧙 See it</button>`}</div>`);
+                $("okBtn").onclick = closeSheet;
+                if ($("seeIt")) $("seeIt").onclick = () => { closeSheet(); renderUnit(u.id, "heroes"); };
             } else toast(`🛒 ✴️ +${b.stones}`);
         });
     }
@@ -908,7 +957,8 @@
     function helpSheet() {
         sheet(`<h2>🏯 How to play</h2>
             <p>Monsters walk the road from the 🌀 portal to your 🏰 gate — goblins, wolves, trolls, wraiths, dragons… Each one that gets through costs ❤️ (a 👹 boss: 5). Keep the gate through every wave.</p>
-            <p><b>👹 Monsters</b> have their own tricks: some 🪽 fly (melee units can't hold them), 👻 ghosts take half damage, some 💗 heal, 🫧 split, ♻️ rise again or 🕳️ burrow. Tap a stage to see its monsters; tap one for what it does. The 📖 Codex keeps every kind you've met.</p>
+            <p><b>🛣️ Roads:</b> some stages have more than one way in — a second (or third) road comes from the top or the bottom and joins the first. The monsters take turns between them.</p>
+            <p><b>👹 Monsters</b> have their own tricks: some 🪽 fly — only 🏹 ranged units, and units that fly themselves, can hit them (⚔️ melee units on the ground can't reach them) — 👻 ghosts take half damage, some 💗 heal, 🫧 split, ♻️ rise again or 🕳️ burrow. Tap a stage to see its monsters; tap one for what it does. The 📖 Codex keeps every kind you've met.</p>
             <p><b>💎 Drops:</b> now and then a monster drops something — tap it before it fades. Mostly 👑 and ✴️; now and then the site's ✨ 💗 🪙 (up to ✨ ${GK.DROP_CAPS.stardust}, 💗 ${GK.DROP_CAPS.hearts} and 🪙 ${GK.DROP_CAPS.tokens} a day).</p>
             <p><b>In a match:</b> tap one of your units at the bottom, then a glowing pad, to place it (💰 gold). Tap a placed unit to ⬆ upgrade it (▲2, ▲3) or sell it. Gold comes from enemies that fall and waves you clear; ⏭ calling the next wave early pays a little more.</p>
             <p><b>Abilities:</b> 🤖 Auto — your units use them by themselves. ✋ Manual — they wait, ready, until you tap them (at the bottom, or on the map). Switch all at the top, or one unit at a time.</p>
@@ -916,7 +966,7 @@
             <p><b>Rewards:</b> ★★★ (every ❤️ kept) pays the most; a defeat pays a little; leaving pays nothing. Clearing a stage for the first time pays more — and some send a new unit to join you (🎁). 📅 Today's map pays extra once a day.</p>
             <p><b>📜 Missions:</b> 5 a day and 5 a week, the same for everyone. Claim each one when it's done — and all five for a chest and the site's own 🪙 ✨ 💗, paid to your account.</p>
             <p><b>🧰 Chests:</b> your first win each day always drops one; first clears and missions give better ones. Inside: 👑, ✴️ and sometimes a unit (🥇 Golden and 👑 Royal: always) — one you have already turns into XP for it, or 👑 once it's at the top level. The first ${GK.DUST_CHESTS} you open each day hold ✨ too.</p>
-            <p><b>🏆 Achievements</b> pay once per tier (the top ones in 🪙 too). <b>🛒 The shop</b> has 4 offers a day for 👑 — and turns your 🪙 into 👑 (1 🪙 = ${GK.TOKEN_CROWNS} 👑).</p>
+            <p><b>🏆 Achievements</b> pay once per tier (the top ones in 🪙 too). <b>🛒 The shop</b> has a free 🎁 gift every day, and offers for 👑 — chests, ✴️, a troop and a hero — and turns your 🪙 into 👑 (1 🪙 = ${GK.TOKEN_CROWNS} 👑). Tap the ❗ on 👑 or ✴️ at the top to see what they're for.</p>
             <p><b>60 stages in 6 lands</b> — tap a stage on the road to see its enemies before you fight. ⚔️ Battle plays your next one with your squad.</p>
             <div class="row"><button type="button" class="btn go" id="closeIt">Got it</button></div>`);
         $("closeIt").onclick = closeSheet;
@@ -1190,6 +1240,8 @@
         const ac = t.closest("[data-ach]"); if (ac) return busy(async () => { const r = await api("gkAch", { a: ac.dataset.ach }); renderAch(true); claimedSheet(r.claimed); });
         if (t.closest("#achAll")) return busy(async () => { const r = await api("gkAch", { a: "all" }); renderAch(true); claimedSheet(r.claimed); });
         const bu = t.closest("[data-buy]"); if (bu) return buyOffer(Number(bu.dataset.buy));
+        if (t.closest("#giftBtn")) return claimGift();
+        const cu = t.closest("[data-cur]"); if (cu) return currencySheet(cu.dataset.cur);
         if (t.closest("#cvMinus") || t.closest("#cvPlus")) { $("cvN").value = Math.max(1, Math.min(10000, cvN() + (t.closest("#cvPlus") ? 1 : -1))); return cvUpd(); }
         if (t.closest("#cvGo")) return convertSheet();
         if (t.closest("#openAll")) return openChests("all");

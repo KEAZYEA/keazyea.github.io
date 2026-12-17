@@ -3509,13 +3509,23 @@
            view with no way to bring it back once the keyboard opened.
            Pinning the body with `position: fixed` instead avoids that,
            since it doesn't change how fixed DESCENDANTS (like the overlay)
-           compute their own position. */
-        let modalScrollLockSavedY = 0;
+           compute their own position.
+
+           Where the page was is kept as you scroll (pageY), not read when the
+           popup opens: most popups also set `overflow: hidden` on <html> as
+           they open — before this observer runs — and with html/body at
+           height 100% that shrinks the page to one screen, so scrollY is
+           already 0 by then. Closing the popup (✕, or the phone's Back)
+           then left you at the top of the list instead of where you were
+           (2026-12-17). */
+        let modalScrollLockSavedY = 0, pageY = window.scrollY;
+        const pageFree = () => document.body.style.position !== "fixed" && document.documentElement.style.overflow !== "hidden" && document.body.style.overflow !== "hidden";
+        window.addEventListener("scroll", () => { if (pageFree()) pageY = window.scrollY; }, { passive: true });
         function updateModalScrollLock() {
             const anyOpen = document.querySelector(".modal-overlay.open") !== null;
             const isLocked = document.body.style.position === "fixed";
             if (anyOpen && !isLocked) {
-                modalScrollLockSavedY = window.scrollY;
+                modalScrollLockSavedY = pageFree() ? window.scrollY : pageY;
                 document.body.style.position = "fixed";
                 document.body.style.top = `-${modalScrollLockSavedY}px`;
                 document.body.style.left = "0";

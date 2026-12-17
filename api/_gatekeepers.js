@@ -19,7 +19,8 @@
  *                                         all five (i: "all")
  *   gkOpen     { chest }               -> 🧰 a chest opened here (what's in it is rolled here): { opened }
  *   gkAch      { a }                   -> 🏆 an achievement's next tier (a: its key), or every one ready (a: "all")
- *   gkShop     { i }                   -> 🛒 one of today's 4 offers (i: 0–3), for 👑
+ *   gkShop     { i }                   -> 🛒 one of today's offers, for 👑 (i: 0–3 the chests and ✴️, 4–5 the troop and the
+ *                                         hero), or { i: "gift" }: 🎁 today's free gift
  *   (gkGet also says your 🪙 balance: the 🛒 shop's converter shows it)
  *   gkConvert  { tokens }              -> 🪙 → 👑 (GK.TOKEN_CROWNS each), taken from your wallet — never the other way
  * Each answers with `me`: the account as the page shows it.
@@ -157,8 +158,9 @@ async function gkAction(action, db, uid, body, now, deps) {
         return { claimed: r, site: r.site };
       }, true);
     case "gkShop":
-      if (!(Number.isInteger(body.i) && body.i >= 0 && body.i < GK.SHOP_SLOTS.length)) throw new HttpError(400, "No such offer.");
-      return withAccount(db, uid, now, HttpError, (p) => { const r = GK.buyShop(p, body.i, now); return { bought: { offer: r.offer, stones: r.stones || 0, chest: r.chest || null } }; });
+      if (body.i === "gift") return withAccount(db, uid, now, HttpError, (p) => ({ gift: GK.claimGift(p, now) }));
+      if (!(Number.isInteger(body.i) && body.i >= 0 && body.i < GK.SHOP_SIZE)) throw new HttpError(400, "No such offer.");
+      return withAccount(db, uid, now, HttpError, (p) => { const r = GK.buyShop(p, body.i, now, cat); return { bought: { offer: r.offer, stones: r.stones || 0, chest: r.chest || null, unit: r.unit || null } }; });
     case "gkConvert":
       if (!(Number.isInteger(body.tokens) && body.tokens >= 1 && body.tokens <= 10000)) throw new HttpError(400, "Pick how many 🪙 to turn into 👑.");
       await assertNotBanned(db, uid);

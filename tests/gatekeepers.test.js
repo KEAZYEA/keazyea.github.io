@@ -17,7 +17,7 @@ const byName = (n) => Object.values(cat).find(c => c.name === n).key;
 const SQUADS = {
     cheap: ["Archers", "Infantry", "Catapult", "Sorcerer's Apprentice", "Bone Spearthrower", "Battle Golem"],
     mid: ["Archers", "Bombers", "Magic Archer", "Royal Guard", "Paladin", "Alchemist"],
-    strong: ["Sigurd the Ice Mage", "Herald of Flame Harkon", "Huntress", "Bonebreaker", "Ophelia the Spellcaster", "Paladin"]
+    strong: ["Sigurd the Ice Mage", "Herald of Flame Harkon", "Huntress", "Bonebreaker", "Ophelia the Spellcaster", "Phoenix"] // (legendaries — one that flies, for the 🪽 fliers)
 };
 const squad = (n, lv, asc) => SQUADS[n].map(byName).map(k => ({ k, lv: lv || 1, asc: asc || 0 }));
 const ofKind = (kind, attack) => Object.values(cat).filter(c => c.ability.kind === kind && (!attack || c.attack === attack)).sort((a, b) => (a.key < b.key ? -1 : 1))[0].key;
@@ -52,16 +52,85 @@ describe("🗺️ maps, waves, a match", () => {
                 P.forEach(([c2, r2], j) => { if (Math.abs(i - j) > 1) assert.ok(Math.abs(c - c2) + Math.abs(r - r2) > 1, `${id}: tiles ${i} and ${j} touch`); });
             });
             assert.equal(m.pads.length, L.pads, `${id}: ${L.pads} pads`);
-            const road = new Set(P.map(p => p + ""));
+            const road = new Set(m.tiles.map(p => p + "")); // (every road: a stage can have more than one)
             m.pads.forEach((p, i) => {
                 assert.ok(!road.has(p + ""), `${id}: pad ${p} off the road`);
-                assert.ok(P.some(q => Math.abs(q[0] - p[0]) <= 1 && Math.abs(q[1] - p[1]) <= 1), `${id}: pad ${p} beside the road`);
+                assert.ok(m.tiles.some(q => Math.abs(q[0] - p[0]) <= 1 && Math.abs(q[1] - p[1]) <= 1), `${id}: pad ${p} beside a road`);
                 m.pads.forEach((q, j) => { if (i !== j) assert.ok(Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) > 1, `${id}: pads ${p} and ${q} side by side`); });
             });
             assert.ok(m.route[0][0] < 0 && m.route[m.route.length - 1][0] > GK.COLS - 1);
             assert.deepEqual(GK.posAt(m, 1.5), P[0]); assert.deepEqual(GK.posAt(m, m.length), m.route[m.route.length - 1]);
             assert.equal(m.length, 1.5 + (P.length - 1) + 1.4, `${id}: the route's length`);
         });
+    });
+    test("🛣️ more roads: from stage 5 every third stage has two (stage 44: three) — each straight in from the top or bottom, down one column, meeting the first far enough from the gate; never beside another road but where it meets; the enemies take turns between them (the boss on the first) and walk on into the gate", () => {
+        const draw = (m) => [...Array(GK.ROWS).keys()].map(r => [...Array(GK.COLS).keys()].map(c => (m.path.some(p => p[0] === c && p[1] === r) ? "#" : m.tiles.some(p => p[0] === c && p[1] === r) ? "+" : ".")).join("")).join("\n");
+        const ids = [...GK.STAGES.keys()].map(i => i + 1).concat(["d:2026-12-15", "d:2026-12-16", "d:2026-12-17", "d:2027-01-01", "d:2027-01-02"]);
+        let many = 0;
+        ids.forEach(id => {
+            const L = GK.level(cat, id), m = L.map, want = GK.isDaily(id) ? GK.levelInfo(id).L.roads : GK.STAGES[id - 1].roads;
+            if (!GK.isDaily(id)) assert.equal(want, GK.roadsOf(id));
+            assert.equal(m.roads.length, L.roads, `${id}: its roads`);
+            assert.ok(L.roads >= Math.min(2, want) && L.roads <= want, `${id}: ${L.roads} of ${want} roads\n${draw(m)}`);
+            if (L.roads > 1) many++;
+            assert.equal(m.roads[0].length, m.length, "the first: the map's own route"); assert.deepEqual(m.roads[0].route, m.route);
+            const main = new Set(m.path.map(p => p + "")), tiles = m.path.concat(...m.roads.slice(1).map(w => w.tiles));
+            assert.deepEqual(m.tiles.map(String).sort(), tiles.map(String).sort(), `${id}: every road's tiles`);
+            assert.equal(new Set(m.tiles.map(String)).size, m.tiles.length, `${id}: no tile on two roads`);
+            m.roads.slice(1).forEach((w, k) => {
+                const col = w.col, first = w.tiles[0], last = w.tiles[w.tiles.length - 1];
+                assert.ok(w.tiles.length >= 2 && w.tiles.every(t => t[0] === col), `${id}: straight down one column`);
+                assert.equal(first[1], w.from === "top" ? 0 : GK.ROWS - 1, `${id}: from the ${w.from} edge`);
+                w.tiles.forEach((t, i) => { if (i) assert.equal(Math.abs(t[1] - w.tiles[i - 1][1]), 1, `${id}: one tile after another`); });
+                const join = [col, last[1] + (w.from === "top" ? 1 : -1)];
+                assert.ok(main.has(join + ""), `${id}: it meets the first`);
+                assert.equal(m.path.filter(p => p[0] === col).length, 1, `${id}: where the first crosses that column`);
+                w.tiles.forEach(t => m.path.forEach(p => { if (p[1] !== join[1]) assert.ok(Math.abs(p[0] - t[0]) > 1 || Math.abs(p[1] - t[1]) > 1, `${id}: road ${k + 1} beside the first at ${t}\n${draw(m)}`); }));
+                m.roads.slice(1).forEach((o, j) => { if (j !== k) assert.ok(Math.abs(o.col - col) > 2, `${id}: two roads side by side`); });
+                // its way: from off its edge, down its column, then on along the first into the gate
+                assert.deepEqual(w.route[0], [col, w.from === "top" ? -1.5 : GK.ROWS + 0.5]);
+                assert.deepEqual(w.route[w.route.length - 1], m.route[m.route.length - 1], `${id}: into the same gate`);
+                assert.ok(w.tail >= GK.JOIN_TAIL * m.length - 1e-9, `${id}: meets it ${w.tail.toFixed(1)} from the gate (of ${m.length.toFixed(1)})`);
+                assert.deepEqual(GK.posAt(m, w.length - w.tail, k + 1), join, `${id}: at the meeting`);
+                [0.3, 2, w.tail - 0.2].forEach(x => { const a = GK.posAt(m, w.length - x, k + 1), b = GK.posAt(m, m.length - x, 0); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9, `${id}: one road from there (${x} from the gate)`); });
+            });
+            // the waves: taking turns between the roads, each wave; the boss on the first
+            L.waves.forEach(list => list.forEach((q, i) => assert.equal(q.r, q.boss ? 0 : i % L.roads, `${id}: who takes which road`)));
+        });
+        assert.ok(many >= 21, `most of the stages meant to have more than one road have them (${many})`);
+        assert.equal(GK.level(cat, 44).roads, 3, "stage 44: three");
+        // one road: just as before (the extra roads have their own random numbers — the first road's are the same)
+        [1, 2, 3, 4, 6, 7].forEach(n => { const S = GK.STAGES[n - 1], m = GK.level(cat, n).map, old = GK.makeMap("stage:" + n, S.turns, S.pads); assert.deepEqual([m.path, m.pads], [old.path, old.pads], `stage ${n}: as it was`); assert.equal(m.roads.length, 1); });
+        // the less tough for it: 1, 2, 3 roads
+        assert.deepEqual(GK.ROAD_HP, [1, 0.8, 0.7]);
+        const s5 = GK.level(cat, 5), s4 = GK.levelInfo(5);
+        assert.equal(s5.roads, 2);
+        // a match: the ones on the second road come out at its edge, walk down it, then along the first — and reach the gate
+        const st = GK.newGame(cat, 5, squad("cheap")), ev = []; GK.callWave(st, ev);
+        const seen = {}; let leaked = 0;
+        for (let i = 0; i < 4000 && !GK.over(st); i++) {
+            GK.step(cat, st, ev);
+            st.enemies.forEach(e => { if (!seen[e.id] && e.d < 0.2) seen[e.id] = { r: e.r, at: e.pos.slice() }; }); // (out of a portal: not a split's)
+        }
+        leaked = ev.filter(e => e[0] === "leak").length;
+        const on2 = Object.values(seen).filter(x => x.r === 1), w2 = s5.map.roads[1];
+        assert.ok(on2.length >= 5 && Object.values(seen).filter(x => x.r === 0).length >= 5, "both roads used");
+        on2.forEach(x => assert.equal(x.at[0], w2.col, "out of the second road's edge"));
+        assert.ok(leaked > 0 && st.phase === "lost", "(nobody defending: they all reach the gate)");
+        assert.ok(s4.L.roads === 2);
+        // 👻 a helper (a summon) holds and hits only one on its own road — or, past where the roads meet, on the one road
+        const held = (er, hr, gap) => {
+            const g = GK.newGame(cat, 5, squad("cheap")); GK.callWave(g, []); g.queue = []; g.enemies = [];
+            const e = GK.monster(g, "goblin", false, 500, 1, 0, 1, er), roadH = GK.roadOf(g.L.map, hr);
+            e.d = e.len - (w2.tail + gap);
+            const h = { id: g.nextId++, k: "x", from: -1, r: hr, len: roadH.length, d: roadH.length - (w2.tail + gap - 0.2), until: g.tick + 100, hit: 0, atk: 10 };
+            h.pos = GK.posAt(g.L.map, h.d, hr); g.helpers = [h];
+            const d0 = e.d; GK.step(cat, g, []);
+            return { walked: e.d > d0 + 1e-9, hit: e.hp < 500 };
+        };
+        assert.deepEqual(held(1, 0, 0.6), { walked: true, hit: false }, "on the second road, before they meet: the first road's helper can't hold it or hit it");
+        assert.deepEqual(held(1, 1, 0.6), { walked: false, hit: true }, "on its own road: held and hit");
+        assert.deepEqual(held(1, 0, -0.6), { walked: false, hit: true }, "past where they meet: one road — held and hit");
     });
     test("📅 the same level every time; today's map is the same for everyone (Singapore's day); 60 stages in 6 lands", () => {
         assert.deepEqual(GK.level(cat, 4), GK.level(cat, 4));
@@ -264,7 +333,8 @@ describe("🗺️ maps, waves, a match", () => {
         assert.equal(p2.p.length, 0, "no piercing before ★★★★");
         assert.ok(p3.a.length >= 4 && p3.p.length === 2 * Math.floor(p3.a.length / 4), `piercing: ${p3.p.length} extra hits for ${p3.a.length} attacks`);
         assert.ok(Math.abs(p3.p[0][3] / p3.a[0][3] - 0.6) < 0.05, `at 60% (${p3.p[0][3]} vs ${p3.a[0][3]})`);
-        const n = 20, starters = [GK.STARTERS[0], ...GK.START_TROOPS];
+        // (the squad you'd have there: your first hero, the 3 troops, and the units stages 1 and 2 give — 🏹 ones, for the 🪽 fliers)
+        const n = 20, starters = [GK.STARTERS[0], ...GK.START_TROOPS, GK.DROPS[1], GK.DROPS[2]];
         assert.ok(!GK.simulate(cat, n, starters.map(k => ({ k, lv: 1, asc: 0 }))).won, `stage ${n}: lost at level 1`);
         assert.ok(GK.simulate(cat, n, starters.map(k => ({ k, lv: 40, asc: 2 }))).won, `stage ${n}: won at level 40`);
     });
@@ -692,11 +762,12 @@ describe("👹 monsters: their own kinds, their traits", () => {
         for (let i = 0; i < 400; i++) { GK.step(cat, st, ev); st.enemies.forEach(e => { e.def = 0; }); const h = howKind ? ev.find(e => e[0] === "skill") : ev.find(e => e[0] === "hit" && e[5] === "a"); if (h) return howKind ? h[4][0][1] : h[3]; }
         return null;
     };
-    test("51 monsters, none of them your units: 6 lands (the first: 6 and a boss; the rest: 7 and a boss), 4 little ones; every trait real; splits and calls make real monsters; the codex lists them all, land by land", () => {
-        assert.equal(GK.MON_KEYS.length, 51);
+    test("53 monsters, none of them your units: 6 lands (the first: 7 and a boss; the Dunes: 8 and a boss; the rest: 7 and a boss), 4 little ones; every land has a 🪽 flier; every trait real; splits and calls make real monsters; the codex lists them all, land by land", () => {
+        assert.equal(GK.MON_KEYS.length, 53);
         for (let L = 1; L <= GK.LANDS; L++) {
             const list = GK.MON_KEYS.filter(k => GK.MONSTERS[k].land === L);
-            assert.equal(list.length, L === 1 ? 7 : 8, `land ${L}`); assert.equal(list.filter(k => GK.MONSTERS[k].boss).length, 1); assert.equal(GK.landBoss(L).land, L);
+            assert.equal(list.length, L === 1 ? 8 : L === 4 ? 9 : 8, `land ${L}`);
+            assert.ok(list.some(k => !GK.MONSTERS[k].boss && GK.MONSTERS[k].traits.includes("flying")), `land ${L}: a flier`); assert.equal(list.filter(k => GK.MONSTERS[k].boss).length, 1); assert.equal(GK.landBoss(L).land, L);
             assert.deepEqual([...new Set(list.filter(k => !GK.MONSTERS[k].boss).map(k => GK.MONSTERS[k].tier))].sort(), L === 1 ? [1, 2, 3] : [1, 2, 3, 4, 5], `land ${L}: its tiers`);
         }
         const kids = GK.MON_KEYS.filter(k => GK.MONSTERS[k].child);
@@ -713,13 +784,32 @@ describe("👹 monsters: their own kinds, their traits", () => {
         Object.keys(GK.TRAITS).forEach(t => { const T = GK.TRAITS[t]; assert.ok(T.icon && T.name && T.desc); assert.ok(GK.MON_KEYS.some(k => GK.MONSTERS[k].traits.includes(t)), `${t}: some monster has it`); });
         assert.ok(!GK.isMonster("archer") && !GK.isMonster("nope"));
         assert.deepEqual(GK.CODEX.slice().sort(), GK.MON_KEYS.slice().sort());
-        assert.deepEqual(GK.CODEX.slice(0, 8).map(k => GK.MONSTERS[k].land), [1, 1, 1, 1, 1, 1, 1, 2]); assert.ok(GK.MONSTERS[GK.CODEX[6]].boss, "the boss last in its land");
+        assert.deepEqual(GK.CODEX.slice(0, 9).map(k => GK.MONSTERS[k].land), [1, 1, 1, 1, 1, 1, 1, 1, 2]); assert.ok(GK.MONSTERS[GK.CODEX[7]].boss, "the boss last in its land");
         assert.deepEqual(GK.CODEX.slice(-4).sort(), kids.slice().sort(), "the little ones at the end");
     });
-    test("🪽 a flier: melee units can't hold it; 👻 a ghost takes half from attacks, all of an ability; 🪨 steadfast: no stun", () => {
-        const melee = byName("Royal Guard");
-        const holds = (k) => { const st = lab([melee], [{ k, hp: 9e9 }], { gap: 0 }); GK.place(cat, st, holdPad(st), 0); const ev = []; GK.callWave(st, ev); run(st, 300, ev); return ev.filter(e => e[0] === "hold").length; };
-        assert.equal(holds("goblin"), 1); assert.equal(holds(withTrait("flying")), 0, "a flier isn't held");
+    test("🪽 a flier: only 🏹 ranged units and units that fly themselves can hit it — a melee unit on the ground can't (its attack, its ability, its splash), nor hold it; one that flies can; a 👑 champion never flies; 👻 a ghost takes half from attacks, all of an ability; 🪨 steadfast: no stun", () => {
+        const melee = byName("Royal Guard"), fly = withTrait("flying"), sky = byName("Night Hunter");
+        assert.deepEqual(GK.SKY.filter(k => cat[k]), GK.SKY, "each one that flies is a real unit");
+        assert.ok(GK.SKY.every(k => GK.flies(cat[k]) && GK.hitsAir(cat[k])) && cat[sky].attack === "Melee");
+        assert.ok(GK.hitsAir(cat[byName("Archers")]) && !GK.hitsAir(cat[melee]) && !GK.hitsAir(cat[byName("Infantry")]) && !GK.flies(cat[byName("Archers")]));
+        // one unit by the road, one monster walking past: what it did to it
+        const vs = (u, k, ab) => { const st = lab([u], [{ k, hp: 9e9 }], { gap: 0 }); GK.place(cat, st, holdPad(st), 0); if (!ab) st.towers[0].ab = 9e9; const ev = []; GK.callWave(st, ev); run(st, 300, ev);
+            const t = st.towers[0].id; return { holds: ev.filter(e => e[0] === "hold").length, hits: ev.filter(e => e[0] === "hit" && e[1] === t).length, skills: ev.filter(e => e[0] === "skill" && e[1] === t).length, skillHits: ev.filter(e => e[0] === "skill" && e[1] === t).reduce((n, e) => n + e[4].length, 0) }; };
+        const gg = vs(melee, "goblin"), gf = vs(melee, fly);
+        assert.equal(gg.holds, 1); assert.ok(gg.hits > 0, "a melee unit hits one that walks");
+        assert.equal(gf.holds, 0, "a flier isn't held"); assert.equal(gf.hits, 0, "… nor hit, by a melee unit on the ground");
+        const blast = Object.values(cat).filter(c => c.attack === "Melee" && c.ability.kind === "blast" && !GK.flies(c)).sort((a, b) => (a.key < b.key ? -1 : 1))[0].key;
+        const bg = vs(blast, "goblin", true), bf = vs(blast, fly, true);
+        assert.ok(bg.skillHits > 0, "its ability hits one that walks"); assert.equal(bf.skillHits + bf.hits, 0, "… not a flier");
+        const splash = Object.values(cat).find(c => c.attack === "Melee" && c.splash && !GK.flies(c));
+        if (splash) { const st = lab([splash.key], [{ k: "goblin", hp: 9e9 }, { k: fly, hp: 9e9 }], { gap: 0 }); GK.place(cat, st, holdPad(st), 0); st.towers[0].ab = 9e9; const ev = []; GK.callWave(st, ev); run(st, 300, ev); const fid = ev.find(e => e[0] === "spawn" && e[2] === fly)[1], gid = ev.find(e => e[0] === "spawn" && e[2] === "goblin")[1]; assert.ok(ev.some(e => e[0] === "hit" && e[2] === gid), "(it fought)"); assert.ok(!ev.some(e => e[0] === "hit" && e[2] === fid), "its splash: not a flier"); }
+        const af = vs(byName("Archers"), fly);
+        assert.ok(af.hits > 0, "🏹 a ranged unit hits a flier");
+        const sf = vs(sky, fly);
+        assert.ok(sf.hits > 0 && sf.holds === 1, "🪽 a melee unit that flies: hits it, and holds it");
+        // a 👑 champion (the toughest of a stage's own, leading its last wave) walks; a land's boss can fly (🌌 the Void Dragon)
+        for (let n = 1; n <= 60; n++) { const L = GK.level(cat, n); if (n % GK.PER_LAND) assert.ok(!GK.MONSTERS[L.boss].traits.includes("flying"), `stage ${n}: its champion walks`); }
+        assert.ok(GK.MONSTERS[GK.level(cat, 60).boss].traits.includes("flying"));
         const g = withTrait("ghost"), a = hitOf("goblin"), b = hitOf(g);
         assert.ok(Math.abs(b / a - 0.5) < 0.02, `a ghost: half from an attack (${b} vs ${a})`);
         assert.equal(hitOf(g, "strike"), hitOf("goblin", "strike"), "an ability: all of it");
@@ -905,6 +995,39 @@ describe("💎 drops, units you have already, 🏆 achievements, 🛒 the shop, 
         const full = fresh(); full.crowns = 1e6; while (full.chests.length < GK.MAX_CHESTS) GK.addChest(full, "wood");
         assert.throws(() => GK.buyShop(full, 0, T0), /chests are full/); assert.equal(full.crowns, 1e6);
     });
+    test("🎁 a free gift every day (👑 more the further you are, ✴️ 2), once; 🧙 a troop and a hero for sale each day — how rare, rolled, the same for everyone; one you have: XP for it", () => {
+        const p = fresh(), DAY = 86400e3;
+        assert.ok(GK.giftReady(p, T0)); assert.deepEqual(GK.giftFor(p), { crowns: 120, stones: 2 });
+        const c0 = p.crowns, s0 = p.stones, g = GK.claimGift(p, T0);
+        assert.deepEqual(g, { crowns: 120, stones: 2 }); assert.equal(p.crowns, c0 + 120); assert.equal(p.stones, s0 + 2);
+        assert.ok(!GK.giftReady(p, T0)); assert.throws(() => GK.claimGift(p, T0), /today's gift/); assert.equal(p.crowns, c0 + 120, "refused: nothing");
+        assert.ok(GK.cleanAccount(JSON.parse(JSON.stringify(p))).shop.gift, "kept with the account"); assert.ok(!GK.giftReady(GK.cleanAccount(JSON.parse(JSON.stringify(p))), T0));
+        assert.ok(GK.giftReady(p, T0 + DAY), "tomorrow: another"); const far = fresh(); for (let n = 1; n <= 40; n++) far.stars[n] = 3; assert.deepEqual(GK.giftFor(far), { crowns: 900, stones: 2 });
+        // the gift doesn't touch the day's offers (and buying doesn't touch the gift)
+        p.crowns = 1e6; GK.buyShop(p, 2, T0); assert.ok(!GK.giftReady(p, T0)); const q = fresh(); q.crowns = 1e6; GK.buyShop(q, 2, T0); assert.ok(GK.giftReady(q, T0)); GK.claimGift(q, T0); assert.equal(GK.shopFor(q, T0)[2].bought, true);
+        // 🧙 the units
+        const list = GK.shopFor(fresh(), T0, cat);
+        assert.equal(list.length, GK.SHOP_SIZE); assert.equal(GK.SHOP_SIZE, 6); assert.deepEqual(list.slice(0, 4), GK.shopFor(fresh(), T0), "the 4 as they were");
+        assert.deepEqual(list.slice(4).map(o => [o.i, o.kind, o.type]), [[4, "unit", "troop"], [5, "unit", "hero"]]);
+        assert.deepEqual(GK.shopFor(fresh(), T0, cat), list, "the same for everyone");
+        const seen = { troop: new Set(), hero: new Set() };
+        for (let d = 0; d < 120; d++) GK.shopFor(fresh(), T0 + d * DAY, cat).slice(4).forEach(o => {
+            const c = cat[o.k]; assert.equal(c.type, o.type); assert.equal(c.rarity, o.rarity); assert.equal(o.price, GK.UNIT_PRICE[o.rarity]);
+            assert.ok(GK.UNIT_SLOTS.find(sl => sl.type === o.type).pool.some(([r]) => r === o.rarity), `${o.type}: ${o.rarity} is sold`);
+            seen[o.type].add(o.rarity);
+        });
+        assert.deepEqual([...seen.troop].sort(), ["common", "epic", "rare"], "troops: common, rare, epic"); assert.deepEqual([...seen.hero].sort(), ["epic", "legendary", "rare"], "heroes: rare, epic, legendary");
+        // buying one: it joins you (once a day); one you have: XP for it
+        const b = fresh(), hero = list[5]; b.crowns = 0;
+        assert.throws(() => GK.buyShop(b, 5, T0, cat), /Not enough 👑/);
+        b.crowns = 1e6; const n0 = b.units.length, r = GK.buyShop(b, 5, T0, cat);
+        assert.equal(r.unit.k, hero.k); assert.ok(!r.unit.dup); assert.equal(b.units.length, n0 + 1); assert.equal(b.crowns, 1e6 - hero.price);
+        assert.throws(() => GK.buyShop(b, 5, T0, cat), /bought that today/); assert.equal(GK.shopFor(b, T0, cat)[5].bought, true); assert.equal(GK.shopFor(b, T0, cat)[5].have, true);
+        assert.equal(GK.cleanAccount(JSON.parse(JSON.stringify(b))).shop.bought[5], true, "kept with the account");
+        const d = fresh(); GK.addUnit(d, list[4].k); d.crowns = 1e6; const u0 = d.units.length, rd = GK.buyShop(d, 4, T0, cat);
+        assert.ok(rd.unit.dup && rd.unit.xp > 0, "one you have: XP for it"); assert.equal(d.units.length, u0);
+        assert.throws(() => GK.buyShop(fresh(), 4, T0), /No such/, "(without the units' numbers: just the 4)");
+    });
     test("🪙 → 👑: 1 🪙 = 100 👑, only what your wallet holds, whole 🪙 (1–10,000)", () => {
         const p = fresh(), c0 = p.crowns;
         assert.deepEqual(GK.convertTokens(p, 3, 5), { tokens: 3, crowns: 300 }); assert.equal(p.crowns, c0 + 300);
@@ -1080,7 +1203,18 @@ describe("🏯 on the server (api/games.js → api/_gatekeepers.js): your accoun
         assert.equal(b.status, 200, JSON.stringify(b.body)); assert.equal(b.body.bought.stones, offer.n); assert.equal(doc().stones, st0 + offer.n); assert.equal(doc().crowns, c0 - offer.price);
         assert.equal((await act({ action: "gkShop", i: 2 })).status, 400, "once a day");
         const ch = await act({ action: "gkShop", i: 0 }); assert.equal(ch.status, 200); assert.equal(ch.body.bought.chest.t, GK.shopFor(doc(), Date.now())[0].t); assert.ok(doc().chests.some(c => c.id === ch.body.bought.chest.id));
-        assert.equal((await act({ action: "gkShop", i: 9 })).status, 400); assert.equal((await act({ action: "gkShop", i: "1" })).status, 400);
+        assert.equal((await act({ action: "gkShop", i: 9 })).status, 400); assert.equal((await act({ action: "gkShop", i: "1" })).status, 400); assert.equal((await act({ action: "gkShop", i: "gifts" })).status, 400);
+        // 🎁 the day's gift (once), 🧙 the day's hero
+        const g0 = doc().crowns, gs0 = doc().stones, want = GK.giftFor(doc());
+        const gf = await act({ action: "gkShop", i: "gift" });
+        assert.equal(gf.status, 200, JSON.stringify(gf.body)); assert.deepEqual(gf.body.gift, want); assert.equal(doc().crowns, g0 + want.crowns); assert.equal(doc().stones, gs0 + want.stones);
+        assert.equal((await act({ action: "gkShop", i: "gift" })).status, 400, "the gift: once a day"); assert.equal(doc().crowns, g0 + want.crowns);
+        { const p2 = doc(); p2.crowns = 1e6; db._data.set(KEY, { ...db._data.get(KEY), data: JSON.stringify(p2) }); }
+        const hero = GK.shopFor(doc(), Date.now(), cat).find(o => o.kind === "unit" && o.type === "hero"), n0 = doc().units.length, had = doc().units.some(u => u.k === hero.k);
+        const hb = await act({ action: "gkShop", i: hero.i });
+        assert.equal(hb.status, 200, JSON.stringify(hb.body)); assert.equal(hb.body.bought.unit.k, hero.k); assert.equal(doc().crowns, 1e6 - hero.price);
+        assert.equal(doc().units.length, n0 + (had ? 0 : 1), "it joins you"); assert.ok(doc().units.some(u => u.k === hero.k));
+        assert.equal((await act({ action: "gkShop", i: hero.i })).status, 400, "once a day");
         // 🪙 → 👑
         const bal = db._data.get("tokenWallets/" + ME).balance, cr = doc().crowns;
         const no = await act({ action: "gkConvert", tokens: bal + 1 });
