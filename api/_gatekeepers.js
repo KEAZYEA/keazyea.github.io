@@ -30,8 +30,8 @@
  * inventories/{uid} in the same transaction as the account — like Warband's prizes. 🪙 turned into 👑 come out of
  * the wallet in the same way, logged in chestOpens (currency "tokens") for the admin's token check.
  *
- * 🔒 Not open yet (GK_OPEN, below): only the owner's account (ADMIN_UID) gets in — anyone else is refused
- * here, whatever their page says. To open it to everyone: GK_OPEN = true (and GATEKEEPERS_OPEN in appState.js).
+ * 🔓 Open to everyone (GK_OPEN, below — 2026-12-17). Set to false to close it again: then only the owner's account
+ * (ADMIN_UID) gets in, anyone else is refused here, whatever their page says (and GATEKEEPERS_OPEN in appState.js).
  *
  * Firestore: gkPlayers/{uid} { data: JSON (the account), updatedAt } — read and written only here
  * (the Firebase rules give the browser no access to it).
@@ -43,7 +43,7 @@ const W = require("../warband-core.js");
 const { loadUnits } = require("./_units");
 const { ADMIN_UID } = require("./_lib");
 
-const GK_OPEN = false;
+const GK_OPEN = true;
 
 let gkCat = null;
 const catalog = () => (gkCat || (gkCat = W.catalog(loadUnits())));
