@@ -188,15 +188,17 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         assert.throws(() => W.planAction(cat, st, 0, { t: "reroll" }), /Not enough gold/);
         assert.throws(() => W.planAction(cat, st, 0, { t: "xp" }), /Not enough gold/);
     });
-    test("🔒 lock: the shop stays for the next round (what's bought stays empty), refresh still works, till it's unlocked", () => {
+    test("🔒 lock: the shop stays for the next round — what was bought from it is filled again — refresh still works, till it's unlocked", () => {
         const st = match("lock"), p = me(st);
         W.planAction(cat, st, 0, { t: "lock" });
         assert.equal(p.locked, true);
         W.planAction(cat, st, 0, { t: "buy", i: 0 });
-        const kept = p.shop.slice();
-        assert.equal(kept[0], null);
+        const was = p.shop.slice();
+        assert.equal(was[0], null);
         W.endRound(cat, st);
-        assert.deepEqual(p.shop, kept, "round 2: the same shop");
+        assert.deepEqual(p.shop.slice(1), was.slice(1), "round 2: the rest of the same shop");
+        assert.ok(p.shop[0], "…and where you bought, a new one");
+        const kept = p.shop.slice();
         W.endRound(cat, st);
         assert.deepEqual(p.shop, kept, "round 3: still");
         assert.equal(p.locked, true);
@@ -241,6 +243,133 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
     });
 });
 
+describe("🏕️ rest stages, 🎁 rewards, 🎒 equipment", () => {
+    // play rounds (you doing nothing but placing what you have) until round n starts
+    const upTo = (st, n) => { while (st.round < n && !st.over) W.endRound(cat, st); return st; };
+    test("rounds 3, 7, 11…: no rival — everyone against the same camp, stronger each time (not from the shop's pool)", () => {
+        assert.deepEqual([1, 2, 3, 4, 6, 7, 8, 11, 15, 19].map(W.isRest), [false, false, true, false, false, true, false, true, true, true]);
+        const st = upTo(match("rest"), 3);
+        assert.equal(st.rest, true);
+        assert.deepEqual(st.pairs, [], "no pairs");
+        assert.equal(W.opponentOf(st, 0), null);
+        assert.ok(W.CAMP_NAMES.includes(st.camp.name));
+        const C = W.CAMPS[0];
+        assert.equal(st.camp.board.length, C.n);
+        st.camp.board.forEach(u => { assert.ok(cat[u.k].cost >= C.lo && cat[u.k].cost <= C.hi && u.s === 1 && u.x >= 0 && u.x < W.COLS && u.y >= 0 && u.y < W.ROWS); });
+        assert.equal(new Set(st.camp.board.map(u => u.x + "," + u.y)).size, C.n, "one to a square");
+        const pool = { ...st.pool };
+        // later camps: more, and stronger
+        const later = W.makeCamp(cat, { ...st, round: 15 });
+        assert.ok(later.board.length >= C.n && later.board.filter(u => u.s >= 2).length >= 4);
+        assert.deepEqual(W.makeCamp(cat, st), st.camp, "the same for everyone");
+        W.CAMPS.forEach((c, i) => { if (i) assert.ok(c.n >= W.CAMPS[i - 1].n && c.hi >= W.CAMPS[i - 1].hi, "stronger and stronger"); });
+        assert.deepEqual(st.pool, pool);
+    });
+    test("its fight: nobody loses ❤️ or their streak; then a reward to pick — won: 1 of 3, lost: 1 of 2 — always equipment first", () => {
+        const st = upTo(match("rest2", { skill: 0.5 }), 3);
+        const hp = st.players.map(p => p.hp), streak = st.players.map(p => p.streak);
+        const r = W.endRound(cat, st);
+        assert.equal(st.round, 4);
+        assert.deepEqual(st.players.map(p => p.hp), hp, "no ❤️ lost");
+        assert.deepEqual(st.players.map(p => p.streak), streak, "streaks as they were");
+        assert.equal(r.results.length, st.players.filter(p => p.alive).length);
+        r.results.forEach(x => {
+            assert.ok(x.camp && x.b === -1 && new RegExp(`:c${x.a}$`).test(x.seed), "against the camp, its own seed");
+            assert.deepEqual(x.dmg, [0, 0]);
+            const P = st.players[x.a], f = W.fight(cat, x.boards[0], x.boards[1], x.seed);
+            assert.equal(f.winner, x.winner, "the page can play it again");
+            if (P.bot) return; // (the bots picked already, as the round began)
+            assert.equal(P.offer.won, x.winner === 0);
+            assert.equal(P.offer.list.length, x.winner === 0 ? 3 : 2);
+            assert.equal(P.offer.list[0].t, "item");
+            assert.ok(W.ITEMS[P.offer.list[0].it]);
+        });
+        assert.ok(st.players.every(p => !p.bot || !p.offer), "the bots have picked theirs");
+        assert.ok(st.players.some(p => p.bot && ((p.items || []).length || p.board.some(u => u.it) || p.extra)), "…and some are wearing it / using it");
+    });
+    test("🎁 picking: equipment to your bag, a unit to your bench (from the pool), room for one more, 💰, ⬆️ XP — one pick only; a full bench can't take a unit", () => {
+        const st = match("pick"), p = me(st);
+        p.offer = { won: true, list: [{ t: "item", it: "blade" }, { t: "unit", k: keyOf(1, 0) }, { t: "gold", n: 5 }] };
+        W.planAction(cat, st, 0, { t: "pick", i: 0 });
+        assert.deepEqual(p.items, ["blade"]); assert.equal(p.offer, null);
+        assert.throws(() => W.planAction(cat, st, 0, { t: "pick", i: 1 }), /No reward/);
+        const k = keyOf(1, 0), left = st.pool[k];
+        p.offer = { won: true, list: [{ t: "item", it: "orb" }, { t: "unit", k }, { t: "slot" }] };
+        p.bench = p.bench.map(() => ({ k: keyOf(2, 3), s: 1 }));
+        assert.throws(() => W.planAction(cat, st, 0, { t: "pick", i: 1 }), /bench is full/);
+        p.bench[4] = null;
+        W.planAction(cat, st, 0, { t: "pick", i: 1 });
+        assert.deepEqual(p.bench[4], { k, s: 1 }); assert.equal(st.pool[k], left - 1);
+        const lv = fieldOf(p);
+        p.offer = { won: true, list: [{ t: "item", it: "orb" }, { t: "slot" }, { t: "xp", n: 6 }] };
+        W.planAction(cat, st, 0, { t: "pick", i: 1 });
+        assert.equal(W.fieldMax(p), lv + 1, "👥 one more on the board than your level");
+        p.extra = W.EXTRA_MAX; p.offer = { won: true, list: [{ t: "slot" }] };
+        assert.throws(() => W.planAction(cat, st, 0, { t: "pick", i: 0 }), /all the room/);
+        p.offer = { won: false, list: [{ t: "item", it: "cloak" }, { t: "gold", n: 7 }] }; const g = p.gold;
+        W.planAction(cat, st, 0, { t: "pick", i: 1 }); assert.equal(p.gold, g + 7);
+        p.offer = { won: false, list: [{ t: "item", it: "cloak" }, { t: "xp", n: 6 }] }; const xp = p.level * 100 + p.xp;
+        W.planAction(cat, st, 0, { t: "pick", i: 1 }); assert.ok(p.level * 100 + p.xp > xp, "XP");
+        // one left unpicked by the end of the round: the first
+        p.offer = { won: false, list: [{ t: "item", it: "fang" }, { t: "gold", n: 7 }] };
+        W.endRound(cat, st);
+        assert.ok(p.items.includes("fang") && !p.offer);
+    });
+    const fieldOf = (p) => W.fieldMax(p);
+    test("👥 room for more: you can field your level + what you've won", () => {
+        const st = match("room"), p = me(st);
+        p.level = 1; p.extra = 1;
+        p.bench[0] = { k: keyOf(1, 0), s: 1 }; p.bench[1] = { k: keyOf(1, 1), s: 1 }; p.bench[2] = { k: keyOf(1, 2), s: 1 };
+        W.planAction(cat, st, 0, { t: "move", from: "bench", i: 0, to: "board", x: 0, y: 0 });
+        W.planAction(cat, st, 0, { t: "move", from: "bench", i: 1, to: "board", x: 1, y: 0 });
+        assert.throws(() => W.planAction(cat, st, 0, { t: "move", from: "bench", i: 2, to: "board", x: 2, y: 0 }), /field 2 units/);
+    });
+    test("🎒 equipment: on a unit (one each — another swaps it), off again, kept when it moves, back to the bag when it's sold; a merge keeps one", () => {
+        const st = match("eq"), p = me(st), k = keyOf(1, 0);
+        p.items = ["blade", "plate"];
+        p.bench[0] = { k, s: 1 };
+        W.planAction(cat, st, 0, { t: "equip", n: 0, from: "bench", i: 0 });
+        assert.equal(p.bench[0].it, "blade"); assert.deepEqual(p.items, ["plate"]);
+        W.planAction(cat, st, 0, { t: "equip", n: 0, from: "bench", i: 0 });
+        assert.equal(p.bench[0].it, "plate"); assert.deepEqual(p.items, ["blade"], "swapped: the blade back in the bag");
+        assert.throws(() => W.planAction(cat, st, 0, { t: "equip", n: 5, from: "bench", i: 0 }), /No such item/);
+        assert.throws(() => W.planAction(cat, st, 0, { t: "equip", n: 0, from: "bench", i: 3 }), /No unit/);
+        W.planAction(cat, st, 0, { t: "move", from: "bench", i: 0, to: "board", x: 3, y: 0 });
+        assert.equal(p.board[0].it, "plate", "onto the board: still wearing it");
+        W.planAction(cat, st, 0, { t: "move", from: "board", i: 0, to: "bench", slot: 2 });
+        assert.equal(p.bench[2].it, "plate", "back to the bench: still");
+        W.planAction(cat, st, 0, { t: "unequip", from: "bench", i: 2 });
+        assert.ok(!p.bench[2].it); assert.deepEqual(p.items.sort(), ["blade", "plate"]);
+        assert.throws(() => W.planAction(cat, st, 0, { t: "unequip", from: "bench", i: 2 }), /isn't wearing/);
+        W.planAction(cat, st, 0, { t: "equip", n: 0, from: "bench", i: 2 });
+        W.planAction(cat, st, 0, { t: "sell", from: "bench", i: 2 });
+        assert.equal(p.items.length, 2, "sold: its equipment back in the bag");
+        // three of a kind, two wearing something: the merged one wears one, the other back to the bag
+        p.items = []; p.bench = p.bench.map(() => null);
+        p.bench[0] = { k, s: 1, it: "fang" }; p.bench[1] = { k, s: 1, it: "cloak" }; p.bench[2] = { k, s: 1 };
+        W.mergeAll(p);
+        const up = p.bench.filter(Boolean);
+        assert.equal(up.length, 1); assert.equal(up[0].s, 2); assert.equal(up[0].it, "fang");
+        assert.deepEqual(p.items, ["cloak"]);
+    });
+    test("🎒 what each piece does in a fight", () => {
+        const k = keyOf(3, 4), c = cat[k], base = W.fightStart(cat, [{ k, s: 1, x: 3, y: 0 }], [])[0];
+        const w = (it) => W.fightStart(cat, [{ k, s: 1, x: 3, y: 0, it }], [])[0];
+        assert.equal(w("blade").atk, Math.round(base.atk * 1.25));
+        assert.equal(w("heart").max, Math.round(base.max * 1.3));
+        assert.equal(w("plate").def, base.def + 35);
+        assert.ok(w("gloves").cd < base.cd);
+        assert.equal(w("fang").steal, base.steal + 20);
+        assert.ok(w("orb").spell > base.spell && w("orb").cdLeft <= base.cdLeft);
+        assert.equal(w("thorns").thorns, base.thorns + 25);
+        assert.equal(w("cloak").dodge, Math.min(60, base.dodge + 20));
+        assert.equal(Object.keys(W.ITEMS).length, 8); Object.values(W.ITEMS).forEach(I => assert.ok(I.icon && I.name && I.desc));
+        // and it shows: equipped beats bare, the same unit
+        const bare = W.fight(cat, [{ k, s: 2, x: 3, y: 0 }], [{ k, s: 2, x: 3, y: 0, it: "blade" }], "eq");
+        assert.equal(bare.winner, 1);
+    });
+});
+
 describe("⚔️ the fight", () => {
     const strong = () => [{ k: keyOf(5, 0), s: 3, x: 3, y: 0 }, { k: keyOf(5, 1), s: 3, x: 2, y: 0 }];
     const weak = () => [{ k: keyOf(1, 0), s: 1, x: 3, y: 0 }];
@@ -260,11 +389,28 @@ describe("⚔️ the fight", () => {
         const r = W.fight(cat, strong(), weak(), "1");
         assert.deepEqual(r.survivors, [6, 0], "★3 + ★3 left standing");
     });
-    test("units walk to each other and fight; skills go off; it never runs past its time", () => {
+    test("units walk to each other and fight; skills go off", () => {
         const r = W.fight(cat, [{ k: keyOf(4, 0), s: 2, x: 0, y: 3 }], [{ k: keyOf(4, 1), s: 2, x: 0, y: 3 }], "w", true);
         assert.ok(r.events.some(e => e[1] === "move"));
         assert.ok(r.events.some(e => e[1] === "skill"));
-        assert.ok(r.ticks <= W.MAX_TICKS);
+        assert.ok(r.winner === 0 || r.winner === 1);
+    });
+    test("⏩ no time limit: a fight still going at 40 s goes into overtime — every blow harder — until one side wins", () => {
+        // two ★3 Baron Benuas, shields up again and again: past 40 s
+        const k = keyOf(2, 1), one = () => [{ k, s: 3, x: 3, y: 0 }];
+        const f = W.fight(cat, one(), one(), "ot", true);
+        assert.ok(f.ticks > W.MAX_TICKS && f.overtime, `it went on past ${W.MAX_TICKS} ticks (${f.ticks})`);
+        assert.ok(f.winner === 0 || f.winner === 1, "…and someone won — no \"time's up\"");
+        assert.deepEqual(f.events.filter(e => e[1] === "overtime"), [[W.MAX_TICKS, "overtime"]], "⏩ marked where it starts (the page speeds up there)");
+        const hits = f.events.filter(e => e[1] === "hit" && e[6] === "a" && e[2] === 0);
+        const early = hits.filter(e => e[0] < W.MAX_TICKS).map(e => e[4]), late = hits.filter(e => e[0] > W.MAX_TICKS + 50).map(e => e[4]);
+        assert.ok(late.length && Math.max(...late) > 1.5 * Math.max(...early), `blows harder in overtime (the biggest: ${Math.max(...early)} → ${Math.max(...late)})`);
+        assert.ok(!W.fight(cat, weak(), strong(), "1").overtime, "(a quick one: no overtime)");
+        // all-bot matches: every fight ends with a winner
+        for (let m = 0; m < 6; m++) {
+            const st = match("otm" + m, { skill: m / 5 });
+            for (let g = 0; g < 30 && !st.over; g++) { const r = W.endRound(cat, st); r.results.forEach(x => assert.notEqual(x.winner, null, "a winner, every fight")); }
+        }
     });
     test("team bonuses work in a fight: Humans' defense makes them last longer", () => {
         const humans = Object.values(cat).filter(u => u.faction === "Human" && u.cost === 2).slice(0, 6).map((u, i) => ({ k: u.key, s: 1, x: i, y: 0 }));
@@ -461,6 +607,27 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         assert.equal(r.status, 200, JSON.stringify(r.body));
         assert.equal(r.body.match.players[0].locked, true);
         assert.deepEqual(r.body.match.players[0].shop, shop);
+    });
+    test("🏕️ a rest stage on the server: round 3 against the camp, then 🎁 pick a reward and 🎒 put it on a unit — moves the server takes", async () => {
+        const start = await act({ action: "wbStart" }), id = start.body.runId;
+        let r = await act({ action: "wbRound", runId: id, round: 1, actions: [{ t: "buy", i: 0 }] });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        r = await act({ action: "wbRound", runId: id, round: 2, actions: [] });
+        assert.equal(r.body.match.rest, true, "round 3: a rest stage");
+        assert.ok(r.body.match.camp && r.body.match.camp.board.length >= 3, "its camp, to see before you fight");
+        r = await act({ action: "wbRound", runId: id, round: 3, actions: [] });
+        const mine = r.body.results.find(x => x.a === 0);
+        assert.ok(mine.camp && mine.b === -1 && mine.dmg[0] === 0);
+        const p = r.body.match.players[0];
+        assert.equal(p.offer.list[0].t, "item");
+        const at = p.bench.findIndex(Boolean) >= 0 ? { from: "bench", i: p.bench.findIndex(Boolean) } : { from: "board", i: 0 };
+        r = await act({ action: "wbRound", runId: id, round: 4, actions: [{ t: "pick", i: 0, junk: 1 }, { t: "equip", n: 0, ...at }] });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        const q = r.body.match.players[0], u = (at.from === "bench" ? q.bench : q.board)[at.i] || q.board.concat(q.bench.filter(Boolean)).find(x => x.it);
+        assert.equal(u && u.it, p.offer.list[0].it, "wearing it");
+        assert.equal(q.offer, null);
+        const bad = await act({ action: "wbRound", runId: id, round: 5, actions: [{ t: "equip", n: 0, from: "bench", i: 0 }] });
+        assert.equal(bad.status, 400, "nothing in the bag: refused");
     });
     test("a move that isn't allowed refuses the whole round (nothing changes)", async () => {
         const start = await act({ action: "wbStart" });

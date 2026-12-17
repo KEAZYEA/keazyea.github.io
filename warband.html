@@ -64,6 +64,22 @@
         .cdb { position: absolute; right: -6px; top: -7px; min-width: 18px; height: 16px; padding: 0 3px; border-radius: 8px; background: #1a1430; border: 1px solid #8fd8ff; color: #8fd8ff; font-size: .56rem; font-weight: 900; line-height: 14px; text-align: center; z-index: 4; }
         .cdb.ready { background: #ffd24a; color: #1a1430; border-color: #fff1a8; }
         .tal { position: absolute; left: -5px; top: -7px; font-size: .62rem; z-index: 4; }
+        /* 🎒 what a unit's wearing: a little badge at its feet */
+        .itb { position: absolute; left: -6px; bottom: -6px; width: 17px; height: 17px; border-radius: 50%; background: #1a1430; border: 1px solid #ffd24a; font-size: .58rem; line-height: 15px; text-align: center; z-index: 4; }
+        /* 🎒 your bag: equipment not on anyone — tap one, then a unit */
+        .bag { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: .7rem; color: var(--dim); font-weight: 800; }
+        .bag .it { display: inline-flex; align-items: center; gap: 3px; padding: 4px 8px; border-radius: 10px; border: 1px solid rgba(255, 210, 74, 0.45); background: rgba(255, 210, 74, 0.08); color: var(--text, #fff); font: inherit; font-size: .7rem; cursor: pointer; }
+        .bag .it.sel { background: rgba(255, 210, 74, 0.3); border-color: #ffd24a; box-shadow: 0 0 8px rgba(255, 210, 74, 0.5); }
+        /* 🎁 a rest stage's reward: its cards */
+        .offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 8px 0; }
+        .offer { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 14px; border: 1px solid rgba(255, 210, 74, 0.5); background: linear-gradient(170deg, rgba(255, 210, 74, 0.12), rgba(255, 255, 255, 0.03)); color: inherit; font: inherit; cursor: pointer; text-align: center; }
+        .offer .big { font-size: 1.8rem; line-height: 1.1; } .offer img { width: 54px; height: 54px; border-radius: 10px; object-fit: cover; }
+        .offer b { font-size: .8rem; } .offer small { font-size: .66rem; color: var(--dim); }
+        .vs .pick { margin-left: 6px; padding: 3px 9px; border-radius: 9px; border: 1px solid #ffd24a; background: rgba(255, 210, 74, 0.2); color: #ffd24a; font: inherit; font-size: .72rem; cursor: pointer; animation: pickGlow 1.4s ease-in-out infinite; }
+        @keyframes pickGlow { 50% { box-shadow: 0 0 12px rgba(255, 210, 74, 0.7); } }
+        /* ⏩ overtime: the fight sped up till someone wins */
+        .ot-tag { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); padding: 3px 10px; border-radius: 10px; background: rgba(255, 90, 106, 0.9); color: #fff; font-weight: 900; font-size: .74rem; white-space: nowrap; z-index: 25; pointer-events: none; animation: pickGlow 1s ease-in-out infinite; }
+        .stage > .ot-tag { top: auto; bottom: 4px; } /* the flat board: under it, clear of "You vs" */
         /* 💰 your gold: big and gold, where you buy — it pulses, and −3 / +2 floats up, when it changes */
         .gold-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 10px; border-radius: 999px; background: linear-gradient(180deg, #ffe27a, #ffb02e); color: #2a1200; font-weight: 900; font-size: .98rem; box-shadow: 0 0 10px rgba(255, 190, 60, 0.55); position: relative; }
         .money { display: inline-flex; align-items: baseline; gap: 5px; padding: 3px 10px; border-radius: 999px; background: linear-gradient(180deg, #ffe27a, #ffb02e); color: #2a1200; font-weight: 900; font-size: .86rem; box-shadow: 0 0 10px rgba(255, 190, 60, 0.5); position: relative; }
@@ -291,6 +307,8 @@
     let tierOpen = null, forfeited = false; // 🏆 the rank you've tapped on the ladder (its rewards showing); 🏳️ the match just given up
     const me = () => match.players[0];
     const opp = () => (match && W.opponentOf(match, 0)) || null;
+    // who's on the top half: your rival's board — or, at a 🏕️ rest stage, the camp's
+    const foeBoard = () => (match && match.rest && match.camp ? match.camp.board : (() => { const o = opp(); return o ? match.players[o.vs].board : []; })());
 
     /* 🧪 Practice on this computer only (localhost, ?local): the match is played here, in the page, with the
        same rules — nothing's saved, nothing's sent anywhere. (For trying Warband before its server code is live.) */
@@ -356,6 +374,7 @@
             if (r.match) { take(r); mode = "plan"; } else { takeRank(r); mode = "start"; }
         } catch (e) { mode = "error"; render(e.message); return; }
         render();
+        if (mode === "plan" && me().offer) offerSheet();
     }
     async function startMatch(fresh, wantRanked) {
         if (busy) return; busy = true; render();
@@ -397,6 +416,10 @@
     // Your fight, worked out here straight away — the same rules, boards and seed the server uses — so it
     // starts the moment you tap ⚔️ Fight!, while the server plays the round (its answer is the one that counts).
     function myFightNow() {
+        if (match.rest && match.camp) { // 🏕️ against the camp
+            const A2 = me().board.map(u => ({ ...u })), B2 = match.camp.board.map(u => ({ ...u })), seed = `${match.rk}:c0`, f = W.fight(cat, A2, B2, seed);
+            return { a: 0, b: -1, camp: true, ghost: false, seed, winner: f.winner, dmg: [0, 0], boards: [A2, B2] };
+        }
         const n = (match.pairs || []).findIndex(p => p[0] === 0 || p[1] === 0);
         if (n < 0) return null;
         const [a, b, ghost] = match.pairs[n], A2 = match.players[a].board.map(u => ({ ...u })), B2 = match.players[b].board.map(u => ({ ...u }));
@@ -406,6 +429,7 @@
     }
     async function fightNow() {
         if (mode !== "plan" || busy) return;
+        if (me().offer) { toast("🎁 Pick your reward first"); return offerSheet(); }
         busy = true;
         const round = match.round, mine = moves.slice(), before = match;
         const sent = A.warbandRound(runId, round, mine).then(r => ({ r }), e => ({ e }));
@@ -423,8 +447,9 @@
             }
             const res = r.results.find(x => x.a === 0 || x.b === 0);
             // (what was shown differs from the server's? its fight is played instead — it never should)
-            if (shown && res && (res.seed !== shown.seed || res.winner !== shown.winner)) return playFight(before, res, () => { take(r); mode = r.over ? "over" : "plan"; render(); });
+            if (shown && res && (res.seed !== shown.seed || res.winner !== shown.winner)) return playFight(before, res, () => { take(r); mode = r.over ? "over" : "plan"; render(); if (mode === "plan" && me().offer) offerSheet(); });
             take(r); mode = r.over ? "over" : "plan"; render();
+            if (mode === "plan" && me().offer) offerSheet(); // 🎁 the rest stage's reward
         };
         if (guess) return playFight(before, guess, () => finish(guess));
         render();
@@ -442,7 +467,8 @@
     const delHtml = (u, from, i) => { const v = W.sellValue(cat, u); return `<button type="button" class="del" data-del="${from}:${i}" data-tip="Delete — +${v} 💰 back" aria-label="Delete this unit: +${v} gold back">✕</button>`; };
     // its badge: its ability's icon and the seconds till it goes off (☄️5 — Meteor Strike in 5 s)
     const abIcon = (k) => (W.ABILITIES[cat[k].ability.kind] || {}).icon || "⏱";
-    const figHtml = (u, extra, cd, del) => { const c = cat[u.k]; return `<span class="shadow"></span><span class="base" style="--c:var(--${c.rarity})"></span><div class="fig">${unitHtml(u, extra)}${cd == null ? "" : `<span class="cdb" title="${esc(c.ability.name)} in ${cd} s">${abIcon(u.k)}${cd}</span>`}${c.talent ? `<span class="tal" title="${esc(c.talent.name)}">⭐</span>` : ""}${del ? delHtml(u, del[0], del[1]) : ""}</div>`; };
+    const itBadge = (u) => (u && u.it && W.ITEMS[u.it] ? `<span class="itb" title="${esc(W.ITEMS[u.it].name)}: ${esc(W.ITEMS[u.it].desc)}">${W.ITEMS[u.it].icon}</span>` : "");
+    const figHtml = (u, extra, cd, del) => { const c = cat[u.k]; return `<span class="shadow"></span><span class="base" style="--c:var(--${c.rarity})"></span><div class="fig">${unitHtml(u, extra)}${cd == null ? "" : `<span class="cdb" title="${esc(c.ability.name)} in ${cd} s">${abIcon(u.k)}${cd}</span>`}${c.talent ? `<span class="tal" title="${esc(c.talent.name)}">⭐</span>` : ""}${itBadge(u)}${del ? delHtml(u, del[0], del[1]) : ""}</div>`; };
     /* 🏆 ranks */
     const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const monthName = (season) => MONTHS[(+String(season).slice(5, 7) || 1) - 1] || season;
@@ -504,7 +530,7 @@
     // 💰 your gold, and what the next round pays (6, +1 for every 10 you've kept, up to 5 — a streak adds more)
     const moneyHtml = () => { const p = me(), next = W.ECON.base + W.interest(p.gold); return `<span class="money" id="money" title="Your gold — for buying, refreshing and XP. Next round: +${next}${W.interest(p.gold) ? ` (+${W.interest(p.gold)} for saving)` : ""}">💰 ${p.gold} <small>+${next} next round</small></span>`; };
     // 👥 on the board, of how many you can field (your level)
-    const slotsHtml = () => { const p = me(), n = p.board.length; return `<span class="slots${n >= p.level ? " full" : ""}" id="slots" title="Units on the board, of how many you can field">👥 ${n}/${p.level}${n >= p.level ? (p.level < W.MAX_LEVEL ? " · ⬆️ XP for more" : "") : ` · ${p.level - n} more`}</span>`; };
+    const slotsHtml = () => { const p = me(), n = p.board.length, max = W.fieldMax(p); return `<span class="slots${n >= max ? " full" : ""}" id="slots" title="Units on the board, of how many you can field (your level${p.extra ? ` + ${p.extra} from rest stages` : ""})">👥 ${n}/${max}${n >= max ? (p.level < W.MAX_LEVEL ? " · ⬆️ XP for more" : "") : ` · ${max - n} more`}</span>`; };
     function traitsHtml(board) {
         const t = W.traitsOf(board.map(u => cat[u.k]));
         const keys = Object.keys(t).sort((a, b) => t[b].tier - t[a].tier || t[b].n - t[a].n);
@@ -514,13 +540,15 @@
     const traitsLine = (board) => { const t = W.traitsOf(board.map(u => cat[u.k])); return Object.keys(t).filter(k => t[k].tier).map(k => `${W.TRAITS[k].icon} ${W.TRAITS[k].name}`).join(" · ") || "No team bonuses"; };
     // who you'll fight, and their board (as they'll stand facing you)
     function vsHtml() {
+        const pick = me().offer ? `<button class="pick" data-do="offer">🎁 Pick your reward</button>` : "";
+        if (match.rest && match.camp) return `<div class="vs">🏕️ Rest stage: ${esc(match.camp.name)}${pick}<small>Win: pick 1 of 3 rewards · lose: 1 of 2 · no ❤️ lost</small></div>`;
         const o = opp();
-        if (!o) return "";
+        if (!o) return pick ? `<div class="vs">${pick}</div>` : "";
         const P = match.players[o.vs];
-        return `<div class="vs">Next: ⚔️ ${esc(P.name)}${o.ghost ? " (a copy)" : ""} · ❤️ ${Math.max(0, P.hp)}<small>Their team's on top — ${esc(traitsLine(P.board))}. Set yours to beat it.</small></div>`;
+        return `<div class="vs">Next: ⚔️ ${esc(P.name)}${o.ghost ? " (a copy)" : ""} · ❤️ ${Math.max(0, P.hp)}${pick}<small>Their team's on top — ${esc(traitsLine(P.board))}. Set yours to beat it.</small></div>`;
     }
     function boardHtml() {
-        const p = me(), o = opp(), foe = o ? match.players[o.vs].board : [];
+        const p = me(), foe = foeBoard();
         let cells = "";
         // the top half: theirs, mirrored (their front row meets yours in the middle)
         for (let row = 0; row < 4; row++) for (let col = 0; col < W.COLS; col++) {
@@ -532,27 +560,34 @@
         for (let y = 0; y < W.ROWS; y++) for (let x = 0; x < W.COLS; x++) {
             const i = p.board.findIndex(u => u.x === x && u.y === y);
             const isSel = sel && sel.from === "board" && sel.i === i;
-            const room = i < 0 && p.board.length < p.level && W.units(p).length > p.board.length && y === 0; // (room for more: a hint on the front row)
+            const room = i < 0 && p.board.length < W.fieldMax(p) && W.units(p).length > p.board.length && y === 0; // (room for more: a hint on the front row)
             cells += `<div class="cell mine${room ? " room" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", cat[p.board[i].k].ability.cd, ["board", i]) : ""}</div>`;
         }
         return `<div class="stage"><div class="board plan" id="board">${cells}</div></div>`;
     }
     function benchHtml() {
-        return `<div class="bench" id="bench">${me().bench.map((u, i) => { const on = sel && sel.from === "bench" && sel.i === i; return `<div class="slot" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "") + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
+        return `<div class="bench" id="bench">${me().bench.map((u, i) => { const on = sel && sel.from === "bench" && sel.i === i; return `<div class="slot" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "") + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
+    }
+    // 🎒 your bag: equipment won at rest stages, not on anyone yet — tap one, then a unit to put it on
+    function itemsHtml() {
+        const p = me(), list = p.items || [];
+        if (!list.length) return "";
+        return `<div class="bag" id="bag">🎒 ${list.map((it, n) => { const I = W.ITEMS[it] || { icon: "?", name: it, desc: "" }; return `<button class="it${sel && sel.from === "item" && sel.n === n ? " sel" : ""}" data-item="${n}" title="${esc(I.name)}: ${esc(I.desc)}">${I.icon} ${esc(I.name)}</button>`; }).join("")}</div>`;
     }
     function unitInfo(u, mine) {
         const c = cat[u.k], m = W.STAR_MULT[u.s], ab = c.ability, A2 = W.ABILITIES[ab.kind];
         return `<div class="grow"><b>${esc(c.name)} ${"★".repeat(u.s)}</b>${mine ? "" : " · theirs"} · ${FACTION_ICON[c.faction] || ""} ${esc(c.faction)} · ${c.attack === "Ranged" ? "🏹 Ranged" : "⚔️ Melee"} · ❤️ ${Math.round(c.hp * m)} ⚔️ ${Math.round(c.atk * m)} 🛡️ ${c.def} 🎯 ${c.range} ⏱ ${c.aspd}/s${c.splash ? " 💥 splash" : ""}
-            <br>${A2.icon} <b>${esc(ab.name)}</b> (every ${ab.cd} s): ${esc(A2.desc)}${c.talent ? `<br>⭐ <b>${esc(c.talent.name)}</b>: ${esc(W.TALENTS[c.talent.kind](c.talent.val))}` : ""}</div>`;
+            <br>${A2.icon} <b>${esc(ab.name)}</b> (every ${ab.cd} s): ${esc(A2.desc)}${c.talent ? `<br>⭐ <b>${esc(c.talent.name)}</b>: ${esc(W.TALENTS[c.talent.kind](c.talent.val))}` : ""}${u.it && W.ITEMS[u.it] ? `<br>🎒 ${W.ITEMS[u.it].icon} <b>${esc(W.ITEMS[u.it].name)}</b>: ${esc(W.ITEMS[u.it].desc)}` : ""}</div>`;
     }
     function infoHtml() {
         const p = me();
         if (sel) {
-            if (sel.from === "enemy") { const o = opp(), u = o && match.players[o.vs].board[sel.i]; if (u) return `<div class="info">${unitInfo(u, false)}</div>`; }
-            const u = (sel.from === "board" ? p.board : p.bench)[sel.i];
-            if (u) return `<div class="info">${unitInfo(u, true)}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>+${W.sellValue(cat, u)} 💰 back</small></button></div>`;
+            if (sel.from === "enemy") { const u = foeBoard()[sel.i]; if (u) return `<div class="info">${unitInfo(u, false)}</div>`; }
+            if (sel.from === "item") { const I = W.ITEMS[(p.items || [])[sel.n]]; if (I) return `<div class="info"><div class="grow">${I.icon} <b>${esc(I.name)}</b>: ${esc(I.desc)}<br><b>Now tap one of your units to put it on</b> (one each — tap it again to cancel).</div></div>`; }
+            const u = sel.from === "board" ? p.board[sel.i] : sel.from === "bench" ? p.bench[sel.i] : null;
+            if (u) return `<div class="info">${unitInfo(u, true)}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>+${W.sellValue(cat, u)} 💰 back</small></button></div>`;
         }
-        const room = p.level - p.board.length;
+        const room = W.fieldMax(p) - p.board.length;
         return `<div class="info"><div class="grow">${room > 0 && W.units(p).length > p.board.length ? `<b>You can field ${room} more</b> — tap one on your bench, then a square.` : p.board.length ? "☄️5 over a unit: its ability in 5 s. Tap a unit to move it or ✕ delete it." : "<b>Buy units below</b>, put them on your half. ☄️5 over a unit: its ability in 5 s."}</div></div>`;
     }
     // 🛡️ how many different units of a faction you have (board and bench) — not counting `but`
@@ -568,7 +603,7 @@
         }).join("")}</div>
         <div class="acts"><button class="lock${p.locked ? " on" : ""}" data-do="lock" aria-pressed="${p.locked}" aria-label="${p.locked ? "Unlock the shop" : "Lock the shop: keep it for the next round"}" title="${p.locked ? "Locked: this shop stays for the next round" : "Lock: keep this shop for the next round"}">${p.locked ? "🔒" : "🔓"}</button><button data-do="reroll"${p.gold < W.ECON.reroll ? " disabled" : ""}>🔄 Refresh<small>2 💰</small></button><button data-do="xp"${p.gold < W.ECON.xpCost || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>4 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
     }
-    const PLAN_PARTS = ["top", "players", "vs", "board", "traits", "bench", "info", "shop"];
+    const PLAN_PARTS = ["top", "players", "vs", "board", "traits", "bench", "items", "info", "shop"];
     let partWas = {};
     function render(err) {
         const app = $("app");
@@ -603,9 +638,9 @@
             // each part of the screen redrawn only if it's changed — buying something doesn't redraw the board
             // (redrawing the whole screen on every tap made taps slow on a phone)
             if (app.dataset.layout !== "plan") { app.innerHTML = PLAN_PARTS.map(id => `<div class="sec" id="sec-${id}"></div>`).join(""); app.dataset.layout = "plan"; partWas = {}; }
-            const parts = { top: topHtml(), players: playersHtml(), vs: vsHtml(), board: boardHtml(), traits: traitsHtml(me().board), bench: benchHtml(), info: infoHtml(), shop: shopHtml() };
+            const parts = { top: topHtml(), players: playersHtml(), vs: vsHtml(), board: boardHtml(), traits: traitsHtml(me().board), bench: benchHtml(), items: itemsHtml(), info: infoHtml(), shop: shopHtml() };
             PLAN_PARTS.forEach(id => { if (partWas[id] !== parts[id]) { $("sec-" + id).innerHTML = parts[id]; partWas[id] = parts[id]; } });
-            $("board").classList.toggle("picking", !!sel && sel.from !== "enemy");
+            $("board").classList.toggle("picking", !!sel && sel.from !== "enemy" && sel.from !== "item");
             fitBoard();
             // 💰 changed: it pulses, and how much floats up
             const g = me().gold;
@@ -671,13 +706,21 @@
         if (live.summoned) return `<b>${esc(c.name)}'s helper</b> · ${live.mine ? "yours" : "theirs"} · ❤️ ${live.hp} / ${live.max}<br>Called up by an ability, to fight beside it. <small>(tap to close)</small>`;
         return `${unitInfo({ k, s }, live.mine)}<div>❤️ now <b>${live.hp} / ${live.max}</b> <small>(with its team bonuses · tap to close)</small></div>`;
     }
-    function fightBanner(res, youA, foe) {
+    // what it says when a fight ends (🏕️ a camp: no ❤️ either way — what reward's next)
+    function bannerHtml(res, youA, foe) {
         const won = res.winner === (youA ? 0 : 1), lost = (youA ? res.dmg[0] : res.dmg[1]);
+        if (res.camp) return won ? `<span class="win">Camp cleared!</span><small>🎁 Pick 1 of 3 rewards</small>` : `<span class="lose">Driven back</span><small>No ❤️ lost · 🎁 pick 1 of 2 rewards</small>`;
+        return won ? `<span class="win">Victory!</span><small>${esc(foe.name)} loses ❤️ ${youA ? res.dmg[1] : res.dmg[0]}</small>` : `<span class="lose">${res.winner == null ? "A draw" : "Defeat"}</span><small>You lose ❤️ ${lost}</small>`;
+    }
+    function fightBanner(res, youA, foe) {
         const b = document.createElement("div");
         b.className = "banner";
-        b.innerHTML = won ? `<span class="win">Victory!</span><small>${esc(foe.name)} loses ❤️ ${youA ? res.dmg[1] : res.dmg[0]}</small>` : `<span class="lose">${res.winner == null ? "Time's up" : "Defeat"}</span><small>You lose ❤️ ${lost}</small>`;
+        b.innerHTML = bannerHtml(res, youA, foe);
         $("app").appendChild(b);
     }
+    // ⏩ overtime (past W.MAX_TICKS): no time limit — the fight's played 3× as fast till someone wins, and says so
+    const OT_FAST = 3;
+    function otTag(host) { if (!host || host.querySelector(".ot-tag")) return; const t = document.createElement("div"); t.className = "ot-tag"; t.id = "otTag"; t.textContent = "⏩ Overtime — blows hit harder"; host.appendChild(t); }
     function play3d(v, f, res, youA, foe, done) {
         view3d = v;
         const tip = document.createElement("div"); tip.className = "w3-tip"; tip.textContent = "Drag to turn the board · tap a unit to see it"; $("w3").appendChild(tip);
@@ -687,7 +730,9 @@
             while (k < f.events.length && f.events[k][0] <= t) v.event(f.events[k++]);
             t++;
             if (t > f.ticks + 2) return end();
-            fightTimer = setTimeout(step, TICK3D / fightSpeed);
+            const ot = t > W.MAX_TICKS;
+            if (ot && !v._ot) { v._ot = true; v.setSpeed(fightSpeed * OT_FAST); otTag($("w3")); }
+            fightTimer = setTimeout(step, TICK3D / fightSpeed / (ot ? OT_FAST : 1));
         };
         const end = () => {
             if (finished) return;
@@ -703,14 +748,15 @@
     }
     function playFight(before, res, done) {
         mode = "fight";
-        const youA = res.a === 0, foeId = youA ? res.b : res.a, foe = before.players[foeId];
+        const youA = res.a === 0, foeId = youA ? res.b : res.a, foe = res.camp ? { name: (before.camp && before.camp.name) || "the camp" } : before.players[foeId];
         const f = W.fight(cat, res.boards[0], res.boards[1], res.seed, true);
         const flip = !youA; // you always at the bottom
+        const vsLine = res.camp ? `🏕️ You vs ${esc(foe.name)}<small>A rest stage — no ❤️ lost</small>` : `⚔️ You vs ${esc(foe.name)}${res.ghost ? " (a copy)" : ""}<small>${esc(traitsLine(youA ? res.boards[0] : res.boards[1]))}</small>`;
         if (can3d()) {
             const app3 = $("app");
             app3.dataset.layout = "fight3d";
             document.body.classList.toggle("wide", isWide());
-            app3.innerHTML = topHtml() + playersHtml() + `<div class="vs">⚔️ You vs ${esc(foe.name)}${res.ghost ? " (a copy)" : ""}<small>${esc(traitsLine(youA ? res.boards[0] : res.boards[1]))}</small></div>`
+            app3.innerHTML = topHtml() + playersHtml() + `<div class="vs">${vsLine}</div>`
                 + `<div class="w3-stage" id="w3"></div>`
                 + `<div class="acts" style="grid-template-columns:1fr 2fr"><button data-do="speed" id="speedBtn" aria-label="Fight speed">${fightSpeed === 2 ? "⏩ 2×" : "▶️ 1×"}</button><button data-do="skip">⏭ Skip</button></div>`;
             let v = null;
@@ -725,7 +771,7 @@
         let cells = "";
         for (let y = 0; y < 8; y++) for (let x = 0; x < W.COLS; x++) cells += `<div class="cell${y < 4 ? " enemy" : ""}"></div>`;
         app.dataset.layout = "fight";
-        app.innerHTML = topHtml() + playersHtml() + `<div class="vs">⚔️ You vs ${esc(foe.name)}${res.ghost ? " (a copy)" : ""}<small>${esc(traitsLine(youA ? res.boards[0] : res.boards[1]))}</small></div>`
+        app.innerHTML = topHtml() + playersHtml() + `<div class="vs">${vsLine}</div>`
             + `<div class="stage"><div class="board" id="fboard">${cells}<div class="fx" id="fx" style="position:absolute;inset:0;transform-style:preserve-3d"></div></div></div>`
             + `<div class="acts" style="grid-template-columns:1fr"><button data-do="skip">⏩ Skip</button></div>`;
         fitBoard();
@@ -738,7 +784,7 @@
             const mine = (s.side === 0) === youA;
             d.className = "fu" + (mine ? "" : " foe") + (summoned ? " summoned" : "");
             place(d, s.x, s.y);
-            d.innerHTML = `<div class="bar"><b style="width:100%"></b></div>` + figHtml({ k: s.k, s: Math.max(1, s.s) }, "", summoned ? null : Math.ceil(s.cdLeft / 10));
+            d.innerHTML = `<div class="bar"><b style="width:100%"></b></div>` + figHtml({ k: s.k, s: Math.max(1, s.s), it: s.it }, "", summoned ? null : Math.ceil(s.cdLeft / 10));
             fx.appendChild(d);
             els[s.id] = { d, max: s.hp, cdMax: s.cdMax, cdLeft: s.cdLeft, stun: 0, summoned, fig: d.querySelector(".fig"), cdb: d.querySelector(".cdb"), icon: abIcon(s.k) };
         }
@@ -805,16 +851,17 @@
             while (k < f.events.length && f.events[k][0] <= t) apply(f.events[k++]);
             t++;
             if (t > f.ticks + 2) return finish();
-            fightTimer = setTimeout(step, TICK_MS);
+            const ot = t > W.MAX_TICKS;
+            if (ot) otTag($("fboard") && $("fboard").parentNode);
+            fightTimer = setTimeout(step, TICK_MS / (ot ? OT_FAST : 1));
         };
         const finish = () => {
             if (finished) return;
             finished = true;
             clearTimeout(fightTimer); fightTimer = null; skipFight = null;
-            const won = res.winner === (youA ? 0 : 1), lost = (youA ? res.dmg[0] : res.dmg[1]);
             const b = document.createElement("div");
             b.className = "banner";
-            b.innerHTML = won ? `<span class="win">Victory!</span><small>${esc(foe.name)} loses ❤️ ${youA ? res.dmg[1] : res.dmg[0]}</small>` : `<span class="lose">${res.winner == null ? "Time's up" : "Defeat"}</span><small>You lose ❤️ ${lost}</small>`;
+            b.innerHTML = bannerHtml(res, youA, foe);
             app.appendChild(b);
             setTimeout(done, 1300);
         };
@@ -866,7 +913,7 @@
     function codexSheet(o) {
         Object.assign(cx, o || {});
         if (!cat) return sheet(`<h2>📖 Troop book</h2><p>Loading the troops… try again in a moment.</p>`);
-        const tabs = `<div class="cx-tabs">${[["troops", "📖 Troops"], ["bonuses", "🛡️ Team bonuses"], ["abilities", "⏱ Abilities"]].map(([k, l]) => `<button class="cx-tab${cx.tab === k ? " on" : ""}" data-cx="${k}">${l}</button>`).join("")}</div>`;
+        const tabs = `<div class="cx-tabs">${[["troops", "📖 Troops"], ["bonuses", "🛡️ Team bonuses"], ["abilities", "⏱ Abilities"], ["items", "🎒 Items"]].map(([k, l]) => `<button class="cx-tab${cx.tab === k ? " on" : ""}" data-cx="${k}">${l}</button>`).join("")}</div>`;
         const all = Object.values(cat).sort((a, b) => a.cost - b.cost || (a.name < b.name ? -1 : 1));
         let body = "";
         if (cx.tab === "troops" && cx.unit && cat[cx.unit]) body = troopDetail(cx.unit);
@@ -882,6 +929,10 @@
                 return `<div class="cx-trait" id="cxTrait-${k}"><b>${T.icon} ${esc(T.name)}</b> <small>— ${T.of === "faction" ? `the ${esc(k)} faction` : `every ${k === "Melee" ? "melee" : "ranged"} unit`} · ${members.length} units${match ? ` · you have ${n}` : ""}</small>
                     <p>${T.steps.map((st, i) => `${match && n >= st ? "✅" : "⬜"} <b>${st}</b>: ${esc(T.desc(T.vals[i]))}`).join("<br>")}</p><div class="mini">${members.map(c => thumb(c.key)).join("")}</div></div>`;
             }).join("");
+        } else if (cx.tab === "items") {
+            const mine = match ? [...(me().items || []), ...W.units(me()).map(u => u.it).filter(Boolean)] : [];
+            body = `<p><small>Equipment comes from 🏕️ rest stages (round 3, then every 4th). Tap it in your 🎒 bag, then one of your units, to put it on — one each. It moves with the unit, and comes back to your bag if you take it off, delete the unit or merge it.</small></p>`
+                + W.ITEM_KEYS.map(k => { const I = W.ITEMS[k], n = mine.filter(x => x === k).length; return `<div class="cx-trait"><b>${I.icon} ${esc(I.name)}</b>${n ? ` <small>· you have ${n}</small>` : ""}<p>${esc(I.desc)}</p></div>`; }).join("");
         } else {
             body = `<p><small>Each unit uses its own ability when its countdown runs out (☄️5: in 5 s), again and again. Mages' are stronger with the 🔮 Mage bonus.</small></p>` + Object.entries(W.ABILITIES).map(([k, A2]) => {
                 const members = all.filter(c => c.ability.kind === k);
@@ -896,14 +947,17 @@
     }
     function helpSheet() {
         sheet(`<h2>⚔️ How Warband works</h2><ul>
-            <li><b>You and 7 rivals, 100 ❤️ each — last one standing wins, in about 10 rounds.</b> Each round you get 💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), and more on a winning or losing streak.</li>
+            <li><b>You and 7 rivals, 100 ❤️ each — last one standing wins.</b> Each round you get 💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), and more on a winning or losing streak.</li>
             <li><b>Buy</b> from the shop (a unit costs its rarity: 1–5 💰). <b>🔄 Refresh</b> for a new shop (2 💰). <b>🔒 Lock</b> keeps the shop as it is for the next round (till you 🔓 unlock it). <b>⬆️ XP</b> (4 💰) levels you up: more units on the board, rarer ones in the shop.</li>
             <li><b>Three of the same</b> (same ★) merge into one a ★ higher: stronger in every way.</li>
             <li><b>👀 Your next opponent's team</b> is on the top half of the board — put your tanks where they'll hit, and your archers out of reach.</li>
             <li><b>⏱ Abilities</b>: every unit uses its own (by name) when its countdown runs out — blasts, stuns, heals, shields, summons, leaps… The badge over its head shows which, and the seconds left: <b>☄️5</b> is a blast in 5 s; <b>⚡</b>, it's about to go off. The first comes early in a fight. Tap a unit to see what its does — in a fight too. <b>📖</b> (top right) is the troop book: every unit's stats, ability and talent, and every team bonus. <b>⭐ Talents</b>: heroes with one always have its bonus.</li>
-            <li><b>Tap a unit</b> to see it, then tap a square or bench slot to move it — or drag it. <b>✕ Delete</b> (or drag it onto the shop) gets rid of it, with its 💰 back. <b>👥 2/3</b> says how many you've put on the board, of how many you can (your level).</li>
+            <li><b>Tap a unit</b> to see it, then tap a square or bench slot to move it — or drag it. <b>✕ Delete</b> (or drag it onto the shop) gets rid of it, with its 💰 back. <b>👥 2/3</b> says how many you've put on the board, of how many you can (your level, plus any 👥 from rest stages).</li>
             <li><b>Team bonuses</b>: units of the same faction or attack type on the board (each different unit counts once).</li>
-            <li><b>⚔️ Fight!</b> Lose and you lose ❤️: 2 + the round, and 2 more for each ★ of theirs still standing. At 0 you're out.</li></ul>
+            <li><b>⚔️ Fight!</b> Lose and you lose ❤️: 2 + the round, and 2 more for each ★ of theirs still standing. At 0 you're out. <b>⏩ No time limit</b>: a fight that runs long goes into overtime — it plays faster, and every blow hits harder and harder till one side falls.</li>
+            <li><b>🔒 Lock</b> and buy from the shop: the gaps you bought are filled with new cards next round; the rest stay.</li>
+            <li><b>🏕️ Rest stages</b> (round 3, 7, 11…): no rival — you fight a camp of bots instead, and lose no ❤️ either way. Then <b>🎁 pick a reward</b>: beat the camp and you choose 1 of 3, lose and 1 of 2. Rewards: 🎒 equipment, a troop or hero for your bench, 👥 room for one more unit on the board (up to +${W.EXTRA_MAX}), 💰 gold or ⬆️ XP. Pick it before you fight again.</li>
+            <li><b>🎒 Equipment</b>: tap it in your bag, then one of your units, to put it on (one each). ${W.ITEM_KEYS.map(k => `${W.ITEMS[k].icon} ${esc(W.ITEMS[k].name)}: ${esc(W.ITEMS[k].desc)}`).join(" · ")}.</li></ul>
             <h2>🎁 Rewards</h2><p>${payRule()} Starting again mid-match counts as a match, and pays nothing. What each place pays (all of it, at ×1):</p>
             <p>${Object.entries(W.REWARDS).map(([pl, r]) => `<b>${ORD(+pl)}</b>: ${esc(W.rewardText(W.rewardFor(+pl)))}`).join("<br>")}</p>
             ${LOCAL ? "" : `<h2>🏆 Ranked</h2><p>⚔️ Casual matches are as they always were. 🏆 Ranked ones move your rank points (RP) by where you finish: ${pointsLine()}. Starting again mid-match counts as 8th.</p>
@@ -923,6 +977,19 @@
             <button class="big main" style="width:100%;margin-top:10px" data-buyinfo="${i}"${p.gold < c.cost || mode !== "plan" ? " disabled" : ""}>${p.gold < c.cost ? `Not enough gold (${p.gold}💰)` : `Buy · ${c.cost}💰`}</button>
             <button class="big" style="width:100%;margin-top:8px" data-do="close">Close</button>`;
         $("sheetBg").hidden = false;
+    }
+    // 🎁 a rest stage's reward: its cards — tap one to take it
+    function offerLabel(o) {
+        if (o.t === "item") { const I = W.ITEMS[o.it]; return { art: `<span class="big">${I.icon}</span>`, name: I.name, sub: `🎒 Equipment: ${I.desc}` }; }
+        if (o.t === "unit") { const c = cat[o.k]; return { art: `<img src="${img(o.k)}" alt="">`, name: c.name, sub: `${c.type === "hero" ? "A hero" : "A troop"} · ${c.cost}💰 · ${FACTION_ICON[c.faction] || ""}${esc(c.faction)}${c.attack === "Ranged" ? " 🏹" : ""} — to your bench` }; }
+        if (o.t === "slot") return { art: `<span class="big">👥</span>`, name: "One more on the board", sub: `Field one more unit than your level (up to +${W.EXTRA_MAX})` };
+        if (o.t === "gold") return { art: `<span class="big">💰</span>`, name: `+${o.n} gold`, sub: "Straight away" };
+        return { art: `<span class="big">⬆️</span>`, name: `+${o.n} XP`, sub: "Towards your next level" };
+    }
+    function offerSheet() {
+        const p = me(); if (!p.offer || mode !== "plan") return;
+        sheet(`<h2>🎁 ${p.offer.won ? "Camp cleared — pick 1 of 3" : "Pick 1 of 2"}</h2><p><small>${p.offer.won ? "Your reward for beating the camp." : "You didn't beat the camp — still, a reward (win next time for 3 to choose from)."} Tap one to take it.</small></p>
+            <div class="offers" id="offers">${p.offer.list.map((o, i) => { const L = offerLabel(o); return `<button class="offer" data-pick="${i}">${L.art}<b>${esc(L.name)}</b><small>${L.sub}</small></button>`; }).join("")}</div>`);
     }
     function traitSheet(k) {
         const T = W.TRAITS[k], t = W.traitsOf(me().board.map(u => cat[u.k]))[k] || { n: 0, tier: 0 };
@@ -946,7 +1013,7 @@
         const cell = el.closest("[data-x]"), slot = el.closest("[data-slot]"), en = el.closest("[data-ex]");
         if (cell) { const i = me().board.findIndex(u => u.x === +cell.dataset.x && u.y === +cell.dataset.y); return i >= 0 ? { from: "board", i } : null; }
         if (slot) { const i = +slot.dataset.slot; return me().bench[i] ? { from: "bench", i } : null; }
-        if (en) { const o = opp(); if (!o) return null; const i = match.players[o.vs].board.findIndex(u => u.x === +en.dataset.ex && u.y === +en.dataset.ey); return i >= 0 ? { from: "enemy", i } : null; }
+        if (en) { const i = foeBoard().findIndex(u => u.x === +en.dataset.ex && u.y === +en.dataset.ey); return i >= 0 ? { from: "enemy", i } : null; }
         return null;
     };
     function dropOn(src, el) {
@@ -978,9 +1045,11 @@
             if (d === "skip") return skipFight && skipFight();
             if (d === "board") return boardSheet();
             if (d === "codex") return codexSheet({ unit: null });
-            if (d === "speed") { fightSpeed = fightSpeed === 2 ? 1 : 2; try { localStorage.setItem("wbFightSpeed", String(fightSpeed)); } catch (e) { } if (view3d) view3d.setSpeed(fightSpeed); b.textContent = fightSpeed === 2 ? "⏩ 2×" : "▶️ 1×"; return; }
+            if (d === "speed") { fightSpeed = fightSpeed === 2 ? 1 : 2; try { localStorage.setItem("wbFightSpeed", String(fightSpeed)); } catch (e) { } if (view3d) view3d.setSpeed(fightSpeed * (view3d._ot ? OT_FAST : 1)); b.textContent = fightSpeed === 2 ? "⏩ 2×" : "▶️ 1×"; return; }
             if (d === "reroll") return act({ t: "reroll" });
-            if (d === "lock") { if (act({ t: "lock" })) toast(me().locked ? "🔒 Shop locked — it stays for the next round" : "🔓 Unlocked — a new shop next round"); return; }
+            if (d === "lock") { if (act({ t: "lock" })) toast(me().locked ? "🔒 Shop locked — it stays for the next round (what you buy is filled again)" : "🔓 Unlocked — a new shop next round"); return; }
+            if (d === "offer") return offerSheet();
+            if (d === "unequip" && sel && (sel.from === "board" || sel.from === "bench")) { const it = (sel.from === "board" ? me().board : me().bench)[sel.i].it; if (act({ t: "unequip", from: sel.from, i: sel.i })) toast(`🎒 ${W.ITEMS[it] ? W.ITEMS[it].icon + " " + W.ITEMS[it].name : "It"} back in your bag`); return; }
             if (d === "xp") return act({ t: "xp" });
             if (d === "fight") return fightNow();
             if (d === "sell" && sel && sel.from !== "enemy") return act({ t: "sell", from: sel.from, i: sel.i });
@@ -992,12 +1061,16 @@
         if (el.closest("[data-cxback]")) return codexSheet({ unit: null });
         const tr = el.closest("[data-trait]"); if (tr) return traitSheet(tr.dataset.trait);
         const bi = el.closest("[data-buyinfo]"); if (bi) { if (bi.disabled) return; closeSheet(); return act({ t: "buy", i: +bi.dataset.buyinfo }); }
+        const pk = el.closest("[data-pick]"); if (pk) { const o = me().offer && me().offer.list[+pk.dataset.pick]; closeSheet(); if (act({ t: "pick", i: +pk.dataset.pick }) && o) toast(o.t === "item" ? `🎒 ${W.ITEMS[o.it].icon} ${W.ITEMS[o.it].name} — tap it, then a unit, to put it on` : o.t === "slot" ? "👥 One more on the board!" : o.t === "unit" ? `🧙 ${cat[o.k].name} joins your bench` : o.t === "gold" ? `💰 +${o.n}` : `⬆️ +${o.n} XP`); else if (me().offer) offerSheet(); return; }
         const pl = el.closest("[data-pl]"); if (pl && match) return playerSheet(+pl.dataset.pl);
         if (el.closest("#sheetBg") && !el.closest("#sheet")) return closeSheet();
         if (mode !== "plan") return;
         const inf = el.closest("[data-info]"); if (inf) return shopSheet(+inf.dataset.info);
         const card = el.closest("[data-shop]"); if (card) return act({ t: "buy", i: +card.dataset.shop });
+        const itb = el.closest("[data-item]"); if (itb) { const n = +itb.dataset.item; sel = sel && sel.from === "item" && sel.n === n ? null : { from: "item", n }; return render(); }
         const here = whereOf(el);
+        // 🎒 a piece picked from the bag, then one of your units: on it goes
+        if (sel && sel.from === "item") { if (here && (here.from === "board" || here.from === "bench")) { const it = (me().items || [])[sel.n]; if (act({ t: "equip", n: sel.n, from: here.from, i: here.i }) && W.ITEMS[it]) toast(`🎒 ${W.ITEMS[it].icon} ${W.ITEMS[it].name} on`); return; } if (here && here.from === "enemy") return toast("Put it on one of yours — on the bottom half or your bench"); sel = null; return render(); }
         const spot = el.closest("#board [data-x], #bench [data-slot], #board [data-ex]");
         if (sel && here && here.from === sel.from && here.i === sel.i) { sel = null; return render(); } // (the one you'd picked: unpicked — yours or theirs)
         if (sel && sel.from !== "enemy" && spot) {
@@ -1075,7 +1148,7 @@
 
     // for the tests
     window.WarbandDebug = { get match() { return match; }, get moves() { return moves; }, get mode() { return mode; }, get cat() { return cat; }, get runId() { return runId; }, act, fightNow, render: () => render(), skip: () => skipFight && skipFight(), fight: null,
-        get view3d() { return view3d; }, get preview() { return previewView; }, get today() { return today; }, get lastPay() { return lastPay; }, can3d: () => can3d(), codexSheet, boardSheet };
+        get view3d() { return view3d; }, get preview() { return previewView; }, get today() { return today; }, get lastPay() { return lastPay; }, can3d: () => can3d(), codexSheet, boardSheet, offerSheet };
     boot();
 })();
 </script>
