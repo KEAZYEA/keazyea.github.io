@@ -749,23 +749,34 @@ async function signOutUser() {
     const CHAT_PHOTO_DAYS = 90;
     const CHAT_PHOTO_MIN_AGE_DAYS = 1; // World Chat photos and videos: accounts this old (api/chat.js checks too)
     const CHAT_PHOTO_MAX_BYTES = 1.5 * 1024 * 1024;
-    // file → { blob (JPEG), w, h }
-    async function shrinkChatPhoto(file) {
+    // a picked photo, read into memory now. A picked file is only a pointer to it on the phone or computer: if the
+    // photo's moved, synced or changed after it was picked (a screenshot still being saved, a OneDrive / Google
+    // Photos copy…), reading it later fails — every time, so Retry can't help. The copy can't go stale.
+    async function copyChatPhoto(file) {
         if (!file || !/^image\//.test(file.type || "")) throw new Error("That isn't a picture — choose a photo (JPG, PNG, WebP…).");
         if (file.size > 30 * 1024 * 1024) throw new Error("That photo is too big (over 30 MB) — choose a smaller one.");
-        let pic;
+        try { return new Blob([await file.arrayBuffer()], { type: file.type }); }
+        catch (e) { throw new Error("Couldn't read that photo — it may have moved or changed since you picked it. Pick it again."); }
+    }
+    // file (or the copy above) → { blob (JPEG), w, h }
+    async function shrinkChatPhoto(file) {
+        const src = file instanceof File || !(file instanceof Blob) ? await copyChatPhoto(file) : file;
+        const heic = /heic|heif/i.test(src.type || "") || /\.(heic|heif)$/i.test((file && file.name) || "");
+        const cant = () => new Error(heic ? "That's a HEIC photo (an iPhone's own format), which this browser can't open — choose a JPG or PNG, or a screenshot of it." : "Couldn't open that photo — try another one.");
+        let pic, url = null;
         try {
-            pic = await createImageBitmap(file, { imageOrientation: "from-image" });
+            pic = await createImageBitmap(src, { imageOrientation: "from-image" });
         } catch (e) {
-            pic = await new Promise((resolve, reject) => {
+            try { pic = await createImageBitmap(src); } catch (e2) { pic = null; } // (a browser that won't take the option)
+            if (!pic) pic = await new Promise((resolve, reject) => {
                 const img = new Image();
                 img.onload = () => resolve(img);
-                img.onerror = () => reject(new Error("Couldn't open that photo — try another one."));
-                img.src = URL.createObjectURL(file);
-            });
+                img.onerror = () => reject(cant());
+                img.src = url = URL.createObjectURL(src);
+            }).finally(() => { if (url) setTimeout(() => URL.revokeObjectURL(url), 0); });
         }
         const W = pic.width || pic.naturalWidth, H = pic.height || pic.naturalHeight;
-        if (!W || !H) throw new Error("Couldn't open that photo — try another one.");
+        if (!W || !H) throw cant();
         // smaller and smaller until it's under the limit
         for (const [side, quality] of [[1600, 0.82], [1280, 0.75], [1024, 0.7], [800, 0.65]]) {
             const k = Math.min(1, side / Math.max(W, H));
@@ -777,15 +788,16 @@ async function signOutUser() {
             ctx.fillRect(0, 0, w, h);
             ctx.drawImage(pic, 0, 0, w, h);
             const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", quality));
-            if (blob && blob.size <= CHAT_PHOTO_MAX_BYTES) return { blob, w, h };
+            if (blob && blob.size <= CHAT_PHOTO_MAX_BYTES) { if (pic.close) pic.close(); return { blob, w, h }; }
         }
+        if (pic.close) pic.close();
         throw new Error("Couldn't make that photo small enough — try another one.");
     }
-    // scope "world" or "dm" → { url, path, w, h }
+    // scope "world" or "dm", a picked file — or what shrinkChatPhoto made of it already ({ blob, w, h }) → { url, path, w, h }
     async function uploadChatPhoto(scope, file) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("Sign in with Google first.");
-        const { blob, w, h } = await shrinkChatPhoto(file);
+        const { blob, w, h } = file && file.blob instanceof Blob ? file : await shrinkChatPhoto(file);
         const path = `chatImages/${scope === "dm" ? "dm" : "world"}/${currentUser.uid}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.jpg`;
         const fileRef = ref(storage, path);
         await uploadBytes(fileRef, blob, { contentType: "image/jpeg", cacheControl: CHAT_CACHE }); // watched again: from the browser's cache
@@ -6081,7 +6093,7 @@ async function maybeRefreshAd(containerId) {
         signIn, signOut: signOutUser, getCurrentUser, onAuthChange, waitForAuthReady, getIdToken, canPlayKeep, canPlayGatekeepers,
         listPolls, votePoll, adminPolls,
         submitBugReport, myBugReports, adminBugReports, BUG_REPORT_MAX_IMAGES,
-        uploadChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
+        uploadChatPhoto, copyChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
         getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, getMyTokenBalance,
