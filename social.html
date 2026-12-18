@@ -8666,7 +8666,7 @@ window.removeClanIconPreview = function () {
                 const p = items[i];
                 if (!p.uploaded) {
                     if (onStatus) onStatus(items.length > 1 ? `Uploading ${i + 1} of ${items.length}` : p.kind === "video" ? "Uploading your video" : "Uploading your photo");
-                    p.uploaded = p.kind === "video" ? { video: await AppState.uploadChatVideo(scope, p.prepared) } : { image: await AppState.uploadChatPhoto(scope, p.file) };
+                    p.uploaded = p.kind === "video" ? { video: await AppState.uploadChatVideo(scope, p.prepared) } : { image: await AppState.uploadChatPhoto(scope, p.ready ? await p.ready : p.file) }; // (📷 the copy made when it was picked)
                 }
                 out.push(p.uploaded);
             }
@@ -8817,6 +8817,29 @@ window.removeClanIconPreview = function () {
                 if (scope === "world") paintWorldCompose();
             }).catch(() => { });
         }
+        // 📷 a photo, the moment it's picked: read into memory straight away (a picked file is only a pointer — if the photo's
+        // moved, synced or changed before you tap Send, it can't be read any more, and Retry can't help), then shrunk, one at a
+        // time. p.ready → { blob, w, h }, which is what's uploaded (and again on Retry). Can't be opened: off the bar, and told now.
+        let photoPrepChain = Promise.resolve();
+        function preparePhoto(scope, p) {
+            if (typeof AppState.copyChatPhoto !== "function") return; // (an older appState: uploaded from the file, as before)
+            const copy = AppState.copyChatPhoto(p.file);
+            p.ready = copy.then(c => { const run = photoPrepChain.then(() => AppState.shrinkChatPhoto(c)); photoPrepChain = run.catch(() => { }); return run; });
+            p.ready.then(s => {
+                p.shrunk = s;
+                if (p.cancelled) return;
+                // its thumbnail from the copy too (the original may not be readable by the time "Sending…" shows it)
+                const old = p.preview; p.preview = URL.createObjectURL(s.blob); if (old) URL.revokeObjectURL(old);
+                if (chatMedia[scope].includes(p)) paintChatPhotoBar(scope);
+            }, (e) => {
+                if (p.cancelled) return;
+                const i = chatMedia[scope].indexOf(p);
+                if (i < 0) return; // already sent: its message says "Not sent" and why
+                chatMedia[scope].splice(i, 1); if (p.preview) URL.revokeObjectURL(p.preview);
+                paintChatPhotoBar(scope); if (scope === "world") paintWorldCompose();
+                showInfoModal("Couldn't use that photo", e.message);
+            });
+        }
         // add what was picked (several at once is fine) — up to today's limits (World Chat) / 30 (DMs)
         function setChatPhoto(scope, files) {
             const list = Array.from(files && files.length !== undefined ? files : files ? [files] : []);
@@ -8835,6 +8858,7 @@ window.removeClanIconPreview = function () {
                 const p = { id: "m" + (++mediaSeq), kind: isVideo ? "video" : "photo", file, preview: isPhoto ? URL.createObjectURL(file) : "", progress: 0, pass: 1, prepared: null, uploaded: null, cancelled: false, started: false };
                 chatMedia[scope].push(p);
                 if (isVideo) prepareVideo(scope, p);
+                else preparePhoto(scope, p);
             }
             paintChatPhotoBar(scope);
             if (scope === "world") paintWorldCompose();

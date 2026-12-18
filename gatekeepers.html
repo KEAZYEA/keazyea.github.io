@@ -54,7 +54,6 @@
         .node.cur { border-color: #fff; background: radial-gradient(circle at 35% 30%, #8fd8ff, #3a6fd6); animation: nodePulse 1.4s ease-in-out infinite; }
         .node.locked { background: #1a1730; color: #6a6488; border-color: rgba(255, 255, 255, 0.14); font-size: .85rem; }
         .node.boss { width: 62px; height: 62px; margin: -31px 0 0 -31px; font-size: 1.2rem; border-width: 4px; }
-        .node .gift { position: absolute; top: -9px; right: -9px; font-size: .95rem; }
         .node .bossic { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 1rem; }
         @keyframes nodePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(143, 216, 255, 0.75), 0 4px 10px rgba(0, 0, 0, 0.6); } 50% { box-shadow: 0 0 0 12px rgba(143, 216, 255, 0), 0 4px 10px rgba(0, 0, 0, 0.6); } }
         .dockbar { display: flex; align-items: flex-end; justify-content: center; gap: 7px; }
@@ -570,8 +569,8 @@
             return wide ? `C${mx},${q[1].toFixed(1)} ${mx},${p[1].toFixed(1)} ${p[0].toFixed(1)},${p[1].toFixed(1)}` : `C${q[0].toFixed(1)},${my} ${p[0].toFixed(1)},${my} ${p[0].toFixed(1)},${p[1].toFixed(1)}`; }).join(" ");
         let cleared = 0; while (cleared < GK.PER_LAND && me.stars[first + cleared]) cleared++;
         host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${curve(P)}"/>${cleared ? `<path class="done" d="${curve(P.slice(0, Math.min(GK.PER_LAND, cleared + 1)))}"/>` : ""}</svg>`
-            + P.map((p, i) => { const n = first + i, s = me.stars[n] | 0, open = GK.stageOpen(me, n), boss = n % GK.PER_LAND === 0, dk = GK.DROPS[n];
-                return `<button type="button" class="node${s ? " done" : ""}${n === next ? " cur" : ""}${open ? "" : " locked"}${boss ? " boss" : ""}" data-node="${n}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px" aria-label="Stage ${n}">${boss ? `<span class="bossic">👹</span>` : ""}${open ? n : "🔒"}${dk && !s && cat[dk] ? `<span class="gift" title="${esc(cat[dk].name)} joins you">🎁</span>` : ""}${open ? `<span class="s3">${stars3(s)}</span>` : ""}</button>`; }).join("");
+            + P.map((p, i) => { const n = first + i, s = me.stars[n] | 0, open = GK.stageOpen(me, n), boss = n % GK.PER_LAND === 0;
+                return `<button type="button" class="node${s ? " done" : ""}${n === next ? " cur" : ""}${open ? "" : " locked"}${boss ? " boss" : ""}" data-node="${n}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px" aria-label="Stage ${n}">${boss ? `<span class="bossic">👹</span>` : ""}${open ? n : "🔒"}${open ? `<span class="s3">${stars3(s)}</span>` : ""}</button>`; }).join("");
     }
     // 🎬 behind the home: your squad holding a stage of this land by itself (dimmed), a new one each time it ends
     function stopDemo() { if (!demo) return; cancelAnimationFrame(demo.raf); clearTimeout(demo.again); try { demo.view.destroy(); } catch (e) { } demo = null; }

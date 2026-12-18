@@ -237,6 +237,11 @@
         body.wide.compact .acts button small { display: inline; margin-left: 3px; }
         body.wide.compact #app[data-layout="plan"] { grid-template-columns: minmax(0, 1fr) clamp(300px, 46vw, 430px); } /* (the board's short here: more room for the 7 shop cards) */
         body.wide.compact .card .inf { width: 14px; height: 14px; font-size: .5rem; line-height: 12px; } body.wide.compact .card .co { font-size: .54rem; padding: 0 3px; }
+        /* 📱 Warband's played upright on a phone: held sideways, a cover asks you to turn it (tablets and computers keep the wide layout) */
+        .rotate { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; text-align: center; padding: 20px; background: #0d0b1a; color: #f3efff; }
+        .rotate b { display: block; font-size: 1.2rem; margin-top: 10px; } .rotate small { display: block; color: var(--dim); margin-top: 4px; }
+        .rot-ic { display: inline-block; font-size: 3rem; animation: rotIt 2s ease-in-out infinite; } @keyframes rotIt { 0%, 30% { transform: rotate(-90deg); } 60%, 100% { transform: rotate(0); } }
+        @media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) { .rotate { display: flex; } }
         body.wide .sheet { max-width: 620px; border-radius: 20px; margin-bottom: 4vh; }
         body.wide .sheet-bg { align-items: center; }
         /* ⚔️ the fight, in 3D: it fills the screen between the top and ⏩ Skip */
@@ -287,6 +292,7 @@
     </style>
 </head>
 <body>
+<div class="rotate" id="rotate" role="alert"><div><span class="rot-ic">📱</span><b>Turn your phone upright</b><small>Warband is played with your phone standing up</small></div></div>
 <div id="app"><div class="screen"><p>Loading Warband…</p></div></div>
 <div class="sheet-bg" id="sheetBg" hidden><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>

@@ -1698,7 +1698,19 @@ body {
         .hud-plus:active { transform: translateY(2px); box-shadow: none; }
         .hud.got { animation: hudGot 0.7s ease; }
         @keyframes hudGot { 30% { transform: scale(1.18); box-shadow: 0 0 30px rgba(255, 196, 0, 0.9); } }
-        .home-hud-row { position: relative; z-index: 2; display: flex; justify-content: center; margin: 6px 0 2px; }
+        .home-hud-row { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 6px 0 2px; }
+        /* ✨ 💗 🧰 beside the 🪙: what else you have, without going to the Store */
+        .hud-more { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+        .hud-more[hidden] { display: none; }
+        .hud-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; font: inherit; font-weight: 900; font-size: .95rem; cursor: pointer; color: #fff; font-variant-numeric: tabular-nums; }
+        .hud-chip[hidden] { display: none; }
+        .hud-chip.sd { background: linear-gradient(135deg, rgba(150, 120, 255, 0.28), rgba(90, 180, 255, 0.14)); border: 1px solid rgba(180, 160, 255, 0.6); color: #e6deff; }
+        .hud-chip.ht { background: linear-gradient(135deg, rgba(255, 105, 180, 0.26), rgba(255, 80, 120, 0.12)); border: 1px solid rgba(255, 140, 190, 0.6); color: #ffd9ea; }
+        /* the same, smaller, in the page top bar — as many as there's room for (fitTopWallet) */
+        .hud-more.top { gap: 4px; flex-wrap: nowrap; }
+        .hud-more.top .hud-chip { padding: 3px 8px; font-size: .85rem; gap: 3px; }
+        .hud-more.top .hud-chip.fit-off { display: none; }
+        .hud-chip.dr { background: linear-gradient(135deg, rgba(120, 220, 150, 0.24), rgba(60, 160, 110, 0.12)); border: 1px solid rgba(130, 230, 160, 0.6); color: #dcffe6; }
         .hud-fly { position: fixed; z-index: 10000; left: 0; top: 0; font-size: 22px; pointer-events: none; }
         @media (prefers-reduced-motion: reduce) { .hud, .hud-coin { animation: none; } }
 
@@ -2270,6 +2282,11 @@ body {
                 <button type="button" class="hud-bal" onclick="goToPage('quests')" title="Your tokens — Daily Quests"><span class="hud-coin" aria-hidden="true">🪙</span><b class="hud-amt">0</b></button>
                 <button type="button" class="hud-plus" onclick="goToPage('store')" title="Get more tokens" aria-label="Get more tokens">+<span class="count-badge" data-store-badge hidden></span></button>
             </div>
+            <div class="hud-more top" id="hudMoreTop" hidden>
+                <button type="button" class="hud-chip sd" onclick="openChestInStore()" title="Your ✨ Stardust — spend it on the chest in the Store" aria-label="Stardust"><span aria-hidden="true">✨</span><b data-w="stardust">0</b></button>
+                <button type="button" class="hud-chip ht" onclick="openStoreAt('hearts')" title="Your 💗 hearts — spend them in the Heart Shop" aria-label="Hearts"><span aria-hidden="true">💗</span><b data-w="hearts">0</b></button>
+                <button type="button" class="hud-chip dr" data-w-draws onclick="openChestInStore()" title="Free chest draws — open them in the Store" aria-label="Free chest draws" hidden><span aria-hidden="true">🧰</span><b data-w="freeDraws">0</b></button>
+            </div>
             <div class="menu-wrapper">
                 <button class="icon-btn" title="Menu" onclick="toggleMenu()">☰</button>
                 <div class="menu-dropdown" id="menuDropdown">
@@ -2299,6 +2316,11 @@ body {
             <div class="home-hud-row"><div class="hud" id="hudHome" style="display:none;">
                 <button type="button" class="hud-bal" onclick="goToPage('quests')" title="Your tokens — Daily Quests"><span class="hud-coin" aria-hidden="true">🪙</span><b class="hud-amt">0</b></button>
                 <button type="button" class="hud-plus" onclick="goToPage('store')" title="Get more tokens" aria-label="Get more tokens">+<span class="count-badge" data-store-badge hidden></span></button>
+            </div>
+            <div class="hud-more" id="hudMore" hidden>
+                <button type="button" class="hud-chip sd" onclick="openChestInStore()" title="Your ✨ Stardust — spend it on the chest in the Store" aria-label="Stardust"><span aria-hidden="true">✨</span><b id="hudStardust">0</b></button>
+                <button type="button" class="hud-chip ht" onclick="openStoreAt('hearts')" title="Your 💗 hearts — spend them in the Heart Shop" aria-label="Hearts"><span aria-hidden="true">💗</span><b id="hudHearts">0</b></button>
+                <button type="button" class="hud-chip dr" id="hudDrawsBtn" onclick="openChestInStore()" title="Free chest draws — open them in the Store" aria-label="Free chest draws" hidden><span aria-hidden="true">🧰</span><b id="hudDraws">0</b></button>
             </div></div>
             <div class="home-logo">
                 <img src="images/KIH_HP.jpg" alt="Keazyea's Intelligence Hub" class="home-landing-title-img"
@@ -3271,6 +3293,7 @@ body {
     document.getElementById("homeContentWrap").classList.add("active");
     document.getElementById("homeTopbar").style.display = "none";
     document.getElementById("pageTopbar").style.display = "flex";
+    try { refreshWallet(); } catch (e) { } // ✨ 💗 🧰 in the bar (as many as fit, with ← Back there or not)
 
     document.querySelectorAll(".home-page-content").forEach(p => p.classList.remove("active"));
     let target = document.getElementById("page-" + page);
@@ -3374,6 +3397,7 @@ body {
             // user browses them — re-check that now that they're back, since
             // this page has no other way to know it changed mid-visit.
             refreshGiveawayBadge();
+            refreshWallet(); // ✨ 💗 🧰 up to date
         }
         function toggleMenu() {
             document.getElementById("menuDropdown").classList.toggle("open");
@@ -4711,7 +4735,26 @@ let vipStatusEl = document.getElementById("vipStatusText"); if (vipStatusEl) vip
                 document.getElementById("bugReportFileInput").addEventListener("change", (e) => {
                     const picked = [...e.target.files].filter(f => /^image\//.test(f.type));
                     const room = BUG_MAX_SHOTS - bugShots.length;
-                    picked.slice(0, room).forEach(file => bugShots.push({ file, url: URL.createObjectURL(file) }));
+                    picked.slice(0, room).forEach(file => {
+                        // Copy the picture's bytes now: a picked file is only a pointer to it on the device,
+                        // and if it changes or moves before Send the upload can't read it.
+                        const s = { file, url: URL.createObjectURL(file) };
+                        if (typeof AppState.copyChatPhoto === "function") {
+                            s.copy = AppState.copyChatPhoto(file).then(b => {
+                                s.file = b;
+                                if (!bugShots.includes(s)) return;
+                                const old = s.url; s.url = URL.createObjectURL(b); URL.revokeObjectURL(old);
+                                paintBugShots();
+                            }, err => {
+                                const i = bugShots.indexOf(s);
+                                if (i < 0) return;
+                                bugShots.splice(i, 1); URL.revokeObjectURL(s.url);
+                                paintBugShots();
+                                setBugStatus(err.message, true);
+                            });
+                        }
+                        bugShots.push(s);
+                    });
                     const status = document.getElementById("bugReportStatus");
                     status.className = "bug-status";
                     status.textContent = picked.length > room ? `Only ${BUG_MAX_SHOTS} screenshots fit — the rest were left out.` : "";
@@ -4750,6 +4793,7 @@ let vipStatusEl = document.getElementById("vipStatusText"); if (vipStatusEl) vip
                     const btn = document.getElementById("bugReportSendBtn");
                     btn.disabled = true;
                     try {
+                        await Promise.all(bugShots.map(s => s.copy));
                         await AppState.submitBugReport({ text, files: bugShots.map(s => s.file), page: document.getElementById("bugReportPage").value }, (msg) => setBugStatus(msg));
                         document.getElementById("bugReportForm").hidden = true;
                         document.getElementById("bugReportDone").hidden = false;
@@ -6574,7 +6618,49 @@ window.closeInboxItemModal = closeInboxItemModal;
             renderHomeToday();
         }
         // Decoration only: whatever goes wrong here must never stop the page.
+        // ✨ 💗 🧰 on Home, beside the 🪙 (from progressStatus — hidden till it's loaded, and when signed out)
+        function renderWallet() {
+            const box = document.getElementById("hudMore"), top = document.getElementById("hudMoreTop"); if (!box) return;
+            const st = AppState.getCurrentUser() ? progressStatus : null;
+            box.hidden = !st; if (top) top.hidden = !st;
+            if (!st) return;
+            const n = (v) => Math.max(0, Number(v) || 0).toLocaleString("en-US");
+            document.getElementById("hudStardust").textContent = n(st.stardust);
+            document.getElementById("hudHearts").textContent = n(st.hearts);
+            document.getElementById("hudDraws").textContent = n(st.freeDraws);
+            document.getElementById("hudDrawsBtn").hidden = !(st.freeDraws > 0);
+            if (top) {
+                top.querySelectorAll("[data-w]").forEach(el => { el.textContent = n(st[el.dataset.w]); });
+                top.querySelector("[data-w-draws]").hidden = !(st.freeDraws > 0);
+                fitTopWallet();
+            }
+        }
+        // the page top bar: ✨ 💗 🧰 as many as fit beside everything else (🧰 goes first, then 💗, then ✨) — a phone's bar is full already
+        function fitTopWallet() {
+            const top = document.getElementById("hudMoreTop"), bar = document.getElementById("pageTopbar");
+            if (!top || top.hidden || !bar || bar.style.display === "none") return;
+            top.style.display = "";
+            const chips = [...top.querySelectorAll(".hud-chip")];
+            chips.forEach(c => c.classList.remove("fit-off"));
+            const fits = () => {
+                const kids = [...bar.children].filter(k => k.offsetParent !== null && getComputedStyle(k).display !== "none");
+                const cs = getComputedStyle(bar), room = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                return kids.reduce((w, k) => w + k.getBoundingClientRect().width, 0) + (kids.length - 1) * 8 <= room;
+            };
+            for (const c of chips.slice().reverse()) { if (fits()) break; c.classList.add("fit-off"); }
+            top.style.display = chips.some(c => !c.hidden && !c.classList.contains("fit-off")) ? "" : "none";
+        }
+        window.addEventListener("resize", () => { try { fitTopWallet(); } catch (e) { } });
+        // back on Home: fetch them again (spent in the Store, sent in Social…) — at most once a minute
+        let walletAt = 0;
+        function refreshWallet() {
+            if (!AppState.getCurrentUser() || Date.now() - walletAt < 60000) return renderWallet();
+            walletAt = Date.now();
+            renderWallet(); // what's known now (and fitted to this bar), then the fresh numbers
+            AppState.getProgressStatus().then(st => { progressStatus = st; updateAchievementDots(); renderHomeToday(); }).catch(() => { walletAt = 0; });
+        }
         function renderHomeToday() {
+            try { renderWallet(); } catch (e) { console.warn("wallet:", e); }
             try { drawHomeToday(); } catch (e) { console.warn("home cards:", e); }
             try { renderSetFab(); } catch (e) { console.warn("set icon:", e); }
         }
@@ -7122,7 +7208,7 @@ window.closeInboxItemModal = closeInboxItemModal;
             // 🔑 the profile page: a sign-in button while you're signed out
             const showProfileSignIn = () => { const el = document.getElementById("pfSignIn"); if (el) el.hidden = !!AppState.getCurrentUser(); };
             AppState.onAuthChange(showProfileSignIn); AppState.waitForAuthReady().then(showProfileSignIn).catch(() => { }); // (not before: no flash for the signed in)
-            AppState.onAuthChange(() => { progressStatus = null; progressDotChecked = false; updateAchievementDots(); checkAchievementsSoon(); });
+            AppState.onAuthChange(() => { progressStatus = null; progressDotChecked = false; walletAt = 0; updateAchievementDots(); renderWallet(); checkAchievementsSoon(); });
             AppState.waitForAuthReady().then(checkAchievementsSoon);
             // 🎃 An event's login gift (a free profile picture), once per event.
             async function claimEventGiftSoon() {
