@@ -52,6 +52,12 @@
  *                                 -> 🏯 Gatekeepers on your account: see api/_gatekeepers.js
  *   wbBoard                       -> 🏆 this season's Warband ranks: the top 50
  *                                    (name, tier, RP, ranked matches) and your place
+ *   gameBoard   { game }          -> 🏆 the top 50 of 🏯 Gatekeepers (game "gk": ★ earned, then stages cleared) or
+ *                                    🏰 The Keep ("keep": hero level, then monsters beaten), and your place — equal
+ *                                    scores share a place (gkPlayers.gkScore / keepSaves.keepScore, kept as they're saved)
+ *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's): ⚔️ Warband's tier and RP this
+ *                                    season, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — and, for your
+ *                                    own, The Keep's and Gatekeepers' achievements as they stand (paid in the games)
  *   leaderboard                   -> this week's top players, your place, the
  *                                    prizes, last week's winners and each game's
  *                                    all-time high score — names (and uids, to
@@ -85,7 +91,8 @@
  *                                             rank: { season "YYYY-MM", rp, best (tier), played } — 🏆 moved only by
  *                                             ranked matches; a new month (Singapore time) starts a tier lower,
  *                                             lastSeason: { season, best, played, prize } — the season that ended,
- *                                             its prize (W.seasonPrize) paid once, as the new season began }
+ *                                             its prize (W.seasonPrize) paid once, as the new season began,
+ *                                             bestEver: the best tier of any season you played ranked in (0–5) }
  *   warbandDays/{uid}_{day}                   { count } — matches finished (or given up) that day: each one
  *                                             pays W.rewardFor(place, count before it, your tier) — less after
  *                                             the first W.FULL_PAY, never nothing (🪙 to the wallet, as earned;
@@ -100,6 +107,8 @@ const { FieldValue } = require("firebase-admin/firestore");
 const G = require("../games-core.js");
 const W = require("../warband-core.js");
 const { gkAction, GK_ACTIONS } = require("./_gatekeepers");
+const GK = require("../gatekeepers-core.js");
+const D = require("../dungeon-core.js");
 const P = require("../progress-core.js");
 const { loadUnits } = require("./_units");
 const jpeg = require("../vendor/jpeg-js");
@@ -685,6 +694,12 @@ function wbPayWrites(tx, now, refs, snaps, rewards) {
   if (draws) add.freeDraws = Math.max(0, inv.freeDraws || 0) + draws;
   if (Object.keys(add).length) tx.set(refs.inv, { ...add, updatedAt: now }, { merge: true });
 }
+// 🏆 the best tier you've ever reached (0 Bronze … 5 Champion), kept as seasons move on — for the ⚔️ Climber
+// achievement (api/progress.js wbBestTier); a season only counts once you've played a ranked match in it
+function wbBestEver(pData, step) {
+  const b = Math.max(Number.isInteger(pData.bestEver) ? pData.bestEver : -1, step.ended && step.ended.played > 0 ? step.ended.best : -1, step.rank.played > 0 ? step.rank.best : -1);
+  return b >= 0 ? { bestEver: b } : {};
+}
 // 🏆 the rank made current (wbGet / wbStart) — and, given a place, a ranked match given up there
 async function wbRankNow(db, uid, now, place) {
   const pRef = db.collection("warbandPlayers").doc(uid), refs = { wallet: db.collection("tokenWallets").doc(uid), inv: db.collection("inventories").doc(uid) };
@@ -693,7 +708,7 @@ async function wbRankNow(db, uid, now, place) {
     const pData = pSnap.exists ? pSnap.data() : {}, pay = [];
     const step = wbRankStep(pData, now, place, pay);
     if (pay.length) wbPayWrites(tx, now, refs, { wallet, inv }, pay);
-    if (step.changed) tx.set(pRef, { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}), updatedAt: now }, { merge: true });
+    if (step.changed) tx.set(pRef, { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}), ...wbBestEver(pData, step), updatedAt: now }, { merge: true });
     return { rank: step.rank, lastSeason: step.ended ? { ...step.ended, at: now } : pData.lastSeason || null, ended: step.ended };
   });
 }
@@ -756,7 +771,7 @@ async function wbForfeit(db, uid, body, now) {
     tx.set(dayRef, { uid, count: used + 1, updatedAt: now }, { merge: true });
     const rankOut = step ? { before: before.rp, rank: step.rank, change: step.rank.rp - before.rp, ...(step.ended ? { ended: step.ended } : {}) } : null;
     tx.set(pRef, { active: null, last: { runId, place: W.PLAYERS, at: now, reward: null, ranked, forfeit: true, ...(step ? { rp: step.rank.rp } : {}) },
-      ...(step ? { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}) } : {}), updatedAt: now }, { merge: true });
+      ...(step ? { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}), ...wbBestEver(pData, step) } : {}), updatedAt: now }, { merge: true });
     tx.update(runRef, { state: JSON.stringify(st), over: true, place: W.PLAYERS, reward: null, forfeit: true, updatedAt: now });
     return wbView(runId, st, { over: true, forfeit: true, ranked, place: W.PLAYERS, reward: null, today: used + 1, ...(rankOut ? { rankResult: rankOut } : {}) });
   });
@@ -798,7 +813,7 @@ async function wbRound(db, uid, body, now) {
       today = used + 1;
       if (step) rankOut = { before: before.rp, rank: step.rank, change: step.rank.rp - before.rp, ...(step.ended ? { ended: step.ended } : {}) };
       tx.set(pRef, { active: null, last: { runId, place: me.place, at: now, reward, ranked, ...(step ? { rp: step.rank.rp } : {}) },
-        ...(step ? { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}) } : {}), updatedAt: now }, { merge: true });
+        ...(step ? { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}), ...wbBestEver(pData, step) } : {}), updatedAt: now }, { merge: true });
     }
     tx.update(runRef, { state: JSON.stringify(st), round: st.round, over: st.over, ...(st.over ? { place: me.place, reward } : {}), updatedAt: now });
     return wbView(runId, st, { results: res.results, over: st.over, ranked, place: st.over ? me.place : null, ...(st.over ? { reward, today, pay, ...(rankOut ? { rankResult: rankOut } : {}) } : {}) });
@@ -845,6 +860,66 @@ async function wbBoard(db, uid, now) {
   };
 }
 
+/* 🏆 the other games' boards (2026-12-18): one number each, kept beside the player's game as it's saved —
+   the board is the top of it, your place is how many have more (+1), so equal scores share a place. */
+const GAME_BOARD_SIZE = 50;
+const GAME_BOARDS = {
+  gk: { col: "gkPlayers", field: "gkScore", row: (x) => ({ stars: Math.max(0, x.stars | 0), cleared: Math.max(0, x.cleared | 0) }), counts: (r) => r.stars > 0 },
+  keep: { col: "keepSaves", field: "keepScore", row: (x) => ({ lv: Math.max(1, x.lv | 0), kills: Math.max(0, x.kills | 0) }), counts: (r) => r.lv > 1 || r.kills > 0 }
+};
+const boardScore = (x, B) => { const v = Number(x && x[B.field]); return Number.isFinite(v) && v > 0 ? v : 0; };
+async function boardPlace(db, B, data) {
+  const score = boardScore(data, B);
+  if (!data || !score || !B.counts(B.row(data))) return null;
+  const higher = await db.collection(B.col).where(B.field, ">", score).count().get();
+  return higher.data().count + 1;
+}
+async function gameBoard(db, uid, body) {
+  const B = Object.prototype.hasOwnProperty.call(GAME_BOARDS, body.game) ? GAME_BOARDS[body.game] : null;
+  if (!B) throw new HttpError(400, "Which game?");
+  const [snap, mine] = await Promise.all([db.collection(B.col).orderBy(B.field, "desc").limit(GAME_BOARD_SIZE).get(), db.collection(B.col).doc(uid).get()]);
+  const rows = snap.docs.map(d => ({ uid: d.id, score: boardScore(d.data(), B), ...B.row(d.data()) })).filter(r => r.score > 0 && B.counts(r));
+  rows.forEach((r, i) => { r.place = i && rows[i - 1].score === r.score ? rows[i - 1].place : i + 1; });
+  const names = await Promise.all(rows.map(r => playerName(db, r.uid)));
+  const me = mine.exists ? mine.data() : null;
+  return {
+    ok: true, game: body.game,
+    top: rows.map((r, i) => { const o = { place: r.place, name: names[i], ...B.row(r) }; if (r.uid === uid) o.me = true; return o; }),
+    you: me && B.counts(B.row(me)) ? { place: await boardPlace(db, B, me), ...B.row(me) } : null
+  };
+}
+async function gamesProfile(db, uid, body, now) {
+  const who = body.uid == null ? uid : body.uid;
+  if (typeof who !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(who)) throw new HttpError(400, "Whose?");
+  const own = who === uid;
+  const [wb, gk, keep, keepAch] = await Promise.all([
+    db.collection("warbandPlayers").doc(who).get(), db.collection("gkPlayers").doc(who).get(), db.collection("keepSaves").doc(who).get(),
+    own ? db.collection("keepAch").doc(who).get() : null
+  ]);
+  const ranks = { wb: null, gk: null, keep: null };
+  if (wb.exists && wb.data().rank) {
+    const r = W.rankFor(wb.data().rank, W.seasonOf(dayKeyFor(now))).rank;
+    if (r.played > 0 || r.rp > 0) { const t = W.tierOf(r.rp); ranks.wb = { tier: t, name: W.TIERS[t].name, icon: W.TIERS[t].icon, rp: r.rp, played: r.played, season: r.season }; }
+  }
+  if (gk.exists) { const row = GAME_BOARDS.gk.row(gk.data()); if (GAME_BOARDS.gk.counts(row)) ranks.gk = { ...row, of: GK.STAGES.length * 3, stages: GK.STAGES.length, place: await boardPlace(db, GAME_BOARDS.gk, gk.data()) }; }
+  if (keep.exists) { const row = GAME_BOARDS.keep.row(keep.data()); if (GAME_BOARDS.keep.counts(row)) ranks.keep = { ...row, cap: D.HERO.cap, place: await boardPlace(db, GAME_BOARDS.keep, keep.data()) }; }
+  const out = { ok: true, ranks };
+  if (own) {
+    // 🏆 the games' own achievements, as they stand (claimed in the games — shown here, never paid here)
+    let gkAcct = null, save = null;
+    if (gk.exists) { try { gkAcct = GK.cleanAccount(JSON.parse(gk.data().data)); } catch (e) { gkAcct = null; } }
+    if (keep.exists) { try { save = JSON.parse(keep.data().json); } catch (e) { save = null; } }
+    const claimedKeep = keepAch && keepAch.exists ? keepAch.data().claimed : {};
+    out.ach = {
+      gk: gkAcct && gkAcct.starter ? GK.achView(gkAcct).map(a => { const X = GK.ACHIEVEMENTS.find(x => x.k === a.k); const top = X.goals[X.goals.length - 1];
+        return { id: a.k, icon: X.icon, name: X.name, desc: X.text(a.tier >= X.goals.length ? top : a.goal), have: a.have, claimed: a.tier, of: X.goals.length, next: a.tier >= X.goals.length ? null : a.goal, ready: a.ready }; }) : null,
+      keep: save ? (() => { const prog = D.keepAchProgress(save); return D.KEEP_ACH.map(a => { const p = prog[a.id], c = D.keepAchClaimedOf(claimedKeep, a);
+        return { id: a.id, icon: a.icon, name: a.name, desc: a.desc, have: p.have, claimed: c, of: p.of, next: c >= p.of ? null : a.targets[c], ready: p.tiers > c }; }); })() : null
+    };
+  }
+  return out;
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -873,6 +948,8 @@ module.exports = async (req, res) => {
       case "wbForfeit": result = await wbForfeit(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbGet": result = await wbGet(db, await verifyCaller(admin, req, true, body), now); break;
       case "wbBoard": result = await wbBoard(db, await verifyCaller(admin, req, true, body), now); break;
+      case "gameBoard": result = await gameBoard(db, await verifyCaller(admin, req, true, body), body); break;
+      case "gamesProfile": result = await gamesProfile(db, await verifyCaller(admin, req, true, body), body, now); break;
       default:
         if (GK_ACTIONS.includes(body.action)) { result = await gkAction(body.action, db, await verifyCaller(admin, req, true, body), body, now, { HttpError, assertNotBanned }); break; }
         throw new HttpError(400, "Unknown action.");

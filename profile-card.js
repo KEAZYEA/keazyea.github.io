@@ -8,6 +8,10 @@
                                   (two to a row) — only what they've filled in
      ProfileCard.itemsText(n)     "🎒 11 items"
      ProfileCard.heartsText(n)    "💗 22 hearts"
+     ProfileCard.ranks(r)         🎮 their ranks in the site's games (api/games.js gamesProfile): ⚔️ Warband's
+                                  tier, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — only the
+                                  ones they play (2026-12-18)
+     ProfileCard.fillRanks(el, uid)  fetches that player's into el (.pf-ranks) — signed in only; no uid: none
 
    Markup (in this order): character, looks, .pf-hero-name, .pf-hero-stats
    (a 💗 pill — a button on someone else's — and a 🎒 pill), .pf-badges,
@@ -36,7 +40,11 @@
 .pf-fact b { display: block; font-size: 0.92rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pf-fact.wide b { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
 .pf-fact small { display: block; margin-top: 1px; font-size: 0.64rem; font-weight: 700; opacity: 0.7; }
-@media (max-width: 360px) { .pf-fact b { font-size: 0.86rem; } }`;
+@media (max-width: 360px) { .pf-fact b { font-size: 0.86rem; } }
+.pf-ranks:empty { display: none; }
+.pf-ranks { display: flex; }
+.pf-ranks .pf-fact { flex: 1 1 0; background: linear-gradient(160deg, rgba(108, 99, 255, 0.22), rgba(0, 0, 0, 0.24)); }
+.pf-ranks .pf-fact b { white-space: normal; overflow-wrap: anywhere; font-size: 0.86rem; line-height: 1.2; }`;
 
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
@@ -54,6 +62,28 @@
         ].filter(f => f[1]).map(([ico, v, label, wide]) =>
             `<div class="pf-fact${wide ? " wide" : ""}" title="${label}: ${esc(v)}"><b>${esc(v)}</b><small>${ico} ${label}</small></div>`).join("");
     }
+    // 🎮 ranks in the games: only the games they play; a place once they're on the board
+    function ranks(r) {
+        const x = r || {}, place = (p) => (n(p) ? ` · #${n(p).toLocaleString("en-US")}` : "");
+        return [
+            x.wb ? [`${esc(x.wb.icon || "🏆")} ${esc(x.wb.name || "")}`, `⚔️ Warband · ${n(x.wb.rp).toLocaleString("en-US")} RP`, `Warband: ${x.wb.name}, ${n(x.wb.rp)} RP this season`] : null,
+            x.gk ? [`⭐ ${n(x.gk.stars)} / ${n(x.gk.of)}`, `🏯 Gatekeepers${place(x.gk.place)}`, `Gatekeepers: ${n(x.gk.stars)} of ${n(x.gk.of)} ★${n(x.gk.place) ? ", #" + n(x.gk.place) : ""}`] : null,
+            x.keep ? [`Lv ${n(x.keep.lv)} / ${n(x.keep.cap)}`, `🏰 The Keep${place(x.keep.place)}`, `The Keep: level ${n(x.keep.lv)} of ${n(x.keep.cap)}, ${n(x.keep.kills)} monsters beaten${n(x.keep.place) ? ", #" + n(x.keep.place) : ""}`] : null
+        ].filter(Boolean).map(([big, small, title]) => `<div class="pf-fact" title="${esc(title)}"><b>${big}</b><small>${small}</small></div>`).join("");
+    }
+    async function fillRanks(el, uid) {
+        if (!el) return null;
+        el.innerHTML = "";
+        const A = typeof window !== "undefined" ? window.AppState : null;
+        if (!uid || typeof uid !== "string" || !A || !A.getGamesProfile || !A.getCurrentUser || !A.getCurrentUser()) return null;
+        const ask = el.dataset.ranksFor = uid + ":" + Date.now() + Math.random();
+        try {
+            const r = await A.getGamesProfile(uid);
+            if (el.dataset.ranksFor !== ask) return null; // (another profile opened meanwhile)
+            el.innerHTML = ranks(r && r.ranks);
+            return r;
+        } catch (e) { return null; }
+    }
     const plural = (k, word) => `${n(k).toLocaleString("en-US")} ${word}${n(k) === 1 ? "" : "s"}`;
     const itemsText = (k) => `🎒 ${plural(k, "item")}`;
     const heartsText = (k) => `💗 ${plural(k, "heart")}`;
@@ -64,7 +94,7 @@
         style.textContent = CSS;
         document.head.appendChild(style);
     }
-    const api = { facts, itemsText, heartsText, SERVER_NAMES };
+    const api = { facts, itemsText, heartsText, ranks, fillRanks, SERVER_NAMES };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (typeof window !== "undefined") window.ProfileCard = api;
 })();

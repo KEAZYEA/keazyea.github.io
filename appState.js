@@ -1158,6 +1158,10 @@ async function signOutUser() {
     const warbandForfeit = (runId) => callGamesApi("wbForfeit", { runId }); // 🏳️ give up this match: 8th, no reward
     const warbandGet = () => callGamesApi("wbGet");
     const warbandBoard = () => callGamesApi("wbBoard"); // 🏆 this season's Warband ranks: the top 50 and your place
+    // 🏆 the top 50 of 🏯 Gatekeepers ("gk": ★) or 🏰 The Keep ("keep": hero level), and your place
+    const gameBoard = (game) => callGamesApi("gameBoard", { game });
+    // 🎮 a player's ranks in the games (yours if no uid) — and for your own, The Keep's and Gatekeepers' achievements
+    const getGamesProfile = (uid) => callGamesApi("gamesProfile", uid ? { uid } : {});
     // 🏯 Gatekeepers (your units and stars are kept on the server; a match is played again there from its moves)
     const gatekeepers = (action, payload) => callGamesApi(action, payload || {});
     // Wakes the games server up while the page loads (errors don't matter).
@@ -6096,7 +6100,7 @@ async function maybeRefreshAd(containerId) {
         uploadChatPhoto, copyChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, getGamesProfile, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items

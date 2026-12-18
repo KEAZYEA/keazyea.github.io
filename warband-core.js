@@ -93,7 +93,16 @@
         fang: { icon: "🩸", name: "Vampire Fang", desc: "heals 20% of the damage it deals" },
         orb: { icon: "🔮", name: "Sage's Orb", desc: "its ability 40% stronger, and its first comes sooner" },
         thorns: { icon: "🌵", name: "Thorn Mail", desc: "sends back 25% of the damage it takes" },
-        cloak: { icon: "🍃", name: "Wind Cloak", desc: "dodges 20% of attacks" }
+        cloak: { icon: "🍃", name: "Wind Cloak", desc: "dodges 20% of attacks" },
+        // (2026-12-18: eight more)
+        phoenix: { icon: "🪶", name: "Phoenix Feather", desc: "the first time it falls, it gets back up with 30% HP" },
+        scope: { icon: "🔭", name: "Hawk-Eye Scope", desc: "+1 range and +15% attack" },
+        axe: { icon: "🪓", name: "Sunder Axe", desc: "1 attack in 4 (on average) hits twice as hard" },
+        mace: { icon: "🔨", name: "Stunning Mace", desc: "every 4th attack stuns its target for 1 s" },
+        bulwark: { icon: "🧱", name: "Bulwark", desc: "starts the fight behind a shield of 30% of its HP (4 s)" },
+        moss: { icon: "🌿", name: "Troll Moss", desc: "heals 3% of its HP every second" },
+        hourglass: { icon: "⏳", name: "Hourglass", desc: "its ability comes round 25% sooner each time" },
+        reaper: { icon: "☠️", name: "Reaper's Edge", desc: "hits 60% harder on a foe under 35% HP" }
     };
     const ITEM_KEYS = Object.keys(ITEMS);
 
@@ -591,13 +600,16 @@
             else if (it === "orb") { spell += 0.4; first = Math.min(first, 0.1); }
             else if (it === "thorns") thorns += 25;
             else if (it === "cloak") dodge = Math.min(60, dodge + 20);
+            else if (it === "scope") atk *= 1.15;
             hp = Math.round(hp); atk = Math.round(atk);
+            const range = c.range + (it === "scope" ? 1 : 0);
             const x = side === 0 ? u.x : COLS - 1 - u.x, y = side === 0 ? 4 + u.y : 3 - u.y;
-            const cdMax = ab.cd * TICKS;
-            return { k: u.k, s: u.s, side, x, y, hp, max: hp, atk, def, range: c.range, cd: Math.max(3, Math.round(TICKS / aspd)), next: Math.round(TICKS / aspd / 2),
+            const cdMax = Math.round(ab.cd * TICKS * (it === "hourglass" ? 0.75 : 1));
+            return { k: u.k, s: u.s, side, x, y, hp, max: hp, atk, def, range, cd: Math.max(3, Math.round(TICKS / aspd)), next: Math.round(TICKS / aspd / 2),
                 ab: ab.kind, abName: ab.name, cdMax, cdLeft: Math.round(cdMax * first), spell, steal, splash: c.splash,
                 thorns, dodge, talent: tal ? tal.name : null, it: it || null,
-                shield: 0, shieldT: 0, moveT: 0, stunT: 0, fearT: 0, rallyT: 0, summon: false };
+                shield: it === "bulwark" ? Math.round(hp * 0.3) : 0, shieldT: it === "bulwark" ? 40 : 0, moveT: 0, stunT: 0, fearT: 0, rallyT: 0, summon: false,
+                rise: it === "phoenix", crit: it === "axe" ? 25 : 0, stunEvery: it === "mace" ? 4 : 0, hits: 0, regen: it === "moss" ? 3 : 0, exec: it === "reaper" ? 60 : 0 };
         });
     }
     // a vs b (boards of { k, s, x, y, it? }): { winner: 0 | 1 | null (only if even the backstop's reached, dead level),
@@ -617,15 +629,21 @@
         const free = (x, y) => x >= 0 && x < COLS && y >= 0 && y < FIGHT_ROWS && !all.some(g => g.hp > 0 && g.x === x && g.y === y);
         const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
         let t = 0;
+        if (ev) all.forEach(f => { if (f.shield > 0) ev.push([0, "shield", f.id, f.shield]); }); // 🧱 shielded from the start
         const hit = (from, to, raw, how) => {
             if (to.hp <= 0) return;
             if (how === "a" && to.dodge && r() * 100 < to.dodge) { if (ev) ev.push([t, "miss", from.id, to.id]); return; }
+            if (from.exec && how !== "r" && to.hp < to.max * 0.35) raw *= 1 + from.exec / 100; // ☠️ a foe that's nearly down
+            if (from.crit && how === "a" && r() * 100 < from.crit) raw *= 2; // 🪓
             const ot = t >= MAX_TICKS && how !== "r" ? 1 + (t - MAX_TICKS) / OT_RAMP : 1; // ⏩ overtime: harder and harder
             let dmg = Math.max(1, Math.round((how === "s" ? raw : raw * 100 / (100 + to.def)) * ot));
             if (to.shield > 0) { const sh = Math.min(to.shield, dmg); to.shield -= sh; dmg -= sh; }
             to.hp -= dmg;
+            const rose = to.hp <= 0 && to.rise; // 🪶 up again, once
+            if (rose) { to.rise = false; to.hp = Math.round(to.max * 0.3); to.stunT = 0; to.fearT = 0; }
             if (from.steal && how !== "r") from.hp = Math.min(from.max, from.hp + Math.round(dmg * from.steal / 100));
             if (ev) ev.push([t, "hit", from.id, to.id, dmg, to.hp > 0 ? to.hp : 0, how]);
+            if (rose && ev) ev.push([t, "heal", to.id, to.hp, to.hp]);
             if (to.hp <= 0) { if (ev) ev.push([t, "die", to.id]); return; }
             if (to.thorns && how === "a" && from.hp > 0) hit(to, from, Math.round(dmg * to.thorns / 100), "r");
         };
@@ -670,6 +688,7 @@
             for (const f of order) {
                 if (f.hp <= 0) continue;
                 if (f.shieldT > 0 && --f.shieldT === 0) f.shield = 0;
+                if (f.regen && t % TICKS === 0 && t && f.hp < f.max) { const h = Math.min(f.max - f.hp, Math.round(f.max * f.regen / 100)); f.hp += h; if (ev) ev.push([t, "heal", f.id, h, f.hp]); } // 🌿
                 if (f.stunT > t) continue; // stunned: nothing (its countdown waits too)
                 const foes = alive(1 - f.side);
                 if (!foes.length) break;
@@ -683,6 +702,7 @@
                     if (--f.next > 0) continue;
                     f.next = f.rallyT > t ? Math.max(2, Math.round(f.cd / 1.5)) : f.cd;
                     hit(f, target, f.atk, "a");
+                    if (f.stunEvery && ++f.hits % f.stunEvery === 0 && target.hp > 0) { target.stunT = Math.max(target.stunT, t + 10); if (ev) ev.push([t, "stun", target.id, target.stunT]); } // 🔨
                     if (f.splash) foes.filter(g => g !== target && g.hp > 0 && cheb(target, g) <= 1).forEach(g => hit(f, g, f.atk * 0.5, "a"));
                     continue;
                 }

@@ -110,6 +110,7 @@ describe("questions people ask", () => {
         games: ["games", "i want to play a game"],
         puzzle: ["today's puzzle", "daily puzzle"],
         leaderboard: ["leaderboard", "weekly prizes", "rankings"],
+        gameRanks: ["gatekeepers leaderboard", "where's my keep rank", "my game ranks", "rank on my profile", "who has the most stars in gatekeepers"],
         warband: ["warband", "how do i play warband", "auto battler", "auto chess", "how do i merge units", "team bonuses"],
         keep: ["the keep", "dungeon game", "where is the adventure game", "how do i fuse items", "the missing warden", "where is the furnace", "how do i level up my weapon", "where do i find recipes", "my fusion failed", "how do i level up", "character level", "tokens from the keep", "keep coins"],
         memory: ["memory game", "card matching game"],

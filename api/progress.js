@@ -78,6 +78,8 @@
  *   heartSpins        — inventories/{uid}.heartSpins
  *   gamePoints        — achievementStats/{uid}.gamePoints, added to by api/games.js
  *   items             — inventories/{uid}.items
+ *   wbWins, wbTop4    — your Warband matches finished 1st / in the top 4 (warbandRuns, by uid and place)
+ *   wbRank            — your best Warband ranked tier + 1 (warbandPlayers/{uid}: rank, lastSeason, bestEver)
  *
  * Data (written only here and in api/games.js; the Firestore rules let
  * clients read their own, and anyone signed in read playerCards):
@@ -97,7 +99,8 @@
  *   heartGifts/{to}_{day}_{from}  { to, from, fromName, day, at, collected } — a heart
  *                              waiting to be collected (then collected: true)
  *   chestOpens/{id}          a log of every chest opened
- *   keepSaves/{uid}          { json, t, size, updatedAt } — The Keep's progress (a JSON string: it pays nothing — the 🪙 for finds are keepFinds)
+ *   keepSaves/{uid}          { json, t, size, updatedAt, lv, kills, keepScore } — The Keep's progress (a JSON string: it pays nothing —
+ *                            the 🪙 for finds are keepFinds); lv / kills / keepScore: 🏆 for The Keep's board (keepRankFields)
  *   keepFinds/{uid}          { ids: {itemId: at}, count, tokens } — The Keep's things already paid for
  *   keepAch/{uid}            { claimed: {achId: tiers paid}, tiers } — The Keep's achievements already paid
  *   keepBonus/{uid}          { day: "YYYY-MM-DD", week: "w<n>" } — the day / week The Keep's big rewards were last paid for
@@ -193,7 +196,8 @@ async function computeStats(db, uid, now) {
   }
   const events = eventsOf(db, uid);
   const claims = db.collection("tokenWallets").doc(uid).collection("claims");
-  const [posts, comments, visits, likesGiven, secret, logins, puzzles, weekly, packs, subs, weeks, card, inv] = await Promise.all([
+  const runs = db.collection("warbandRuns").where("uid", "==", uid);
+  const [posts, comments, visits, likesGiven, secret, logins, puzzles, weekly, packs, subs, weeks, card, inv, wbPlayer, ...wbPlaces] = await Promise.all([
     countOf(events.where("kind", "==", "post")),
     countOf(events.where("kind", "==", "comment")),
     countOf(events.where("kind", "==", "visit")),
@@ -206,7 +210,10 @@ async function computeStats(db, uid, now) {
     countOf(db.collection("processedPaypalSales").where("uid", "==", uid)),
     db.collection("gameLeaderboards").get(),
     cardRef(db, uid).get(),
-    invRef(db, uid).get()
+    invRef(db, uid).get(),
+    db.collection("warbandPlayers").doc(uid).get(),
+    // ⚔️ matches finished 1st … 4th (a count that fails leaves Warband's at 0 — never the whole page)
+    ...[1, 2, 3, 4].map(place => countOf(runs.where("place", "==", place)).catch(e => { console.warn("warband count failed:", e.message); return 0; }))
   ]);
   const lbTop5 = weeks.docs.filter(w => (w.data().winners || []).some(x => x.uid === uid)).length;
   const sd = statsSnap.exists ? statsSnap.data() : {};
@@ -219,12 +226,24 @@ async function computeStats(db, uid, now) {
       heartSpins: inv.exists ? Math.max(0, inv.data().heartSpins || 0) : 0,
       gamePoints: Math.max(0, Math.floor(sd.gamePoints || 0)),
       // Collector: different things from chests (items and styles)
-      items: inv.exists ? Object.keys(inv.data().items || {}).filter(id => P.BY_ID[id] && P.BY_ID[id].chest).length : 0
+      items: inv.exists ? Object.keys(inv.data().items || {}).filter(id => P.BY_ID[id] && P.BY_ID[id].chest).length : 0,
+      // ⚔️ Warband: wins, top-4 finishes, and the best ranked tier you've reached (1 Bronze … 6 Champion; 0: never ranked)
+      wbWins: wbPlaces[0], wbTop4: wbPlaces.reduce((a, b) => a + b, 0),
+      wbRank: wbBestTier(wbPlayer.exists ? wbPlayer.data() : null) + 1
     },
     claimed: sd.claimed || {},
     card: card.exists ? card.data() : {},
     inv: inv.exists ? inv.data() : {}
   };
+}
+
+// ⚔️ the best Warband ranked tier reached (0 Bronze … 5 Champion; -1: never played ranked): this season's,
+// the season that just ended, and any before (bestEver — api/games.js keeps it as seasons move on)
+function wbBestTier(d) {
+  if (!d) return -1;
+  const tierOf = (x) => (Number.isInteger(x) ? Math.max(-1, Math.min(5, x)) : -1);
+  const r = d.rank && typeof d.rank === "object" ? d.rank : null, last = d.lastSeason && typeof d.lastSeason === "object" ? d.lastSeason : null;
+  return Math.max(tierOf(d.bestEver), r && r.played > 0 ? tierOf(r.best) : -1, last && last.played > 0 ? tierOf(last.best) : -1);
 }
 
 // Weekly Scroll and the like: their free draws arrive once a week (the
@@ -1171,6 +1190,13 @@ async function keepLoad(db, uid) {
   try { save = JSON.parse(s.data().json); } catch (e) { save = null; }
   return { ok: true, save: save && typeof save === "object" && !Array.isArray(save) ? save : null, t: Number(s.data().t) || 0 };
 }
+// 🏆 what The Keep's board ranks you by (api/games.js gameBoard): your hero's level, then monsters beaten
+// (equal: the same place) — from the save as keepAchStats reads it (the level capped at D.HERO.cap)
+function keepRankFields(save) {
+  const st = D.keepAchStats(save), lv = Math.max(1, st.lv | 0), kills = Math.max(0, Math.min(KEEP_KILLS_MAX, st.kills | 0));
+  return { lv, kills, keepScore: lv * (KEEP_KILLS_MAX + 1) + kills };
+}
+const KEEP_KILLS_MAX = 9999999;
 async function keepSave(db, uid, body, now) {
   const save = body.save;
   if (!save || typeof save !== "object" || Array.isArray(save)) throw new HttpError(400, "Nothing to save.");
@@ -1178,7 +1204,7 @@ async function keepSave(db, uid, body, now) {
   if (json.length > D.SAVE_MAX) throw new HttpError(400, "That save is too big to keep.");
   await assertNotBanned(db, uid);
   const t = Math.min(now, Math.max(0, Math.floor(Number(save.t) || now))); // (never from the future)
-  await db.collection("keepSaves").doc(uid).set({ json, t, size: json.length, updatedAt: now });
+  await db.collection("keepSaves").doc(uid).set({ json, t, size: json.length, updatedAt: now, ...keepRankFields(save) });
   return { ok: true, t };
 }
 /* 🏰 a story finished in The Keep: its reward is yours — on your account (the one thing from The Keep that

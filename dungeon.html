@@ -438,6 +438,12 @@
         .chip.on { background: linear-gradient(135deg, #ffe27a, #ff9f43); color: #2a1200; border-color: transparent; }
         .items { display: flex; flex-direction: column; gap: 8px; text-align: left; }
         .item { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+        /* 🏅 the board: everyone's heroes */
+        .rks { display: flex; flex-direction: column; gap: 5px; }
+        .rk { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+        .rk.me { border-color: #ffd24a; } .rk.you { margin-bottom: 10px; border-color: #ffd24a; background: linear-gradient(90deg, rgba(255, 210, 74, 0.16), rgba(255, 255, 255, 0.05)); }
+        .rk .pl { min-width: 38px; font-weight: 900; text-align: center; } .rk b { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rk .sc { text-align: right; font-weight: 900; white-space: nowrap; } .rk .sc small { display: block; color: var(--dim); font-size: .68rem; font-weight: 700; }
         .item.on { border-color: rgba(125, 220, 146, 0.6); }
         .pic { flex-shrink: 0; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: #2b2550; display: flex; align-items: center; justify-content: center; }
         .pic > * { display: block; max-width: 100%; max-height: 100%; }
@@ -2372,9 +2378,36 @@
             + `<h2 class="prof-h">✨ On you now</h2><p class="sub" id="profBuffs" style="text-align:left;margin:0">${on.length ? on.map(k => esc(buffName(k))).join(" · ") : "Nothing yet — 🧪 elixirs from the shop, or pray at ⛪ the chapel, 🛕 the temple or a ⛩️ shrine"}</p>`
             + `<h2 class="prof-h">📊 What you've done</h2><div class="stats" id="profRecs">${recs.map(r => row(...r)).join("")}</div>`
             + `<button type="button" class="ghost-btn" data-p="ach" style="margin:10px 0 0">🏆 Achievements${me.signedIn && achReadyTiers() ? ` — ${achReadyTiers()} to claim` : ""}</button>`
+            + `<button type="button" class="ghost-btn" data-p="board" style="margin:8px 0 0">🏅 Ranks — everyone's heroes</button>`
             + `<p class="note">Your stats come from your level, your ⭐ skill points, what you wear and what's on you now. Tap a piece of gear to see it. Tap your HP and mana at the top, anywhere, to come back here.</p>`;
     }
-    function renderPanel() { if (panel === "profile") return renderProfile(); if (panel === "quests") return renderQuests(); if (panel === "skills") return renderSkills(); if (panel === "ach") return renderAch(); if (panel === "smith") return renderSmith(); if (panel === "market") return renderMarket(); if (panel === "shop") renderShop(); else if (panel === "wardrobe") renderWardrobe(); else if (panel === "bag") renderBag(); else if (panel === "fusion") renderFusion(); else if (panel === "codex") renderCodex(); }
+    /* 🏅 everyone's heroes (2026-12-18 — api/games.js gameBoard): the highest level first, monsters beaten breaking ties;
+       your progress is sent first (keepSave), so the board has your level as it is now. Fetched once each time it's
+       opened (boardData null); drawn again from that if the panel's redrawn meanwhile */
+    let boardData = null;
+    async function renderBoard() {
+        const head = panelTop("🏅 Ranks");
+        if (!me.signedIn || !window.AppState || !window.AppState.gameBoard) { $("panelCard").innerHTML = head + `<p class="sub">🔑 Sign in — then your hero's level counts on the board, with everyone else's.</p>`; return; }
+        if (!boardData) {
+            const ask = boardData = { loading: true };
+            $("panelCard").innerHTML = head + `<p class="sub">Loading the board…</p>`;
+            try { try { await window.AppState.keepSave(save); } catch (e) { } ask.r = await window.AppState.gameBoard("keep"); }
+            catch (e) { ask.err = e.message || "try again"; }
+            ask.loading = false;
+            if (boardData !== ask || panel !== "board") return;
+        }
+        if (boardData.loading) { $("panelCard").innerHTML = head + `<p class="sub">Loading the board…</p>`; return; }
+        if (boardData.err) { $("panelCard").innerHTML = head + `<p class="sub">Couldn't load the board — ${esc(boardData.err)}</p>`; return; }
+        const r = boardData.r;
+        const medal = (p) => (p <= 3 ? ["🥇", "🥈", "🥉"][p - 1] : "#" + p);
+        const row = (x, c) => `<div class="rk${c ? " " + c : ""}"><span class="pl">${medal(x.place)}</span><b>${esc(x.name)}</b><span class="sc">⭐ Lv ${x.lv}<small>${fmtN(x.kills)} beaten</small></span></div>`;
+        $("panelCard").innerHTML = head
+            + `<p class="sub" style="margin-top:0">The highest level first — then the most monsters beaten.</p>`
+            + (r.you && r.you.place ? row({ ...r.you, name: "Your place" }, "you") : `<p class="note">Reach level 2 (or beat a monster) to get on the board.</p>`)
+            + `<div class="rks">${r.top.length ? r.top.map(x => row(x, x.me ? "me" : "")).join("") : `<p class="note">No one's on it yet — be the first.</p>`}</div>`
+            + `<p class="note">The top ${r.top.length || 50} of everyone who plays The Keep. The same level and monsters beaten: the same place. It shows on your 🧑 Profile on the site too.</p>`;
+    }
+    function renderPanel() { if (panel === "profile") return renderProfile(); if (panel === "board") return renderBoard(); if (panel === "quests") return renderQuests(); if (panel === "skills") return renderSkills(); if (panel === "ach") return renderAch(); if (panel === "smith") return renderSmith(); if (panel === "market") return renderMarket(); if (panel === "shop") renderShop(); else if (panel === "wardrobe") renderWardrobe(); else if (panel === "bag") renderBag(); else if (panel === "fusion") renderFusion(); else if (panel === "codex") renderCodex(); }
     // a piece of gear's own rarity, as a letter in its corner (C U R E L — its edge shows the colour)
     const rarOf = (x) => (x && D.isGear(x.id) ? D.gearEntry(x).r : x && D.ITEMS[x.id] ? D.ITEMS[x.id].rarity : "common");
     const lvTag = (x) => (x && D.isGear(x.id) ? `<span class="lv rar-${rarOf(x)}">${rarOf(x)[0].toUpperCase()}</span>` : "");
@@ -2877,6 +2910,7 @@
         if (b.dataset.sup) return askSupply(b.dataset.sup);
         if (b.dataset.achclaim) return claimAch(b.dataset.achclaim);
         if (b.dataset.p === "ach") return openPanel("ach");
+        if (b.dataset.p === "board") { boardData = null; return openPanel("board"); }
         if (b.dataset.msell) return sellPick(b.dataset.msell);
         if (b.dataset.mbuy) return buyPick(b.dataset.mbuy);
         if (b.dataset.mtab) { marketTab = b.dataset.mtab; return renderMarket(); }

@@ -286,7 +286,15 @@
         .cxc .mon { pointer-events: none; } .cxc .nm { max-width: 100%; font-size: .68rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cxc small { color: var(--dim); font-size: .6rem; font-weight: 800; }
         .cxc.off .nm { color: var(--dim); }
         /* 🏠 the little row under the land: 📖 🏆 🛒 */
-        .quick { display: flex; justify-content: center; gap: 6px; }
+        .quick { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+        /* 🏅 the board: everyone's ★ */
+        .rks { display: flex; flex-direction: column; gap: 5px; }
+        .rk { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+        .rk.me { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(255, 210, 74, 0.35); }
+        .rk.you { margin-bottom: 10px; background: linear-gradient(90deg, rgba(255, 210, 74, 0.16), var(--panel)); border-color: var(--gold); }
+        .rk .pl { min-width: 38px; font-weight: 900; text-align: center; }
+        .rk b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rk .sc { text-align: right; font-weight: 900; white-space: nowrap; } .rk .sc small { display: block; color: var(--dim); font-size: .68rem; font-weight: 700; }
         .pill { position: relative; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-weight: 900; font-size: .78rem; cursor: pointer; white-space: nowrap; }
         .pill .dot { right: -6px; top: -7px; }
         @media (max-height: 420px) { .pill { height: 28px; font-size: .72rem; } }
@@ -546,7 +554,7 @@
             <div class="land"><button type="button" class="icon-btn" id="landPrev" aria-label="The land before"${land <= 1 ? " disabled" : ""}>‹</button>
                 <h2>${C.icon} ${esc(C.name)}<small>Land ${land} of ${GK.LANDS} · ${open ? `★ ${landStars(land)}/${GK.PER_LAND * 3}` : `🔒 clear stage ${firstOf(land) - 1}`}</small></h2>
                 <button type="button" class="icon-btn" id="landNext" aria-label="The next land"${land >= GK.LANDS ? " disabled" : ""}>›</button></div>
-            <div class="quick"><button type="button" class="pill" id="codexBtn">📖 Codex</button><button type="button" class="pill" id="achBtn">🏆 Achievements${achReady ? `<span class="dot">${achReady}</span>` : ""}</button><button type="button" class="pill" id="shopBtn">🛒 Shop${GK.giftReady(me, Date.now()) ? `<span class="dot">🎁</span>` : ""}</button></div>
+            <div class="quick"><button type="button" class="pill" id="codexBtn">📖 Codex</button><button type="button" class="pill" id="achBtn">🏆 Achievements${achReady ? `<span class="dot">${achReady}</span>` : ""}</button><button type="button" class="pill" id="shopBtn">🛒 Shop${GK.giftReady(me, Date.now()) ? `<span class="dot">🎁</span>` : ""}</button><button type="button" class="pill" id="boardBtn">🏅 Ranks</button></div>
             <div class="path" id="path"></div>
             <div class="dockbar">
                 <button type="button" class="side" id="missionsBtn"><span class="ic">📜</span>Missions${ready ? `<span class="dot">${ready}</span>` : ""}</button>
@@ -688,6 +696,25 @@
                     ${top ? `<button type="button" class="btn" disabled>✓</button>` : `<button type="button" class="btn${a.ready ? " go" : ""}" data-ach="${esc(a.k)}"${a.ready ? "" : " disabled"}>Claim</button>`}</div>`; }).join("")}
             <p class="note">Five tiers each — the top two also pay 🪙${LOCAL ? " · 🧪 practice: 🪙 ✨ 💗 aren't paid here" : " · 🪙 ✨ 💗 go straight to your account"}</p>
         </div>`, keepScroll);
+    }
+
+    /* ---------------- 🏅 the board (2026-12-18): everyone's ★ — the most first, stages cleared breaking ties ---------------- */
+    async function renderBoard() {
+        screen = "board"; document.body.classList.remove("playing");
+        const head = topBar("🏅 Ranks", "Most ★ first · then stages cleared");
+        if (LOCAL) { show(`<div class="menu">${head}<p class="note">🧪 Practice isn't ranked — sign in and play for real to get on the board.</p></div>`); return; }
+        show(`<div class="menu">${head}<p class="note">Loading the board…</p></div>`);
+        let r;
+        try { r = await A.gameBoard("gk"); }
+        catch (e) { if (screen === "board") show(`<div class="menu">${head}<p class="note">Couldn't load the board — ${esc(e.message)}</p></div>`); return; }
+        if (screen !== "board") return;
+        const medal = (p) => (p <= 3 ? ["🥇", "🥈", "🥉"][p - 1] : "#" + p);
+        const row = (x, cls) => `<div class="rk${cls ? " " + cls : ""}"><span class="pl">${medal(x.place)}</span><b>${esc(x.name || "You")}</b><span class="sc">★ ${fmt(x.stars)}<small>${fmt(x.cleared)} stage${x.cleared === 1 ? "" : "s"}</small></span></div>`;
+        show(`<div class="menu">${head}
+            ${r.you && r.you.place ? row({ ...r.you, name: "Your place" }, "you") : `<p class="note">Earn your first ★ to get on the board.</p>`}
+            <div class="rks">${r.top.length ? r.top.map(x => row(x, x.me ? "me" : "")).join("") : `<p class="note">No one's on it yet — be the first.</p>`}</div>
+            <p class="note">The top ${r.top.length || 50} of everyone who plays. The same ★ and stages: the same place. It shows on your 🧑 Profile too.</p>
+        </div>`);
     }
 
     /* ---------------- ❗ 👑 crowns and ✴️ gatestones: what they're for ---------------- */
@@ -1198,7 +1225,7 @@
 
     /* ---------------- taps ---------------- */
     function back() {
-        if (["squad", "heroes", "missions", "chests", "codex", "ach", "shop"].includes(screen)) { renderHome(); return; }
+        if (["squad", "heroes", "missions", "chests", "codex", "ach", "shop", "board"].includes(screen)) { renderHome(); return; }
         if (screen === "unit") { dropPreview(); renderUnit.from === "squad" ? renderSquad() : renderHeroes(); return; }
         if (inApp) { try { window.parent.postMessage({ kih: "keepClose" }, location.origin); return; } catch (e) { } }
         location.href = "games.html";
@@ -1234,6 +1261,7 @@
         const od = t.closest("[data-odds]"); if (od) return oddsSheet(od.dataset.odds);
         if (t.closest("#codexBtn")) return renderCodex();
         if (t.closest("#achBtn")) return renderAch();
+        if (t.closest("#boardBtn")) return renderBoard();
         if (t.closest("#shopBtn") || t.closest("#toShop")) return renderShop();
         const mo = t.closest("[data-mon]"); if (mo) return monSheet(mo.dataset.mon);
         const ac = t.closest("[data-ach]"); if (ac) return busy(async () => { const r = await api("gkAch", { a: ac.dataset.ach }); renderAch(true); claimedSheet(r.claimed); });
