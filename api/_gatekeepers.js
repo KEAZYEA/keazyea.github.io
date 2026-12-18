@@ -33,8 +33,10 @@
  * 🔓 Open to everyone (GK_OPEN, below — 2026-12-17). Set to false to close it again: then only the owner's account
  * (ADMIN_UID) gets in, anyone else is refused here, whatever their page says (and GATEKEEPERS_OPEN in appState.js).
  *
- * Firestore: gkPlayers/{uid} { data: JSON (the account), updatedAt } — read and written only here
- * (the Firebase rules give the browser no access to it).
+ * Firestore: gkPlayers/{uid} { data: JSON (the account), updatedAt, stars, cleared, gkScore } — read and written only
+ * here (the Firebase rules give the browser no access to it). 🏆 stars (★ earned), cleared (stages with a ★) and
+ * gkScore (stars × 100 + cleared: what the board's ordered by — api/games.js gameBoard) are kept beside the account
+ * each time it's saved, and filled in by gkGet for an account saved before they were (2026-12-18).
  */
 const crypto = require("crypto");
 const { FieldValue } = require("firebase-admin/firestore");
@@ -51,6 +53,11 @@ const ref = (db, uid) => db.collection("gkPlayers").doc(uid);
 const isId = (s) => typeof s === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s);
 const isLevel = (x) => (typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= GK.STAGES.length) || (typeof x === "string" && GK.isDaily(x));
 const rnd = () => crypto.randomInt(0, 1e9) / 1e9;
+// 🏆 what the board ranks you by: ★ earned, then stages cleared (equal: the same place)
+function rankFields(p) {
+  const stars = Math.max(0, GK.totalStars(p) | 0), cleared = Object.values(p.stars || {}).filter(x => (x | 0) > 0).length;
+  return { stars, cleared, gkScore: stars * 100 + cleared };
+}
 
 // 🪙 ✨ 💗 🧰 the site's currencies, added to the wallet and the inventory (site: { tokens, stardust, hearts, draws })
 function payWrites(tx, now, refs, snaps, site) {
@@ -80,7 +87,7 @@ async function withAccount(db, uid, now, HttpError, fn, pays) {
       if (e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError) throw e; // (a bug, not a refusal)
       throw new HttpError(e.status || 400, e.message);
     }
-    tx.set(ref(db, uid), { data: JSON.stringify(p), updatedAt: now });
+    tx.set(ref(db, uid), { data: JSON.stringify(p), updatedAt: now, ...rankFields(p) });
     const spend = pays ? Math.max(0, out.spend | 0) : 0;
     if (spend > 0) {
       if (spend > balance) throw new HttpError(400, `You have ${balance} 🪙.`);
@@ -105,7 +112,9 @@ async function gkAction(action, db, uid, body, now, deps) {
       const [snap, wallet] = await Promise.all([ref(db, uid).get(), db.collection("tokenWallets").doc(uid).get()]);
       let raw = null;
       if (snap.exists) { try { raw = JSON.parse(snap.data().data); } catch (e) { raw = null; } }
-      return { ok: true, me: GK.view(GK.rollQuests(GK.cleanAccount(raw), now)), day: GK.sgDay(now), week: GK.sgWeek(now), balance: wallet.exists ? Math.max(0, wallet.data().balance || 0) : 0 };
+      const acct = GK.cleanAccount(raw);
+      if (snap.exists && typeof snap.data().gkScore !== "number") await ref(db, uid).set(rankFields(acct), { merge: true }); // (🏆 saved before the board)
+      return { ok: true, me: GK.view(GK.rollQuests(acct, now)), day: GK.sgDay(now), week: GK.sgWeek(now), balance: wallet.exists ? Math.max(0, wallet.data().balance || 0) : 0 };
     }
     case "gkPick":
       if (typeof body.k !== "string") throw new HttpError(400, "Pick a hero.");
@@ -174,4 +183,4 @@ async function gkAction(action, db, uid, body, now, deps) {
 }
 
 const GK_ACTIONS = ["gkGet", "gkPick", "gkStart", "gkFinish", "gkQuit", "gkLevel", "gkAscend", "gkMerge", "gkClaim", "gkOpen", "gkAch", "gkShop", "gkConvert"];
-module.exports = { gkAction, GK_ACTIONS, GK_OPEN };
+module.exports = { gkAction, GK_ACTIONS, GK_OPEN, rankFields };

@@ -367,10 +367,44 @@ describe("🏕️ rest stages, 🎁 rewards, 🎒 equipment", () => {
         assert.ok(w("orb").spell > base.spell && w("orb").cdLeft <= base.cdLeft);
         assert.equal(w("thorns").thorns, base.thorns + 25);
         assert.equal(w("cloak").dodge, Math.min(60, base.dodge + 20));
-        assert.equal(Object.keys(W.ITEMS).length, 8); Object.values(W.ITEMS).forEach(I => assert.ok(I.icon && I.name && I.desc));
+        assert.equal(Object.keys(W.ITEMS).length, 16); Object.values(W.ITEMS).forEach(I => assert.ok(I.icon && I.name && I.desc));
+        assert.equal(new Set(Object.values(W.ITEMS).map(I => I.icon)).size, 16, "each its own icon");
+        // (2026-12-18) the eight more
+        assert.equal(w("scope").range, base.range + 1); assert.equal(w("scope").atk, Math.round(base.atk * 1.15));
+        assert.equal(w("hourglass").cdMax, Math.round(base.cdMax * 0.75));
+        assert.equal(w("bulwark").shield, Math.round(base.max * 0.3)); assert.ok(w("bulwark").shieldT > 0 && base.shield === 0);
+        assert.ok(w("phoenix").rise && !base.rise); assert.equal(w("axe").crit, 25); assert.equal(w("mace").stunEvery, 4);
+        assert.equal(w("moss").regen, 3); assert.equal(w("reaper").exec, 60);
         // and it shows: equipped beats bare, the same unit
         const bare = W.fight(cat, [{ k, s: 2, x: 3, y: 0 }], [{ k, s: 2, x: 3, y: 0, it: "blade" }], "eq");
         assert.equal(bare.winner, 1);
+    });
+    test("🎒 the eight new pieces do what they say, in a fight", () => {
+        const k = keyOf(3, 4), one = (it, s = 2) => [{ k, s, x: 3, y: 0, ...(it ? { it } : {}) }];
+        const ev = (it, seed = "n") => W.fight(cat, one(it), one(), seed, true);
+        // 🪶 falls once (a ★1 against a ★2), gets up with 30% (a heal right after the blow)
+        const ph = W.fight(cat, one("phoenix", 1), one(null, 2), "n", true), hp0 = ph.start[0].hp, up = ph.events.findIndex(e => e[1] === "heal" && e[2] === 0);
+        assert.ok(up > 0 && ph.events[up - 1][1] === "hit" && ph.events[up - 1][3] === 0 && ph.events[up][4] === Math.round(hp0 * 0.3), "got back up with 30% HP");
+        assert.equal(ph.events.filter(e => e[1] === "heal" && e[2] === 0).length, 1, "…once only");
+        assert.ok(ph.events.some(e => e[1] === "hit" && e[3] === 0 && e[0] > ph.events[up][0]), "…and fights on after");
+        // 🧱 shielded at the very start
+        const bw = ev("bulwark");
+        assert.deepEqual(bw.events.find(e => e[1] === "shield"), [0, "shield", 0, Math.round(bw.start[0].hp * 0.3)]);
+        // 🌿 heals every second once hurt (3% each)
+        const ms = ev("moss"), heals = ms.events.filter(e => e[1] === "heal" && e[2] === 0);
+        assert.ok(heals.length >= 3 && heals.every(e => e[0] % 10 === 0 && e[3] <= Math.round(ms.start[0].hp * 0.03)), "+3% a second");
+        // 🔨 every 4th attack stuns
+        const mc = ev("mace"), atks = mc.events.filter(e => e[1] === "hit" && e[2] === 0 && e[6] === "a").length, stuns = mc.events.filter((e, i) => { if (e[1] !== "stun" || e[2] !== 1) return false; const h = mc.events.slice(0, i).reverse().find(x => x[1] === "hit" && x[2] === 0); return h && h[6] === "a" && h[0] === e[0]; }).length; // (the 🔨's: right after a plain attack — not its ability's)
+        assert.ok(stuns >= 1 && stuns >= Math.floor(atks / 4) - 1 && stuns <= Math.floor(atks / 4), `stuns ${stuns} from ${atks} attacks (every 4th — no more)`);
+        // 🪓 some attacks twice as hard: the biggest blow is about double the usual
+        const ax = ev("axe"), blows = ax.events.filter(e => e[1] === "hit" && e[2] === 0 && e[6] === "a" && e[0] < W.MAX_TICKS).map(e => e[4]);
+        assert.ok(Math.max(...blows) >= 1.8 * Math.min(...blows), "a crit: " + Math.min(...blows) + " → " + Math.max(...blows));
+        // ☠️ harder once the foe is under 35%
+        const rp = ev("reaper"), rb = rp.events.filter(e => e[1] === "hit" && e[2] === 0 && e[6] === "a" && e[0] < W.MAX_TICKS);
+        const maxHp = rp.start[1].hp, lowHits = rb.filter((e, i) => (e[5] + e[4]) < maxHp * 0.35).map(e => e[4]), hiHits = rb.filter(e => (e[5] + e[4]) >= maxHp * 0.35).map(e => e[4]);
+        assert.ok(lowHits.length && Math.min(...lowHits) > Math.max(...hiHits), "the low-HP blows are the big ones");
+        // each beats the same unit bare, more often than not (300 fights of mixed boards — tools/scratch item-sim: 51–64% each)
+        ["phoenix", "scope", "axe", "mace", "bulwark", "moss", "hourglass", "reaper"].forEach(it => assert.equal(W.fight(cat, one(it, 2), one(null, 2), "eq" + it).winner, 0, it + " wins the mirror match"));
     });
 });
 

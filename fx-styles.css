@@ -44,13 +44,16 @@
 .fx-border-patron { --fxb: conic-gradient(#e6fbff, #48c6ef, #ffffff, #6f86d6, #e6fbff); }
 .fx-border-patron::before { box-shadow: 0 0 12px rgba(120, 220, 255, 0.8); }
 .fx-border-aura { --fxb: conic-gradient(#b46bff, #ffd24a, #ff6bd6, #ffd24a, #b46bff); --fxg: rgba(255, 210, 74, 0.7); }
+.fx-border-warlord { --fxb: conic-gradient(#8b0f1f, #d9dee8, #ff3b3b, #6b7080, #8b0f1f); }
+.fx-border-warlord::before { box-shadow: 0 0 12px rgba(255, 59, 59, 0.7); }
+.fx-border-summit { --fxb: conic-gradient(#e9f6ff, #7cc4ff, #ffd24a, #3a6ea5, #e9f6ff); --fxg: rgba(124, 196, 255, 0.8); }
 
 /* ---- name effects ---- */
 .fx-name-gold { color: #ffd24a !important; text-shadow: 0 0 8px rgba(255, 196, 0, 0.55); }
 .fx-name-ice { color: #b8f3ff !important; text-shadow: 0 0 8px rgba(120, 220, 255, 0.8); }
 .fx-name-toxic { color: #a6ff4f !important; text-shadow: 0 0 8px rgba(140, 255, 60, 0.75); }
 .fx-name-helper { color: #5ff0d6 !important; text-shadow: 0 0 8px rgba(60, 230, 200, 0.7); }
-.fx-name-fire, .fx-name-rainbow, .fx-name-star, .fx-name-puzzle {
+.fx-name-fire, .fx-name-rainbow, .fx-name-star, .fx-name-puzzle, .fx-name-survivor {
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent !important;
     background-size: 200% 100%; animation: fxSlide 2.6s linear infinite;
 }
@@ -58,6 +61,7 @@
 .fx-name-rainbow { background-image: linear-gradient(90deg, #ff4d4d, #ffb84d, #fff24d, #4dff88, #4dc3ff, #9b6bff, #ff4dd8, #ff4d4d); }
 .fx-name-star { background-image: linear-gradient(90deg, #ffd24a, #fff7cc, #ffd24a, #ffb000, #ffd24a); filter: drop-shadow(0 0 4px rgba(255, 210, 74, 0.6)); }
 .fx-name-puzzle { background-image: linear-gradient(90deg, #b46bff, #5fd38a, #5aa8ff, #b46bff); }
+.fx-name-survivor { background-image: linear-gradient(90deg, #9aa6b8, #f2f5fa, #5a6b85, #c9d3e3, #9aa6b8); filter: drop-shadow(0 0 4px rgba(150, 175, 210, 0.6)); }
 @keyframes fxSlide { to { background-position: -200% 0; } }
 
 /* ---- chat bubbles ---- */
@@ -69,7 +73,7 @@
 .fx-bubble-gold .dm-msg-time, .fx-bubble-gold .dm-msg-action-link { color: #4a3600 !important; }
 
 @media (prefers-reduced-motion: reduce) {
-    .fx-av.fx-spin::before, .fx-av.fx-pulse::before, .fx-name-fire, .fx-name-rainbow, .fx-name-star, .fx-name-puzzle { animation: none; }
+    .fx-av.fx-spin::before, .fx-av.fx-pulse::before, .fx-name-fire, .fx-name-rainbow, .fx-name-star, .fx-name-puzzle, .fx-name-survivor { animation: none; }
 }
 
 /* ---- more chat bubbles ---- */

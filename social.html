@@ -3349,6 +3349,7 @@
                 <div class="pf-badges" id="friendProfileBadges"></div>
                 <div class="pf-hero-bio" id="friendProfileBio"></div>
                 <div class="pf-hero-facts" id="friendProfileFacts"></div>
+                <div class="pf-hero-facts pf-ranks" id="friendProfileRanks"></div>
             </div>
 
             <div class="modal-actions">
@@ -6962,6 +6963,7 @@ window.removeClanIconPreview = function () {
             // their bio and game stats, drawn as on their own Profile page (profile-card.js)
             document.getElementById("friendProfileBio").textContent = String(profile.bio || "").trim();
             document.getElementById("friendProfileFacts").innerHTML = ProfileCard.facts(profile);
+            ProfileCard.fillRanks(document.getElementById("friendProfileRanks"), profile.uid); // 🎮 their ranks in the games
             const msgBtn = document.getElementById("friendProfileMessageBtn");
             const addBtn = document.getElementById("friendProfileAddBtn");
             const reportBtn = document.getElementById("friendProfileReportBtn");

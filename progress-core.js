@@ -52,7 +52,11 @@
         { id: "weekly", stat: "weekly", icon: "🎡", name: "Weekly Regular", desc: "Enter the weekly giveaway", targets: [1, 2, 4, 8, 12, 25] },
         { id: "secret", stat: "secret", icon: "🎁", name: "Treasure Hunter", desc: "Enter Secret Giveaways", targets: [1, 5, 10, 25, 50, 100] },
         { id: "supporter", stat: "purchases", icon: "🛒", name: "Supporter", desc: "Buy a token pack or a monthly plan payment", targets: [1, 2, 3, 5, 10, 25] },
-        { id: "collector", stat: "items", icon: "🎒", name: "Collector", desc: "Collect different items and styles from chests", targets: [1, 5, 10, 25, 40, 60] }
+        { id: "collector", stat: "items", icon: "🎒", name: "Collector", desc: "Collect different items and styles from chests", targets: [1, 5, 10, 25, 40, 60] },
+        // ⚔️ Warband (2026-12-18): counted from your matches played on the server (warbandRuns) and your ranked seasons
+        { id: "wbWins", stat: "wbWins", icon: "⚔️", name: "Warlord", desc: "Win Warband matches (finish 1st)", targets: [1, 3, 5, 10, 25, 50] },
+        { id: "wbTop4", stat: "wbTop4", icon: "🛡️", name: "Survivor", desc: "Finish Warband matches in the top 4", targets: [1, 5, 10, 25, 50, 100] },
+        { id: "wbRank", stat: "wbRank", icon: "🏔️", name: "Climber", desc: "Reach a Warband ranked tier: 1 Bronze · 2 Silver · 3 Gold · 4 Platinum · 5 Diamond · 6 Champion", targets: [1, 2, 3, 4, 5, 6] }
     ];
     const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
 
@@ -353,6 +357,8 @@
         { id: "b_flame", type: "border", css: "flame", anim: "spin", icon: "🔥", name: "Loyal Flame", rarity: "legendary" },
         { id: "b_patron", type: "border", css: "patron", anim: "spin", icon: "💠", name: "Patron", rarity: "legendary" },
         { id: "b_aura", type: "border", css: "aura", anim: "pulse", icon: "✨", name: "Collector's Aura", rarity: "legendary" },
+        { id: "b_warlord", type: "border", css: "warlord", anim: "spin", icon: "⚔️", name: "Warlord", rarity: "legendary" },
+        { id: "b_summit", type: "border", css: "summit", anim: "pulse", icon: "🏔️", name: "Summit", rarity: "legendary" },
         // name effects
         { id: "n_gold", type: "name", css: "gold", icon: "🥇", name: "Gold Name", rarity: "uncommon", chest: true },
         { id: "n_ice", type: "name", css: "ice", icon: "🧊", name: "Ice Name", rarity: "uncommon", chest: true },
@@ -362,6 +368,7 @@
         { id: "n_helper", type: "name", css: "helper", icon: "💬", name: "Helper Glow", rarity: "legendary" },
         { id: "n_star", type: "name", css: "star", icon: "⭐", name: "Star Name", rarity: "legendary" },
         { id: "n_puzzle", type: "name", css: "puzzle", icon: "🧩", name: "Puzzle Master", rarity: "legendary" },
+        { id: "n_survivor", type: "name", css: "survivor", icon: "🛡️", name: "Survivor's Steel", rarity: "legendary" },
         // chat bubbles
         { id: "c_ocean", type: "bubble", css: "ocean", icon: "🌊", name: "Ocean Bubble", rarity: "common", chest: true },
         { id: "c_rose", type: "bubble", css: "rose", icon: "🌹", name: "Rose Bubble", rarity: "common", chest: true },
@@ -428,7 +435,8 @@
     const ACHIEVEMENT_REWARDS = {
         posts: ["b_scribe"], comments: ["n_helper"], visits: ["b_wanderer"], likesGiven: ["e_hearts"], likesReceived: ["n_star"],
         gamePoints: ["b_arcade", "a_joystick"], champion: ["b_laurel", "a_laurel"], puzzles: ["n_puzzle"], logins: ["b_flame"],
-        weekly: ["a_pass"], secret: ["a_charm"], supporter: ["b_patron"], collector: ["b_aura"], heartSpins: ["b_heartbeat"]
+        weekly: ["a_pass"], secret: ["a_charm"], supporter: ["b_patron"], collector: ["b_aura"], heartSpins: ["b_heartbeat"],
+        wbWins: ["b_warlord"], wbTop4: ["n_survivor"], wbRank: ["b_summit"]
     };
 
     // Reactions: the six everyone has, plus the first four of each emote pack.

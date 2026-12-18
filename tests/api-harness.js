@@ -64,7 +64,7 @@ global.fetch = async (url) => {
     throw new Error("TEST: unexpected network call to " + url);
 };
 
-/* A small in-memory Firestore: doc get/set (merge), collection add/where(==)/
+/* A small in-memory Firestore: doc get/set (merge), collection add/where(==, >)/
    orderBy/limit/get, subcollections, runTransaction with getAll/get/set/update. */
 function memoryFirestore() {
     const data = new Map();
@@ -90,7 +90,7 @@ function memoryFirestore() {
             path: c,
             doc: (id) => docRef(c + "/" + (id || "auto" + (++n))),
             add: async (v) => { const r = docRef(c + "/auto" + (++n)); write(r.path, v); return r; },
-            where: (f, op, v) => { if (op !== "==") throw new Error("TEST: only == is faked"); return colRef(c, [...filters, [f, v]], order, max); },
+            where: (f, op, v) => { if (op !== "==" && op !== ">") throw new Error("TEST: only == and > are faked"); return colRef(c, [...filters, [f, v, op]], order, max); },
             orderBy: (f, dir = "asc") => colRef(c, filters, [f, dir], max),
             limit: (k) => colRef(c, filters, order, k),
             count: () => ({ get: async () => { const r = await colRef(c, filters, order, max).get(); return { data: () => ({ count: r.size }) }; } }),
@@ -98,7 +98,7 @@ function memoryFirestore() {
                 let docs = [...data.keys()].filter(k => k.startsWith(c + "/") && !k.slice(c.length + 1).includes("/")).map(snap);
                 // (a field can be a path into a map: "rank.rp"; ordering by one leaves out documents without it, like Firestore)
                 const field = (d, f) => f.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), d.data());
-                docs = docs.filter(d => filters.every(([f, v]) => field(d, f) === v));
+                docs = docs.filter(d => filters.every(([f, v, op]) => (op === ">" ? typeof field(d, f) === typeof v && field(d, f) > v : field(d, f) === v)));
                 if (order) docs = docs.filter(d => field(d, order[0]) !== undefined).sort((a, b) => (field(a, order[0]) > field(b, order[0]) ? 1 : -1) * (order[1] === "desc" ? -1 : 1));
                 return { docs: docs.slice(0, max), size: Math.min(docs.length, max), empty: !docs.length };
             }
