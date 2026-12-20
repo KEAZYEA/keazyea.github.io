@@ -435,6 +435,180 @@ describe("🏕️ rest stages, 🎁 rewards, 🎒 equipment", () => {
     });
 });
 
+describe("🎯 challenges: three a match, 3 steps each — every step, 1 of 3 rewards", () => {
+    const fs = require("fs"), path = require("path");
+    const pick3 = (tr, not) => units75().filter(u => W.chFits({ tr }, u) && !not.some(n => W.chFits({ tr: n }, u))).map(u => u.key).sort()[0];
+    test("the same three for everyone: 🧑 a faction's kills, 🛡️ a class's, then 🏆 fights won or ⭐ merges — only a faction or class with 8+ units", () => {
+        assert.deepEqual(W.CH_STEPS, { kill: [1, 5, 15], wins: [1, 4, 8], merges: [1, 3, 6] });
+        const f = new Set(), c = new Set(), third = new Set();
+        for (let i = 0; i < 300; i++) {
+            const ch = W.makeChallenges(cat, "s" + i);
+            assert.equal(ch.length, 3);
+            assert.ok(ch[0].id === "kill" && W.TRAITS[ch[0].tr].of === "faction", JSON.stringify(ch));
+            assert.ok(ch[1].id === "kill" && W.TRAITS[ch[1].tr].of === "class", JSON.stringify(ch));
+            assert.ok(["wins", "merges"].includes(ch[2].id) && !ch[2].tr);
+            [ch[0], ch[1]].forEach(x => assert.ok(units75().filter(u => W.chFits(x, u)).length >= W.CH_MIN_UNITS, x.tr));
+            f.add(ch[0].tr); c.add(ch[1].tr); third.add(ch[2].id);
+        }
+        assert.deepEqual([...f].sort(), ["Human", "Mage", "Undead"], "(😈 Demon and 🌟 Elevate have 3 units each: never)");
+        assert.deepEqual([...c].sort(), W.CLASS_KEYS.slice().sort());
+        assert.equal(third.size, 2);
+        assert.deepEqual(W.makeChallenges(cat, "x"), W.makeChallenges(cat, "x"), "the same seed, the same three");
+        const st = match("chal");
+        assert.deepEqual(st.ch, W.makeChallenges(cat, "chal"));
+        st.players.forEach(p => { assert.deepEqual([p.chp, p.chs, p.next, p.later], [[0, 0, 0], [0, 0, 0], 0, []]); }); // (⭐ mg: a bot may have merged already, planning round 1)
+        assert.equal(me(st).mg, 0);
+        assert.deepEqual(W.forPlayer(st).ch, st.ch, "the page sees them");
+        assert.equal(W.chText({ id: "kill", tr: "Human" }), "🧑 Humans defeat enemy units");
+        assert.equal(W.chText({ id: "kill", tr: "Marksman" }), "🏹 Marksmen defeat enemy units");
+        assert.equal(W.chText({ id: "kill", tr: "Undead" }), "💀 Undead defeat enemy units");
+    });
+    test("⚔️ a fight says who took each enemy down: only units — never a 👑 power, a summon or poison", () => {
+        // plain: every unit that falls was taken down by a unit
+        const A = [keyOf(4, 0), keyOf(4, 1), keyOf(4, 2)].map((k, i) => ({ k, s: 3, x: 2 + i, y: 0 })), B = [keyOf(1, 0), keyOf(1, 1)].map((k, i) => ({ k, s: 1, x: 2 + i, y: 0 }));
+        const res = W.fight(cat, A, B, "kills", true, [null, null], null);
+        assert.equal(res.winner, 0);
+        assert.equal(res.kills[0].length, B.length, "both of theirs, by yours");
+        assert.ok(res.kills[0].every(k => A.some(u => u.k === k)));
+        // anything: what each side took down is at most what fell, and only ever its own board's units
+        let fewer = 0;
+        for (let i = 0; i < 120; i++) {
+            const r = W.rng("kf" + i), board = (n) => Array.from({ length: n }, (_, j) => ({ k: units75()[Math.floor(r() * 75)].key, s: 1 + Math.floor(r() * 2), x: j, y: Math.floor(r() * 4) }));
+            const a = board(3 + Math.floor(r() * 4)), b = board(3 + Math.floor(r() * 4));
+            const cm = [{ k: W.CMD_KEYS[i % W.CMD_KEYS.length], lv: 10 }, { k: W.CMD_KEYS[(i * 7) % W.CMD_KEYS.length], lv: 10 }];
+            const x = W.fight(cat, a, b, "kf" + i, true, cm, i % 3 ? null : "mist");
+            const died = [0, 1].map(s => x.events.filter(e => e[1] === "die" && x.start.concat([]).length >= 0 && (x.start.find(f => f.id === e[2]) || { side: -9 }).side === s).length);
+            [0, 1].forEach(s => {
+                const own = s ? b : a;
+                assert.ok(x.kills[s].every(k => own.some(u => u.k === k)), `only its own units: ${x.kills[s]}`);
+                assert.ok(x.kills[s].length <= died[1 - s] + x.events.filter(e => e[1] === "die" && !x.start.find(f => f.id === e[2])).length, "never more than fell");
+            });
+            if (x.kills[0].length + x.kills[1].length < died[0] + died[1]) fewer++;
+        }
+        assert.ok(fewer > 0, "a 👑 power or ☠️ poison took some down — not counted");
+    });
+    test("counting: only the challenge's faction or class; every step reached gives 1 of 3 — waiting behind any other", () => {
+        const st = match("chal3"); st.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Guardian" }, { id: "wins" }];
+        const p = me(st); p.offer = null; p.later = [];
+        const human = pick3("Human", ["Guardian"]), guard = pick3("Guardian", ["Human"]), other = units75().find(u => !W.chFits({ tr: "Human" }, u) && !W.chFits({ tr: "Guardian" }, u)).key;
+        W.chAdvance(cat, st, p, [other, other], false);
+        assert.deepEqual([p.chp, p.chs, p.offer], [[0, 0, 0], [0, 0, 0], null], "someone else's kills: nothing");
+        W.chAdvance(cat, st, p, [human], true);
+        assert.deepEqual([p.chp, p.chs], [[1, 0, 1], [1, 0, 1]]);
+        assert.deepEqual([p.offer.ch, p.offer.step, p.later.map(o => [o.ch, o.step])], [0, 1, [[2, 1]]], "two steps: the first now, the next after it");
+        W.chAdvance(cat, st, p, [human, human, human, human, guard], false);
+        assert.deepEqual([p.chp, p.chs], [[5, 1, 1], [2, 1, 1]]);
+        assert.deepEqual(p.later.map(o => [o.ch, o.step]), [[2, 1], [0, 2], [1, 1]]);
+        // taking one: the next comes up
+        const items = p.items.length; W.takeOffer(st, p, 0);
+        assert.equal(p.items.length, items + 1);
+        assert.deepEqual([p.offer.ch, p.offer.step, p.later.length], [2, 1, 2]);
+        W.planAction(cat, st, 0, { t: "pick", i: 2 });
+        assert.equal(p.next, 4, "💰 +4 next round");
+        assert.deepEqual([p.offer.ch, p.offer.step], [0, 2]);
+        // all the way: 15, then nothing more
+        W.chAdvance(cat, st, p, Array(30).fill(human), false);
+        assert.deepEqual([p.chp[0], p.chs[0]], [35, 3]);
+        const waiting = 1 + p.later.length;
+        W.chAdvance(cat, st, p, Array(30).fill(human), false);
+        assert.equal(1 + p.later.length, waiting, "no fourth step");
+        // the round that ends the match: nothing counted, no reward (there's no next round to pick it in)
+        const end = match("chEnd"); end.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Guardian" }, { id: "wins" }];
+        const big = units75().filter(u => u.cost >= 4).map(u => u.key).sort().slice(0, 5);
+        me(end).board = big.map((k, i) => ({ k, s: 3, x: i, y: 0 })); me(end).level = 6;
+        end.players.forEach(q => { if (q.id) { q.hp = 1; q.board = []; } });
+        W.endRound(cat, end);
+        assert.equal(end.over, true);
+        assert.equal(me(end).place, 1);
+        assert.deepEqual([me(end).chp, me(end).chs, me(end).offer], [[0, 0, 0], [0, 0, 0], null], "the last round's win: not counted");
+        // a match from before challenges: none
+        const old = match("old"); delete old.ch; old.players.forEach(q => { delete q.chp; delete q.chs; delete q.later; delete q.mg; delete q.next; });
+        for (let i = 0; i < 2; i++) W.endRound(cat, old);
+        assert.equal(old.round, 3); assert.equal(me(old).offer, null);
+    });
+    test("🎁 a step's three: 🎒 equipment, a troop or hero of that faction or class (💰1–2, then 3, then 4–5), and 💰 next round / ⬆️ XP / 👥 room", () => {
+        const st = match("chal4"); st.ch = [{ id: "kill", tr: "Mage" }, { id: "kill", tr: "Assassin" }, { id: "merges" }];
+        const p = me(st), costs = { 1: [1, 2], 2: [3], 3: [4, 5] }, thirds = { 1: new Set(), 2: new Set(), 3: new Set() };
+        for (let n = 0; n < 60; n++) {
+            st.rk = "rk" + n;
+            [0, 1, 2].forEach(i => [1, 2, 3].forEach(step => {
+                const o = W.chOffer(cat, st, p, i, step);
+                assert.deepEqual([o.ch, o.step, o.list.length], [i, step, 3]);
+                assert.ok(o.list[0].t === "item" && W.ITEMS[o.list[0].it]);
+                const u = cat[o.list[1].k];
+                assert.ok(o.list[1].t === "unit" && costs[step].includes(u.cost) && !u.dummy, JSON.stringify(o.list[1]));
+                if (i < 2) assert.ok(W.chFits(st.ch[i], u), `${u.key} is a ${st.ch[i].tr}`);
+                const t = o.list[2]; thirds[step].add(t.t + (t.n || ""));
+                assert.deepEqual(W.chOffer(cat, st, p, i, step), o, "the same every time");
+            }));
+        }
+        assert.deepEqual([...thirds[1]], ["next4"]);
+        assert.deepEqual([...thirds[2]].sort(), ["next7", "xp8"]);
+        assert.deepEqual([...thirds[3]].sort(), ["next12", "slot"]);
+        p.extra = W.EXTRA_MAX;
+        for (let n = 0; n < 40; n++) { st.rk = "x" + n; assert.equal(W.chOffer(cat, st, p, 0, 3).list[2].t, "next", "👥 never past the most room"); }
+    });
+    test("💰 next round: paid as it starts, once; ⭐ merges counted as they're made (not a 🎯 dummy's)", () => {
+        const a = match("nx"), b = match("nx");
+        me(b).next = 5;
+        W.endRound(cat, a); W.endRound(cat, b);
+        assert.equal(me(b).gold - me(a).gold, 5);
+        assert.equal(me(b).next, 0);
+        const st = match("mg"), p = me(st), k = keyOf(1, 0);
+        p.gold = 50; p.shop = [k, k, k]; p.locked = true; p.bench = p.bench.map(() => null); p.board = []; // (🔒 locked: the shop doesn't change with each buy)
+        [0, 1, 2].forEach(i => W.planAction(cat, st, 0, { t: "buy", i }));
+        assert.equal(p.mg, 1, "★2: one merge");
+        // a full bench: the third copy merges as it's bought
+        const st2 = match("mg2"), q = me(st2), k2 = keyOf(1, 1);
+        q.gold = 50; q.bench = q.bench.map((x, i) => ({ k: keyOf(2, i % 3), s: 1 })); q.bench[0] = { k: k2, s: 1 }; q.bench[1] = { k: k2, s: 1 };
+        q.bench = q.bench.slice(0, W.benchSize(q.level)).concat(q.bench.slice(W.benchSize(q.level)).map(() => null));
+        q.shop = [k2]; W.planAction(cat, st2, 0, { t: "buy", i: 0 });
+        assert.equal(q.mg, 1);
+        const dum = Object.values(cat).find(u => u.dummy).key;
+        p.bench = p.bench.map(() => null); p.bench[0] = { k: dum, s: 1 }; p.bench[1] = { k: dum, s: 1 }; p.bench[2] = { k: dum, s: 1 };
+        W.mergeAll(p);
+        assert.equal(p.mg, 1, "a dummy merge doesn't count");
+    });
+    test("a whole match: 🏆 your wins and your units' kills counted every round (a copy of someone fights for nobody); 🤖 bots take every reward waiting", () => {
+        for (let m = 0; m < 6; m++) {
+            const st = match("whole" + m, { skill: 0.6 }); st.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Brawler" }, { id: "wins" }];
+            st.players[0].bot = { skill: 0.6, style: "Human" }; W.botPlan(cat, st, 0); // (you play like a bot here)
+            const want = st.players.map(() => [0, 0, 0]);
+            for (let g = 0; g < 40 && !st.over; g++) {
+                const r = W.endRound(cat, st);
+                if (st.over) break;
+                const add = (pid, kills, won) => { if (!st.players[pid].alive) return; want[pid][0] += kills.filter(k => W.chFits(st.ch[0], cat[k])).length; want[pid][1] += kills.filter(k => W.chFits(st.ch[1], cat[k])).length; want[pid][2] += won ? 1 : 0; };
+                r.results.forEach(x => {
+                    const f = W.fight(cat, x.boards[0], x.boards[1], x.seed, false, x.cmds, st.mode);
+                    add(x.a, f.kills[0], f.winner === 0);
+                    if (!x.camp && !x.ghost) add(x.b, f.kills[1], f.winner === 1);
+                });
+                st.players.filter(p => p.alive).forEach(p => assert.deepEqual(p.chp, want[p.id], `round ${st.round - 1}, player ${p.id}`));
+                st.players.filter(p => p.alive && p.id).forEach(p => assert.ok(!p.offer && !p.later.length, "🤖 every reward taken")); // (bots plan as the round starts)
+                W.botPlan(cat, st, 0);
+            }
+        }
+    });
+    test("📄 the page: 👑 🎲 🎯 in a panel at the bottom, a sheet with everyone's steps; the step's reward sheet; ✕ red in the corner; 👑 anyone's commander; swipes on units scroll", () => {
+        const html = fs.readFileSync(path.join(__dirname, "..", "warband.html"), "utf8");
+        assert.match(html, /const PLAN_PARTS = \["top", "players", "vs", "board", "traits", "bench", "items", "info", "shop", "mbar"\]/, "the panel last: under ⚔️ Fight!");
+        assert.match(html, /function mbarHtml\(\)[\s\S]*?data-do="mycmd" id="cmdChip"[\s\S]*?data-do="modeinfo" id="modeChip"[\s\S]*?W\.CH_STEPS\[c\.id\]/);
+        assert.match(html, /const acts = document\.querySelectorAll\("#app \.acts, #app \.mbar"\)/, "the board fits everything down to the panel");
+        assert.match(html, /function chalSheet\(\)[\s\S]*?Rivals: /);
+        assert.match(html, /if \(d === "chal"\) return chalSheet\(\);/);
+        assert.match(html, /🎯 Step \$\{p\.offer\.step\} of 3 — pick 1 of 3/);
+        assert.match(html, /if \(o\.t === "next"\) return \{[^\n]*gold next round/);
+        assert.match(html, /<div class="sheet-box"><button class="x-btn" data-do="close" id="sheetX"/);
+        assert.match(html, /id="pageX"/); assert.match(html, /id="startX"/);
+        assert.match(html, /\.x-btn \{[^}]*background: #e5394d/);
+        assert.match(html, /\.u \{[^}]*touch-action: manipulation;/);
+        assert.match(html, /#board \.u, #bench \.u \{ touch-action: none; \}/);
+        assert.match(html, /\.cmd-model \.w3-canvas, \.cx-model \.w3-canvas \{ touch-action: pan-y; \}/);
+        assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k\)[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k\);/);
+        assert.match(html, /const BUILD = 5;/);
+    });
+});
+
 describe("⚔️ the fight", () => {
     const strong = () => [{ k: keyOf(5, 0), s: 3, x: 3, y: 0 }, { k: keyOf(5, 1), s: 3, x: 2, y: 0 }];
     const weak = () => [{ k: keyOf(1, 0), s: 1, x: 3, y: 0 }];
@@ -1240,6 +1414,30 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         // the same round again: refused
         const twice = await act({ action: "wbRound", runId: start.body.runId, round: 1, actions: [] });
         assert.equal(twice.status, 409);
+    });
+    test("🎯 challenges on the server: a step reached as the round's played, then its 🎁 reward picked — a move the server takes", async () => {
+        const start = await act({ action: "wbStart" }), id = start.body.runId;
+        assert.equal(start.body.match.ch.length, 3, "the page sees the three");
+        const doc = db._data.get("warbandRuns/" + id), st0 = JSON.parse(doc.state);
+        st0.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Guardian" }, { id: "merges" }];
+        st0.players[0].hp = 999; st0.players[0].mg = 1; // (⭐ a merge made: step 1 of the third)
+        db._data.set("warbandRuns/" + id, { ...doc, state: JSON.stringify(st0) });
+        let r = await act({ action: "wbRound", runId: id, round: 1, actions: [] });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        const p = r.body.match.players[0];
+        assert.deepEqual([p.chp[2], p.chs[2]], [1, 1]);
+        assert.deepEqual([p.offer.ch, p.offer.step, p.offer.list.length], [2, 1, 3]);
+        const it = p.offer.list[0].it;
+        r = await act({ action: "wbRound", runId: id, round: 2, actions: [{ t: "pick", i: 0 }] });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        const saved = JSON.parse(db._data.get("warbandRuns/" + id).state).players[0];
+        assert.ok(saved.items.includes(it), "🎒 the piece picked is in your bag");
+        assert.ok(!saved.offer || saved.offer.ch !== 2 || saved.offer.step !== 1, "and that reward's gone");
+        // a pick with nothing to pick: refused
+        const st2 = JSON.parse(db._data.get("warbandRuns/" + id).state); st2.players[0].offer = null; st2.players[0].later = [];
+        db._data.set("warbandRuns/" + id, { ...db._data.get("warbandRuns/" + id), state: JSON.stringify(st2) });
+        r = await act({ action: "wbRound", runId: id, round: r.body.match.round, actions: [{ t: "pick", i: 0 }] });
+        assert.equal(r.status, 400);
     });
     test("🔒 lock is a move the server takes: the next round has the same shop", async () => {
         const start = await act({ action: "wbStart" });

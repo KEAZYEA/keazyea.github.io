@@ -63,7 +63,8 @@
         .base { position: absolute; left: 10%; right: 10%; bottom: 12%; height: 30%; border-radius: 50%; border: 2px solid var(--c, var(--common)); background: radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.3)); }
         .enemy .base, .foe .base { border-style: dashed; }
         .fig { position: absolute; left: 50%; bottom: 24%; width: calc(var(--cell) - 2px); height: calc(var(--cell) - 2px); margin-left: calc((var(--cell) - 2px) / -2); transform: rotateX(calc(var(--tilt) * -1)); transform-origin: 50% 100%; transform-style: preserve-3d; }
-        .u { position: relative; width: 100%; height: 100%; border-radius: 10px; border: 2px solid var(--c, var(--common)); background: #241f40; overflow: hidden; cursor: pointer; touch-action: none; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5); }
+        .u { position: relative; width: 100%; height: 100%; border-radius: 10px; border: 2px solid var(--c, var(--common)); background: #241f40; overflow: hidden; cursor: pointer; touch-action: manipulation; box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5); }
+        #board .u, #bench .u { touch-action: none; } /* (only these are dragged — a swipe on a unit anywhere else scrolls the page: the troop book, a sheet) */
         .u img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
         .u .st { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: .55rem; line-height: 1; padding: 1px 0; color: #ffe27a; background: rgba(0, 0, 0, 0.55); letter-spacing: -1px; }
         .u.sel { box-shadow: 0 0 0 2px #fff, 0 0 14px var(--c); }
@@ -102,6 +103,7 @@
         /* ✕ delete: only while the mouse is over one of your units (a computer) — in its own top corner, so it never
            covers another; on a phone (no hovering) it's 🗑️ Delete in a tapped unit's card, or drag it onto the shop */
         .del { display: none; position: absolute; left: -6px; top: -7px; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: #e0304a; color: #fff; font-size: .62rem; font-weight: 900; line-height: 1; cursor: pointer; z-index: 8; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+        body.tiny .trb { right: -7px; top: -6px; height: 13px; font-size: .44rem; line-height: 11px; padding: 0 1px; } body.tiny .del { width: 15px; height: 15px; left: -8px; top: -6px; font-size: .5rem; border-width: 1px; }
         @media (hover: hover) and (pointer: fine) {
             .cell.mine:hover .del, .slot:hover .del { display: block; }
             .cell.mine:hover .tal { display: none; }
@@ -229,7 +231,10 @@
         .cmd .lvup { position: absolute; top: 4px; right: 6px; animation: pickGlow 1.4s ease-in-out infinite; border-radius: 50%; }
         .cmd.up { border-color: #6fe39a; }
         .cmd.locked { opacity: .62; } .cmd.locked .ci { filter: grayscale(1) brightness(.7); } .cmd .how { font-size: .62rem; color: #ffb8a0; font-weight: 800; }
-        .big.up { background: linear-gradient(180deg, #6fe39a, #2e9a5a); color: #0d2414; border-color: transparent; margin-top: 6px; } .big.up:disabled { opacity: .45; cursor: default; }
+        .big.up { background: linear-gradient(180deg, #6fe39a, #2e9a5a); color: #0d2414; border-color: transparent; margin-top: 6px; } .big.up:disabled { background: #3a3550; color: #a29cc0; border-color: var(--line); cursor: default; } /* (greyed: not enough yet) */
+        #cmdCost .need { white-space: nowrap; color: #ff9c9c; } #cmdCost .need.ok { color: #8cff9c; }
+        .big.again { background: linear-gradient(180deg, #4fe0a0, #1f9a68); border-color: transparent; color: #06261a; } /* ▶ play again: green (🚪 Exit is red) */
+        .big.exit { background: linear-gradient(180deg, #ff5a6a, #c8243a); border-color: transparent; color: #fff; }
         /* 🛣️ the Glory Road: a track up the middle — tier banners across it, a reward card each side in turn, gold as far as you've come */
         .gr-hero { display: flex; gap: 12px; align-items: center; padding: 12px 14px; margin-bottom: 10px; border-radius: 18px; background: radial-gradient(130% 160% at 0% 0%, color-mix(in srgb, var(--tc) 35%, #1c1836), #16122b 70%); border: 1.5px solid color-mix(in srgb, var(--tc) 60%, transparent); text-align: left; }
         .gr-hero .tb { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5)); } .gr-hero .gh { flex: 1; min-width: 0; }
@@ -278,13 +283,38 @@
         .rw { padding: 8px 10px; border-radius: 12px; background: rgba(255, 210, 74, 0.1); border: 1px solid rgba(255, 210, 74, 0.4); }
         .sheet-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
         .sheet-bg[hidden] { display: none; }
-        .sheet { width: 100%; max-width: 480px; max-height: 82vh; overflow-y: auto; padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 20px 20px 0 0; background: #1c1836; border-top: 1px solid var(--line); }
-        .sheet h2 { margin: 0 0 8px; font-size: 1.1rem; }
+        .sheet { width: 100%; max-width: 480px; max-height: 82vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 20px 20px 0 0; background: #1c1836; border-top: 1px solid var(--line); }
+        .sheet h2 { margin: 0 0 8px; padding-right: 40px; font-size: 1.1rem; }
+        /* ✕ red, in the corner: close a sheet, leave a page */
+        .sheet-box { position: relative; width: 100%; max-width: 480px; }
+        .x-btn { width: 34px; height: 34px; flex-shrink: 0; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.85); background: #e5394d; color: #fff; font-size: 1rem; font-weight: 900; line-height: 1; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+        .x-btn:active { transform: scale(.92); }
+        .sheet-box > .x-btn { position: absolute; top: 8px; right: 10px; z-index: 5; }
+        .screen.start .x-btn { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 10px; z-index: 5; }
+        /* 🎯 the bottom panel: your 👑 commander, the 🎲 mode and the 🎯 challenges — big, under ⚔️ Fight! */
+        .mbar { display: flex; gap: 4px; align-items: stretch; padding: 4px; border-radius: 16px; background: linear-gradient(180deg, rgba(255, 210, 74, 0.1), rgba(150, 100, 255, 0.12)); border: 1px solid rgba(255, 210, 74, 0.45); }
+        .mbar .chal { display: flex; gap: 5px; flex: 3 1 0; min-width: 0; }
+        .mb-t { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 3px 2px 2px; border-radius: 12px; border: 1px solid var(--line); background: rgba(13, 11, 26, 0.75); cursor: pointer; text-align: center; line-height: 1.1; }
+        .mb-t .mi { font-size: 1.2rem; line-height: 1.1; } .mb-t .l1 { display: inline-flex; align-items: center; gap: 3px; }
+        .mb-t b { font-size: .86rem; font-weight: 900; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        .mb-t small { font-size: .58rem; font-weight: 800; color: var(--dim); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        .mb-cmd { flex-grow: 1.35; border-color: rgba(255, 210, 74, 0.7); } .mb-mode { flex-grow: 1.2; } .mb-cmd .face, .mb-cmd .emo { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 2px solid #ffd24a; font-size: 1.2rem; display: inline-flex; align-items: center; justify-content: center; }
+        .mb-mode { border-color: rgba(180, 140, 255, 0.7); background: rgba(150, 100, 255, 0.2); }
+        .mb-mode b { white-space: normal; font-size: .74rem; line-height: 1.05; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* (a long name — Training Dummies — on two lines) */
+        .mb-ch { border-color: rgba(255, 140, 90, 0.6); background: rgba(255, 120, 70, 0.14); }
+        .mb-ch.done { border-color: rgba(111, 227, 154, 0.7); background: rgba(111, 227, 154, 0.15); }
+        .mb-ch .pips { display: inline-flex; gap: 3px; } .mb-ch .pips i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); } .mb-ch .pips i.on { background: #ffd24a; }
+        body.compact .mbar { padding: 3px; } body.compact .mb-mode b { font-size: .66rem; line-height: 1; } body.compact .mb-t { padding: 2px 2px 1px; } body.compact .mb-t .mi { font-size: 1.05rem; } body.compact .mb-cmd .face, body.compact .mb-cmd .emo { width: 22px; height: 22px; }
+        .ch-row { padding: 9px 10px; margin-bottom: 7px; border-radius: 13px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+        .ch-row > b { display: block; font-size: .86rem; } .ch-row .stp { display: flex; gap: 6px; margin: 5px 0 4px; font-size: .74rem; font-weight: 800; }
+        .ch-row .stp span { padding: 1px 7px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); color: var(--dim); } .ch-row .stp span.on { background: rgba(255, 210, 74, 0.2); color: #ffd24a; }
+        .ch-row small { display: block; color: var(--dim); font-size: .74rem; line-height: 1.4; }
+        .pl-cmd { margin: 4px 0 8px; } .pl-cmd .cmd-model { width: min(46%, 170px); }
         .sheet p, .sheet li { color: var(--dim); font-size: .84rem; line-height: 1.45; }
         .sheet .mini { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
         .sheet .mini .u { width: 40px; height: 40px; }
         /* ❓ How to play */
-        .hp-tabs { position: sticky; top: -16px; z-index: 2; margin: 0 -14px 10px; padding: 8px 14px; background: #1c1836; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .hp-tabs { position: sticky; top: -16px; z-index: 2; margin: 0 -14px 10px; padding: 8px 54px 8px 14px; background: #1c1836; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
         .hp-tabs::-webkit-scrollbar { display: none; } .hp-tabs .cx-tab { flex-shrink: 0; }
         .hp-panel { display: none; } .hp-panel.on { display: block; animation: hpIn .18s ease-out; }
         @keyframes hpIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -323,6 +353,7 @@
         body.compact .traits { min-height: 22px; padding: 1px 2px; } body.compact .money { font-size: .76rem; padding: 2px 8px; } body.compact .slots, body.compact .tr { font-size: .6rem; }
         body.compact .bench { padding: 3px; gap: 2px; }
         body.compact .info { min-height: 0; padding: 4px 8px; font-size: .66rem; } body.compact .info .grow { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        body.compact:not(.wide) .info.idle .grow { -webkit-line-clamp: 1; } /* (a phone: the hint on one line — the 🎯 panel needs the room) */
         body.compact .card { min-height: 0; padding: 3px 2px 3px; } body.compact .card img { aspect-ratio: 4 / 3; max-height: 34px; } /* (a short screen: the shop's pictures no taller than this, however few cards — 4 or 5 cards are wide) */ body.compact .card .nm { font-size: .54rem; }
         body.compact .acts button { padding: 5px 4px; font-size: .76rem; } body.compact .acts .lock { padding: 5px 8px; }
         @media (max-width: 370px) { :root { --cell: 42px; } }
@@ -351,6 +382,7 @@
         .w3-stage { position: relative; flex: 1 1 auto; min-height: 220px; border-radius: 14px; overflow: hidden; background: #120e22; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
         .w3-host { position: relative; }
         .w3-canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: grab; }
+        .cmd-model .w3-canvas, .cx-model .w3-canvas { touch-action: pan-y; } /* (a model on its stand turns side to side — up and down scrolls) */
         .w3-ov { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
         .w3-bar { position: absolute; left: 0; top: 0; width: 36px; height: 5px; margin: -9px 0 0 -18px; border-radius: 3px; background: rgba(0, 0, 0, 0.7); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5); will-change: transform; }
         .w3-bar b { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 3px; background: #6fe39a; transition: width .15s; }
@@ -397,7 +429,7 @@
 <body>
 <div class="rotate" id="rotate" role="alert"><div><span class="rot-ic">📱</span><b>Turn your phone upright</b><small>Warband is played with your phone standing up</small></div></div>
 <div id="app"><div class="screen"><p>Loading Warband…</p></div></div>
-<div class="sheet-bg" id="sheetBg" hidden><div class="sheet" id="sheet"></div></div>
+<div class="sheet-bg" id="sheetBg" hidden><div class="sheet-box"><button class="x-btn" data-do="close" id="sheetX" aria-label="Close" title="Close">✕</button><div class="sheet" id="sheet"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="warband-core.js"></script>
 <script src="warband3d.js"></script>
@@ -409,7 +441,7 @@
     // 🔄 after an update a browser can keep an old copy of warband-core.js for a while (and the Games page fetches it ahead
     // of time): too old for this page → fresh copies, then once more (tried in the last minute already: it says so, with ↻).
     // BUILD: what this page needs — raise it with warband-core.js's.
-    const BUILD = 4; // (4: 4 players, ❤️ by commander, 🎲 modes)
+    const BUILD = 5; // (4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges)
     if (!W || (W.BUILD | 0) < BUILD || (window.Warband3D && (window.Warband3D.BUILD | 0) < 7)) { // (warband3d.js 5: 👑 faces; 6: 🎯 dummies, ☠️🔥🌀 modes; 7: 👑 powers, 🐺 wolves)
         let tried = 0; try { tried = Number(sessionStorage.getItem("wb_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
@@ -716,7 +748,7 @@
     const cmdNeed = (k) => { const c = meta && meta.cmds[k]; return c && c.lv < W.CMD_MAX ? W.CMD_COST[c.lv - 1] : null; };
     const cmdCanUp = (k) => { const need = cmdNeed(k), c = meta && meta.cmds[k]; return !!(need && c.sh >= need.sh && meta.medals >= need.md); };
     const roadAtFor = (k) => { const x = W.ROAD.find(s => s.r.cmd === k); return x ? x.at : null; };
-    const pageTop = (title) => `<div class="pg-top"><button class="icon-btn" data-do="menu" aria-label="Back">←</button><h1>${title}</h1><span class="medals" id="medals" title="🎖️ Medals — for levelling up commanders">🎖️ ${fmt(meta.medals)}</span></div>`;
+    const pageTop = (title) => `<div class="pg-top"><button class="icon-btn" data-do="menu" aria-label="Back">←</button><h1>${title}</h1><span class="medals" id="medals" title="🎖️ Medals — for levelling up commanders">🎖️ ${fmt(meta.medals)}</span><button class="x-btn" data-do="menu" id="pageX" aria-label="Close" title="Close">✕</button></div>`;
     function cmdsHtml() {
         const cards = W.CMD_KEYS.map((k, i) => {
             const C = W.COMMANDERS[k], c = meta.cmds[k], on = meta.pick === k, ty = W.cmdType(k), Y = W.CMD_TYPES[ty];
@@ -731,7 +763,7 @@
     function cmdCard(k, C, c, on) {
             if (!c) { const at = roadAtFor(k); return `<button class="cmd locked" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span><b>${esc(C.name)}</b><small>${cmdKind(k)} · ❤️ ${C.hp}</small><span class="how">🔒 ${at ? `Glory Road 🏆 ${fmt(at)}` : "From chests"}</span></button>`; }
             const need = cmdNeed(k), can = cmdCanUp(k);
-            return `<button class="cmd${on ? " on" : ""}${can ? " up" : ""}" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span>${on ? `<span class="use">👑 Leading</span>` : ""}${can ? `<span class="lvup" title="Ready to level up">⬆️</span>` : ""}<b>${esc(C.name)}</b><small>${cmdKind(k)} · ❤️ ${C.hp} · Lv ${c.lv}</small><span class="sh">${need ? `<i><b style="width:${Math.min(100, Math.round(100 * c.sh / need.sh))}%"></b></i>${c.sh}/${need.sh} shards` : "⭐ Top level"}</span></button>`;
+            return `<button class="cmd${on ? " on" : ""}${can ? " up" : ""}" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span>${on ? `<span class="use">👑 Leading</span>` : ""}${can ? `<span class="lvup" title="Ready to level up">⬆️</span>` : ""}<b>${esc(C.name)}</b><small>${cmdKind(k)} · ❤️ ${C.hp} · Lv ${c.lv}</small><span class="sh">${need ? `<i><b style="width:${Math.min(100, Math.round(100 * c.sh / need.sh))}%"></b></i>${c.sh}/${need.sh} shards · 🎖️ ${fmt(meta.medals)}/${fmt(need.md)}` : "⭐ Top level"}</span></button>`;
     }
     function cmdSheet(k) {
         const C = W.COMMANDERS[k], c = meta.cmds[k], lv = c ? c.lv : 1, need = c ? cmdNeed(k) : null, at = roadAtFor(k);
@@ -742,7 +774,7 @@
             <p id="cmdPerk"><b>${W.TRAITS[C.trait] ? "⭐" : C.icon} ${esc(C.title)}</b>: ${esc(W.cmdText(k, lv))}${c && lv < W.CMD_MAX ? `<br><small>Level ${lv + 1}: ${esc(W.cmdText(k, lv + 1))} · level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</small>` : !c ? `<br><small>Level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</small>` : ""}</p>
             ${!c ? `<p id="cmdLocked">🔒 Not yours yet — ${at ? `reach <b>🏆 ${fmt(at)}</b> on the 🛣️ Glory Road (it comes back every season), or find it in a chest (${chance})` : `find it in a chest (${chance})`}.</p>`
                 : `${meta.pick === k ? `<p id="cmdInUse">👑 Leading you now.</p>` : `<button class="big main" style="width:100%" data-cmdpick="${k}" id="cmdPick">👑 Lead with ${esc(C.name)}</button>`}
-                ${need ? `<p id="cmdCost">⬆️ Level ${lv + 1}: <b>${need.sh} shards</b> (you have ${c.sh}) + <b>🎖️ ${fmt(need.md)}</b> (you have ${fmt(meta.medals)})</p><button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp"${cmdCanUp(k) ? "" : " disabled"}>⬆️ Level up</button>` : `<p id="cmdCost">⭐ At the top level.</p>`}`}`);
+                ${need ? `<p id="cmdCost">⬆️ Level ${lv + 1} needs: <span class="need${c.sh >= need.sh ? " ok" : ""}">${c.sh >= need.sh ? "✅" : "🧩"} <b>${c.sh}/${need.sh}</b> shards</span> + <span class="need${meta.medals >= need.md ? " ok" : ""}">${meta.medals >= need.md ? "✅" : "🎖️"} <b>${fmt(meta.medals)}/${fmt(need.md)}</b> medals</span></p>${cmdCanUp(k) ? `<button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp">⬆️ Level up to ${lv + 1}</button>` : `<button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp" disabled>🔒 Level up — ${[c.sh < need.sh ? `${need.sh - c.sh} more shard${need.sh - c.sh === 1 ? "" : "s"}` : "", meta.medals < need.md ? `🎖️ ${fmt(need.md - meta.medals)} more` : ""].filter(Boolean).join(" and ")} needed</button>`}` : `<p id="cmdCost">⭐ At the top level.</p>`}`}`);
         cmdModelStart(k, !c);
     }
     // 👑 a commander turning on its stand (the troop book's viewer) — its face where there's no 3D
@@ -808,7 +840,7 @@
     function topHtml() {
         const p = me(), need = W.XP_TO_NEXT[p.level];
         return `<div class="top"><button class="icon-btn" data-do="back" aria-label="Back">←</button>
-            <div class="stats">${p.cmd && W.COMMANDERS[p.cmd.k] ? `<button class="cmd-chip" data-do="mycmd" id="cmdChip" title="👑 Your commander: ${esc(W.COMMANDERS[p.cmd.k].name)}">${face(p.cmd.k)}</button>` : ""}${LOCAL ? "" : `<button class="tier-chip" data-do="board" title="${ranked ? "A trophy match: your trophies move by where you finish" : "⚔️ Practice: no trophies"} — tap for the season's board">${ranked ? "🏆" : "⚔️"} ${fmt(myRp())}</button>`}<span>Round ${match.round}</span>${gameMode() ? `<button class="mode-chip" data-do="modeinfo" id="modeChip" title="🎲 This match: ${esc(gameMode().name)} — tap to read it">${gameMode().icon}<span class="mn"> ${esc(gameMode().name)}</span></button>` : ""}<span id="hpTop" title="Your ❤️ health — a lost fight costs 1 for each enemy still standing">❤️ ${Math.max(0, p.hp)}<span class="hpmax">/${p.maxHp || W.START_HP}</span></span><span class="gold-pill" id="goldTop" title="Your gold — for buying, refreshing and XP">💰 ${p.gold}</span>
+            <div class="stats">${LOCAL ? "" : `<button class="tier-chip" data-do="board" title="${ranked ? "A trophy match: your trophies move by where you finish" : "⚔️ Practice: no trophies"} — tap for the season's board">${ranked ? "🏆" : "⚔️"} ${fmt(myRp())}</button>`}<span>Round ${match.round}</span><span id="hpTop" title="Your ❤️ health — a lost fight costs 1 for each enemy still standing">❤️ ${Math.max(0, p.hp)}<span class="hpmax">/${p.maxHp || W.START_HP}</span></span><span class="gold-pill" id="goldTop" title="Your gold — for buying, refreshing and XP">💰 ${p.gold}</span>
             <span class="xp">Lv ${p.level}${need ? `<i><b style="width:${Math.round(100 * p.xp / need)}%"></b></i>` : " (top)"}</span></div>
             <button class="icon-btn" data-do="forfeit" aria-label="Forfeit this match" title="Forfeit: give up this match (${ORD(W.PLAYERS)}, no reward)">🏳️</button><button class="icon-btn" data-do="codex" aria-label="Troop book: every unit, team bonus and ability">📖</button><button class="icon-btn" data-do="help" aria-label="How to play">?</button></div>`;
     }
@@ -831,8 +863,33 @@
     }
     const traitsLine = (board, cmd) => { const t = W.traitsOf(board.map(u => cat[u.k]), W.cmdTrait(cmd)); return Object.keys(t).filter(k => t[k].tier).map(k => `${W.TRAITS[k].icon} ${W.TRAITS[k].name}`).join(" · ") || "No team bonuses"; };
     // who you'll fight, and their board (as they'll stand facing you)
+    /* 🎯 this match's three challenges: how far to the next step, and the steps reached (●) — tap for all of it */
+    const chIcon = (c) => (c.id === "kill" ? (W.TRAITS[c.tr] || {}).icon || "⚔️" : c.id === "wins" ? "🏆" : "⭐");
+    const chList = () => (match && Array.isArray(match.ch) ? match.ch.filter(c => W.CH_STEPS[c.id]) : []);
+    const chShort = (c) => (c.id === "kill" ? ({ Undead: "Undead", Marksman: "Marksmen", Support: "Support" })[c.tr] || W.TRAITS[c.tr].name + "s" : c.id === "wins" ? "Wins" : "Merges"); // (short: it fits the tile — tap for "…defeat enemy units")
+    // the bottom panel: 👑 your commander (tap: what it does), 🎲 the mode (tap: its rules), 🎯 the three challenges (tap: every step)
+    function mbarHtml() {
+        const p = me(), C = p.cmd && W.COMMANDERS[p.cmd.k] ? W.COMMANDERS[p.cmd.k] : null, M = gameMode(), list = chList();
+        if (!C && !M && !list.length) return "";
+        const cmd = C ? `<button class="mb-t mb-cmd" data-do="mycmd" id="cmdChip" title="👑 Your commander: ${esc(C.name)} — tap for what it does"><span class="l1">${face(p.cmd.k)}<b>${esc(C.name.split(" ").pop())}</b></span><small>👑 Lv ${p.cmd.lv}</small></button>` : "";
+        const md = M ? `<button class="mb-t mb-mode" data-do="modeinfo" id="modeChip" title="🎲 This match: ${esc(M.name)} — tap for its rules"><span class="mi">${M.icon}</span><b>${esc(M.name)}</b><small>🎲 Mode</small></button>` : "";
+        const ch = list.length ? `<div class="chal" id="chal">${list.map((c, i) => {
+            const S = W.CH_STEPS[c.id], s = (p.chs || [])[i] || 0, n = (p.chp || [])[i] || 0, done = s >= S.length;
+            return `<button class="mb-t mb-ch ch${done ? " done" : ""}" data-do="chal" id="ch-${i}" title="🎯 ${esc(W.chText(c))}"><span class="l1"><span class="mi">${chIcon(c)}</span><b>${done ? "✅" : `${Math.min(n, S[s])}/${S[s]}`}</b></span><span class="pips">${S.map((x, j) => `<i${j < s ? ' class="on"' : ""}></i>`).join("")}</span><small>${esc(chShort(c))}</small></button>`;
+        }).join("")}</div>` : "";
+        return `<div class="mbar" id="mbar">${cmd}${md}${ch}</div>`;
+    }
+    function chalSheet() {
+        const p = me(), list = chList(); if (!list.length) return;
+        const rivals = match.players.filter(q => q.id !== 0 && q.alive);
+        sheet(`<h2>🎯 Challenges</h2><p><small>The same three for everyone in this match — your rivals race them too. Each in 3 steps: every step reached, you <b>pick 1 of 3 rewards</b> next round — 🎒 equipment, a troop or hero (of that faction or class, dearer each step), or 💰 gold next round, ⬆️ XP or 👥 room for one more.</small></p>
+            <div id="chalList">${list.map((c, i) => { const S = W.CH_STEPS[c.id], s = (p.chs || [])[i] || 0, n = (p.chp || [])[i] || 0;
+                return `<div class="ch-row" id="chRow-${i}"><b>${esc(W.chText(c))}</b><div class="stp">${S.map((x, j) => `<span${j < s ? ' class="on"' : ""}>${j < s ? "✅" : "🎁"} ${x}</span>`).join("")}</div>
+                <small>${s >= S.length ? "✅ All 3 steps reached!" : `You: <b>${n}</b> of ${S[s]} for step ${s + 1}`}${c.id === "kill" ? ` — counted when one of your ${esc(W.TRAITS[c.tr].name)} units lands the blow that takes an enemy down` : c.id === "wins" ? " — a rest stage's camp counts too" : " — every ★2 or ★3 you make"}${rivals.length ? `<br>Rivals: ${rivals.map(q => `${esc(q.name)} ${(q.chs || [])[i] || 0}/3`).join(" · ")}` : ""}</small></div>`; }).join("")}</div>`);
+    }
     function vsHtml() {
-        const pick = me().offer ? `<button class="pick" data-do="offer">🎁 Pick your reward</button>` : "";
+        const wait = me().offer ? 1 + ((me().later || []).length) : 0;
+        const pick = wait ? `<button class="pick" data-do="offer">🎁 Pick your reward${wait > 1 ? ` (${wait})` : ""}</button>` : "";
         if (match.rest && match.camp) return `<div class="vs">🏕️ Rest stage: ${esc(match.camp.name)}${pick}<small>Win: pick 1 of 3 rewards · lose: 1 of 2 · no ❤️ lost</small></div>`;
         const o = opp();
         if (!o) return pick ? `<div class="vs">${pick}</div>` : "";
@@ -898,7 +955,7 @@
         }).join("")}</div>
         <div class="acts"><button class="lock${p.locked ? " on" : ""}" data-do="lock" aria-pressed="${p.locked}" aria-label="${p.locked ? "Unlock the shop" : "Lock the shop: keep it for the next round"}" title="${p.locked ? "Locked: this shop stays for the next round" : "Lock: keep this shop for the next round"}">${p.locked ? "🔒" : "🔓"}</button><button data-do="reroll" id="rerollBtn"${!(p.free > 0) && p.gold < W.ECON.reroll ? " disabled" : ""}>🔄 Refresh<small>${p.free > 0 ? `Free${p.free > 1 ? ` ×${p.free}` : ""}` : `${W.ECON.reroll} 💰`}</small></button><button data-do="xp" id="xpBtn"${p.gold < W.xpCost(p.cmd) || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>${W.xpCost(p.cmd)} 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
     }
-    const PLAN_PARTS = ["top", "players", "vs", "board", "traits", "bench", "items", "info", "shop"];
+    const PLAN_PARTS = ["top", "players", "vs", "board", "traits", "bench", "items", "info", "shop", "mbar"];
     let partWas = {};
     function render(err) {
         const app = $("app");
@@ -909,7 +966,7 @@
         if (mode === "error") { app.innerHTML = `<div class="screen"><h1>⚔️ Warband</h1><p>Couldn't load your match: ${esc(err || "")}</p><button class="big main" data-do="retry">Try again</button><button class="big" data-do="back">← Back</button></div>`; return; }
         if (mode === "signin") { app.innerHTML = `<div class="screen"><h1>⚔️ Warband</h1><p>Sign in to play — every match is played on our server, so nobody can fake a win.</p><button class="big" data-do="back">← Back</button></div>`; return; }
         if (mode === "start") {
-            app.innerHTML = `<div class="screen start"><h1>⚔️ Warband</h1><p class="tagline">You and 3 rivals — buy, merge, fight. Last one standing wins.</p>
+            app.innerHTML = `<div class="screen start"><button class="x-btn" data-do="back" id="startX" aria-label="Leave Warband" title="Leave Warband">✕</button><h1>⚔️ Warband</h1><p class="tagline">You and 3 rivals — buy, merge, fight. Last one standing wins.</p>
                 ${LOCAL ? `<p class="practice">🧪 Practice on this computer — nothing's saved, no rewards.</p>
                 <button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Play"}</button>` : `${seasonEndedHtml()}${trophyCardHtml()}${cmdCardHtml()}
                 <div class="modes"><button class="big ranked" data-do="ranked" id="trophyBtn"${busy ? " disabled" : ""}>${busy ? "Starting…" : "🏆 Trophy match"}<small>Win trophies · bots for 🏆 ${fmt(myRp())}</small></button><button class="big main" data-do="start" id="practiceBtn"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Practice"}<small>No trophies · easier bots</small></button></div>
@@ -927,7 +984,7 @@
                 ${LOCAL ? "" : rankResultHtml()}
                 ${playersHtml()}
                 ${LOCAL ? "" : `${roadReadyN() ? `<button class="big main" data-do="road" id="roadGo">🛣️ Claim on the Glory Road (${roadReadyN()})</button>` : ""}<button class="big" data-do="board">🏆 Leaders</button>`}
-                <button class="big ${ranked && !LOCAL ? "ranked" : "main"}" data-do="${ranked && !LOCAL ? "ranked" : "start"}">${ranked && !LOCAL ? "🏆 Another trophy match" : "⚔️ Play again"}</button>${LOCAL ? "" : `<button class="big" data-do="menu">🏠 Warband's home (👑 commanders, 🛣️ road)</button>`}<button class="big" data-do="back">← Back</button></div>`;
+                <button class="big again" id="againBtn" data-do="${ranked && !LOCAL ? "ranked" : "start"}">${ranked && !LOCAL ? "🏆 Another trophy match" : "⚔️ Play again"}</button>${LOCAL ? "" : `<button class="big" data-do="menu">🏠 Warband's home (👑 commanders, 🛣️ road)</button>`}<button class="big exit" id="exitBtn" data-do="back">🚪 Exit</button></div>`;
             return;
         }
         if (mode === "cmds" || mode === "road") {
@@ -941,7 +998,7 @@
             // each part of the screen redrawn only if it's changed — buying something doesn't redraw the board
             // (redrawing the whole screen on every tap made taps slow on a phone)
             if (app.dataset.layout !== "plan") { app.innerHTML = PLAN_PARTS.map(id => `<div class="sec" id="sec-${id}"></div>`).join(""); app.dataset.layout = "plan"; partWas = {}; }
-            const parts = { top: topHtml(), players: playersHtml(), vs: vsHtml(), board: boardHtml(), traits: traitsHtml(me().board), bench: benchHtml(), items: itemsHtml(), info: infoHtml(), shop: shopHtml() };
+            const parts = { top: topHtml(), players: playersHtml(), vs: vsHtml(), mbar: mbarHtml(), board: boardHtml(), traits: traitsHtml(me().board), bench: benchHtml(), items: itemsHtml(), info: infoHtml(), shop: shopHtml() };
             PLAN_PARTS.forEach(id => { if (partWas[id] !== parts[id]) { $("sec-" + id).innerHTML = parts[id]; partWas[id] = parts[id]; } });
             $("board").classList.toggle("picking", !!sel && sel.from !== "enemy" && sel.from !== "item");
             fitBoard();
@@ -966,13 +1023,13 @@
     function fitBoard() {
         document.body.classList.toggle("wide", isWide());
         if (mode !== "plan" && mode !== "fight") return;
-        const acts = document.querySelectorAll("#app .acts"), root = document.documentElement, last = acts[acts.length - 1];
+        const acts = document.querySelectorAll("#app .acts, #app .mbar"), root = document.documentElement, last = acts[acts.length - 1];
         if (isWide() && mode === "plan") {
             // the board's column: as wide as what's left of the side column allows, and the screen's height
             document.body.classList.toggle("compact", window.innerHeight < 720);
             const app = $("app"), side = Math.max(300, Math.min(430, window.innerWidth * 0.34)), colW = app.clientWidth - side - 14 - 16;
             const c = Math.max(28, Math.min(96, Math.floor(colW / 7.4), Math.floor((window.innerHeight - 20) / 8.15)));
-            root.style.setProperty("--cell", c + "px"); fitKey = "";
+            root.style.setProperty("--cell", c + "px"); fitKey = ""; document.body.classList.toggle("tiny", c < 38);
             return;
         }
         if (!last) return;
@@ -981,7 +1038,7 @@
         const key = window.innerWidth + "x" + window.innerHeight + ":" + mode;
         if (key === fitKey && last.getBoundingClientRect().bottom + window.scrollY + 10 <= window.innerHeight) return;
         fitKey = key;
-        document.body.classList.toggle("compact", window.innerHeight < 720);
+        document.body.classList.toggle("compact", window.innerHeight < 800); // (a phone: compact below 800 tall — room for the 🎯 panel under ⚔️ Fight!)
         const widest = Math.max(28, Math.min(70, Math.floor((Math.min(window.innerWidth, 640) - 24) / 7)));
         let c = widest;
         for (let i = 0; i < 5; i++) {
@@ -991,6 +1048,7 @@
             if (next === c || (over <= 0 && over > -STAGE_ROWS)) break;
             c = next;
         }
+        document.body.classList.toggle("tiny", c < 38); // (small squares: the 🧑🗡️ badge and the ✕ smaller, so they don't meet)
     }
     let fitT = null;
     window.addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { if (mode === "plan") render(); else document.body.classList.toggle("wide", isWide()); }, 120); });
@@ -1281,6 +1339,7 @@
             ${tile("✋", "Moving units", "Tap a unit, then a square — or drag it. ✕ or drag it onto the shop: gone, with its 💰 back. 👥 2/3 = on the board / how many you can.")}
             ${tile("🔒", "Lock the shop", "It stays for next round — the gaps you bought are filled with new cards.")}
             ${tile("🏕️", "Rest stages — round 3, 7, 11…", `No rival: fight a bot camp, no ❤️ lost. Then 🎁 pick a reward (1 of 3 if you win, 1 of 2 if not): 🎒 equipment, a unit, 👥 room for one more (up to +${W.EXTRA_MAX}), 💰 or ⬆️ XP.`)}
+            ${tile("🎯", "Challenges — three every match", `The same for everyone: a faction's kills, a class's, and 🏆 wins or ⭐ merges. 3 steps each (${W.CH_STEPS.kill.join(" → ")} kills) — every step: 🎁 pick 1 of 3 rewards. Tap 🎯 at the bottom.`)}
             ${tile("🎒", "Equipment", "Tap it in your bag, then one of your units — one each.", book("items", `All ${W.ITEM_KEYS.length} pieces`))}
             ${tile("⏱", "Abilities and ⭐ talents", "Every unit casts its own when its countdown ends; a hero's talent always works. Tap any unit to read it.", book("abilities", "What each ability does"))}
             ${tile("⏩", "No time limit", "A long fight goes into overtime: it plays faster and every blow hits harder till one side falls.")}`;
@@ -1338,11 +1397,13 @@
         if (o.t === "unit") { const c = cat[o.k]; return { art: `<img src="${img(o.k)}" alt="">`, name: c.name, sub: `${c.type === "hero" ? "A hero" : "A troop"} · ${c.cost}💰 · ${FACTION_ICON[c.faction] || ""}${esc(c.faction)} · ${roleText(c)} — to your bench` }; }
         if (o.t === "slot") return { art: `<span class="big">👥</span>`, name: "One more on the board", sub: `Field one more unit than your level (up to +${W.EXTRA_MAX})` };
         if (o.t === "gold") return { art: `<span class="big">💰</span>`, name: `+${o.n} gold`, sub: "Straight away" };
+        if (o.t === "next") return { art: `<span class="big">💰</span>`, name: `+${o.n} gold next round`, sub: "Paid as the next round starts" };
         return { art: `<span class="big">⬆️</span>`, name: `+${o.n} XP`, sub: "Towards your next level" };
     }
     function offerSheet() {
         const p = me(); if (!p.offer || mode !== "plan") return;
-        sheet(`<h2>🎁 ${p.offer.won ? "Camp cleared — pick 1 of 3" : "Pick 1 of 2"}</h2><p><small>${p.offer.won ? "Your reward for beating the camp." : "You didn't beat the camp — still, a reward (win next time for 3 to choose from)."} Tap one to take it.</small></p>
+        const C = p.offer.ch != null ? chList()[p.offer.ch] : null, more = (p.later || []).length;
+        sheet(`<h2 id="offerTitle">${C ? `🎯 Step ${p.offer.step} of 3 — pick 1 of 3` : `🎁 ${p.offer.won ? "Camp cleared — pick 1 of 3" : "Pick 1 of 2"}`}</h2><p><small>${C ? `Challenge: ${esc(W.chText(C))} — ${W.CH_STEPS[C.id][p.offer.step - 1]} reached.` : p.offer.won ? "Your reward for beating the camp." : "You didn't beat the camp — still, a reward (win next time for 3 to choose from)."} Tap one to take it.${more ? ` <b>${more} more after this one.</b>` : ""}</small></p>
             <div class="offers" id="offers">${p.offer.list.map((o, i) => { const L = offerLabel(o); return `<button class="offer" data-pick="${i}">${L.art}<b>${esc(L.name)}</b><small>${L.sub}</small></button>`; }).join("")}</div>`);
     }
     function traitSheet(k) {
@@ -1353,7 +1414,9 @@
     }
     function playerSheet(id) {
         const p = match.players[id];
-        sheet(`<h2>${id === 0 ? "You" : esc(p.name)} · ❤️ ${Math.max(0, p.hp)} · Lv ${p.level}</h2>${p.cmd && W.COMMANDERS[p.cmd.k] ? `<p>👑 ${cmdName(p.cmd)} · Lv ${p.cmd.lv}: ${cmdLine(p.cmd)}</p>` : ""}${p.alive ? `<p>On the board${p.board.length ? "" : ": nobody yet"}</p><div class="mini">${p.board.map(u => unitHtml(u)).join("")}</div><p>${esc(traitsLine(p.board, p.cmd))}</p>` : `<p>Out — finished ${ORD(p.place)}.</p>`}${p.last ? `<p>Last round: ${p.last.won ? "won" : `lost (−${p.last.dmg} ❤️)`}</p>` : ""}`);
+        const K = p.cmd && W.COMMANDERS[p.cmd.k] ? W.COMMANDERS[p.cmd.k] : null;
+        sheet(`<h2>${id === 0 ? "You" : esc(p.name)} · ❤️ ${Math.max(0, p.hp)} · Lv ${p.level}</h2>${K ? `<div class="pl-cmd" id="plCmd">${cmdModelBox(p.cmd.k)}<p><b>👑 ${cmdName(p.cmd)} · Lv ${p.cmd.lv}</b> <small>${cmdKind(p.cmd.k)} · ❤️ ${K.hp}</small><br><b>${W.TRAITS[K.trait] ? "⭐" : K.icon} ${esc(K.title)}</b>: ${esc(W.cmdText(p.cmd.k, p.cmd.lv))}${id === 0 ? "" : `<br><small>${p.cmd.k === (me().cmd || {}).k ? "👑 The same commander as yours — " : ""}It leads them in every fight this match.</small>`}</p></div>` : ""}${p.alive ? `<p>On the board${p.board.length ? "" : ": nobody yet"}</p><div class="mini">${p.board.map(u => unitHtml(u)).join("")}</div><p>${esc(traitsLine(p.board, p.cmd))}</p>` : `<p>Out — finished ${ORD(p.place)}.</p>`}${p.last ? `<p>Last round: ${p.last.won ? "won" : `lost (−${p.last.dmg} ❤️)`}</p>` : ""}`);
+        if (K) cmdModelStart(p.cmd.k);
     }
     function back() {
         if (mode === "fight" && skipFight) skipFight();
@@ -1396,6 +1459,7 @@
             if (d === "menu") { mode = "start"; closeSheet(); window.scrollTo(0, 0); return render(); }
             if (d === "cmds" || d === "road") { if (!meta) return toast("👑 Commanders and the 🛣️ Glory Road aren't on the server yet — try again in a little while."); mode = d; window.scrollTo(0, 0); render(); const h = d === "road" && $("roadHere"); if (h && h.scrollIntoView) h.scrollIntoView({ block: "center" }); return; }
             if (d === "mycmd") return myCmdSheet();
+            if (d === "chal") return chalSheet();
             if (d === "modeinfo") return modeSheet();
             if (d === "skip") return skipFight && skipFight();
             if (d === "board") return boardSheet();
@@ -1421,7 +1485,7 @@
         if (el.closest("[data-cxback]")) return codexSheet({ unit: null });
         const tr = el.closest("[data-trait]"); if (tr) return traitSheet(tr.dataset.trait);
         const bi = el.closest("[data-buyinfo]"); if (bi) { if (bi.disabled) return; closeSheet(); return act({ t: "buy", i: +bi.dataset.buyinfo }); }
-        const pk = el.closest("[data-pick]"); if (pk) { const o = me().offer && me().offer.list[+pk.dataset.pick]; closeSheet(); if (act({ t: "pick", i: +pk.dataset.pick }) && o) toast(o.t === "item" ? `🎒 ${W.ITEMS[o.it].icon} ${W.ITEMS[o.it].name} — tap it, then a unit, to put it on` : o.t === "slot" ? "👥 One more on the board!" : o.t === "unit" ? `🧙 ${cat[o.k].name} joins your bench` : o.t === "gold" ? `💰 +${o.n}` : `⬆️ +${o.n} XP`); else if (me().offer) offerSheet(); return; }
+        const pk = el.closest("[data-pick]"); if (pk) { const o = me().offer && me().offer.list[+pk.dataset.pick]; closeSheet(); if (act({ t: "pick", i: +pk.dataset.pick }) && o) toast(o.t === "item" ? `🎒 ${W.ITEMS[o.it].icon} ${W.ITEMS[o.it].name} — tap it, then a unit, to put it on` : o.t === "slot" ? "👥 One more on the board!" : o.t === "unit" ? `🧙 ${cat[o.k].name} joins your bench` : o.t === "gold" ? `💰 +${o.n}` : o.t === "next" ? `💰 +${o.n} next round` : `⬆️ +${o.n} XP`); if (me().offer) setTimeout(offerSheet, 350); return; }
         const pl = el.closest("[data-pl]"); if (pl && match) return playerSheet(+pl.dataset.pl);
         if (el.closest("#sheetBg") && !el.closest("#sheet")) return closeSheet();
         if (mode !== "plan") return;
