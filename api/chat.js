@@ -98,6 +98,9 @@ const settingsOf = (snap) => {
   return { slowSeconds: Math.max(0, Math.min(MAX_SLOW_SECONDS, slow)), paused: c.paused === true, videosOff: c.videosOff === true };
 };
 
+// (the page knows this one: it shows a ✏️ Set my name button that opens your Profile)
+const NEED_NAME = "Set an in-game name in your profile before you chat.";
+
 async function verifyCaller(admin, req) {
   const header = req.headers.authorization || "";
   const idToken = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -219,6 +222,8 @@ async function send(admin, db, uid, body, now) {
     real.forEach((sec, i) => { if (sec != null) videos[i].video.duration = Math.round(sec * 10) / 10; }); // the true length is what's shown
   }
   const pub = pubSnap.exists ? pubSnap.data() : {};
+  // 🏷️ no name yet: you'd show as "Commander", nobody could find you — the page sends you to your Profile to pick one
+  if (!isAdmin && !(typeof pub.name === "string" && pub.name.trim())) throw new HttpError(403, NEED_NAME);
   const name = (typeof pub.name === "string" && pub.name.trim() ? pub.name.trim() : "Commander").slice(0, 40);
   const avatar = typeof pub.avatar === "string" ? pub.avatar.slice(0, 500) : "";
   let replyTo = null;

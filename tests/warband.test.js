@@ -435,49 +435,52 @@ describe("🏕️ rest stages, 🎁 rewards, 🎒 equipment", () => {
     });
 });
 
-describe("🎯 challenges: three a match, 3 steps each — every step, 1 of 3 rewards", () => {
+describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 1 of 3 rewards", () => {
     const fs = require("fs"), path = require("path");
     const pick3 = (tr, not) => units75().filter(u => W.chFits({ tr }, u) && !not.some(n => W.chFits({ tr: n }, u))).map(u => u.key).sort()[0];
-    test("the same three for everyone: 🧑 a faction's kills, 🛡️ a class's, then 🏆 fights won or ⭐ merges — only a faction or class with 8+ units", () => {
-        assert.deepEqual(W.CH_STEPS, { kill: [1, 5, 15], wins: [1, 4, 8], merges: [1, 3, 6] });
-        const f = new Set(), c = new Set(), third = new Set();
-        for (let i = 0; i < 300; i++) {
-            const ch = W.makeChallenges(cat, "s" + i);
-            assert.equal(ch.length, 3);
-            assert.ok(ch[0].id === "kill" && W.TRAITS[ch[0].tr].of === "faction", JSON.stringify(ch));
-            assert.ok(ch[1].id === "kill" && W.TRAITS[ch[1].tr].of === "class", JSON.stringify(ch));
-            assert.ok(["wins", "merges"].includes(ch[2].id) && !ch[2].tr);
-            [ch[0], ch[1]].forEach(x => assert.ok(units75().filter(u => W.chFits(x, u)).length >= W.CH_MIN_UNITS, x.tr));
-            f.add(ch[0].tr); c.add(ch[1].tr); third.add(ch[2].id);
-        }
-        assert.deepEqual([...f].sort(), ["Human", "Mage", "Undead"], "(😈 Demon and 🌟 Elevate have 3 units each: never)");
-        assert.deepEqual([...c].sort(), W.CLASS_KEYS.slice().sort());
-        assert.equal(third.size, 2);
-        assert.deepEqual(W.makeChallenges(cat, "x"), W.makeChallenges(cat, "x"), "the same seed, the same three");
-        const st = match("chal");
-        assert.deepEqual(st.ch, W.makeChallenges(cat, "chal"));
-        st.players.forEach(p => { assert.deepEqual([p.chp, p.chs, p.next, p.later], [[0, 0, 0], [0, 0, 0], 0, []]); }); // (⭐ mg: a bot may have merged already, planning round 1)
-        assert.equal(me(st).mg, 0);
-        assert.deepEqual(W.forPlayer(st).ch, st.ch, "the page sees them");
-        assert.equal(W.chText({ id: "kill", tr: "Human" }), "🧑 Humans defeat enemy units");
-        assert.equal(W.chText({ id: "kill", tr: "Marksman" }), "🏹 Marksmen defeat enemy units");
-        assert.equal(W.chText({ id: "kill", tr: "Undead" }), "💀 Undead defeat enemy units");
+    const withCmd = (seed, k) => { const st = match(seed, { cmd: { k, lv: 1 } }); const p = me(st); p.offer = null; p.later = []; return st; };
+    const D = (kills, won, s) => ({ kills: kills || [], won: !!won, s: s || {} });
+    test("every commander has its own, fixed: 🚩 a banner's units' kills (or its perk's), ⚔️ what its power does, 💰 📜 what it's about — 3 steps, each further", () => {
+        assert.deepEqual(Object.keys(W.CMD_CH).sort(), W.CMD_KEYS.slice().sort(), "all 29");
+        W.CMD_KEYS.forEach(k => {
+            const c = W.chOf(k);
+            assert.ok(c && c.icon && c.text && c.short, k);
+            assert.equal(c.steps.length, 3, k);
+            assert.ok(c.steps[0] >= 1 && c.steps[0] < c.steps[1] && c.steps[1] < c.steps[2], `${k}: ${c.steps}`);
+            assert.ok(c.steps.every(Number.isInteger), k);
+            assert.equal(c.short.length <= 18, true, `${k}: "${c.short}" fits the tile`);
+            assert.deepEqual(W.chOf(k), c, "the same every time");
+        });
+        const kills = W.CMD_KEYS.filter(k => W.chOf(k).m === "kill");
+        assert.deepEqual(kills, ["rowan", "elowen", "veyla", "brannoc", "abbess", "brakka", "nyx", "sefa"]);
+        kills.forEach(k => assert.equal(W.chOf(k).tr, W.COMMANDERS[k].trait, "its own faction or class"));
+        assert.equal(W.chText(W.chOf("rowan")), "🧑 Humans defeat enemy units");
+        assert.equal(W.chText(W.chOf("elowen")), "🏹 Marksmen defeat enemy units");
+        assert.equal(W.chText(W.chOf("abbess")), "💀 Undead defeat enemy units");
+        assert.equal(W.chOf("rowan").short, "Human kills");
+        assert.deepEqual(["pyra", "hild", "maelis", "morth", "orin", "zeph", "isra", "pell", "cass"].map(k => W.chOf(k).m), ["fire", "block", "heal", "raise", "wolfD", "storm", "frozeK", "pullK", "cryK"]);
+        assert.deepEqual(["tobb", "wick", "oswin", "bess", "durra", "amsel", "twins", "gerrit", "vane", "kazrek", "ilun", "thessaly"].map(k => W.chOf(k).m), ["mg", "rf", "ig", "wins", "eq", "level", "m3", "all", "mark", "all", "stand", "mend"]);
+        assert.ok(W.chOf("amsel").steps[2] <= W.MAX_LEVEL, "a level there is");
+        assert.equal(W.chOf("nobody"), null); assert.equal(W.chOf("toString"), null); assert.equal(W.chOf(undefined), null);
+        // a new match: on, nothing counted yet; and the rivals' commanders bring theirs
+        const st = withCmd("chal", "rowan");
+        assert.equal(st.ch, 1); assert.equal(W.forPlayer(st).ch, 1, "the page sees it");
+        st.players.forEach(p => { assert.deepEqual([p.cq, p.cs, p.next, p.rf, p.m3], [0, 0, 0, 0, 0]); assert.ok(W.chOf(p.cmd.k), "everyone's commander has one"); });
+        assert.equal(me(st).mg, 0); assert.equal(me(st).ig, 0);
     });
     test("⚔️ a fight says who took each enemy down: only units — never a 👑 power, a summon or poison", () => {
-        // plain: every unit that falls was taken down by a unit
         const A = [keyOf(4, 0), keyOf(4, 1), keyOf(4, 2)].map((k, i) => ({ k, s: 3, x: 2 + i, y: 0 })), B = [keyOf(1, 0), keyOf(1, 1)].map((k, i) => ({ k, s: 1, x: 2 + i, y: 0 }));
         const res = W.fight(cat, A, B, "kills", true, [null, null], null);
         assert.equal(res.winner, 0);
         assert.equal(res.kills[0].length, B.length, "both of theirs, by yours");
         assert.ok(res.kills[0].every(k => A.some(u => u.k === k)));
-        // anything: what each side took down is at most what fell, and only ever its own board's units
         let fewer = 0;
         for (let i = 0; i < 120; i++) {
             const r = W.rng("kf" + i), board = (n) => Array.from({ length: n }, (_, j) => ({ k: units75()[Math.floor(r() * 75)].key, s: 1 + Math.floor(r() * 2), x: j, y: Math.floor(r() * 4) }));
             const a = board(3 + Math.floor(r() * 4)), b = board(3 + Math.floor(r() * 4));
             const cm = [{ k: W.CMD_KEYS[i % W.CMD_KEYS.length], lv: 10 }, { k: W.CMD_KEYS[(i * 7) % W.CMD_KEYS.length], lv: 10 }];
             const x = W.fight(cat, a, b, "kf" + i, true, cm, i % 3 ? null : "mist");
-            const died = [0, 1].map(s => x.events.filter(e => e[1] === "die" && x.start.concat([]).length >= 0 && (x.start.find(f => f.id === e[2]) || { side: -9 }).side === s).length);
+            const died = [0, 1].map(s => x.events.filter(e => e[1] === "die" && (x.start.find(f => f.id === e[2]) || { side: -9 }).side === s).length);
             [0, 1].forEach(s => {
                 const own = s ? b : a;
                 assert.ok(x.kills[s].every(k => own.some(u => u.k === k)), `only its own units: ${x.kills[s]}`);
@@ -487,78 +490,158 @@ describe("🎯 challenges: three a match, 3 steps each — every step, 1 of 3 re
         }
         assert.ok(fewer > 0, "a 👑 power or ☠️ poison took some down — not counted");
     });
-    test("counting: only the challenge's faction or class; every step reached gives 1 of 3 — waiting behind any other", () => {
-        const st = match("chal3"); st.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Guardian" }, { id: "wins" }];
-        const p = me(st); p.offer = null; p.later = [];
-        const human = pick3("Human", ["Guardian"]), guard = pick3("Guardian", ["Human"]), other = units75().find(u => !W.chFits({ tr: "Human" }, u) && !W.chFits({ tr: "Guardian" }, u)).key;
-        W.chAdvance(cat, st, p, [other, other], false);
-        assert.deepEqual([p.chp, p.chs, p.offer], [[0, 0, 0], [0, 0, 0], null], "someone else's kills: nothing");
-        W.chAdvance(cat, st, p, [human], true);
-        assert.deepEqual([p.chp, p.chs], [[1, 0, 1], [1, 0, 1]]);
-        assert.deepEqual([p.offer.ch, p.offer.step, p.later.map(o => [o.ch, o.step])], [0, 1, [[2, 1]]], "two steps: the first now, the next after it");
-        W.chAdvance(cat, st, p, [human, human, human, human, guard], false);
-        assert.deepEqual([p.chp, p.chs], [[5, 1, 1], [2, 1, 1]]);
-        assert.deepEqual(p.later.map(o => [o.ch, o.step]), [[2, 1], [0, 2], [1, 1]]);
-        // taking one: the next comes up
+    test("⚔️ a fight counts what each side's commander and units did: 🔥 fireball hits, ⚡ lightning, 🛡️ blocked, 💖 healed, 💀 raised, 🐺 wolf damage, ❄️ 🧲 taken down after, 🎒 🤺 kills, 🌟 standing", () => {
+        const got = {}, rb = (r, n) => Array.from({ length: n }, (_, j) => ({ k: units75()[Math.floor(r() * 75)].key, s: 1 + Math.floor(r() * 2), x: j, y: Math.floor(r() * 4), ...(r() < 0.4 ? { it: W.ITEM_KEYS[Math.floor(r() * W.ITEM_KEYS.length)] } : {}) }));
+        for (let i = 0; i < 260; i++) {
+            const r = W.rng("st" + i), a = rb(r, 3 + Math.floor(r() * 4)), b = rb(r, 3 + Math.floor(r() * 4));
+            const ka = W.CMD_KEYS[i % W.CMD_KEYS.length], kb = W.CMD_KEYS[(i * 11 + 3) % W.CMD_KEYS.length], cm = [{ k: ka, lv: 1 + (i % 10) }, { k: kb, lv: 5 }];
+            const x = W.fight(cat, a, b, "st" + i, true, cm, null), E = x.events, startOf = (id) => x.start.find(f => f.id === id);
+            const F = W.fightStart(cat, a, b, cm);
+            assert.equal(W.fight(cat, a, b, "st" + i, false, cm, null).stats[0].fire, x.stats[0].fire, "recorded or not, the same");
+            [0, 1].forEach(side => {
+                const S = x.stats[side], perk = W.COMMANDERS[cm[side].k].perk, cmdIds = (p) => E.filter(e => e[1] === "cmd" && e[2] === side && e[3] === p).flatMap(e => e[4]);
+                const killedAfter = (ids) => E.filter((e, j) => e[1] === "die" && ids.includes(e[2]) && j && E[j - 1][1] === "hit").length;
+                const killsBy = (ok) => E.filter((e, j) => e[1] === "die" && j && E[j - 1][1] === "hit" && E[j - 1][3] === e[2] && (() => { const f = startOf(E[j - 1][2]); return f && f.side === side && ok(f); })()).length;
+                assert.equal(S.fire, perk === "fireball" ? cmdIds("fireball").length : 0);
+                assert.equal(S.storm, perk === "storm" ? cmdIds("storm").length : 0);
+                assert.equal(S.raise, perk === "raise" ? E.filter(e => e[1] === "cmd" && e[2] === side && e[3] === "raise").length : 0);
+                assert.equal(S.heal, perk === "mercy" ? E.filter((e, j) => e[1] === "heal" && j && E[j - 1][1] === "cmd" && E[j - 1][3] === "mercy" && E[j - 1][2] === side).reduce((t, e) => t + e[3], 0) : 0);
+                assert.equal(S.frozeK, perk === "frost" ? killedAfter(cmdIds("frost")) : 0);
+                assert.equal(S.pullK, perk === "pull" ? killedAfter(cmdIds("pull")) : 0);
+                assert.equal(S.stand, x.standing[side]);
+                // 💚 every heal its units give (abilities and mending) — not 💖 Mercy's, not a 🪶 feather's getting up (its heal = all its HP)
+                const sideOf = (id) => { const f = startOf(id); if (f) return f.side; const sm = E.find(e => e[1] === "summon" && e[2] === id); return sm ? sm[7] : -1; };
+                assert.equal(S.mend, E.filter((e, j) => e[1] === "heal" && sideOf(e[2]) === side && e[3] !== e[4] && !(j && E[j - 1][1] === "cmd" && E[j - 1][3] === "mercy")).reduce((t, e) => t + e[3], 0), "💚 healed");
+                assert.equal(S.eq, killsBy(f => !!f.it), "🎒 kills by units wearing something");
+                assert.equal(S.mark, killsBy(f => F[f.id].mark), "🤺 kills by the marked one");
+                const wolves = E.filter(e => e[1] === "summon" && e[3] === "wolf" && e[7] === side).map(e => e[2]);
+                // 🐺 what their blows took off (a killing blow: only the HP that was left) — every unit's HP followed through the fight
+                const hp = {}; x.start.forEach(f => { hp[f.id] = f.hp; });
+                let wolfD = 0;
+                E.forEach(e => {
+                    if (e[1] === "summon") hp[e[2]] = e[6];
+                    else if (e[1] === "hit") { if (wolves.includes(e[2]) && (x.start.find(f => f.id === e[3]) || { side: -1 }).side !== side) wolfD += Math.min(e[4], hp[e[3]]); hp[e[3]] = e[5]; }
+                    else if (e[1] === "heal" || e[1] === "poison") hp[e[2]] = e[4];
+                });
+                assert.equal(S.wolfD, wolfD, "🐺 what the wolves' blows took off");
+                assert.ok(perk === "wolves" || S.wolfD === 0);
+                if (perk !== "aegis") assert.equal(S.block, 0);
+                if (perk !== "warcry") assert.equal(S.cryK, 0);
+                assert.ok(S.cryK <= x.kills[side].length + 20);
+                ["fire", "storm", "raise", "heal", "frozeK", "pullK", "block", "wolfD", "cryK", "eq", "mark", "mend"].forEach(m => { if (S[m] > 0) got[m] = (got[m] || 0) + 1; });
+            });
+        }
+        assert.deepEqual(Object.keys(got).sort(), ["block", "cryK", "eq", "fire", "frozeK", "heal", "mark", "mend", "pullK", "raise", "storm", "wolfD"], "each seen at work");
+        // 🛡️ what Aegis's shields block: never more than they gave
+        for (let i = 0; i < 40; i++) {
+            const r = W.rng("ae" + i), a = rb(r, 4), b = rb(r, 5), x = W.fight(cat, a, b, "ae" + i, true, [{ k: "hild", lv: 10 }, null], null);
+            const given = x.events.filter((e, j) => e[1] === "shield" && j && x.events[j - 1][1] === "cmd" && x.events[j - 1][3] === "aegis").reduce((t, e) => t + e[3], 0);
+            assert.ok(x.stats[0].block <= given, `${x.stats[0].block} ≤ ${given}`);
+        }
+        // 🐺 a killing blow counts only the HP that was left (strong wolves against weak units: blows with damage to spare)
+        const big = units75().filter(u => u.cost >= 4), small = units75().filter(u => u.cost === 1);
+        let spare = 0;
+        for (let i = 0; i < 40; i++) {
+            const r = W.rng("wo" + i), a = [0, 1, 2, 3].map(j => ({ k: big[Math.floor(r() * big.length)].key, s: 3, x: j + 1, y: 0 })), b = [0, 1, 2, 3, 4].map(j => ({ k: small[Math.floor(r() * small.length)].key, s: 1, x: j + 1, y: 0 }));
+            const x = W.fight(cat, a, b, "wo" + i, true, [{ k: "orin", lv: 10 }, null], null), E = x.events, wolves = E.filter(e => e[1] === "summon" && e[3] === "wolf").map(e => e[2]);
+            const hp = {}; x.start.forEach(f => { hp[f.id] = f.hp; });
+            let full = 0, took = 0;
+            E.forEach(e => {
+                if (e[1] === "summon") hp[e[2]] = e[6];
+                else if (e[1] === "hit") { if (wolves.includes(e[2])) { full += e[4]; took += Math.min(e[4], hp[e[3]]); } hp[e[3]] = e[5]; }
+                else if (e[1] === "heal" || e[1] === "poison") hp[e[2]] = e[4];
+            });
+            assert.equal(x.stats[0].wolfD, took);
+            if (full > took) spare++;
+        }
+        assert.ok(spare > 0, "some blows had damage to spare — not counted");
+    });
+    test("counting: your commander's, after each round's fights — every step reached gives 1 of 3, waiting behind any other; to the 3rd and no further", () => {
+        const st = withCmd("chal3", "rowan"), p = me(st), S = W.chOf("rowan").steps;
+        const human = pick3("Human", []), other = units75().find(u => !W.chFits({ tr: "Human" }, u)).key;
+        W.chAdvance(cat, st, p, D([other, other], true));
+        assert.deepEqual([p.cq, p.cs, p.offer], [0, 0, null], "someone else's kills — and a win — nothing");
+        W.chAdvance(cat, st, p, D(Array(S[1]).fill(human)));
+        assert.deepEqual([p.cq, p.cs], [S[1], 2]);
+        assert.deepEqual([p.offer.ch, p.offer.step, p.later.map(o => o.step)], [1, 1, [2]], "two steps: the first now, the next after it");
         const items = p.items.length; W.takeOffer(st, p, 0);
         assert.equal(p.items.length, items + 1);
-        assert.deepEqual([p.offer.ch, p.offer.step, p.later.length], [2, 1, 2]);
+        assert.deepEqual([p.offer.step, p.later.length], [2, 0]);
         W.planAction(cat, st, 0, { t: "pick", i: 2 });
-        assert.equal(p.next, 4, "💰 +4 next round");
-        assert.deepEqual([p.offer.ch, p.offer.step], [0, 2]);
-        // all the way: 15, then nothing more
-        W.chAdvance(cat, st, p, Array(30).fill(human), false);
-        assert.deepEqual([p.chp[0], p.chs[0]], [35, 3]);
-        const waiting = 1 + p.later.length;
-        W.chAdvance(cat, st, p, Array(30).fill(human), false);
-        assert.equal(1 + p.later.length, waiting, "no fourth step");
+        assert.equal(p.offer, null);
+        W.chAdvance(cat, st, p, D(Array(S[2]).fill(human)));
+        assert.deepEqual([p.cs, p.offer.step], [3, 3]);
+        W.chAdvance(cat, st, p, D(Array(99).fill(human)));
+        assert.equal(p.later.length, 0, "no fourth step");
+        // a fight's stats: only your commander's own
+        const py = withCmd("py", "pyra"), q = me(py);
+        W.chAdvance(cat, py, q, D([human], true, { fire: 1, storm: 9, heal: 50 }));
+        assert.equal(q.cq, 1);
+        const il = withCmd("il", "ilun"); W.chAdvance(cat, il, me(il), D([], false, { stand: 3 })); W.chAdvance(cat, il, me(il), D([], true, { stand: 2 })); assert.equal(me(il).cq, 5);
+        const be = withCmd("be", "bess"); W.chAdvance(cat, be, me(be), D([human], true)); W.chAdvance(cat, be, me(be), D([human], false)); assert.equal(me(be).cq, 1);
+        const ge = withCmd("ge", "gerrit"); W.chAdvance(cat, ge, me(ge), D([human, other, other])); assert.equal(me(ge).cq, 3);
+        // kept on you: ⭐ merges, ★3s, 🔄 refreshes, 🏦 interest, ⬆️ level — what you have, not added up
+        [["tobb", "mg"], ["twins", "m3"], ["wick", "rf"], ["oswin", "ig"]].forEach(([k, f]) => { const s2 = withCmd("kp" + k, k), r = me(s2); r[f] = 2; W.chAdvance(cat, s2, r, D()); W.chAdvance(cat, s2, r, D()); assert.equal(r.cq, 2, k); });
+        const am = withCmd("am", "amsel"), A = me(am); A.level = 6; W.chAdvance(cat, am, A, D()); assert.equal(A.cq, 6);
+        assert.equal(A.cs, W.chOf("amsel").steps.filter(x => x <= 6).length);
+        // no commander: nothing
+        const none = match("none"); none.players[0].offer = null; W.chAdvance(cat, none, me(none), D([human, human], true)); assert.deepEqual([me(none).cq, me(none).offer], [0, null]);
         // the round that ends the match: nothing counted, no reward (there's no next round to pick it in)
-        const end = match("chEnd"); end.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Guardian" }, { id: "wins" }];
+        const end = withCmd("chEnd", "bess"); // (🏆 wins: the last round's would count)
         const big = units75().filter(u => u.cost >= 4).map(u => u.key).sort().slice(0, 5);
         me(end).board = big.map((k, i) => ({ k, s: 3, x: i, y: 0 })); me(end).level = 6;
-        end.players.forEach(q => { if (q.id) { q.hp = 1; q.board = []; } });
+        end.players.forEach(x => { if (x.id) { x.hp = 1; x.board = []; } });
         W.endRound(cat, end);
         assert.equal(end.over, true);
-        assert.equal(me(end).place, 1);
-        assert.deepEqual([me(end).chp, me(end).chs, me(end).offer], [[0, 0, 0], [0, 0, 0], null], "the last round's win: not counted");
+        assert.deepEqual([me(end).cq, me(end).cs, me(end).offer], [0, 0, null], "the last round's win: not counted");
         // a match from before challenges: none
-        const old = match("old"); delete old.ch; old.players.forEach(q => { delete q.chp; delete q.chs; delete q.later; delete q.mg; delete q.next; });
+        const old = match("old", { cmd: { k: "bess", lv: 1 } }); delete old.ch; old.players.forEach(x => { delete x.cq; delete x.cs; delete x.later; delete x.mg; delete x.next; });
         for (let i = 0; i < 2; i++) W.endRound(cat, old);
-        assert.equal(old.round, 3); assert.equal(me(old).offer, null);
+        assert.equal(old.round, 3); assert.equal(me(old).offer, null); assert.equal(me(old).cq, undefined);
+        // a match from the three-challenge update (st.ch a list, chp/chs on each player): goes on with your commander's
+        const mid = match("mid", { cmd: { k: "rowan", lv: 1 } }); mid.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Guardian" }, { id: "wins" }];
+        mid.players.forEach(x => { delete x.cq; delete x.cs; x.chp = [1, 0, 1]; x.chs = [1, 0, 1]; x.offer = null; x.later = []; });
+        W.chAdvance(cat, mid, me(mid), D(Array(W.chOf("rowan").steps[0]).fill(human)));
+        assert.deepEqual([me(mid).cq, me(mid).cs, me(mid).offer.step], [W.chOf("rowan").steps[0], 1, 1]);
+        for (let i = 0; i < 2; i++) W.endRound(cat, mid);
+        assert.equal(mid.round, 3);
     });
-    test("🎁 a step's three: 🎒 equipment, a troop or hero of that faction or class (💰1–2, then 3, then 4–5), and 💰 next round / ⬆️ XP / 👥 room", () => {
-        const st = match("chal4"); st.ch = [{ id: "kill", tr: "Mage" }, { id: "kill", tr: "Assassin" }, { id: "merges" }];
-        const p = me(st), costs = { 1: [1, 2], 2: [3], 3: [4, 5] }, thirds = { 1: new Set(), 2: new Set(), 3: new Set() };
-        for (let n = 0; n < 60; n++) {
-            st.rk = "rk" + n;
-            [0, 1, 2].forEach(i => [1, 2, 3].forEach(step => {
-                const o = W.chOffer(cat, st, p, i, step);
-                assert.deepEqual([o.ch, o.step, o.list.length], [i, step, 3]);
-                assert.ok(o.list[0].t === "item" && W.ITEMS[o.list[0].it]);
-                const u = cat[o.list[1].k];
-                assert.ok(o.list[1].t === "unit" && costs[step].includes(u.cost) && !u.dummy, JSON.stringify(o.list[1]));
-                if (i < 2) assert.ok(W.chFits(st.ch[i], u), `${u.key} is a ${st.ch[i].tr}`);
-                const t = o.list[2]; thirds[step].add(t.t + (t.n || ""));
-                assert.deepEqual(W.chOffer(cat, st, p, i, step), o, "the same every time");
-            }));
-        }
+    test("🎁 a step's three: 🎒 equipment, a troop or hero (a banner's: of its faction or class — 💰1–2, then 3, then 4–5), and 💰 next round / ⬆️ XP / 👥 room", () => {
+        const costs = { 1: [1, 2], 2: [3], 3: [4, 5] }, thirds = { 1: new Set(), 2: new Set(), 3: new Set() };
+        ["veyla", "nyx", "pyra"].forEach(k => {
+            const st = withCmd("chal4" + k, k), p = me(st), c = W.chOf(k);
+            for (let n = 0; n < 40; n++) {
+                st.rk = "rk" + n;
+                [1, 2, 3].forEach(step => {
+                    const o = W.chOffer(cat, st, p, step);
+                    assert.deepEqual([o.ch, o.step, o.list.length], [1, step, 3]);
+                    assert.ok(o.list[0].t === "item" && W.ITEMS[o.list[0].it]);
+                    const u = cat[o.list[1].k];
+                    assert.ok(o.list[1].t === "unit" && costs[step].includes(u.cost) && !u.dummy, JSON.stringify(o.list[1]));
+                    if (c.m === "kill") assert.ok(W.chFits(c, u), `${u.key} is a ${c.tr}`);
+                    const t = o.list[2]; thirds[step].add(t.t + (t.n || ""));
+                    assert.deepEqual(W.chOffer(cat, st, p, step), o, "the same every time");
+                });
+            }
+            p.extra = W.EXTRA_MAX;
+            for (let n = 0; n < 30; n++) { st.rk = "x" + n; assert.equal(W.chOffer(cat, st, p, 3).list[2].t, "next", "👥 never past the most room"); }
+        });
         assert.deepEqual([...thirds[1]], ["next4"]);
         assert.deepEqual([...thirds[2]].sort(), ["next7", "xp8"]);
         assert.deepEqual([...thirds[3]].sort(), ["next12", "slot"]);
-        p.extra = W.EXTRA_MAX;
-        for (let n = 0; n < 40; n++) { st.rk = "x" + n; assert.equal(W.chOffer(cat, st, p, 0, 3).list[2].t, "next", "👥 never past the most room"); }
     });
-    test("💰 next round: paid as it starts, once; ⭐ merges counted as they're made (not a 🎯 dummy's)", () => {
+    test("💰 next round: paid as it starts, once; ⭐ merges and 🌟 ★3s counted as they're made (not a 🎯 dummy's); 🔄 refreshes; 🏦 interest as it's paid", () => {
         const a = match("nx"), b = match("nx");
         me(b).next = 5;
         W.endRound(cat, a); W.endRound(cat, b);
         assert.equal(me(b).gold - me(a).gold, 5);
         assert.equal(me(b).next, 0);
         const st = match("mg"), p = me(st), k = keyOf(1, 0);
-        p.gold = 50; p.shop = [k, k, k]; p.locked = true; p.bench = p.bench.map(() => null); p.board = []; // (🔒 locked: the shop doesn't change with each buy)
+        p.gold = 50; p.shop = [k, k, k]; p.locked = true; p.bench = p.bench.map(() => null); p.board = [];
         [0, 1, 2].forEach(i => W.planAction(cat, st, 0, { t: "buy", i }));
-        assert.equal(p.mg, 1, "★2: one merge");
-        // a full bench: the third copy merges as it's bought
+        assert.deepEqual([p.mg, p.m3], [1, 0], "★2: one merge");
+        p.bench[1] = { k, s: 2 }; p.bench[2] = { k, s: 2 }; W.mergeAll(p);
+        assert.deepEqual([p.mg, p.m3], [2, 1], "★3: a merge and a ★3");
         const st2 = match("mg2"), q = me(st2), k2 = keyOf(1, 1);
         q.gold = 50; q.bench = q.bench.map((x, i) => ({ k: keyOf(2, i % 3), s: 1 })); q.bench[0] = { k: k2, s: 1 }; q.bench[1] = { k: k2, s: 1 };
         q.bench = q.bench.slice(0, W.benchSize(q.level)).concat(q.bench.slice(W.benchSize(q.level)).map(() => null));
@@ -567,45 +650,64 @@ describe("🎯 challenges: three a match, 3 steps each — every step, 1 of 3 re
         const dum = Object.values(cat).find(u => u.dummy).key;
         p.bench = p.bench.map(() => null); p.bench[0] = { k: dum, s: 1 }; p.bench[1] = { k: dum, s: 1 }; p.bench[2] = { k: dum, s: 1 };
         W.mergeAll(p);
-        assert.equal(p.mg, 1, "a dummy merge doesn't count");
+        assert.deepEqual([p.mg, p.m3], [2, 1], "a dummy merge doesn't count");
+        p.gold = 10; p.free = 1; W.planAction(cat, st, 0, { t: "reroll" }); W.planAction(cat, st, 0, { t: "reroll" });
+        assert.equal(p.rf, 2, "a free one and a paid one");
+        const ig = match("ig", { cmd: { k: "oswin", lv: 1 } }), o = me(ig); o.gold = 23; const was = o.ig;
+        W.endRound(cat, ig);
+        assert.equal(o.ig - was, W.interestFor(23, o.cmd));
+        assert.ok(o.ig >= 4);
     });
-    test("a whole match: 🏆 your wins and your units' kills counted every round (a copy of someone fights for nobody); 🤖 bots take every reward waiting", () => {
-        for (let m = 0; m < 6; m++) {
-            const st = match("whole" + m, { skill: 0.6 }); st.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Brawler" }, { id: "wins" }];
+    test("a whole match: every player's commander's challenge counted every round (a copy of someone fights for nobody); 🤖 bots take every reward waiting", () => {
+        for (let m = 0; m < 8; m++) {
+            const k = ["rowan", "gerrit", "pyra", "hild", "isra", "bess", "durra", "maelis"][m];
+            const st = match("whole" + m, { skill: 0.6, cmd: { k, lv: 3 } });
             st.players[0].bot = { skill: 0.6, style: "Human" }; W.botPlan(cat, st, 0); // (you play like a bot here)
-            const want = st.players.map(() => [0, 0, 0]);
+            const want = st.players.map(() => 0);
             for (let g = 0; g < 40 && !st.over; g++) {
-                const r = W.endRound(cat, st);
+                const kept = st.players.map(p => ({ mg: p.mg, m3: p.m3, rf: p.rf, ig: p.ig, level: p.level })); // (as the fights end — before the next round's pay and the bots' planning)
+                const res = W.endRound(cat, st);
                 if (st.over) break;
-                const add = (pid, kills, won) => { if (!st.players[pid].alive) return; want[pid][0] += kills.filter(k => W.chFits(st.ch[0], cat[k])).length; want[pid][1] += kills.filter(k => W.chFits(st.ch[1], cat[k])).length; want[pid][2] += won ? 1 : 0; };
-                r.results.forEach(x => {
+                const did = st.players.map(() => ({ kills: [], won: false, s: {} }));
+                const add = (pid, f, side) => { const d = did[pid]; d.kills.push(...f.kills[side]); d.won = f.winner === side; Object.keys(f.stats[side]).forEach(x => { d.s[x] = (d.s[x] || 0) + f.stats[side][x]; }); };
+                res.results.forEach(x => {
                     const f = W.fight(cat, x.boards[0], x.boards[1], x.seed, false, x.cmds, st.mode);
-                    add(x.a, f.kills[0], f.winner === 0);
-                    if (!x.camp && !x.ghost) add(x.b, f.kills[1], f.winner === 1);
+                    add(x.a, f, 0);
+                    if (!x.camp && !x.ghost) add(x.b, f, 1);
                 });
-                st.players.filter(p => p.alive).forEach(p => assert.deepEqual(p.chp, want[p.id], `round ${st.round - 1}, player ${p.id}`));
-                st.players.filter(p => p.alive && p.id).forEach(p => assert.ok(!p.offer && !p.later.length, "🤖 every reward taken")); // (bots plan as the round starts)
+                st.players.filter(p => p.alive).forEach(p => {
+                    const c = W.chOf(p.cmd.k);
+                    want[p.id] = W.CH_KEPT[c.m] ? kept[p.id][c.m] : want[p.id] + W.chGain(cat, c, did[p.id]);
+                    assert.equal(p.cq, want[p.id], `round ${st.round - 1}, player ${p.id} (${p.cmd.k})`);
+                    assert.equal(p.cs, c.steps.filter(x => x <= p.cq).length);
+                });
+                st.players.filter(p => p.alive && p.id).forEach(p => assert.ok(!p.offer && !p.later.length, "🤖 every reward taken"));
                 W.botPlan(cat, st, 0);
             }
         }
     });
-    test("📄 the page: 👑 🎲 🎯 in a panel at the bottom, a sheet with everyone's steps; the step's reward sheet; ✕ red in the corner; 👑 anyone's commander; swipes on units scroll", () => {
+    test("📄 the page: 👑 🎲 🎯 in a panel at the bottom — your commander's challenge, a sheet with its steps and the rivals'; the step's reward sheet; ✕ red in the corner; 👑 anyone's commander; swipes on units scroll", () => {
         const html = fs.readFileSync(path.join(__dirname, "..", "warband.html"), "utf8");
         assert.match(html, /const PLAN_PARTS = \["top", "players", "vs", "board", "traits", "bench", "items", "info", "shop", "mbar"\]/, "the panel last: under ⚔️ Fight!");
-        assert.match(html, /function mbarHtml\(\)[\s\S]*?data-do="mycmd" id="cmdChip"[\s\S]*?data-do="modeinfo" id="modeChip"[\s\S]*?W\.CH_STEPS\[c\.id\]/);
+        assert.match(html, /function mbarHtml\(\)[\s\S]*?data-do="mycmd" id="cmdChip"[\s\S]*?data-do="modeinfo" id="modeChip"[\s\S]*?data-do="chal" id="chal"/);
+        assert.match(html, /const chOfP = \(p\) => \(match && match\.ch && p && p\.cmd \? W\.chOf\(p\.cmd\.k\) : null\);/);
         assert.match(html, /const acts = document\.querySelectorAll\("#app \.acts, #app \.mbar"\)/, "the board fits everything down to the panel");
-        assert.match(html, /function chalSheet\(\)[\s\S]*?Rivals: /);
+        assert.match(html, /function chalSheet\(\)[\s\S]*?Your rivals' commanders bring their own/);
+        assert.ok(Object.keys(W.CMD_CH).every(k => new RegExp(`\\b${W.chOf(k).m}: \\(`).test(html)), "every kind of challenge says how it's counted");
         assert.match(html, /if \(d === "chal"\) return chalSheet\(\);/);
         assert.match(html, /🎯 Step \$\{p\.offer\.step\} of 3 — pick 1 of 3/);
         assert.match(html, /if \(o\.t === "next"\) return \{[^\n]*gold next round/);
+        assert.match(html, /<button class="nx" data-pl="\$\{P\.id\}" id="vsNext"/, "the next rival: tap for their commander");
+        assert.doesNotMatch(html, /Their team's on top/, "no half-cut line under it");
         assert.match(html, /<div class="sheet-box"><button class="x-btn" data-do="close" id="sheetX"/);
         assert.match(html, /id="pageX"/); assert.match(html, /id="startX"/);
         assert.match(html, /\.x-btn \{[^}]*background: #e5394d/);
         assert.match(html, /\.u \{[^}]*touch-action: manipulation;/);
         assert.match(html, /#board \.u, #bench \.u \{ touch-action: none; \}/);
         assert.match(html, /\.cmd-model \.w3-canvas, \.cx-model \.w3-canvas \{ touch-action: pan-y; \}/);
-        assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k\)[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k\);/);
-        assert.match(html, /const BUILD = 5;/);
+        assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k\)[\s\S]*?id="plCh"[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k\);/);
+        assert.match(html, /const BUILD = 6;/);
+        assert.equal(W.BUILD, 6);
     });
 });
 
@@ -1417,22 +1519,21 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
     });
     test("🎯 challenges on the server: a step reached as the round's played, then its 🎁 reward picked — a move the server takes", async () => {
         const start = await act({ action: "wbStart" }), id = start.body.runId;
-        assert.equal(start.body.match.ch.length, 3, "the page sees the three");
+        assert.equal(start.body.match.ch, 1, "the page sees they're on");
         const doc = db._data.get("warbandRuns/" + id), st0 = JSON.parse(doc.state);
-        st0.ch = [{ id: "kill", tr: "Human" }, { id: "kill", tr: "Guardian" }, { id: "merges" }];
-        st0.players[0].hp = 999; st0.players[0].mg = 1; // (⭐ a merge made: step 1 of the third)
+        st0.players[0].cmd = { k: "tobb", lv: 1 }; st0.players[0].hp = 999; st0.players[0].mg = W.chOf("tobb").steps[0]; // (⭐ merges made: 🪙 Tobb's step 1)
         db._data.set("warbandRuns/" + id, { ...doc, state: JSON.stringify(st0) });
         let r = await act({ action: "wbRound", runId: id, round: 1, actions: [] });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         const p = r.body.match.players[0];
-        assert.deepEqual([p.chp[2], p.chs[2]], [1, 1]);
-        assert.deepEqual([p.offer.ch, p.offer.step, p.offer.list.length], [2, 1, 3]);
+        assert.deepEqual([p.cq, p.cs], [W.chOf("tobb").steps[0], 1]);
+        assert.deepEqual([p.offer.ch, p.offer.step, p.offer.list.length], [1, 1, 3]);
         const it = p.offer.list[0].it;
         r = await act({ action: "wbRound", runId: id, round: 2, actions: [{ t: "pick", i: 0 }] });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         const saved = JSON.parse(db._data.get("warbandRuns/" + id).state).players[0];
         assert.ok(saved.items.includes(it), "🎒 the piece picked is in your bag");
-        assert.ok(!saved.offer || saved.offer.ch !== 2 || saved.offer.step !== 1, "and that reward's gone");
+        assert.ok(!saved.offer || saved.offer.step !== 1, "and that reward's gone");
         // a pick with nothing to pick: refused
         const st2 = JSON.parse(db._data.get("warbandRuns/" + id).state); st2.players[0].offer = null; st2.players[0].later = [];
         db._data.set("warbandRuns/" + id, { ...db._data.get("warbandRuns/" + id), state: JSON.stringify(st2) });

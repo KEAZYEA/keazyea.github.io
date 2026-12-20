@@ -4612,6 +4612,13 @@ window.closeLegalModal = closeLegalModal;
         }
         // From the Store's "My items" button: Profile, on that tab.
         window.openProfileTab = function (tab) { window.switchProfileTab(tab); };
+        // 🏷️ From Social ("set a name first"): Profile, the name box ready to type in.
+        window.openProfileName = async function () {
+            showProfileTab("edit");
+            await goToPage("profile");
+            const i = document.getElementById("profileNameInput");
+            if (i) { i.scrollIntoView({ block: "center" }); try { i.focus({ preventScroll: true }); } catch (e) { } }
+        };
         // Straight to a part of the Store ("event": the Trick or Treat card, "chest") — for news posts' buttons.
         window.openStoreAt = function (at) {
             const frame = document.querySelector("#page-store iframe");
