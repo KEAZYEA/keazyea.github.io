@@ -111,7 +111,7 @@ describe("questions people ask", () => {
         puzzle: ["today's puzzle", "daily puzzle"],
         leaderboard: ["leaderboard", "weekly prizes", "rankings"],
         gameRanks: ["gatekeepers leaderboard", "where's my keep rank", "my game ranks", "rank on my profile", "who has the most stars in gatekeepers"],
-        warband: ["warband", "how do i play warband", "auto battler", "auto chess", "how do i merge units", "team bonuses"],
+        warband: ["warband", "how do i play warband", "auto battler", "auto chess", "how do i merge units", "team bonuses", "what is a vanguard", "warband icons", "warband classes", "what does a guardian do", "what is the glory road", "warband commanders", "commander powers", "merge with 2", "how do i level up a commander", "warband trophies", "warband medals", "warband modes", "toxic mist", "training dummy"],
         keep: ["the keep", "dungeon game", "where is the adventure game", "how do i fuse items", "the missing warden", "where is the furnace", "how do i level up my weapon", "where do i find recipes", "my fusion failed", "how do i level up", "character level", "tokens from the keep", "keep coins"],
         memory: ["memory game", "card matching game"],
         unitle: ["unitle"], hilo: ["higher or lower"], trivia: ["trivia quiz"], hangman: ["hangman"], blur: ["blur game"],

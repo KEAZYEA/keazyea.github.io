@@ -574,6 +574,7 @@
         let UNITS = [];
         let ALIASES = null;
         let tab = "today";
+        let signedInNow = false; // (🎲 Today's Puzzle: a run that wasn't ranked can be played again, signed in)
         let game = null;   // the game on screen
         let daily = null;  // today's puzzle: { day, sig, puzzle, game, spun, play, reward, balance, result }
         let dailyRun = null; // 🎲 today's puzzle run (a run's ui, with .daily = its day)
@@ -636,7 +637,7 @@
             const play = s.play && C.dailyResult(UNITS, day, s.play) ? s.play : null;
             // 🎲 how today's run went: { score, points (on the board), paid (🪙) }
             const n = (x) => Math.max(0, Math.floor(Number(x) || 0));
-            const result = s.result && typeof s.result === "object" ? { score: n(s.result.score), points: n(s.result.points), paid: n(s.result.paid), ranked: !!s.result.ranked } : null;
+            const result = s.result && typeof s.result === "object" ? { score: n(s.result.score), points: n(s.result.points), paid: n(s.result.paid), ranked: !!s.result.ranked, why: s.result.why === "server" ? "server" : "signin" } : null;
             return { day, sig, puzzle, game: puzzle.game, spun: !!s.spun, play, reward: s.reward || null, balance: s.balance, result };
         }
         function saveDailyState() {
@@ -760,8 +761,8 @@
                     <div class="keep-bar"><i style="width:${Math.round(k.cleared / 4 * 100)}%"></i></div>
                     <span class="keep-go">⚔️ ${k.cls ? "Continue" : "Play"}</span></button>
                 <button type="button" class="keep-card wb-card" id="wbCard"><span class="keep-new">NEW</span>
-                    <div class="keep-top"><div class="keep-art">⚔️</div><div><div class="keep-name">Warband</div><div class="keep-sub">Buy troops and heroes, merge three into a stronger one, build team bonuses — outlast 7 rivals</div></div></div>
-                    <div class="keep-stats"><span>👥 You vs 7</span><span>✨ 3 of a kind → ★2</span><span>🛡️ Team bonuses</span></div>
+                    <div class="keep-top"><div class="keep-art">⚔️</div><div><div class="keep-name">Warband</div><div class="keep-sub">Buy troops and heroes, merge three into a stronger one, build team bonuses — outlast 3 rivals</div></div></div>
+                    <div class="keep-stats"><span>👥 You vs 3</span><span>✨ 3 of a kind → ★2</span><span>🛡️ Team bonuses</span></div>
                     <span class="keep-go">⚔️ Play</span></button>
                 <button type="button" class="keep-card gk-card" id="gkCard" hidden><span class="keep-new">NEW</span>
                     <div class="keep-top"><div class="keep-art">🏯</div><div><div class="keep-name">Gatekeepers</div><div class="keep-sub">Tower defence in 3D — collect heroes, level them up and hold the road across 60 stages in 6 lands</div></div></div>
@@ -978,17 +979,18 @@
             setIntro(`Today's puzzle: ${C.GAME_ICONS[g]} ${esc(C.GAME_TITLES[g])}. One run a day — a new one after the daily reset.`);
             $("gameArea").innerHTML = `<div class="game-card daily-done">
                 <div class="result-big" style="font-size:1.5rem;">✅ Today's puzzle: <b>${r.score}</b></div>
-                <div class="result-note">${r.ranked ? `🏆 <b>+${r.points}</b> on this week's leaderboard${r.paid ? ` · 🪙 +${r.paid}` : ""}` : "Not on the leaderboard (signed out)"}</div>
+                <div class="result-note">${r.ranked ? `🏆 <b>+${r.points}</b> on this week's leaderboard${r.paid ? ` · 🪙 +${r.paid}` : ""}` : r.why === "server" ? "Not on the leaderboard — it couldn't be reached just then" : "Not on the leaderboard — you weren't signed in"}</div>
+                ${r.ranked ? "" : signedInNow ? `<div class="game-actions" style="margin-top:12px;"><button class="btn-primary" id="dailyRetry" onclick="startDailyRun()">▶ Play it for the leaderboard (+1 🪙)</button></div>` : `<p class="dim" id="dailySignin" style="text-align:center; font-size:0.88rem; margin:8px 0 0;">Sign in, then play it here for the leaderboard and +1 🪙.</p>`}
                 <p class="dim" style="text-align:center; font-size:0.88rem; margin:8px 0 0;">A new puzzle after the daily reset — 🎮 more games below.</p>
                 ${r.ranked ? `<button class="lb-link" onclick="switchTab('ranks')">🏆 See where you rank</button>` : ""}
             </div>`;
         }
-        function startDailyRun() { if (tab === "today" && daily && !daily.result) startRun(daily.game, { daily: true }); }
+        function startDailyRun() { if (tab === "today" && daily && !(daily.result && daily.result.ranked)) startRun(daily.game, { daily: true }); } // (a run that wasn't ranked doesn't use up the day: the server allows one ranked run)
         // A run's over (or left): today's puzzle is done — kept, so the tab shows how it went.
         function noteDailyResult(ui, resp) {
             if (!ui.daily || !daily || daily.day !== ui.daily) return;
             const pts = resp && typeof resp.pts === "number" ? resp.pts : C.dailyRunPoints(ui.game, ui.score);
-            daily.result = { score: ui.score, points: ui.ranked ? pts : 0, paid: (resp && resp.dailyPaid) || 0, ranked: !!ui.ranked };
+            daily.result = { score: ui.score, points: ui.ranked ? pts : 0, paid: (resp && resp.dailyPaid) || 0, ranked: !!ui.ranked, why: ui.note === "signin" ? "signin" : "server" }; // (not ranked: signed out, or the leaderboard couldn't be reached)
             saveDailyState();
             markTabs();
         }
@@ -1798,11 +1800,14 @@
         function endRun(ui) {
             if (!ui || ui.over) return;
             clearTimeout(ui.holdTimer);
+            // 🎲 Today's Puzzle opened but not played yet (or still starting up): just put away — the
+            // day isn't used up, and the server keeps its run for ▶ to carry on (its own clock still counts)
+            const putAway = !!ui.daily && !ui.moved;
             // The server ends it too (a move of "nothing" is time up).
-            if (ui.ranked && ui.runId && window.AppState) window.AppState.gamesRunAnswer(ui.runId, null).catch(() => { });
+            if (ui.ranked && ui.runId && window.AppState && !putAway) window.AppState.gamesRunAnswer(ui.runId, null).catch(() => { });
             ui.over = true;
             ui.abandoned = true;
-            noteDailyResult(ui, null);
+            if (!putAway) noteDailyResult(ui, null);
             if (dailyRun === ui) dailyRun = null;
             if (runs.get(ui.game) === ui) runs.delete(ui.game);
             if (runUi === ui) hideRun();
@@ -2672,7 +2677,11 @@
                 if (challenge) startChallenge(challenge);
                 else render();
                 // Signing in or out changes your place on the leaderboard.
-                appStateReady().then(AS => AS.onAuthChange && AS.onAuthChange(() => { lbLoadedAt = 0; if (tab === "ranks") loadLeaderboard(true); })).catch(() => { });
+                appStateReady().then(AS => {
+                    const seen = () => { const was = signedInNow; signedInNow = !!(AS.getCurrentUser && AS.getCurrentUser()); return was !== signedInNow; };
+                    Promise.resolve(AS.waitForAuthReady && AS.waitForAuthReady()).then(() => { if (seen() && tab === "today" && !dailyRun) startToday(); }, () => { });
+                    if (AS.onAuthChange) AS.onAuthChange(() => { lbLoadedAt = 0; if (tab === "ranks") loadLeaderboard(true); if (seen() && tab === "today" && !dailyRun) startToday(); }); // (🎲 a puzzle played signed out: now it can count)
+                }).catch(() => { });
             } catch (e) {
                 $("gameArea").innerHTML = `<p class="dim" style="text-align:center;">Couldn't load the game data — check your connection and reload.</p>`;
             }

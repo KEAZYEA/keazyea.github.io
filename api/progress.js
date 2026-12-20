@@ -78,7 +78,8 @@
  *   heartSpins        — inventories/{uid}.heartSpins
  *   gamePoints        — achievementStats/{uid}.gamePoints, added to by api/games.js
  *   items             — inventories/{uid}.items
- *   wbWins, wbTop4    — your Warband matches finished 1st / in the top 4 (warbandRuns, by uid and place)
+ *   wbWins, wbTop4    — your Warband matches finished 1st / in the top 2 (warbandRuns, by uid and place; 4 players since
+ *                       2026-12-19 — the id stays wbTop4 so claims already made keep counting)
  *   wbRank            — your best Warband ranked tier + 1 (warbandPlayers/{uid}: rank, lastSeason, bestEver)
  *
  * Data (written only here and in api/games.js; the Firestore rules let
@@ -212,8 +213,8 @@ async function computeStats(db, uid, now) {
     cardRef(db, uid).get(),
     invRef(db, uid).get(),
     db.collection("warbandPlayers").doc(uid).get(),
-    // ⚔️ matches finished 1st … 4th (a count that fails leaves Warband's at 0 — never the whole page)
-    ...[1, 2, 3, 4].map(place => countOf(runs.where("place", "==", place)).catch(e => { console.warn("warband count failed:", e.message); return 0; }))
+    // ⚔️ matches finished 1st and 2nd (a count that fails leaves Warband's at 0 — never the whole page)
+    ...[1, 2].map(place => countOf(runs.where("place", "==", place)).catch(e => { console.warn("warband count failed:", e.message); return 0; }))
   ]);
   const lbTop5 = weeks.docs.filter(w => (w.data().winners || []).some(x => x.uid === uid)).length;
   const sd = statsSnap.exists ? statsSnap.data() : {};
@@ -227,7 +228,7 @@ async function computeStats(db, uid, now) {
       gamePoints: Math.max(0, Math.floor(sd.gamePoints || 0)),
       // Collector: different things from chests (items and styles)
       items: inv.exists ? Object.keys(inv.data().items || {}).filter(id => P.BY_ID[id] && P.BY_ID[id].chest).length : 0,
-      // ⚔️ Warband: wins, top-4 finishes, and the best ranked tier you've reached (1 Bronze … 6 Champion; 0: never ranked)
+      // ⚔️ Warband: wins, top-2 finishes, and the best ranked tier you've reached (1 Bronze … 6 Champion; 0: never ranked)
       wbWins: wbPlaces[0], wbTop4: wbPlaces.reduce((a, b) => a + b, 0),
       wbRank: wbBestTier(wbPlayer.exists ? wbPlayer.data() : null) + 1
     },

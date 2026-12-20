@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
     <title>Warband</title>
-    <meta name="description" content="Warband: buy troops and heroes each round, merge three of a kind into a stronger one, build team bonuses and outlast 7 rivals.">
+    <meta name="description" content="Warband: buy troops and heroes each round, merge three of a kind into a stronger one, build team bonuses and outlast 3 rivals.">
     <link rel="icon" href="images/KIH.jpg">
     <style>
         :root { --ink: #f3efff; --dim: #b9b2dc; --panel: rgba(24, 21, 44, 0.92); --line: rgba(255, 255, 255, 0.14); --gold: #ffd24a; --red: #ff5a6a; --green: #6fe39a; --cell: 46px; --tilt: 40deg;
@@ -19,7 +19,16 @@
         .stats { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; align-items: center; padding: 5px 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-weight: 800; font-size: .82rem; }
         .stats .xp { display: inline-flex; align-items: center; gap: 4px; } .stats .xp i { display: inline-block; width: 38px; height: 5px; border-radius: 3px; background: #2e2840; overflow: hidden; } .stats .xp i b { display: block; height: 100%; background: linear-gradient(90deg, #ffd24a, #fff1a8); }
         /* the 8 players */
-        .players { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; padding-bottom: 1px; } /* (all 8, always — none cut off) */
+        .players { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding-bottom: 1px; } /* (all 4, always — none cut off) */
+        .pl .pf { display: inline-flex; width: 1.25em; height: 1.25em; margin-right: 3px; vertical-align: -0.3em; border-radius: 50%; overflow: hidden; background: rgba(0, 0, 0, 0.3); align-items: center; justify-content: center; font-size: .9em; } .pl .pf img { width: 100%; height: 100%; object-fit: cover; }
+        .mode-chip { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(180, 140, 255, 0.55); background: rgba(150, 100, 255, 0.18); color: #e6dcff; font-weight: 800; font-size: .72rem; cursor: pointer; white-space: nowrap; }
+        @media (max-width: 420px) { .mode-chip .mn, .stats .hpmax { display: none; } body.compact:not(.wide) .shop .card .fl { display: none; } } /* (…and on a short one the shop's class line goes: its icon's still on the card, ⓘ has the rest) */ /* (📱 a narrow phone: just the mode's icon up top — tap it for the name and rules — and ❤️ without its most: the top bar on two lines, so ⚔️ Fight! stays on a short screen) */
+        .mode-intro { position: fixed; left: 50%; top: 22%; z-index: 60; transform: translateX(-50%); width: min(340px, 88vw); padding: 16px 18px 14px; border-radius: 20px; text-align: center; color: #fff; background: radial-gradient(120% 140% at 50% 0%, #4b2f8f, #1c1836 70%); border: 2px solid rgba(190, 150, 255, 0.7); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 30px rgba(150, 100, 255, 0.35); animation: modeIn .35s cubic-bezier(.2, 1.4, .4, 1); cursor: pointer; }
+        .mode-intro .mi { font-size: 2.6rem; line-height: 1; } .mode-intro small { display: block; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: #cbb8ff; margin-top: 6px; } .mode-intro b { display: block; font-size: 1.25rem; margin: 2px 0 6px; } .mode-intro p { margin: 0; font-size: .84rem; color: #e6dcff; line-height: 1.4; }
+        .mode-intro.out { opacity: 0; transform: translateX(-50%) scale(.92); transition: opacity .3s, transform .3s; }
+        @keyframes modeIn { from { opacity: 0; transform: translateX(-50%) scale(.7); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+        .bench .slot.shut { display: flex; align-items: center; justify-content: center; font-size: .6rem; font-weight: 800; color: var(--dim); background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 6px, rgba(0, 0, 0, 0.12) 6px 12px); border-style: dashed; text-align: center; line-height: 1.15; }
+        .hp-modes .hp-tile.now { border-color: rgba(190, 150, 255, 0.8); background: rgba(150, 100, 255, 0.14); }
         .players::-webkit-scrollbar { display: none; }
         .pl { min-width: 0; padding: 3px 2px; border-radius: 9px; background: var(--panel); border: 1px solid var(--line); font-size: .62rem; font-weight: 800; cursor: pointer; text-align: center; }
         .pl.me { border-color: var(--gold); }
@@ -61,8 +70,8 @@
         .u.s2 { box-shadow: 0 0 8px rgba(215, 227, 255, 0.7), 0 3px 6px rgba(0, 0, 0, 0.5); } .u.s3 { box-shadow: 0 0 12px rgba(255, 184, 240, 0.9), 0 3px 6px rgba(0, 0, 0, 0.5); }
         .u.ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .9; transform: scale(1.12); width: 40px; height: 40px; }
         .u.dragging { opacity: .3; }
-        .cdb { position: absolute; right: -6px; top: -7px; min-width: 18px; height: 16px; padding: 0 3px; border-radius: 8px; background: #1a1430; border: 1px solid #8fd8ff; color: #8fd8ff; font-size: .56rem; font-weight: 900; line-height: 14px; text-align: center; z-index: 4; }
-        .cdb.ready { background: #ffd24a; color: #1a1430; border-color: #fff1a8; }
+        /* its two roles over its head, faction and class: 🧑🛡️ = a Human Guardian */
+        .trb { position: absolute; right: -8px; top: -8px; height: 16px; padding: 0 2px; border-radius: 8px; background: rgba(26, 20, 48, 0.92); border: 1px solid rgba(255, 255, 255, 0.4); font-size: .56rem; line-height: 14px; white-space: nowrap; letter-spacing: -1px; z-index: 4; }
         .tal { position: absolute; left: -5px; top: -7px; font-size: .62rem; z-index: 4; }
         /* 🎒 what a unit's wearing: a little badge at its feet */
         .itb { position: absolute; left: -6px; bottom: -6px; width: 17px; height: 17px; border-radius: 50%; background: #1a1430; border: 1px solid #ffd24a; font-size: .58rem; line-height: 15px; text-align: center; z-index: 4; }
@@ -121,7 +130,14 @@
         .label.talent { border-color: #ffb8f0; color: #ffd6f4; }
         @keyframes pop { 0% { opacity: 0; translate: 0 6px; } 15% { opacity: 1; translate: 0 0; } 80% { opacity: 1; } 100% { opacity: 0; translate: 0 -10px; } }
         .num { position: absolute; font-size: .72rem; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; z-index: 7; animation: rise .7s ease-out forwards; }
-        .num.big { color: #ffe27a; font-size: .86rem; } .num.heal { color: #8cff9c; } .num.miss { color: #c9d4ff; font-size: .62rem; }
+        .num.big { color: #ffe27a; font-size: .86rem; } .num.heal { color: #8cff9c; } .num.poison { color: #a6ff4a; }
+        .mist-tag { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); padding: 3px 10px; border-radius: 10px; background: rgba(90, 170, 40, 0.9); color: #fff; font-weight: 900; font-size: .74rem; white-space: nowrap; z-index: 25; pointer-events: none; }
+        .stage > .mist-tag { top: auto; bottom: 28px; }
+        .cmd-tag { position: absolute; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 10px; color: #fff; font-weight: 900; font-size: .74rem; white-space: nowrap; z-index: 26; pointer-events: none; opacity: 0; transition: opacity .2s; }
+        .cmd-tag.on { opacity: 1; } .cmd-tag.me { bottom: 4px; background: rgba(50, 110, 230, 0.92); } .cmd-tag.foe { top: 4px; background: rgba(210, 55, 70, 0.92); }
+        .cmd-tag .face { width: 18px; height: 18px; } /* (👑 a commander's power going off — yours below, theirs above) */
+        .misty::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, rgba(140, 230, 60, 0.06), rgba(110, 200, 40, 0.26)); animation: mistPulse 2.4s ease-in-out infinite; }
+        @keyframes mistPulse { 50% { opacity: .55; } } .num.miss { color: #c9d4ff; font-size: .62rem; }
         @keyframes rise { to { transform: translateY(-22px); opacity: 0; } }
         .shot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffd24a 55%, transparent 70%); box-shadow: 0 0 8px #ffd24a; z-index: 6; pointer-events: none; transition: left .18s linear, top .18s linear; transform: translateZ(22px); }
         .shot.magic { background: radial-gradient(circle, #fff, #b46bff 55%, transparent 70%); box-shadow: 0 0 10px #b46bff; width: 12px; height: 12px; margin: -6px 0 0 -6px; }
@@ -132,7 +148,7 @@
         @keyframes boom { from { transform: scale(.25); opacity: 1; } to { transform: scale(1); opacity: 0; } }
         .puff { position: absolute; width: var(--cell); height: var(--cell); margin: calc(var(--cell) / -2) 0 0 calc(var(--cell) / -2); border-radius: 50%; background: radial-gradient(circle, rgba(200, 160, 255, 0.8), transparent 65%); animation: boom .5s ease-out forwards; pointer-events: none; z-index: 1; }
         /* bench, info, shop */
-        .bench { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+        .bench { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
         .slot { aspect-ratio: 1; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; position: relative; }
         .slot .u { width: 100%; height: 100%; }
         .slot.drop { border: 2px solid var(--green); }
@@ -140,13 +156,14 @@
         .info b { color: var(--ink); }
         .info .grow { flex: 1; min-width: 0; }
         .sell-btn { padding: 7px 10px; border-radius: 10px; border: 1px solid rgba(255, 90, 106, 0.5); background: rgba(255, 90, 106, 0.15); font-weight: 900; font-size: .78rem; cursor: pointer; white-space: nowrap; }
-        .shop { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } /* (minmax: a long name never widens a card) */
+        .shop { display: grid; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); gap: 5px; } /* (minmax: a long name never widens a card) */
         .card { min-width: 0; position: relative; padding: 4px 3px 5px; border-radius: 11px; border: 2px solid var(--c, var(--common)); background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.2)); cursor: pointer; text-align: center; min-height: 92px; }
         .card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 7px; display: block; }
         .card .nm { display: block; font-size: .58rem; font-weight: 800; line-height: 1.1; margin-top: 2px; height: 1.3em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
         .card .co { position: absolute; top: 2px; right: 2px; padding: 0 4px; border-radius: 7px; background: rgba(0, 0, 0, 0.7); font-size: .62rem; font-weight: 900; color: var(--gold); }
         .card .fa { position: absolute; top: 2px; left: 2px; font-size: .7rem; text-shadow: 0 1px 2px #000; }
-        /* 🛡️ its faction, by name (and how many you'd have) — and ⓘ to read about it before you buy */
+        /* its faction, by name (and how many you'd have), 🗡️/🏹 its role — and ⓘ to read about it before you buy */
+        .card .rl { position: absolute; top: 19px; right: 2px; padding: 0 2px; border-radius: 7px; background: rgba(0, 0, 0, 0.72); font-size: .62rem; line-height: 1.35; letter-spacing: -1px; white-space: nowrap; }
         .card .fl { display: block; font-size: .54rem; font-weight: 800; line-height: 1.2; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c9c5ee; }
         .card .fl.got { color: #7ddc92; }
         .card .inf { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; font-size: .62rem; font-weight: 900; line-height: 15px; text-align: center; z-index: 2; }
@@ -178,22 +195,80 @@
         .links.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .links.three .big { padding-left: 4px; padding-right: 4px; font-size: .86rem; line-height: 1.2; overflow-wrap: normal; min-width: 0; }
         .won.none { border-color: var(--line); background: var(--panel); color: var(--dim); font-size: .9rem; animation: none; }
-        .rank { padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(140, 170, 255, 0.16), rgba(90, 110, 200, 0.08)); border: 1px solid rgba(160, 185, 255, 0.5); text-align: left; }
-        .rank .rk-top { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 1.05rem; }
-        .rank .rk-top .rp { margin-left: auto; color: #ffe27a; }
-        .ladder { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin: 2px 0 8px; }
-        .rung { flex: 1 1 0; max-width: 46px; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); font-size: 1.3rem; line-height: 1; padding: 0; cursor: pointer; filter: grayscale(.85); opacity: .55; transition: transform .15s, box-shadow .15s; }
-        .rung.past { filter: none; opacity: .85; }
-        .rung.on { filter: none; opacity: 1; border-color: #ffe27a; background: rgba(255, 226, 122, 0.16); box-shadow: 0 0 14px rgba(255, 226, 122, 0.55); transform: scale(1.12); }
-        .rung.open { outline: 2px solid #8fb0ff; outline-offset: 2px; filter: none; opacity: 1; }
-        .rank .stars { color: #ffe27a; letter-spacing: 2px; font-size: 1.05rem; text-shadow: 0 0 8px rgba(255, 226, 122, 0.5); }
-        .rank .stars i { font-style: normal; color: rgba(255, 255, 255, 0.18); text-shadow: none; }
-        .rank .hint { opacity: .75; margin-top: 2px; }
-        .tier-info { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(143, 176, 255, 0.4); font-size: .8rem; line-height: 1.45; }
-        .tier-info ul { margin: 4px 0 0; padding-left: 0; list-style: none; }
+        /* 🏆 trophies · 👑 commanders · 🛣️ the Glory Road · 🎖️ medals */
+        .troph { padding: 10px 12px; border-radius: 16px; background: linear-gradient(180deg, rgba(255, 210, 74, 0.18), rgba(255, 150, 40, 0.06)); border: 1px solid rgba(255, 210, 74, 0.55); text-align: left; display: flex; flex-direction: column; gap: 6px; }
+        .tp-top { display: flex; align-items: baseline; gap: 6px; }
+        .tp-n { font-size: 1.6rem; font-weight: 900; color: #ffe27a; text-shadow: 0 0 12px rgba(255, 210, 74, 0.45); }
+        .tp-l { font-weight: 800; color: var(--dim); font-size: .8rem; } .tp-d { margin-left: auto; font-size: .7rem; color: var(--dim); }
+        .tp-bar { height: 8px; border-radius: 5px; background: rgba(0, 0, 0, 0.35); overflow: hidden; } .tp-bar b { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ffd24a, #ff9f43); }
+        .troph small { color: var(--dim); font-size: .74rem; line-height: 1.4; } .troph small b { color: var(--ink); }
+        .big.road { background: linear-gradient(180deg, #ffcf5a, #d98a1c); color: #2a1200; border-color: transparent; }
+        .dot { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #ff3b5c; color: #fff; font-size: .72rem; line-height: 20px; animation: pickGlow 1.4s ease-in-out infinite; }
+        .cmdcard { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 16px; border: 1px solid rgba(180, 140, 255, 0.55); background: linear-gradient(180deg, rgba(180, 107, 255, 0.2), rgba(90, 60, 160, 0.08)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+        .cmdcard .ci { font-size: 2rem; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(0, 0, 0, 0.3); flex-shrink: 0; }
+        .face { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #6a58b8, #261d4c 72%); }
+        .face.sm { display: inline-block; width: 1.6em; height: 1.6em; vertical-align: middle; } .face.inl { display: inline-block; width: 1.4em; height: 1.4em; vertical-align: -0.35em; }
+        .face.gf { width: 40px; height: 40px; margin: 0 auto; }
+        .cmdcard .ci .face { border-radius: 12px; } .cmd-chip .face { border-radius: 7px; }
+        .cmd-model { position: relative; width: min(62%, 230px); aspect-ratio: 1 / 1; margin: 0 auto 8px; border-radius: 16px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #3a2e70, #1c1836 70%); border: 1px solid rgba(180, 140, 255, 0.4); }
+        .cmd-model.locked canvas { filter: grayscale(1) brightness(.75); } .cmd-model > .face { border-radius: 0; }
+        .cmdcard .cm { flex: 1; min-width: 0; } .cmdcard .cm b { display: block; font-size: .92rem; } .cmdcard .cm small { display: block; color: var(--dim); font-size: .72rem; line-height: 1.35; margin-top: 2px; }
+        .cmdcard .chg { font-weight: 900; font-size: .78rem; color: #d9c2ff; white-space: nowrap; }
+        .links.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .screen.page { justify-content: flex-start; max-width: 620px; width: 100%; margin: 0 auto; gap: 10px; }
+        .pg-top { display: flex; align-items: center; gap: 8px; } .pg-top h1 { flex: 1; text-align: left; font-size: 1.3rem; }
+        .medals { padding: 4px 10px; border-radius: 999px; background: rgba(255, 210, 74, 0.14); border: 1px solid rgba(255, 210, 74, 0.5); color: #ffe27a; font-weight: 900; font-size: .86rem; white-space: nowrap; }
+        .screen.page .sub { text-align: left; font-size: .8rem; }
+        .cmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 8px; }
+        .cmd-h { grid-column: 1 / -1; margin: 8px 2px 0; font-size: .92rem; } .cmd-h small { display: block; font-size: .7rem; font-weight: 600; color: var(--dim); } /* (🚩 ⚔️ 💰 📜: each kind's own heading) */
+        .cmd { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); color: inherit; font: inherit; cursor: pointer; text-align: center; }
+        .cmd .ci { font-size: 2.2rem; line-height: 1.1; width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; } .cmd b { font-size: .8rem; } .cmd small { font-size: .68rem; color: var(--dim); }
+        .cmd .sh { width: 100%; font-size: .64rem; color: var(--dim); } .cmd .sh i { display: block; height: 6px; margin: 3px 0 2px; border-radius: 4px; background: rgba(0, 0, 0, 0.35); overflow: hidden; } .cmd .sh i b { display: block; height: 100%; background: linear-gradient(90deg, #b46bff, #ffb8f0); }
+        .cmd.on { border-color: #ffd24a; box-shadow: 0 0 12px rgba(255, 210, 74, 0.4); }
+        .cmd .use { position: absolute; top: 6px; left: 6px; font-size: .58rem; font-weight: 900; color: #ffe27a; }
+        .cmd .lvup { position: absolute; top: 4px; right: 6px; animation: pickGlow 1.4s ease-in-out infinite; border-radius: 50%; }
+        .cmd.up { border-color: #6fe39a; }
+        .cmd.locked { opacity: .62; } .cmd.locked .ci { filter: grayscale(1) brightness(.7); } .cmd .how { font-size: .62rem; color: #ffb8a0; font-weight: 800; }
+        .big.up { background: linear-gradient(180deg, #6fe39a, #2e9a5a); color: #0d2414; border-color: transparent; margin-top: 6px; } .big.up:disabled { opacity: .45; cursor: default; }
+        /* 🛣️ the Glory Road: a track up the middle — tier banners across it, a reward card each side in turn, gold as far as you've come */
+        .gr-hero { display: flex; gap: 12px; align-items: center; padding: 12px 14px; margin-bottom: 10px; border-radius: 18px; background: radial-gradient(130% 160% at 0% 0%, color-mix(in srgb, var(--tc) 35%, #1c1836), #16122b 70%); border: 1.5px solid color-mix(in srgb, var(--tc) 60%, transparent); text-align: left; }
+        .gr-hero .tb { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5)); } .gr-hero .gh { flex: 1; min-width: 0; }
+        .gr-hero b.rp { display: block; font-size: 1.35rem; font-weight: 900; } .gr-hero small { display: block; color: var(--dim); font-size: .72rem; margin-top: 2px; } .gr-hero .tp-bar { margin: 6px 0 2px; }
+        .road-list { position: relative; display: flex; flex-direction: column; padding: 4px 0 8px; }
+        .gr-tier { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 8px; padding: 7px 12px; border-radius: 14px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tc) 30%, #1c1836) 18%, color-mix(in srgb, var(--tc) 30%, #1c1836) 82%, transparent); color: #fff; }
+        .gr-tier .ti { font-size: 1.5rem; } .gr-tier b { font-size: .95rem; letter-spacing: .04em; } .gr-tier small { color: color-mix(in srgb, var(--tc) 80%, #fff); font-weight: 800; font-size: .72rem; }
+        .gr-tier.on { box-shadow: 0 0 0 1.5px var(--tc) inset; }
+        .rd { position: relative; display: grid; grid-template-columns: 1fr 58px 1fr; align-items: center; min-height: 92px; }
+        .rd::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); }
+        .rd::after { content: ""; position: absolute; left: 50%; top: 0; width: 8px; margin-left: -4px; height: var(--fill, 0%); border-radius: 4px; background: linear-gradient(180deg, #ffe27a, #ff9f43); box-shadow: 0 0 10px rgba(255, 190, 70, 0.55); }
+        .rd .node { grid-column: 2; z-index: 1; justify-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: #241e44; border: 3px solid rgba(255, 255, 255, 0.16); font-weight: 900; font-size: .68rem; line-height: 1.05; color: var(--dim); }
+        .rd .node i { font-style: normal; font-size: .9rem; }
+        .rd.done .node, .rd.ready .node { background: linear-gradient(180deg, #ffd24a, #e08a1c); border-color: #fff3c4; color: #2a1200; }
+        .rd .card { position: relative; display: flex; align-items: center; gap: 9px; margin: 6px 0; padding: 9px 10px; border-radius: 16px; background: linear-gradient(160deg, #2a2350, #1c1836); border: 1.5px solid var(--line); text-align: left; font-size: .78rem; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
+        .rd.L .card { grid-column: 1; grid-row: 1; margin-right: 6px; } .rd.R .card { grid-column: 3; grid-row: 1; margin-left: 6px; }
+        .rd.L .card::after, .rd.R .card::after { content: ""; position: absolute; top: 50%; width: 8px; height: 3px; margin-top: -1.5px; background: rgba(255, 255, 255, 0.16); } .rd.L .card::after { right: -9px; } .rd.R .card::after { left: -9px; }
+        .rd .ri { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 13px; background: rgba(0, 0, 0, 0.28); font-size: 1.65rem; }
+        .rd .ri .face, .rd .ri .emo { width: 46px; height: 46px; border-radius: 13px; }
+        .rd .rt { flex: 1; min-width: 0; font-weight: 800; line-height: 1.25; } .rd .rt small { display: block; font-weight: 600; color: var(--dim); font-size: .64rem; margin-top: 2px; }
+        .rd .st { display: block; margin-top: 4px; font-size: .66rem; font-weight: 800; color: var(--dim); }
+        .rd.t-cmd .card { background: linear-gradient(160deg, #4a2f86, #221a48); border-color: rgba(200, 160, 255, 0.55); } .rd.t-cmd .ri { background: radial-gradient(circle, rgba(255, 210, 74, 0.35), rgba(0, 0, 0, 0.3)); }
+        .rd.t-chest .card { background: linear-gradient(160deg, #4a3418, #221a30); border-color: rgba(255, 190, 90, 0.45); }
+        .rd.done .card { opacity: .5; filter: saturate(.6); } .rd.ready .card { border-color: #ffd24a; box-shadow: 0 0 0 1px #ffd24a, 0 0 18px rgba(255, 210, 74, 0.35); }
+        .rd .claim { display: block; width: 100%; margin-top: 5px; padding: 6px 10px; border-radius: 10px; border: none; background: linear-gradient(180deg, #ffcf5a, #d98a1c); color: #2a1200; font-weight: 900; font-size: .74rem; cursor: pointer; animation: pickGlow 1.4s ease-in-out infinite; }
+        @media (max-width: 360px) { /* 📱 a small phone: the icon over the words and a smaller node, so a commander's name has room */
+            .rd { grid-template-columns: 1fr 48px 1fr; } .rd .node { width: 44px; height: 44px; font-size: .62rem; }
+            .rd .card { flex-direction: column; align-items: flex-start; gap: 5px; padding: 8px 9px; } .rd .rt { width: 100%; } .rd .ri, .rd .ri .face, .rd .ri .emo { width: 34px; height: 34px; font-size: 1.25rem; border-radius: 10px; } .rd .rt { font-size: .72rem; }
+        }
+        .rd-here { position: relative; z-index: 3; align-self: center; display: inline-flex; align-items: center; gap: 6px; margin: -6px 0; padding: 4px 12px 4px 4px; border-radius: 999px; background: #ff3b5c; color: #fff; font-weight: 900; font-size: .76rem; box-shadow: 0 4px 14px rgba(255, 59, 92, 0.5); }
+        .rd-here .face, .rd-here .emo { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; font-size: 1rem; display: inline-flex; align-items: center; justify-content: center; }
+        .got { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 8px 0 2px; }
+        .gi { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); animation: bump .5s ease-out; }
+        .gi span { font-size: 1.6rem; } .gi b { font-size: .86rem; color: var(--ink); } .gi small { font-size: .62rem; color: var(--dim); text-align: center; }
+        .gi.new { border-color: #ffd24a; box-shadow: 0 0 12px rgba(255, 210, 74, 0.45); }
+        .won.got-won { font-size: .9rem; }
+        .cmd-chip { width: 28px; height: 28px; padding: 1px; overflow: hidden; border-radius: 8px; border: 1px solid rgba(180, 140, 255, 0.6); background: rgba(180, 107, 255, 0.2); font-size: .9rem; cursor: pointer; }
+        .tr.cmdtr { border-color: rgba(180, 140, 255, 0.6); color: #d9c2ff; }
         .big.forfeit { background: linear-gradient(180deg, #8e2424, #6a1a1a); border-color: #c44; }
-        .rank small { display: block; color: var(--dim); font-size: .74rem; line-height: 1.45; }
-        .rank-tag { color: #c9d4ff; font-weight: 900; }
         .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .modes .big small { display: block; font-size: .7rem; font-weight: 700; opacity: .85; margin-top: 2px; }
         .big.ranked { background: linear-gradient(180deg, #7d95ff, #3d4fc0); border-color: transparent; color: #fff; }
@@ -208,6 +283,33 @@
         .sheet p, .sheet li { color: var(--dim); font-size: .84rem; line-height: 1.45; }
         .sheet .mini { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
         .sheet .mini .u { width: 40px; height: 40px; }
+        /* ❓ How to play */
+        .hp-tabs { position: sticky; top: -16px; z-index: 2; margin: 0 -14px 10px; padding: 8px 14px; background: #1c1836; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .hp-tabs::-webkit-scrollbar { display: none; } .hp-tabs .cx-tab { flex-shrink: 0; }
+        .hp-panel { display: none; } .hp-panel.on { display: block; animation: hpIn .18s ease-out; }
+        @keyframes hpIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+        .hp-panel h3 { margin: 12px 0 6px; font-size: .9rem; } .hp-panel h3:first-child { margin-top: 0; }
+        .hp-lead { margin: 0 0 6px; }
+        .hp-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+        .hp-step { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 4px 8px; border-radius: 14px; background: rgba(255, 210, 74, 0.08); border: 1px solid rgba(255, 210, 74, 0.25); }
+        .hp-step .n { position: absolute; top: 4px; left: 6px; font-size: .62rem; font-weight: 900; color: var(--gold); }
+        .hp-step .hi { font-size: 1.5rem; line-height: 1.2; } .hp-step b { font-size: .8rem; margin-top: 2px; } .hp-step small { font-size: .64rem; color: var(--dim); line-height: 1.25; }
+        .hp-tile, .hp-tr { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; margin-bottom: 6px; border-radius: 13px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+        .hp-tile .hi, .hp-tr .hi { font-size: 1.3rem; line-height: 1.2; width: 1.6rem; flex-shrink: 0; text-align: center; }
+        .hp-tile b, .hp-tr b { display: block; font-size: .84rem; } .hp-tr b i { font-style: normal; color: var(--dim); font-weight: 700; font-size: .74rem; }
+        .hp-tile small, .hp-tr small { display: block; color: var(--dim); font-size: .76rem; line-height: 1.4; margin-top: 1px; }
+        .hp-tr { padding: 7px 10px; margin-bottom: 4px; } .hp-tr .lv { opacity: .75; }
+        .hp-link { margin-top: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 210, 74, 0.4); background: rgba(255, 210, 74, 0.1); color: var(--gold); font-weight: 800; font-size: .74rem; cursor: pointer; }
+        .hp-places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+        .hp-places div { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-radius: 10px; background: rgba(111, 227, 154, 0.1); }
+        .hp-places div.dn { background: rgba(255, 90, 106, 0.1); } .hp-places small { font-size: .62rem; color: var(--dim); }
+        .hp-places b { font-size: .8rem; color: var(--green); } .hp-places .dn b { color: var(--red); }
+        .hp-tbl { width: 100%; border-collapse: collapse; margin: 2px 0 8px; font-size: .76rem; }
+        .hp-tbl th { text-align: left; color: var(--dim); font-weight: 700; font-size: .68rem; padding: 0 6px 4px; }
+        .hp-tbl td { padding: 6px; border-top: 1px solid var(--line); } .hp-tbl td:first-child { font-weight: 900; } .hp-tbl td:last-child { text-align: center; }
+        .hp-chests { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .hp-chests div { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 4px; border-radius: 13px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
+        .hp-chests .hi { font-size: 1.5rem; } .hp-chests b { font-size: .76rem; } .hp-chests small { color: var(--dim); font-size: .66rem; line-height: 1.35; }
         .toast { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%); padding: 9px 16px; border-radius: 14px; background: #2a2450; border: 1px solid var(--line); font-weight: 900; text-align: center; z-index: 80; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 86vw; font-size: .88rem; }
         .toast.on { opacity: 1; }
         .banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 12px 20px; border-radius: 16px; background: rgba(20, 16, 40, 0.94); border: 1px solid var(--line); font-weight: 900; font-size: 1.15rem; text-align: center; z-index: 30; white-space: nowrap; }
@@ -221,7 +323,7 @@
         body.compact .traits { min-height: 22px; padding: 1px 2px; } body.compact .money { font-size: .76rem; padding: 2px 8px; } body.compact .slots, body.compact .tr { font-size: .6rem; }
         body.compact .bench { padding: 3px; gap: 2px; }
         body.compact .info { min-height: 0; padding: 4px 8px; font-size: .66rem; } body.compact .info .grow { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        body.compact .card { min-height: 0; padding: 3px 2px 3px; } body.compact .card img { aspect-ratio: 4 / 3; } body.compact .card .nm { font-size: .54rem; }
+        body.compact .card { min-height: 0; padding: 3px 2px 3px; } body.compact .card img { aspect-ratio: 4 / 3; max-height: 34px; } /* (a short screen: the shop's pictures no taller than this, however few cards — 4 or 5 cards are wide) */ body.compact .card .nm { font-size: .54rem; }
         body.compact .acts button { padding: 5px 4px; font-size: .76rem; } body.compact .acts .lock { padding: 5px 8px; }
         @media (max-width: 370px) { :root { --cell: 42px; } }
         @media (max-width: 330px) { :root { --cell: 39px; } }
@@ -256,8 +358,9 @@
         .w3-bar .w3-sh { position: absolute; left: 0; top: -3px; height: 2px; width: 0; border-radius: 2px; background: #8fd0ff; }
         .w3-cd { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); padding: 0 4px; border-radius: 7px; background: rgba(26, 20, 48, 0.88); border: 1px solid #8fd8ff; color: #8fd8ff; font-size: .56rem; font-weight: 900; line-height: 13px; white-space: nowrap; }
         .w3-cd.ready { background: #ffd24a; color: #1a1430; border-color: #fff1a8; }
+        .w3-cd.tr { border-color: rgba(255, 255, 255, 0.4); letter-spacing: -1px; }
         .w3-num { position: absolute; transform: translate(-50%, -100%); font-size: .8rem; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; animation: rise .85s ease-out forwards; white-space: nowrap; }
-        .w3-num.big { color: #ffe27a; font-size: .98rem; } .w3-num.heal { color: #8cff9c; } .w3-num.miss { color: #c9d4ff; font-size: .66rem; } .w3-num.thorns { color: #ffb070; font-size: .7rem; }
+        .w3-num.big { color: #ffe27a; font-size: .98rem; } .w3-num.heal { color: #8cff9c; } .w3-num.miss { color: #c9d4ff; font-size: .66rem; } .w3-num.thorns { color: #ffb070; font-size: .7rem; } .w3-num.poison { color: #a6ff4a; font-size: .7rem; }
         .w3-label { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; padding: 2px 8px; border-radius: 8px; background: rgba(20, 16, 40, 0.92); border: 1px solid #ffd24a; color: #ffe27a; font-size: .66rem; font-weight: 900; animation: pop 1.25s ease-out forwards; }
         .w3-card { position: absolute; left: 8px; right: 8px; bottom: 8px; max-width: 420px; margin: 0 auto; padding: 8px 10px; border-radius: 12px; background: rgba(24, 21, 44, 0.95); border: 1px solid var(--line); font-size: .72rem; color: var(--dim); pointer-events: auto; cursor: pointer; }
         .w3-card b { color: var(--ink); }
@@ -303,20 +406,42 @@
 (function () {
     "use strict";
     const W = window.WarbandCore;
+    // 🔄 after an update a browser can keep an old copy of warband-core.js for a while (and the Games page fetches it ahead
+    // of time): too old for this page → fresh copies, then once more (tried in the last minute already: it says so, with ↻).
+    // BUILD: what this page needs — raise it with warband-core.js's.
+    const BUILD = 4; // (4: 4 players, ❤️ by commander, 🎲 modes)
+    if (!W || (W.BUILD | 0) < BUILD || (window.Warband3D && (window.Warband3D.BUILD | 0) < 7)) { // (warband3d.js 5: 👑 faces; 6: 🎯 dummies, ☠️🔥🌀 modes; 7: 👑 powers, 🐺 wolves)
+        let tried = 0; try { tried = Number(sessionStorage.getItem("wb_fresh")) || 0; } catch (e) { tried = 0; }
+        if (Date.now() - tried > 60e3) {
+            try { sessionStorage.setItem("wb_fresh", String(Date.now())); } catch (e) { }
+            Promise.all(["warband-core.js", "warband3d.js"].map(f => fetch(f, { cache: "reload" }).catch(() => null))).then(() => location.reload());
+        } else document.getElementById("app").innerHTML = `<div class="screen"><p>Warband has just been updated, but your browser is still holding on to the old version.</p><button class="big main" onclick="location.reload()">↻ Try again</button></div>`;
+        return;
+    }
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const inApp = (() => { try { return window.parent !== window && typeof window.parent.closeKeepHome === "function"; } catch (e) { return false; } })();
     const ORD = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
-    const FACTION_ICON = { Human: "🛡️", Undead: "💀", Mage: "🔮", Demon: "😈", Elevate: "🌟" };
+    // each unit's two roles: its faction (🧑 Human, 💀 Undead, 🧙 Mage, 😈 Demon, 🌟 Elevate) and its class
+    // (🛡️ Guardian, 🗡️ Brawler, 🥷 Assassin, 🏹 Marksman, ✨ Caster, 💚 Support — c.role, from the server's catalog)
+    const FACTION_ICON = Object.fromEntries(Object.entries(W.TRAITS).filter(([, T]) => T.of === "faction").map(([k, T]) => [k, T.icon]));
+    const roleOf = (c) => c.role || W.classOf(c);
+    // (🎯 a training dummy: the bonus it counts for, and 🎯)
+    const roleIcon = (c) => (c.dummy ? (W.TRAITS[c.role] ? W.TRAITS[c.role].icon : "") + "🎯" : W.TRAITS[roleOf(c)].icon);
+    const roleName = (c) => (c.dummy ? `Training dummy — one more ${W.TRAITS[c.dummy].name}` : `${W.TRAITS[roleOf(c)].name} (${c.attack === "Ranged" ? "ranged" : "melee"})`);
+    const roleHow = (c) => W.CLASS_HOW[roleOf(c)];
+    const roleText = (c) => `${roleIcon(c)} ${roleName(c)}`;
     const TICK_MS = 33; // a fight plays at three times its speed
 
     // the match: the server's copy is the real one; this one plans the round with the same rules
     let A = null, cat = null, runId = null, match = null, moves = [], sel = null, mode = "loading", busy = false, fightTimer = null, skipFight = null, shownGold = null;
     let today = null, lastReward = undefined, lastPay = null; // 🎁 matches played today (the next pays less after 3); what the last one paid, and how (its % and your tier's)
     let view3d = null, previewView = null, fightSpeed = 1; // ⚔️ the fight in 3D; 📖 a unit turning in the troop book; ⏩ 1× or 2×
-    // 🏆 your rank this season; the season before's ending; a season that's just ended (shown once); this match ranked?; what the last one did to your rank
+    // 🏆 your trophies this season; the season before's ending; a season that's just ended (shown once); this match a trophy match?; what the last one did to your trophies
     let rank = null, lastSeason = null, seasonEnded = null, ranked = false, rankResult = null;
-    let tierOpen = null, forfeited = false; // 🏆 the rank you've tapped on the ladder (its rewards showing); 🏳️ the match just given up
+    let forfeited = false; // 🏳️ the match just given up
+    // 🎖️👑🛣️ your collection (medals, commanders, the road claimed); what the last match won (🎖️, 📦); 📦 chests won today
+    let meta = null, lastGot = null, chestsToday = 0;
     const me = () => match.players[0];
     const opp = () => (match && W.opponentOf(match, 0)) || null;
     // who's on the top half: your rival's board — or, at a 🏕️ rest stage, the camp's
@@ -363,13 +488,15 @@
         if (A && A.waitForAuthReady) await A.waitForAuthReady();
         return A && A.getCurrentUser && A.getCurrentUser();
     }
-    function take(r) { if (r.cat) cat = r.cat; runId = r.runId; match = r.match; moves = []; sel = null; if (typeof r.today === "number") today = r.today; if (r.over) { lastReward = r.reward || null; lastPay = r.pay || null; } takeRank(r); }
+    function take(r) { if (r.cat) cat = r.cat; runId = r.runId; match = r.match; moves = []; sel = null; if (typeof r.today === "number") today = r.today; if (r.over) { lastReward = r.reward || null; lastPay = r.pay || null; lastGot = r.got || null; } takeRank(r); }
     // 🏆 what the server said about your rank
     function takeRank(r) {
         if (typeof r.ranked === "boolean") ranked = r.ranked;
         if (r.rank) rank = r.rank;
         if (r.lastSeason !== undefined) lastSeason = r.lastSeason;
         if (r.seasonEnded) seasonEnded = r.seasonEnded;
+        if (r.meta) meta = r.meta;
+        if (typeof r.chests === "number") chestsToday = r.chests;
         if (r.over) {
             rankResult = r.rankResult || null;
             if (rankResult) { rank = rankResult.rank; if (rankResult.ended) { seasonEnded = rankResult.ended; lastSeason = rankResult.ended; } }
@@ -393,12 +520,27 @@
         try { take(await A.warbandStart(!!fresh, !LOCAL && !!wantRanked)); seasonEnded = null; forfeited = false; mode = "plan"; }
         catch (e) { toast(e.message); }
         busy = false; render();
+        if (mode === "plan" && match && match.round === 1) modeIntro();
+    }
+    /* 🎲 this match's mode: a card as it starts (tap, or it goes by itself), the chip at the top, and a sheet */
+    const gameMode = () => (match && W.MODES[match.mode] ? W.MODES[match.mode] : null);
+    function modeIntro() {
+        const M = gameMode(); if (!M) return;
+        const old = document.querySelector(".mode-intro"); if (old) old.remove();
+        const d = document.createElement("div"); d.className = "mode-intro"; d.id = "modeIntro";
+        d.innerHTML = `<div class="mi">${M.icon}</div><small>🎲 This match</small><b>${esc(M.name)}</b><p>${esc(M.desc)}</p>`;
+        const go = () => { if (!d.isConnected) return; d.classList.add("out"); setTimeout(() => d.remove(), 320); };
+        d.addEventListener("click", go); document.body.appendChild(d); setTimeout(go, 3200);
+    }
+    function modeSheet() {
+        const M = gameMode(); if (!M) return;
+        sheet(`<h2 id="modeTitle">${M.icon} ${esc(M.name)}</h2><p id="modeDesc">🎲 This match's twist: ${esc(M.desc)}.</p><p><small>Every match has one, picked at random as it starts — all ${W.MODE_KEYS.length} are in ❓ How to play.</small></p>`);
     }
 
-    /* 🏳️ giving up: asked first — 8th, no reward (and 🏆 8th's RP in a ranked match) */
+    /* 🏳️ giving up: asked first — last (4th), no reward (and 🏆 4th's trophies in a ranked match) */
     function forfeitSheet() {
         if (mode !== "plan" || busy) return;
-        sheet(`<h2>🏳️ Forfeit this match?</h2><p>You finish <b>8th</b>, with <b>no reward</b>. It still counts as one of today's matches${ranked && !LOCAL ? `, and 🏆 Ranked takes 8th's <b>−${Math.abs(W.RANK_POINTS[W.PLAYERS - 1])} RP</b>` : ""}.</p>
+        sheet(`<h2>🏳️ Forfeit this match?</h2><p>You finish <b>${ORD(W.PLAYERS)}</b>, with <b>no reward</b>. It still counts as one of today's matches${ranked && !LOCAL ? `, and it takes <b>🏆 ${Math.abs(W.rankPoints(W.PLAYERS, myRp()))} trophies</b>` : ""}.</p>
             <button class="big forfeit" style="width:100%" data-do="forfeit-yes">🏳️ Forfeit</button>`);
     }
     async function forfeit() {
@@ -429,15 +571,15 @@
     // starts the moment you tap ⚔️ Fight!, while the server plays the round (its answer is the one that counts).
     function myFightNow() {
         if (match.rest && match.camp) { // 🏕️ against the camp
-            const A2 = me().board.map(u => ({ ...u })), B2 = match.camp.board.map(u => ({ ...u })), seed = `${match.rk}:c0`, f = W.fight(cat, A2, B2, seed);
-            return { a: 0, b: -1, camp: true, ghost: false, seed, winner: f.winner, dmg: [0, 0], boards: [A2, B2] };
+            const A2 = me().board.map(u => ({ ...u })), B2 = match.camp.board.map(u => ({ ...u })), seed = `${match.rk}:c0`, cmds = [me().cmd || null, null], f = W.fight(cat, A2, B2, seed, false, cmds, match.mode);
+            return { a: 0, b: -1, camp: true, ghost: false, seed, winner: f.winner, dmg: [0, 0], boards: [A2, B2], cmds };
         }
         const n = (match.pairs || []).findIndex(p => p[0] === 0 || p[1] === 0);
         if (n < 0) return null;
         const [a, b, ghost] = match.pairs[n], A2 = match.players[a].board.map(u => ({ ...u })), B2 = match.players[b].board.map(u => ({ ...u }));
-        const seed = `${match.rk}:f${n}`, f = W.fight(cat, A2, B2, seed);
-        const dmgA = f.winner !== 0 ? W.lossDamage(match.round, f.survivors[1]) : 0, dmgB = f.winner !== 1 && !ghost ? W.lossDamage(match.round, f.survivors[0]) : 0;
-        return { a, b, ghost, seed, winner: f.winner, dmg: [dmgA, ghost ? 0 : dmgB], boards: [A2, B2] };
+        const cmds = [match.players[a].cmd || null, match.players[b].cmd || null], seed = `${match.rk}:f${n}`, f = W.fight(cat, A2, B2, seed, false, cmds, match.mode);
+        const dmgA = f.winner !== 0 ? W.lossFor(f.standing[1], cmds[0]) : 0, dmgB = f.winner !== 1 && !ghost ? W.lossFor(f.standing[0], cmds[1]) : 0; // ❤️ 1 for each of theirs still up
+        return { a, b, ghost, seed, winner: f.winner, dmg: [dmgA, ghost ? 0 : dmgB], boards: [A2, B2], cmds };
     }
     async function fightNow() {
         if (mode !== "plan" || busy) return;
@@ -472,84 +614,222 @@
     }
 
     /* ---------------- drawing ---------------- */
-    const img = (k) => `images/thumbs/${esc(k.toUpperCase())}.jpg`;
-    const unitHtml = (u, extra) => { const c = cat[u.k]; return `<div class="u s${u.s}${extra || ""}" style="--c:var(--${c.rarity})" data-k="${esc(u.k)}"><img src="${img(u.k)}" alt="${esc(c.name)}" loading="lazy"><span class="st">${"★".repeat(Math.max(1, u.s))}</span></div>`; };
+    const DUMMY_IMG = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='#6b4a2b'/><rect x='29' y='40' width='6' height='24' fill='#4a3019'/><circle cx='32' cy='30' r='20' fill='#f3efe4'/><circle cx='32' cy='30' r='14' fill='#d8433a'/><circle cx='32' cy='30' r='8' fill='#f3efe4'/><circle cx='32' cy='30' r='3.5' fill='#d8433a'/></svg>");
+    const WOLF_IMG = "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='#3d4a5c'/><path d='M14 50 L18 22 L26 30 L38 30 L46 22 L50 50 Z' fill='#8c8f96'/><path d='M24 44 L32 54 L40 44 Z' fill='#c8c8c8'/><circle cx='25' cy='37' r='3' fill='#ffd24a'/><circle cx='39' cy='37' r='3' fill='#ffd24a'/><circle cx='32' cy='50' r='2.5' fill='#1d1820'/></svg>");
+    const img = (k) => (cat[k] && cat[k].dummy ? DUMMY_IMG : k === "wolf" ? WOLF_IMG : `images/thumbs/${esc(k.toUpperCase())}.jpg`);
+    // 🐺 what fights but isn't in the shop (Beastmaster Orin's wolves): enough to draw it
+    const SUMMON_DEFS = { wolf: { key: "wolf", name: "Wolf", rarity: "common", faction: "", role: "Brawler", attack: "Melee", cost: 0 } };
+    const catOf = (k) => cat[k] || SUMMON_DEFS[k];
+    const unitHtml = (u, extra) => { const c = catOf(u.k); return `<div class="u s${u.s}${extra || ""}" style="--c:var(--${c.rarity})" data-k="${esc(u.k)}"><img src="${img(u.k)}" alt="${esc(c.name)}" loading="lazy"><span class="st">${"★".repeat(Math.max(1, u.s))}</span></div>`; };
     // a unit standing on the board: its shadow, its base, and it (with its ⏱ ability countdown and ⭐ talent)
     // ✕ delete, with what you get back on it (and on hover: "Delete — +3 💰 back")
-    const delHtml = (u, from, i) => { const v = W.sellValue(cat, u); return `<button type="button" class="del" data-del="${from}:${i}" data-tip="Delete — +${v} 💰 back" aria-label="Delete this unit: +${v} gold back">✕</button>`; };
-    // its badge: its ability's icon and the seconds till it goes off (☄️5 — Meteor Strike in 5 s)
-    const abIcon = (k) => (W.ABILITIES[cat[k].ability.kind] || {}).icon || "⏱";
+    const sellFor = (u) => W.sellValue(cat, u, match && match.mode, match ? W.mergeNeed(me().cmd) : 3); // (🪙 Fair Trade: all you paid; a 🎯 dummy: nothing; 👯 2 copies a ★)
+    const delHtml = (u, from, i) => { const v = sellFor(u); return `<button type="button" class="del" data-del="${from}:${i}" data-tip="Delete — +${v} 💰 back" aria-label="Delete this unit: +${v} gold back">✕</button>`; };
+    // its badge: its faction and class (🧑🛡️ — a Human Guardian)
+    const trBadge = (c) => `<span class="trb" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span>`;
     const itBadge = (u) => (u && u.it && W.ITEMS[u.it] ? `<span class="itb" title="${esc(W.ITEMS[u.it].name)}: ${esc(W.ITEMS[u.it].desc)}">${W.ITEMS[u.it].icon}</span>` : "");
-    const figHtml = (u, extra, cd, del) => { const c = cat[u.k]; return `<span class="shadow"></span><span class="base" style="--c:var(--${c.rarity})"></span><div class="fig">${unitHtml(u, extra)}${cd == null ? "" : `<span class="cdb" title="${esc(c.ability.name)} in ${cd} s">${abIcon(u.k)}${cd}</span>`}${c.talent ? `<span class="tal" title="${esc(c.talent.name)}">⭐</span>` : ""}${itBadge(u)}${del ? delHtml(u, del[0], del[1]) : ""}</div>`; };
-    /* 🏆 ranks */
+    const figHtml = (u, extra, badge, del) => { const c = catOf(u.k); return `<span class="shadow"></span><span class="base" style="--c:var(--${c.rarity})"></span><div class="fig">${unitHtml(u, extra)}${badge ? trBadge(c) : ""}${c.talent ? `<span class="tal" title="${esc(c.talent.name)}">⭐</span>` : ""}${itBadge(u)}${del ? delHtml(u, del[0], del[1]) : ""}</div>`; };
+    /* 🏆 trophies, 🛣️ the Glory Road, 👑 commanders, 🎖️ medals */
     const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const monthName = (season) => MONTHS[(+String(season).slice(5, 7) || 1) - 1] || season;
-    const tierHtml = (t) => { const T = W.TIERS[t] || W.TIERS[0]; return `${T.icon} ${T.name}`; };
+    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
     // days left in this season (a calendar month, Singapore time)
     function seasonDaysLeft() {
         const sg = new Date(Date.now() + 8 * 3600e3), end = Date.UTC(sg.getUTCFullYear(), sg.getUTCMonth() + 1, 1) - 8 * 3600e3;
         return Math.max(1, Math.ceil((end - Date.now()) / 86400e3));
     }
-    const prizeLine = () => W.TIERS.filter(T => W.SEASON_PRIZES[T.id]).map(T => `${T.icon} ${esc(W.rewardText(W.seasonPrize(W.TIERS.indexOf(T))))}`).join(" · ");
-    // 🎁 what the next match pays: its % (all of it for the day's first 3) × your tier's
-    const myTier = () => W.tierOf(rank ? rank.rp : 0);
+    const myRp = () => (rank ? Math.round(rank.rp) : 0);
+    const myTop = () => Math.max(myRp(), rank && rank.top ? Math.round(rank.top) : 0); // (the most you've had this season: the road goes by it)
+    const myTier = () => W.tierOf(myRp());
     const mult = (pct) => "×" + (pct / 100).toFixed(pct % 10 ? 2 : 1).replace(/\.0$/, "");
+    const tierFrom = (i) => `🏆 ${fmt(W.TIERS[i].at)}+`;
+    // 🎁 what the next match pays: its % (all of it for the day's first 3) × your trophies'
     function nextPayLine() {
         const n = today || 0, pct = W.payPct(n), t = myTier(), tp = W.tierPay(t), left = Math.max(0, W.FULL_PAY - n);
-        return `${left ? `<b>${left} full-pay match${left === 1 ? "" : "es"} left today</b>` : `Next match pays <b>${pct}%</b> (match ${n + 1} today)`} · ${tierHtml(t)} ${mult(tp)}`;
+        return `${left ? `<b>${left} full-pay match${left === 1 ? "" : "es"} left today</b>` : `Next match pays <b>${pct}%</b> (match ${n + 1} today)`} · ${tierFrom(t)} ${mult(tp)}`;
     }
-    const payRule = () => `Every match pays — your first ${W.FULL_PAY} a day all of it, then ${W.PAY_STEP}% less each, down to ${W.PAY_FLOOR}% (a new day, Singapore time, starts again). Your tier multiplies it: ${W.TIERS.map((T, i) => `${T.icon} ${mult(W.TIER_PAY[i])}`).join(" · ")}.`;
-    const pointsLine = () => W.RANK_POINTS.map((v, i) => `${ORD(i + 1)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`).join(" · ");
-    function rankCardHtml() {
-        const r = rank || { rp: 0, best: 0, played: 0 }, g = W.rankProgress(r.rp), days = seasonDaysLeft();
-        const ended = seasonEnded ? `<div class="won season${seasonEnded.prize ? "" : " none"}" id="seasonEnded">🏁 ${esc(monthName(seasonEnded.season))}'s season is over — you reached ${tierHtml(seasonEnded.best)}${seasonEnded.prize ? `<small>🎁 Season prize: ${esc(W.rewardText(seasonEnded.prize))} — paid</small>` : `<small>${seasonEnded.played < W.SEASON_MIN ? `No prize — it needs ${W.SEASON_MIN} ranked matches in a season (you played ${seasonEnded.played})` : "No prize for 🥉 Bronze — reach 🥈 Silver for one"}</small>`}</div>` : "";
-        const last = !seasonEnded && lastSeason ? `<small>Last season (${esc(monthName(lastSeason.season))}): ${tierHtml(lastSeason.best)}${lastSeason.prize ? ` · ${esc(W.rewardText(lastSeason.prize))}` : ""}</small>` : "";
-        const stars = W.rankStars(r.rp);
-        return `${ended}<div class="rank" id="rankCard"><div class="ladder" id="rankLadder">${W.TIERS.map((T, i) => `<button type="button" class="rung${i === g.tier ? " on" : i < g.tier ? " past" : ""}${tierOpen === i ? " open" : ""}" data-tier="${i}" aria-expanded="${tierOpen === i}" aria-label="${T.name}: what it gives">${T.icon}</button>`).join("")}</div>
-            <div class="rk-top"><span class="nm">${W.TIERS[g.tier].name}</span><span class="stars" id="rankStars" aria-label="${stars} of ${W.RANK_STARS} stars">${"★".repeat(stars)}<i>${"★".repeat(W.RANK_STARS - stars)}</i></span><span class="rp">${Math.round(r.rp)} RP</span></div>
-            <small>${g.next == null ? "The top tier" : `${g.span - g.into} RP to ${tierHtml(g.next)}`} · season ends in ${days} day${days === 1 ? "" : "s"}${r.played ? ` · ${r.played} ranked match${r.played === 1 ? "" : "es"} played` : ""}</small>${last}
-            ${tierOpen == null ? `<small class="hint">Tap a rank to see what it gives.</small>` : tierInfoHtml(tierOpen, r.rp)}</div>`;
+    const payRule = () => `Every match pays — your first ${W.FULL_PAY} a day all of it, then ${W.PAY_STEP}% less each, down to ${W.PAY_FLOOR}% (a new day, Singapore time, starts again). Your trophies multiply it: ${W.TIERS.map((T, i) => `${tierFrom(i)} ${mult(W.TIER_PAY[i])}`).join(" · ")}.`;
+    const pointsLine = () => W.RANK_POINTS.map((b, i) => W.rankPoints(i + 1, myRp())).map((v, i) => `${ORD(i + 1)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`).join(" · ");
+    const chestsLeft = () => Math.max(0, W.CHESTS_A_DAY - (chestsToday || 0));
+    // 🛣️ the road, as it stands for you
+    const road = () => (meta && rank ? W.roadOf(meta, rank) : []);
+    const roadNext = () => road().find(x => !x.reached) || null;
+    const roadReadyN = () => road().filter(x => x.reached && !x.got).length;
+    // …in words, after its icon: "Supply Crate", "100 medals", "Archmage Veyla", "Royal Chest + 1,000 medals"
+    const roadWords = (r) => [r.cmd ? W.COMMANDERS[r.cmd].name : "", r.chest ? W.CHESTS[r.chest].name : "", r.medals ? `${fmt(r.medals)} medals` : "", r.tokens ? `${fmt(r.tokens)} token${r.tokens === 1 ? "" : "s"}` : "", r.stardust ? `${fmt(r.stardust)} Stardust` : "", r.hearts ? `${fmt(r.hearts)} hearts` : ""].filter(Boolean).join(" + ");
+    const rewardIcon = (r) => (r.cmd ? face(r.cmd, "sm") : r.chest ? W.CHESTS[r.chest].icon : r.tokens ? "🪙" : r.stardust ? "✨" : r.hearts ? "💗" : r.medals ? "🎖️" : "🎁");
+    // 👑 the commander you lead with (yours, at its level)
+    const myCmd = () => (meta && meta.pick && meta.cmds[meta.pick] ? { k: meta.pick, lv: meta.cmds[meta.pick].lv } : null);
+    const cmdTraitText = (k) => { const C = W.COMMANDERS[k], T = W.TRAITS[C.trait]; return T ? `+1 ${T.icon} ${T.name}` : `${W.CMD_TYPES[W.cmdType(k)].icon} ${C.title}`; };
+    // its kind, for a card: "🧑 Human" (🚩 a banner's +1) — or "⚔️ Fight power", "💰 Shop and gold", "📜 Rule-bender"
+    const cmdKind = (k) => { const C = W.COMMANDERS[k], T = W.TRAITS[C.trait], Y = W.CMD_TYPES[W.cmdType(k)]; return T ? `${T.icon} ${T.name}` : `${Y.icon} ${Y.name}`; };
+    // what it does besides its perk: 🚩 the +1 — or, for the rest, what kind it is (no +1)
+    const cmdPlus = (k, now) => {
+        const C = W.COMMANDERS[k], T = W.TRAITS[C.trait];
+        if (!T) { const Y = W.CMD_TYPES[W.cmdType(k)]; return `<p id="cmdType"><b>${Y.icon} ${Y.name}</b> — ${esc(Y.desc)}. No +1 to a team bonus: its power is the thing.</p>`; }
+        if (now) { const t = W.traitsOf(me().board.map(u => cat[u.k]), C.trait)[C.trait]; return `<p><b>${T.icon} +1 ${esc(T.name)}</b> for your team bonuses — ${t ? `you have ${t.n - 1} on the board, so it counts as ${t.n}` : `once you have one ${esc(T.name)} on the board`}.</p>`; }
+        return `<p id="cmdType"><b>${T.icon} +1 ${esc(T.name)}</b> — 🚩 a banner: counts as one more ${esc(T.name)} for your team bonuses, once you have at least one on the board (${T.steps.map((s, i) => `${s}: ${esc(T.desc(T.vals[i]))}`).join(" · ")}).</p>`;
+    };
+    const cmdLine = (c) => (c ? `${cmdTraitText(c.k)} · ${esc(W.cmdText(c.k, c.lv))}` : "");
+    const cmdName = (c) => (c && W.COMMANDERS[c.k] ? `${W.COMMANDERS[c.k].icon} ${esc(W.COMMANDERS[c.k].name)}` : "");
+    // 🖼️ a commander's face: their 3D model, head and shoulders (warband3d.js) — or their emoji, where there's no 3D
+    const faceCache = {};
+    const faceSrc = (k) => { if (k in faceCache) return faceCache[k]; let src = null; try { if (can3d() && window.Warband3D.cmdPortrait) src = window.Warband3D.cmdPortrait(k, 192); } catch (e) { src = null; } return (faceCache[k] = src); };
+    const face = (k, cls) => { const C = W.COMMANDERS[k], src = faceSrc(k); return src ? `<img class="face${cls ? " " + cls : ""}" src="${src}" alt="${esc(C.name)}">` : `<span class="emo${cls ? " " + cls : ""}">${C.icon}</span>`; };
+    function seasonEndedHtml() {
+        const e = seasonEnded; if (!e) return "";
+        return `<div class="won season" id="seasonEnded">🏁 ${esc(monthName(e.season))}'s season is over — your best: 🏆 ${fmt(e.top != null ? e.top : e.rp)}<small>A new season: everyone starts again at 🏆 0, and the 🛣️ Glory Road's rewards are back.${e.road ? ` Rewards you'd reached but not claimed (${esc(e.road)}) are yours.` : ""}</small></div>`;
     }
-    // 🏆 one rank's rewards (tapped on the ladder): its 🎁 pay, its season prize, its bots, its stars
-    function tierInfoHtml(i, rp) {
-        const T = W.TIERS[i], mine = W.tierOf(rp), prize = W.SEASON_PRIZES[T.id], step = W.starRp(i);
-        const where = i === mine ? "you're here" : i < mine ? "✅ reached" : `${T.at - Math.round(rp)} RP to go`;
-        return `<div class="tier-info" id="tierInfo"><b>${T.icon} ${T.name}</b> · from ${T.at} RP · ${where}<ul>
-            <li>🎁 Every match pays <b>${mult(W.tierPay(i))}</b></li>
-            <li>🏁 Season prize: ${prize ? `<b>${esc(W.rewardText(W.seasonPrize(i)))}</b> (${W.SEASON_MIN}+ ranked matches)` : `none — reach ${tierHtml(1)} for one`}</li>
-            <li>🤖 Ranked bots: ${i === 0 ? "the easiest" : i === W.TIERS.length - 1 ? "the sharpest" : `sharper than ${tierHtml(i - 1)}'s`}</li>
-            <li>★ ${step ? `one every ${step} RP` : `all ${W.RANK_STARS} — the top`}</li></ul></div>`;
+    // 🏆 your trophies, how far to the next reward on the road, and the road's button (with how many are ready)
+    function trophyCardHtml() {
+        const rp = myRp(), top = myTop(), list = road(), next = roadNext(), prev = list.filter(x => x.reached).pop(), days = seasonDaysLeft(), ready = roadReadyN();
+        const from = prev ? prev.at : 0, pct = next ? Math.max(0, Math.min(100, Math.round(100 * (top - from) / (next.at - from)))) : 100;
+        return `<div class="troph" id="trophyCard"><div class="tp-top"><span class="tp-n" id="trophies">🏆 ${fmt(rp)}</span><span class="tp-l">trophies</span><span class="tp-d">season ends in ${days} day${days === 1 ? "" : "s"}</span></div>
+            <div class="tp-bar"><b style="width:${pct}%"></b></div>
+            <small id="roadNext">${next ? `Next on the Glory Road: <b>${rewardIcon(next.r)} ${esc(roadWords(next.r))}</b> at 🏆 ${fmt(next.at)} (${fmt(next.at - top)} to go)` : "You've reached the end of the Glory Road this season!"}${top > rp ? ` · your best this season: 🏆 ${fmt(top)}` : ""}</small>
+            <button class="big road" data-do="road" id="roadBtn">🛣️ Glory Road${ready ? ` <span class="dot" id="roadDot">${ready}</span>` : ""}</button></div>`;
     }
-    // after a ranked match: what it did to your rank
+    // 👑 who leads you: tap to change
+    function cmdCardHtml() {
+        const c = myCmd(); if (!c) return "";
+        const C = W.COMMANDERS[c.k], ups = W.CMD_KEYS.filter(k => cmdCanUp(k)).length;
+        return `<button class="cmdcard" data-do="cmds" id="cmdCard"><span class="ci">${face(c.k)}</span><span class="cm"><b>👑 ${esc(C.name)} · Lv ${c.lv}</b><small>${cmdLine(c)}</small></span><span class="chg">Change${ups ? ` <span class="dot">⬆️</span>` : ""} ›</span></button>`;
+    }
+    // after a trophy match: what it did to your trophies (and the road)
     function rankResultHtml() {
         const x = rankResult; if (!x) return "";
-        const was = W.tierOf(x.before), now = W.tierOf(x.rank.rp);
-        const move = now > was ? `<small class="up">⬆️ Up to ${tierHtml(now)}!</small>` : now < was ? `<small class="down">⬇️ Down to ${tierHtml(now)}</small>` : "";
-        return `<div class="rkres" id="rankResult">🏆 ${x.change >= 0 ? "+" : "−"}${Math.abs(x.change)} RP → ${tierHtml(now)} · ${x.rank.rp} RP${move}${x.ended ? `<small>🏁 ${esc(monthName(x.ended.season))}'s season ended first${x.ended.prize ? ` — its prize: ${esc(W.rewardText(x.ended.prize))}, paid` : ""}</small>` : ""}</div>`;
+        const next = roadNext(), ready = roadReadyN();
+        return `<div class="rkres" id="rankResult">🏆 ${x.change >= 0 ? "+" : "−"}${Math.abs(x.change)} trophies → 🏆 ${fmt(x.rank.rp)}${ready ? `<small class="up">🛣️ ${ready === 1 ? "A Glory Road reward is" : `${ready} Glory Road rewards are`} ready to claim!</small>` : next ? `<small>Next on the Glory Road: ${rewardIcon(next.r)} ${esc(roadWords(next.r))} at 🏆 ${fmt(next.at)}</small>` : ""}${x.ended ? `<small>🏁 ${esc(monthName(x.ended.season))}'s season ended first — trophies started again at 0${x.ended.road ? `; road rewards you hadn't claimed (${esc(x.ended.road)}) are yours` : ""}</small>` : ""}</div>`;
+    }
+    // 🎁 what you got: new commanders, chests opened, 🎖️, shards, and the site's currencies
+    function gotHtml(got) {
+        if (!got) return "";
+        const items = [];
+        (got.cmds || []).forEach(k => items.push(`<div class="gi new"><span>${face(k, "gf")}</span><b>👑 ${esc(W.COMMANDERS[k].name)}</b><small>New commander!</small></div>`));
+        (got.chests || []).forEach(k => items.push(`<div class="gi"><span>${W.CHESTS[k].icon}</span><b>${esc(W.CHESTS[k].name)}</b><small>opened</small></div>`));
+        if (got.medals) items.push(`<div class="gi"><span>🎖️</span><b>${fmt(got.medals)}</b><small>medals</small></div>`);
+        Object.keys(got.shards || {}).forEach(k => items.push(`<div class="gi"><span>${face(k, "gf")}</span><b>+${got.shards[k]}</b><small>${esc(W.COMMANDERS[k].name)} shards</small></div>`));
+        [["tokens", "🪙", "tokens"], ["stardust", "✨", "Stardust"], ["hearts", "💗", "hearts"], ["draws", "🧰", "chest draws"]].forEach(([k, i, l]) => { if (got[k]) items.push(`<div class="gi"><span>${i}</span><b>${fmt(got[k])}</b><small>${l}</small></div>`); });
+        return `<div class="got" id="gotList">${items.join("")}</div>`;
+    }
+    /* 👑 the Commanders page: all of them — yours (level, shards to the next) and the ones still to find */
+    const cmdNeed = (k) => { const c = meta && meta.cmds[k]; return c && c.lv < W.CMD_MAX ? W.CMD_COST[c.lv - 1] : null; };
+    const cmdCanUp = (k) => { const need = cmdNeed(k), c = meta && meta.cmds[k]; return !!(need && c.sh >= need.sh && meta.medals >= need.md); };
+    const roadAtFor = (k) => { const x = W.ROAD.find(s => s.r.cmd === k); return x ? x.at : null; };
+    const pageTop = (title) => `<div class="pg-top"><button class="icon-btn" data-do="menu" aria-label="Back">←</button><h1>${title}</h1><span class="medals" id="medals" title="🎖️ Medals — for levelling up commanders">🎖️ ${fmt(meta.medals)}</span></div>`;
+    function cmdsHtml() {
+        const cards = W.CMD_KEYS.map((k, i) => {
+            const C = W.COMMANDERS[k], c = meta.cmds[k], on = meta.pick === k, ty = W.cmdType(k), Y = W.CMD_TYPES[ty];
+            const head = i && ty === W.cmdType(W.CMD_KEYS[i - 1]) ? "" : `<h3 class="cmd-h" id="cmdh-${ty}">${Y.icon} ${Y.name}s <small>${esc(Y.desc)}</small></h3>`; // (a heading before each kind)
+            return head + cmdCard(k, C, c, on);
+        }).join("");
+        return `<div class="screen page" id="cmdsPage">${pageTop("👑 Commanders")}
+            <p class="sub">The one you pick leads you in every match. <b>🚩 Banners</b> count as one more of a faction or class for your team bonuses and have a perk; the rest have a <b>power</b> instead — ⚔️ in the fight, 💰 in the shop, or 📜 a rule of the game bent. Tap one to see it, lead with it or level it up — with its shards (from 📦 chests and the 🛣️ Glory Road) and 🎖️ medals (from every match).</p>
+            <div class="cmd-grid" id="cmdGrid">${cards}</div>
+            <button class="big" data-do="menu">← Back</button></div>`;
+    }
+    function cmdCard(k, C, c, on) {
+            if (!c) { const at = roadAtFor(k); return `<button class="cmd locked" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span><b>${esc(C.name)}</b><small>${cmdKind(k)} · ❤️ ${C.hp}</small><span class="how">🔒 ${at ? `Glory Road 🏆 ${fmt(at)}` : "From chests"}</span></button>`; }
+            const need = cmdNeed(k), can = cmdCanUp(k);
+            return `<button class="cmd${on ? " on" : ""}${can ? " up" : ""}" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span>${on ? `<span class="use">👑 Leading</span>` : ""}${can ? `<span class="lvup" title="Ready to level up">⬆️</span>` : ""}<b>${esc(C.name)}</b><small>${cmdKind(k)} · ❤️ ${C.hp} · Lv ${c.lv}</small><span class="sh">${need ? `<i><b style="width:${Math.min(100, Math.round(100 * c.sh / need.sh))}%"></b></i>${c.sh}/${need.sh} shards` : "⭐ Top level"}</span></button>`;
+    }
+    function cmdSheet(k) {
+        const C = W.COMMANDERS[k], c = meta.cmds[k], lv = c ? c.lv : 1, need = c ? cmdNeed(k) : null, at = roadAtFor(k);
+        const chance = Object.values(W.CHESTS).map(X => `${X.icon} ${X.newPct}%`).join(" · ");
+        sheet(`${cmdModelBox(k)}<h2 id="cmdName">${esc(C.name)}${c ? ` · Lv ${lv}` : ""}</h2>
+            <p id="cmdHp"><b>❤️ ${C.hp} health</b> in every match it leads.</p>
+            ${cmdPlus(k)}
+            <p id="cmdPerk"><b>${W.TRAITS[C.trait] ? "⭐" : C.icon} ${esc(C.title)}</b>: ${esc(W.cmdText(k, lv))}${c && lv < W.CMD_MAX ? `<br><small>Level ${lv + 1}: ${esc(W.cmdText(k, lv + 1))} · level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</small>` : !c ? `<br><small>Level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</small>` : ""}</p>
+            ${!c ? `<p id="cmdLocked">🔒 Not yours yet — ${at ? `reach <b>🏆 ${fmt(at)}</b> on the 🛣️ Glory Road (it comes back every season), or find it in a chest (${chance})` : `find it in a chest (${chance})`}.</p>`
+                : `${meta.pick === k ? `<p id="cmdInUse">👑 Leading you now.</p>` : `<button class="big main" style="width:100%" data-cmdpick="${k}" id="cmdPick">👑 Lead with ${esc(C.name)}</button>`}
+                ${need ? `<p id="cmdCost">⬆️ Level ${lv + 1}: <b>${need.sh} shards</b> (you have ${c.sh}) + <b>🎖️ ${fmt(need.md)}</b> (you have ${fmt(meta.medals)})</p><button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp"${cmdCanUp(k) ? "" : " disabled"}>⬆️ Level up</button>` : `<p id="cmdCost">⭐ At the top level.</p>`}`}`);
+        cmdModelStart(k, !c);
+    }
+    // 👑 a commander turning on its stand (the troop book's viewer) — its face where there's no 3D
+    const cmdModelBox = (k) => `<div class="cmd-model" id="cmdModel">${can3d() ? "" : face(k)}</div>`;
+    function cmdModelStart(k, locked) {
+        const host = $("cmdModel"); if (!host || !can3d() || !window.Warband3D.previewCmd) return;
+        try { previewView = window.Warband3D.previewCmd(host, k); host.classList.toggle("locked", !!locked); } catch (e) { host.innerHTML = face(k); }
+    }
+    /* 🛣️ the Glory Road page: a track — 🥉… tier banners across it, a reward card each side in turn (claimed ✅, ready to
+       Claim, or still ahead 🔒), gold up the middle as far as your best this season, and 📍 you on it */
+    const TIER_COL = { bronze: "#cd7f32", silver: "#c0c8d8", gold: "#ffd24a", platinum: "#6fe3e3", diamond: "#7cc4ff", champion: "#ff7ad9" };
+    const rewardKind = (r) => (r.cmd ? "t-cmd" : r.chest ? "t-chest" : "t-cur");
+    function roadHtml() {
+        const rp = myRp(), top = myTop(), ready = roadReadyN(), days = seasonDaysLeft(), list = road(), next = roadNext(), prev = list.filter(x => x.reached).pop();
+        const T = W.TIERS[W.tierOf(top)], from = prev ? prev.at : 0, pct = next ? Math.max(0, Math.min(100, Math.round(100 * (top - from) / (next.at - from)))) : 100;
+        const c = myCmd(), you = `<div class="rd-here" id="roadHere">${c ? face(c.k) : ""}${next ? `📍 You: 🏆 ${fmt(top)}` : `🏁 The end of the road: 🏆 ${fmt(top)}`}</div>`;
+        let rows = "", here = false, tierAt = -1;
+        list.forEach((x, n) => {
+            const ti = W.tierOf(x.at);
+            if (ti !== tierAt) { for (let i = tierAt + 1; i <= ti; i++) { const X = W.TIERS[i]; rows += `<div class="gr-tier${W.tierOf(top) === i ? " on" : ""}" style="--tc:${TIER_COL[X.id] || "#ffd24a"}" id="tier-${X.id}"><span class="ti">${X.icon}</span><b>${esc(X.name)}</b><small>🏆 ${fmt(X.at)}</small></div>`; } tierAt = ti; }
+            if (!here && !x.reached) { here = true; rows += you; }
+            // the gold up the middle: all of it to a reward you've passed; part of the way to the next one
+            const after = list[n + 1], fill = !x.reached ? 0 : !after || after.reached ? 100 : Math.max(8, Math.min(100, Math.round(100 * (top - x.at) / (after.at - x.at))));
+            const state = x.got ? `<span class="st">✅ Claimed</span>` : x.reached ? `<button class="claim" data-claim="${x.at}">🎁 Claim</button>` : `<span class="st">🔒 ${fmt(x.at - top)} to go</span>`;
+            rows += `<div class="rd ${n % 2 ? "R" : "L"} ${rewardKind(x.r)}${x.got ? " done" : x.reached ? " ready" : ""}" id="rd-${x.at}" style="--fill:${fill}%"><div class="node"><i>🏆</i>${fmt(x.at)}</div><div class="card"><span class="ri">${rewardIcon(x.r)}</span><span class="rt">${esc(roadWords(x.r))}${x.r.cmd && meta.cmds[x.r.cmd] && !x.got ? `<small>Yours already: ${W.CMD_DUPE} of its shards instead</small>` : x.r.cmd ? `<small>👑 New commander</small>` : ""}${state}</span></div></div>`;
+        });
+        if (!here) rows += you;
+        return `<div class="screen page" id="roadPage">${pageTop("🛣️ Glory Road")}
+            <div class="gr-hero" style="--tc:${TIER_COL[T.id] || "#ffd24a"}"><span class="tb">${T.icon}</span><div class="gh"><b class="rp" id="roadRp">🏆 ${fmt(rp)}</b><small>${esc(T.name)}${top > rp ? ` · your best this season: 🏆 ${fmt(top)}` : ""} · season ends in ${days} day${days === 1 ? "" : "s"}</small>
+                <div class="tp-bar"><b style="width:${pct}%"></b></div><small id="roadNextLine">${next ? `Next: ${esc(roadWords(next.r))} at 🏆 ${fmt(next.at)} (${fmt(next.at - top)} to go)` : "Every reward reached this season!"}</small></div></div>
+            <p class="sub">Win trophies in 🏆 trophy matches and claim each reward you reach. When the month ends, everyone goes back to 🏆 0 and the rewards come back — anything you reached but didn't claim is given to you then.</p>
+            ${ready > 1 ? `<button class="big main" data-claim="all" id="claimAll">🎁 Claim all (${ready})</button>` : ""}
+            <div class="road-list" id="roadList">${rows}</div>
+            <button class="big" data-do="menu">← Back</button></div>`;
+    }
+    // the server's answer about your collection
+    function takeMeta(r) { if (r.meta) meta = r.meta; if (r.rank) rank = r.rank; if (r.seasonEnded) seasonEnded = r.seasonEnded; if (typeof r.chests === "number") chestsToday = r.chests; }
+    async function claimRoad(at) {
+        if (busy) return; busy = true;
+        try { const r = await A.warbandRoad(at); takeMeta(r); busy = false; render(); sheet(`<h2 id="gotTitle">🎁 ${r.claimed && r.claimed.length > 1 ? `${r.claimed.length} Glory Road rewards` : "Glory Road reward"}</h2>${gotHtml(r.got)}`); return; }
+        catch (e) { toast(e.message || "Couldn't claim it — try again."); }
+        busy = false; render();
+    }
+    async function pickCmd(k) {
+        if (busy) return; busy = true;
+        try { takeMeta(await A.warbandCmd(k)); closeSheet(); toast(`👑 ${W.COMMANDERS[k].name} leads you now`); }
+        catch (e) { toast(e.message || "Couldn't change it — try again."); }
+        busy = false; render();
+    }
+    async function upgradeCmd(k) {
+        if (busy) return; busy = true;
+        try { const r = await A.warbandUpgrade(k); takeMeta(r); busy = false; render(); cmdSheet(k); toast(`⬆️ ${W.COMMANDERS[k].name}: level ${r.level}!`); return; }
+        catch (e) { toast(e.message || "Couldn't level it up — try again."); }
+        busy = false; render();
+    }
+    // 👑 the commander leading you in this match
+    function myCmdSheet() {
+        const c = match && me().cmd; if (!c || !W.COMMANDERS[c.k]) return;
+        const C = W.COMMANDERS[c.k];
+        sheet(`${cmdModelBox(c.k)}<h2>👑 ${esc(C.name)} · Lv ${c.lv}</h2><p>❤️ <b>${me().hp}/${me().maxHp || C.hp}</b> health this match.</p>${cmdPlus(c.k, true)}<p id="myCmdPerk"><b>${W.TRAITS[C.trait] ? "⭐" : C.icon} ${esc(C.title)}</b>: ${esc(W.cmdText(c.k, c.lv))}</p><p><small>Change commanders (and level them up) on the 👑 Commanders page, between matches.</small></p>`);
+        cmdModelStart(c.k);
     }
     function topHtml() {
         const p = me(), need = W.XP_TO_NEXT[p.level];
         return `<div class="top"><button class="icon-btn" data-do="back" aria-label="Back">←</button>
-            <div class="stats">${ranked ? `<span class="rank-tag" title="A Ranked match: your RP move by where you finish">🏆 Ranked</span>` : ""}${LOCAL ? "" : `<button class="tier-chip" data-do="board" title="Your rank this season — tap for the season's board">${W.TIERS[myTier()].icon} ${rank ? Math.round(rank.rp) : 0} RP</button>`}<span>Round ${match.round}</span><span>❤️ ${Math.max(0, p.hp)}</span><span class="gold-pill" id="goldTop" title="Your gold — for buying, refreshing and XP">💰 ${p.gold}</span>
+            <div class="stats">${p.cmd && W.COMMANDERS[p.cmd.k] ? `<button class="cmd-chip" data-do="mycmd" id="cmdChip" title="👑 Your commander: ${esc(W.COMMANDERS[p.cmd.k].name)}">${face(p.cmd.k)}</button>` : ""}${LOCAL ? "" : `<button class="tier-chip" data-do="board" title="${ranked ? "A trophy match: your trophies move by where you finish" : "⚔️ Practice: no trophies"} — tap for the season's board">${ranked ? "🏆" : "⚔️"} ${fmt(myRp())}</button>`}<span>Round ${match.round}</span>${gameMode() ? `<button class="mode-chip" data-do="modeinfo" id="modeChip" title="🎲 This match: ${esc(gameMode().name)} — tap to read it">${gameMode().icon}<span class="mn"> ${esc(gameMode().name)}</span></button>` : ""}<span id="hpTop" title="Your ❤️ health — a lost fight costs 1 for each enemy still standing">❤️ ${Math.max(0, p.hp)}<span class="hpmax">/${p.maxHp || W.START_HP}</span></span><span class="gold-pill" id="goldTop" title="Your gold — for buying, refreshing and XP">💰 ${p.gold}</span>
             <span class="xp">Lv ${p.level}${need ? `<i><b style="width:${Math.round(100 * p.xp / need)}%"></b></i>` : " (top)"}</span></div>
-            <button class="icon-btn" data-do="forfeit" aria-label="Forfeit this match" title="Forfeit: give up this match (8th, no reward)">🏳️</button><button class="icon-btn" data-do="codex" aria-label="Troop book: every unit, team bonus and ability">📖</button><button class="icon-btn" data-do="help" aria-label="How to play">?</button></div>`;
+            <button class="icon-btn" data-do="forfeit" aria-label="Forfeit this match" title="Forfeit: give up this match (${ORD(W.PLAYERS)}, no reward)">🏳️</button><button class="icon-btn" data-do="codex" aria-label="Troop book: every unit, team bonus and ability">📖</button><button class="icon-btn" data-do="help" aria-label="How to play">?</button></div>`;
     }
     function playersHtml() {
         const o = opp();
         const list = match.players.slice().sort((a, b) => (b.alive - a.alive) || (a.alive ? b.hp - a.hp : a.place - b.place) || a.id - b.id);
-        return `<div class="players">${list.map(p => `<button class="pl${p.id === 0 ? " me" : ""}${o && o.vs === p.id && mode === "plan" ? " next" : ""}${p.alive ? "" : " out"}" data-pl="${p.id}"><span class="nm">${p.id === 0 ? "You" : esc(p.name)}</span><span class="hp"><b style="width:${Math.max(0, p.hp)}%"></b></span>${p.alive ? Math.max(0, p.hp) : ORD(p.place)}</button>`).join("")}</div>`;
+        return `<div class="players">${list.map(p => `<button class="pl${p.id === 0 ? " me" : ""}${o && o.vs === p.id && mode === "plan" ? " next" : ""}${p.alive ? "" : " out"}" data-pl="${p.id}"><span class="nm">${p.cmd && W.COMMANDERS[p.cmd.k] ? `<span class="pf">${face(p.cmd.k)}</span>` : ""}${p.id === 0 ? "You" : esc(p.name)}</span><span class="hp"><b style="width:${Math.max(0, Math.round(100 * p.hp / (p.maxHp || W.START_HP)))}%"></b></span>${p.alive ? `❤️ ${Math.max(0, p.hp)}` : ORD(p.place)}</button>`).join("")}</div>`;
     }
     // 💰 your gold, and what the next round pays (6, +1 for every 10 you've kept, up to 5 — a streak adds more)
-    const moneyHtml = () => { const p = me(), next = W.ECON.base + W.interest(p.gold); return `<span class="money" id="money" title="Your gold — for buying, refreshing and XP. Next round: +${next}${W.interest(p.gold) ? ` (+${W.interest(p.gold)} for saving)` : ""}">💰 ${p.gold} <small>+${next} next round</small></span>`; };
+    const moneyHtml = () => { const p = me(), int = W.interestFor(p.gold, p.cmd), next = W.ECON.base + int + (W.perkOf(p.cmd, "interest") ? 1 : 0); /* (🏦 Oswin: +1 too) */ return `<span class="money" id="money" title="Your gold — for buying, refreshing and XP. Next round: +${next}${int ? ` (+${int} for saving)` : ""}">💰 ${p.gold} <small>+${next} next round</small></span>`; };
     // 👥 on the board, of how many you can field (your level)
     const slotsHtml = () => { const p = me(), n = p.board.length, max = W.fieldMax(p); return `<span class="slots${n >= max ? " full" : ""}" id="slots" title="Units on the board, of how many you can field (your level${p.extra ? ` + ${p.extra} from rest stages` : ""})">👥 ${n}/${max}${n >= max ? (p.level < W.MAX_LEVEL ? " · ⬆️ XP for more" : "") : ` · ${max - n} more`}</span>`; };
+    // 🤝 your team bonuses (👑 your commander's +1 in them, marked 👑 — and its own chip when it isn't counted yet)
     function traitsHtml(board) {
-        const t = W.traitsOf(board.map(u => cat[u.k]));
+        const plus = W.cmdTrait(me().cmd), t = W.traitsOf(board.map(u => cat[u.k]), plus);
         const keys = Object.keys(t).sort((a, b) => t[b].tier - t[a].tier || t[b].n - t[a].n);
-        if (!keys.length) return `<div class="traits">${moneyHtml()}${slotsHtml()}<span class="tr">Team bonuses: 2 of a faction…</span></div>`;
-        return `<div class="traits">${moneyHtml()}${slotsHtml()}${keys.map(k => { const x = t[k], T = W.TRAITS[k]; return `<button class="tr${x.tier ? " on t" + x.tier : ""}" data-trait="${k}">${T.icon} ${T.name} ${x.n}${x.next ? "/" + x.next : ""}</button>`; }).join("")}</div>`;
+        const cmdChip = plus && !t[plus] ? `<button class="tr cmdtr" data-do="mycmd" title="👑 Your commander adds one ${esc(W.TRAITS[plus].name)} once you have one on the board">👑 +1 ${W.TRAITS[plus].icon} ${W.TRAITS[plus].name}</button>` : "";
+        if (!keys.length) return `<div class="traits">${moneyHtml()}${slotsHtml()}${cmdChip}<span class="tr">Team bonuses: 2 of a faction…</span></div>`;
+        return `<div class="traits">${moneyHtml()}${slotsHtml()}${cmdChip}${keys.map(k => { const x = t[k], T = W.TRAITS[k]; return `<button class="tr${x.tier ? " on t" + x.tier : ""}" data-trait="${k}">${T.icon} ${T.name} ${x.n}${x.next ? "/" + x.next : ""}${x.cmd ? " 👑" : ""}</button>`; }).join("")}</div>`;
     }
-    const traitsLine = (board) => { const t = W.traitsOf(board.map(u => cat[u.k])); return Object.keys(t).filter(k => t[k].tier).map(k => `${W.TRAITS[k].icon} ${W.TRAITS[k].name}`).join(" · ") || "No team bonuses"; };
+    const traitsLine = (board, cmd) => { const t = W.traitsOf(board.map(u => cat[u.k]), W.cmdTrait(cmd)); return Object.keys(t).filter(k => t[k].tier).map(k => `${W.TRAITS[k].icon} ${W.TRAITS[k].name}`).join(" · ") || "No team bonuses"; };
     // who you'll fight, and their board (as they'll stand facing you)
     function vsHtml() {
         const pick = me().offer ? `<button class="pick" data-do="offer">🎁 Pick your reward</button>` : "";
@@ -557,7 +837,7 @@
         const o = opp();
         if (!o) return pick ? `<div class="vs">${pick}</div>` : "";
         const P = match.players[o.vs];
-        return `<div class="vs">Next: ⚔️ ${esc(P.name)}${o.ghost ? " (a copy)" : ""} · ❤️ ${Math.max(0, P.hp)}${pick}<small>Their team's on top — ${esc(traitsLine(P.board))}. Set yours to beat it.</small></div>`;
+        return `<div class="vs">Next: ⚔️ ${esc(P.name)}${o.ghost ? " (a copy)" : ""} · ❤️ ${Math.max(0, P.hp)}${P.cmd && W.COMMANDERS[P.cmd.k] ? ` · 👑 ${face(P.cmd.k, "inl")}` : ""}${pick}<small>Their team's on top — ${esc(traitsLine(P.board, P.cmd))}${P.cmd && W.COMMANDERS[P.cmd.k] ? ` (👑 ${esc(W.COMMANDERS[P.cmd.k].name)}: ${esc(W.cmdText(P.cmd.k, P.cmd.lv))})` : ""}. Set yours to beat it.</small></div>`;
     }
     function boardHtml() {
         const p = me(), foe = foeBoard();
@@ -566,19 +846,22 @@
         for (let row = 0; row < 4; row++) for (let col = 0; col < W.COLS; col++) {
             const ex = W.COLS - 1 - col, ey = 3 - row, i = foe.findIndex(u => u.x === ex && u.y === ey);
             const isSel = sel && sel.from === "enemy" && sel.i === i;
-            cells += `<div class="cell enemy" data-ex="${ex}" data-ey="${ey}">${i >= 0 ? figHtml(foe[i], isSel ? " sel" : "", cat[foe[i].k].ability.cd) : ""}</div>`;
+            cells += `<div class="cell enemy" data-ex="${ex}" data-ey="${ey}">${i >= 0 ? figHtml(foe[i], isSel ? " sel" : "", true) : ""}</div>`;
         }
         // the bottom half: yours (your front row on top)
         for (let y = 0; y < W.ROWS; y++) for (let x = 0; x < W.COLS; x++) {
             const i = p.board.findIndex(u => u.x === x && u.y === y);
             const isSel = sel && sel.from === "board" && sel.i === i;
             const room = i < 0 && p.board.length < W.fieldMax(p) && W.units(p).length > p.board.length && y === 0; // (room for more: a hint on the front row)
-            cells += `<div class="cell mine${room ? " room" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", cat[p.board[i].k].ability.cd, ["board", i]) : ""}</div>`;
+            cells += `<div class="cell mine${room ? " room" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", true, ["board", i]) : ""}</div>`;
         }
         return `<div class="stage"><div class="board plan" id="board">${cells}</div></div>`;
     }
     function benchHtml() {
-        return `<div class="bench" id="bench">${me().bench.map((u, i) => { const on = sel && sel.from === "bench" && sel.i === i; return `<div class="slot" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "") + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
+        const p = me(), open = W.benchSize(p.level), lvAt = (i) => { for (let lv = p.level; lv <= 30; lv++) if (W.benchSize(lv) > i) return lv; return null; };
+        return `<div class="bench" id="bench">${p.bench.map((u, i) => { const on = sel && sel.from === "bench" && sel.i === i;
+            if (i >= open && !u) { const lv = lvAt(i); return `<div class="slot shut" data-shut="${i}" title="Opens at level ${lv}">🔒<br>Lv ${lv}</div>`; }
+            return `<div class="slot" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "") + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
     }
     // 🎒 your bag: equipment won at rest stages, not on anyone yet — tap one, then a unit to put it on
     function itemsHtml() {
@@ -588,7 +871,7 @@
     }
     function unitInfo(u, mine) {
         const c = cat[u.k], m = W.STAR_MULT[u.s], ab = c.ability, A2 = W.ABILITIES[ab.kind];
-        return `<div class="grow"><b>${esc(c.name)} ${"★".repeat(u.s)}</b>${mine ? "" : " · theirs"} · ${FACTION_ICON[c.faction] || ""} ${esc(c.faction)} · ${c.attack === "Ranged" ? "🏹 Ranged" : "⚔️ Melee"} · ❤️ ${Math.round(c.hp * m)} ⚔️ ${Math.round(c.atk * m)} 🛡️ ${c.def} 🎯 ${c.range} ⏱ ${c.aspd}/s${c.splash ? " 💥 splash" : ""}
+        return `<div class="grow"><b>${esc(c.name)} ${"★".repeat(u.s)}</b>${mine ? "" : " · theirs"} · ${FACTION_ICON[c.faction] || ""} ${esc(c.faction)} · ${roleText(c)} · ❤️ ${Math.round(c.hp * m)} ⚔️ ${Math.round(c.atk * m)} 🛡️ ${c.def} 🎯 ${c.range} ⏱ ${c.aspd}/s${c.splash ? " 💥 splash" : ""}
             <br>${A2.icon} <b>${esc(ab.name)}</b> (every ${ab.cd} s): ${esc(A2.desc)}${c.talent ? `<br>⭐ <b>${esc(c.talent.name)}</b>: ${esc(W.TALENTS[c.talent.kind](c.talent.val))}` : ""}${u.it && W.ITEMS[u.it] ? `<br>🎒 ${W.ITEMS[u.it].icon} <b>${esc(W.ITEMS[u.it].name)}</b>: ${esc(W.ITEMS[u.it].desc)}` : ""}</div>`;
     }
     function infoHtml() {
@@ -597,23 +880,23 @@
             if (sel.from === "enemy") { const u = foeBoard()[sel.i]; if (u) return `<div class="info">${unitInfo(u, false)}</div>`; }
             if (sel.from === "item") { const I = W.ITEMS[(p.items || [])[sel.n]]; if (I) return `<div class="info"><div class="grow">${I.icon} <b>${esc(I.name)}</b>: ${esc(I.desc)}<br><b>Now tap one of your units to put it on</b> (one each — tap it again to cancel).</div></div>`; }
             const u = sel.from === "board" ? p.board[sel.i] : sel.from === "bench" ? p.bench[sel.i] : null;
-            if (u) return `<div class="info">${unitInfo(u, true)}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>+${W.sellValue(cat, u)} 💰 back</small></button></div>`;
+            if (u) return `<div class="info">${unitInfo(u, true)}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>${sellFor(u) ? `+${sellFor(u)} 💰 back` : "no 💰 back"}</small></button></div>`;
         }
         const room = W.fieldMax(p) - p.board.length;
-        return `<div class="info idle"><div class="grow">${room > 0 && W.units(p).length > p.board.length ? `<b>You can field ${room} more</b> — tap one on your bench, then a square.` : p.board.length ? "☄️5 over a unit: its ability in 5 s. Tap a unit to move it or ✕ delete it." : "<b>Buy units below</b>, put them on your half. ☄️5 over a unit: its ability in 5 s."}</div></div>`;
+        return `<div class="info idle"><div class="grow">${room > 0 && W.units(p).length > p.board.length ? `<b>You can field ${room} more</b> — tap one on your bench, then a square.` : p.board.length ? "🧑🛡️ over a unit: its faction and class — 🛡️ Guardians in front, 🏹 Marksmen and ✨ Casters behind. Tap a unit to move it or ✕ delete it." : "<b>Buy units below</b>, put them on your half — 🛡️ Guardians in front, 🏹 Marksmen and ✨ Casters behind."}</div></div>`;
     }
-    // 🛡️ how many different units of a faction you have (board and bench) — not counting `but`
+    // how many different units of a faction you have (board and bench) — not counting `but`
     function factionHave(faction, but) { return new Set(W.units(me()).filter(u => cat[u.k] && cat[u.k].faction === faction && u.k !== but).map(u => u.k)).size; }
     function shopHtml() {
         const p = me(), have = new Set(W.units(p).map(u => u.k));
-        return `<div class="shop${p.locked ? " locked" : ""}" id="shop">${p.shop.map((k, i) => {
+        return `<div class="shop${p.locked ? " locked" : ""}" id="shop" style="--n:${Math.max(4, p.shop.length)}">${p.shop.map((k, i) => {
             if (!k) return `<div class="card empty"></div>`;
             const c = cat[k], n = factionHave(c.faction, k), T = W.TRAITS[c.faction], next = T ? T.steps.find(s => s > n) : null;
-            // under its name: its faction (green, with your count towards the next bonus, if you have some) and 🏹 if it shoots
-            const fl = `<span class="fl${n ? " got" : ""}" title="${esc(c.faction)}${n ? ` — you have ${n}` : ""}">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}${n ? ` ${n + 1}${next ? "/" + next : ""}` : ""}${c.attack === "Ranged" ? " 🏹" : ""}</span>`;
-            return `<button class="card${have.has(k) ? " have" : ""}${p.gold < c.cost ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><span class="inf" data-info="${i}" role="button" aria-label="About the ${esc(c.name)}">ⓘ</span><img src="${img(k)}" alt="" loading="lazy"><span class="co">${c.cost}💰</span><span class="nm">${esc(c.name)}</span>${fl}</button>`;
+            // on its picture: both its roles (🧑🗡️ — a Human Brawler); under its name: its faction (green, with your count towards the next bonus)
+            const fl = `<span class="fl${n ? " got" : ""}" title="${esc(c.faction)}${n ? ` — you have ${n}` : ""}">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}${n ? ` ${n + 1}${next ? "/" + next : ""}` : ""}</span>`;
+            return `<button class="card${have.has(k) ? " have" : ""}${p.gold < c.cost ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><span class="inf" data-info="${i}" role="button" aria-label="About the ${esc(c.name)}">ⓘ</span><img src="${img(k)}" alt="" loading="lazy"><span class="co">${c.cost}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span><span class="nm">${esc(c.name)}</span>${fl}</button>`;
         }).join("")}</div>
-        <div class="acts"><button class="lock${p.locked ? " on" : ""}" data-do="lock" aria-pressed="${p.locked}" aria-label="${p.locked ? "Unlock the shop" : "Lock the shop: keep it for the next round"}" title="${p.locked ? "Locked: this shop stays for the next round" : "Lock: keep this shop for the next round"}">${p.locked ? "🔒" : "🔓"}</button><button data-do="reroll"${p.gold < W.ECON.reroll ? " disabled" : ""}>🔄 Refresh<small>2 💰</small></button><button data-do="xp"${p.gold < W.ECON.xpCost || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>4 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
+        <div class="acts"><button class="lock${p.locked ? " on" : ""}" data-do="lock" aria-pressed="${p.locked}" aria-label="${p.locked ? "Unlock the shop" : "Lock the shop: keep it for the next round"}" title="${p.locked ? "Locked: this shop stays for the next round" : "Lock: keep this shop for the next round"}">${p.locked ? "🔒" : "🔓"}</button><button data-do="reroll" id="rerollBtn"${!(p.free > 0) && p.gold < W.ECON.reroll ? " disabled" : ""}>🔄 Refresh<small>${p.free > 0 ? `Free${p.free > 1 ? ` ×${p.free}` : ""}` : `${W.ECON.reroll} 💰`}</small></button><button data-do="xp" id="xpBtn"${p.gold < W.xpCost(p.cmd) || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>${W.xpCost(p.cmd)} 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
     }
     const PLAN_PARTS = ["top", "players", "vs", "board", "traits", "bench", "items", "info", "shop"];
     let partWas = {};
@@ -626,24 +909,32 @@
         if (mode === "error") { app.innerHTML = `<div class="screen"><h1>⚔️ Warband</h1><p>Couldn't load your match: ${esc(err || "")}</p><button class="big main" data-do="retry">Try again</button><button class="big" data-do="back">← Back</button></div>`; return; }
         if (mode === "signin") { app.innerHTML = `<div class="screen"><h1>⚔️ Warband</h1><p>Sign in to play — every match is played on our server, so nobody can fake a win.</p><button class="big" data-do="back">← Back</button></div>`; return; }
         if (mode === "start") {
-            app.innerHTML = `<div class="screen start"><h1>⚔️ Warband</h1><p class="tagline">You and 7 rivals — buy, merge, fight. Last one standing wins.</p>
+            app.innerHTML = `<div class="screen start"><h1>⚔️ Warband</h1><p class="tagline">You and 3 rivals — buy, merge, fight. Last one standing wins.</p>
                 ${LOCAL ? `<p class="practice">🧪 Practice on this computer — nothing's saved, no rewards.</p>
-                <button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Play"}</button>` : `${rankCardHtml()}
-                <div class="modes"><button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Casual"}<small>Bots as usual · no RP</small></button><button class="big ranked" data-do="ranked"${busy ? " disabled" : ""}>${busy ? "Starting…" : "🏆 Ranked"}<small>${tierHtml(W.tierOf(rank ? rank.rp : 0))} bots · RP</small></button></div>
-                <p class="rw" id="rewardLine">🎁 Every match pays, no limit · ${nextPayLine()}</p>`}
-                <div class="links${LOCAL ? "" : " three"}">${LOCAL ? "" : `<button class="big" data-do="board">🏆 Ranks</button>`}<button class="big" data-do="codex">📖 Troops</button><button class="big" data-do="help">❓ How to play</button></div>
+                <button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Play"}</button>` : `${seasonEndedHtml()}${trophyCardHtml()}${cmdCardHtml()}
+                <div class="modes"><button class="big ranked" data-do="ranked" id="trophyBtn"${busy ? " disabled" : ""}>${busy ? "Starting…" : "🏆 Trophy match"}<small>Win trophies · bots for 🏆 ${fmt(myRp())}</small></button><button class="big main" data-do="start" id="practiceBtn"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Practice"}<small>No trophies · easier bots</small></button></div>
+                <p class="rw" id="rewardLine">🎁 Every match pays, and 🎖️ medals · 📦 a chest for 1st or 2nd (${chestsLeft()} of ${W.CHESTS_A_DAY} left today) · ${nextPayLine()}</p>`}
+                <div class="links${LOCAL ? "" : " four"}">${LOCAL ? "" : `<button class="big" data-do="board">🏆 Leaders</button><button class="big" data-do="cmds">👑 Commanders</button>`}<button class="big" data-do="codex">📖 Troops</button><button class="big" data-do="help">❓ How to play</button></div>
                 <button class="big" data-do="back">← Back</button></div>`;
             return;
         }
         if (mode === "over") {
             const p = me();
-            app.innerHTML = `<div class="screen"><div class="place">${ORD(p.place)}</div><h1>${forfeited ? "🏳️ Forfeited" : p.place === 1 ? "🏆 Victory!" : p.place <= 4 ? "Well fought!" : "Knocked out"}</h1>
-                <p>${forfeited ? `You gave up in round ${match.round}: 8th, no reward${LOCAL ? "" : ` (match ${today || 1} today)`}.` : p.place === 1 ? "Every rival beaten." : `You finished ${ORD(p.place)} of 8, after ${match.round} round${match.round === 1 ? "" : "s"}.`}</p>
-                ${LOCAL ? "" : lastReward ? `<div class="won" id="won">🎁 You won ${esc(W.rewardText(lastReward) || "a little")}<small>${lastPay ? `Match ${today || 1} today: ${lastPay.pct}% · ${tierHtml(lastPay.tier)} ${mult(lastPay.tierPct)}` : ""}</small><small>${nextPayLine()}</small></div>` : ""}
+            app.innerHTML = `<div class="screen"><div class="place">${ORD(p.place)}</div><h1>${forfeited ? "🏳️ Forfeited" : p.place === 1 ? "🏆 Victory!" : p.place <= 2 ? "Well fought!" : "Knocked out"}</h1>
+                <p>${forfeited ? `You gave up in round ${match.round}: ${ORD(W.PLAYERS)}, no reward${LOCAL ? "" : ` (match ${today || 1} today)`}.` : p.place === 1 ? "Every rival beaten." : `You finished ${ORD(p.place)} of ${W.PLAYERS}, after ${match.round} round${match.round === 1 ? "" : "s"}.`}</p>
+                ${LOCAL ? "" : lastReward ? `<div class="won" id="won">🎁 You won ${esc(W.rewardText(lastReward) || "a little")}<small>${lastPay ? `Match ${today || 1} today: ${lastPay.pct}% · ${tierFrom(lastPay.tier)} ${mult(lastPay.tierPct)}` : ""}</small><small>${nextPayLine()}</small></div>` : ""}
+                ${LOCAL || !lastGot || !(lastGot.medals || (lastGot.chests || []).length) ? "" : `<div class="won got-won" id="gotLine">🎖️ Medals${(lastGot.chests || []).length ? " and a chest" : ""}${gotHtml(lastGot)}${(lastGot.chests || []).length ? "" : `<small>${chestsLeft() ? `1st or 2nd wins a chest (${chestsLeft()} left today)` : `No more chests today (${W.CHESTS_A_DAY} a day)`}</small>`}</div>`}
                 ${LOCAL ? "" : rankResultHtml()}
                 ${playersHtml()}
-                ${LOCAL ? "" : `<button class="big" data-do="board">🏆 Season ranks</button>`}
-                <button class="big ${ranked && !LOCAL ? "ranked" : "main"}" data-do="${ranked && !LOCAL ? "ranked" : "start"}">${ranked && !LOCAL ? "🏆 Ranked again" : "⚔️ Play again"}</button>${LOCAL ? "" : `<button class="big" data-do="menu">${ranked ? "⚔️ Casual or 🏆 Ranked" : "🏆 Ranked or ⚔️ Casual"}…</button>`}<button class="big" data-do="back">← Back</button></div>`;
+                ${LOCAL ? "" : `${roadReadyN() ? `<button class="big main" data-do="road" id="roadGo">🛣️ Claim on the Glory Road (${roadReadyN()})</button>` : ""}<button class="big" data-do="board">🏆 Leaders</button>`}
+                <button class="big ${ranked && !LOCAL ? "ranked" : "main"}" data-do="${ranked && !LOCAL ? "ranked" : "start"}">${ranked && !LOCAL ? "🏆 Another trophy match" : "⚔️ Play again"}</button>${LOCAL ? "" : `<button class="big" data-do="menu">🏠 Warband's home (👑 commanders, 🛣️ road)</button>`}<button class="big" data-do="back">← Back</button></div>`;
+            return;
+        }
+        if (mode === "cmds" || mode === "road") {
+            if (!meta) { mode = "start"; return render(); }
+            const first = !$("roadPage"); // (a claim redraws it: no jump)
+            app.innerHTML = mode === "cmds" ? cmdsHtml() : roadHtml();
+            if (mode === "road" && first) { const h = $("roadHere"); if (h && h.scrollIntoView) h.scrollIntoView({ block: "center" }); }
             return;
         }
         if (mode === "plan") {
@@ -714,8 +1005,10 @@
     try { fightSpeed = localStorage.getItem("wbFightSpeed") === "2" ? 2 : 1; } catch (e) { }
     // a unit tapped in the fight: everything about it, and its HP right now
     function describe3d(k, s, live) {
-        const c = cat[k]; if (!c) return null;
-        if (live.summoned) return `<b>${esc(c.name)}'s helper</b> · ${live.mine ? "yours" : "theirs"} · ❤️ ${live.hp} / ${live.max}<br>Called up by an ability, to fight beside it. <small>(tap to close)</small>`;
+        const c = cat[k];
+        if (!c && k === "wolf") return `<b>🐺 A wolf</b> · ${live.mine ? "yours" : "theirs"} · ❤️ ${live.hp} / ${live.max}<br>🐺 Beastmaster Orin's pack — here for this fight. <small>(tap to close)</small>`;
+        if (!c) return null;
+        if (live.summoned) return `<b>${esc(c.name)}'s helper</b> · ${live.mine ? "yours" : "theirs"} · ❤️ ${live.hp} / ${live.max}<br>Called up by an ability (or 💀 Gravecaller Morth), to fight beside them. <small>(tap to close)</small>`;
         return `${unitInfo({ k, s }, live.mine)}<div>❤️ now <b>${live.hp} / ${live.max}</b> <small>(with its team bonuses · tap to close)</small></div>`;
     }
     // what it says when a fight ends (🏕️ a camp: no ❤️ either way — what reward's next)
@@ -732,6 +1025,18 @@
     }
     // ⏩ overtime (past W.MAX_TICKS): no time limit — the fight's played 3× as fast till someone wins, and says so
     const OT_FAST = 3;
+    // 👑 a commander's power went off ([t, "cmd", side, perk, ids]): its face and the power's name over that side
+    // (yours at the bottom, theirs at the top) for a moment
+    function cmdTag(host, e, youA, cmds) {
+        const c = cmds && cmds[e[2]], C = c && W.COMMANDERS[c.k]; if (!host || !C) return;
+        const mine = (e[2] === 0) === youA, id = mine ? "cmdTagMe" : "cmdTagFoe";
+        let t = document.getElementById(id);
+        if (!t) { t = document.createElement("div"); t.id = id; t.className = "cmd-tag " + (mine ? "me" : "foe"); host.appendChild(t); }
+        t.innerHTML = `${face(c.k, "inl")} ${C.icon} ${esc(C.title)}`; t.dataset.perk = e[3];
+        t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1500);
+    }
+    // ☠️ Toxic Mist: a tag, and the board goes green
+    function mistTag(host) { if (!host || host.querySelector(".mist-tag")) return; const t = document.createElement("div"); t.className = "mist-tag"; t.id = "mistTag"; t.textContent = "☠️ Toxic mist — everyone's hurt"; host.appendChild(t); host.classList.add("misty"); }
     function otTag(host) { if (!host || host.querySelector(".ot-tag")) return; const t = document.createElement("div"); t.className = "ot-tag"; t.id = "otTag"; t.textContent = "⏩ Overtime — blows hit harder"; host.appendChild(t); }
     function play3d(v, f, res, youA, foe, done) {
         view3d = v;
@@ -739,7 +1044,7 @@
         let t = 0, k = 0, finished = false;
         const step = () => {
             v.tick(t);
-            while (k < f.events.length && f.events[k][0] <= t) v.event(f.events[k++]);
+            while (k < f.events.length && f.events[k][0] <= t) { const e = f.events[k++]; v.event(e); if (e[1] === "mist") mistTag($("w3")); else if (e[1] === "cmd") cmdTag($("w3"), e, youA, res.cmds); }
             t++;
             if (t > f.ticks + 2) return end();
             const ot = t > W.MAX_TICKS;
@@ -761,9 +1066,9 @@
     function playFight(before, res, done) {
         mode = "fight";
         const youA = res.a === 0, foeId = youA ? res.b : res.a, foe = res.camp ? { name: (before.camp && before.camp.name) || "the camp" } : before.players[foeId];
-        const f = W.fight(cat, res.boards[0], res.boards[1], res.seed, true);
+        const cmds = res.cmds || [null, null], f = W.fight(cat, res.boards[0], res.boards[1], res.seed, true, cmds, match.mode);
         const flip = !youA; // you always at the bottom
-        const vsLine = res.camp ? `🏕️ You vs ${esc(foe.name)}<small>A rest stage — no ❤️ lost</small>` : `⚔️ You vs ${esc(foe.name)}${res.ghost ? " (a copy)" : ""}<small>${esc(traitsLine(youA ? res.boards[0] : res.boards[1]))}</small>`;
+        const vsLine = res.camp ? `🏕️ You vs ${esc(foe.name)}<small>A rest stage — no ❤️ lost</small>` : `⚔️ You vs ${esc(foe.name)}${res.ghost ? " (a copy)" : ""}<small>${esc(traitsLine(youA ? res.boards[0] : res.boards[1], cmds[youA ? 0 : 1]))}</small>`;
         if (can3d()) {
             const app3 = $("app");
             app3.dataset.layout = "fight3d";
@@ -773,7 +1078,7 @@
                 + `<div class="acts" style="grid-template-columns:1fr 2fr"><button data-do="speed" id="speedBtn" aria-label="Fight speed">${fightSpeed === 2 ? "⏩ 2×" : "▶️ 1×"}</button><button data-do="skip">⏭ Skip</button></div>`;
             let v = null;
             try {
-                v = window.Warband3D.fight($("w3"), { cat, start: f.start, flip, speed: fightSpeed, abilityIcon: abIcon, abilityIconOf: (kind) => (W.ABILITIES[kind] || {}).icon || "✨", describe: describe3d,
+                v = window.Warband3D.fight($("w3"), { cat, start: f.start, flip, speed: fightSpeed, badge: (k) => (FACTION_ICON[cat[k].faction] || "") + roleIcon(cat[k]), abilityIconOf: (kind) => (W.ABILITIES[kind] || {}).icon || "✨", describe: describe3d,
                     onLost: () => { gl3 = false; if (skipFight) skipFight(); } });
             } catch (e) { gl3 = false; v = null; }
             if (v) return play3d(v, f, res, youA, foe, done);
@@ -796,9 +1101,9 @@
             const mine = (s.side === 0) === youA;
             d.className = "fu" + (mine ? "" : " foe") + (summoned ? " summoned" : "");
             place(d, s.x, s.y);
-            d.innerHTML = `<div class="bar"><b style="width:100%"></b></div>` + figHtml({ k: s.k, s: Math.max(1, s.s), it: s.it }, "", summoned ? null : Math.ceil(s.cdLeft / 10));
+            d.innerHTML = `<div class="bar"><b style="width:100%"></b></div>` + figHtml({ k: s.k, s: Math.max(1, s.s), it: s.it }, "", true);
             fx.appendChild(d);
-            els[s.id] = { d, max: s.hp, cdMax: s.cdMax, cdLeft: s.cdLeft, stun: 0, summoned, fig: d.querySelector(".fig"), cdb: d.querySelector(".cdb"), icon: abIcon(s.k) };
+            els[s.id] = { d, max: s.hp, stun: 0, summoned, fig: d.querySelector(".fig") };
         }
         f.start.forEach(s => addFig(s, false));
         const flash = (id, cls, ms) => { const e = els[id]; if (!e) return; e.fig.classList.remove(cls); void e.fig.offsetWidth; e.fig.classList.add(cls); setTimeout(() => e.fig.classList.remove(cls), ms); };
@@ -826,9 +1131,7 @@
             } else if (kind === "miss") { if (!quiet) float(e[3], "miss", "miss"); }
             else if (kind === "die") els[e[2]] && els[e[2]].d.classList.add("dead");
             else if (kind === "skill") {
-                const el = els[e[2]]; if (!el) return;
-                el.cdLeft = el.cdMax;
-                if (quiet) return;
+                if (!els[e[2]] || quiet) return;
                 const A2 = W.ABILITIES[e[3]], st = f.start.find(s => s.id === e[2]);
                 label(e[2], `${A2 ? A2.icon : "✨"} ${st && st.abName ? st.abName : "Ability"}`);
                 flash(e[2], "cast", 400);
@@ -841,17 +1144,18 @@
             else if (kind === "fear") mark(e[2], "😱", e[3]);
             else if (kind === "rally") { const h = els[e[2]]; if (h) { h.d.classList.add("rallied"); h.rallyUntil = e[3]; } }
             else if (kind === "summon") { addFig({ id: e[2], k: e[3], s: 1, side: e[7], x: e[4], y: e[5], hp: e[6] }, true); if (!quiet) { const c = centre(e[2]); fxAt("puff", c.x, c.y); } }
+            else if (kind === "mist") mistTag($("fboard") && $("fboard").parentNode);
+            else if (kind === "cmd") { // 👑 a commander's power: the tag, and 🔥 / ⚡ where it lands (the rest show as their own hits, heals, shields…)
+                if (quiet) return;
+                cmdTag($("fboard") && $("fboard").parentNode, e, youA, cmds);
+                if (e[3] === "fireball" || e[3] === "storm") (e[4] || []).forEach(id => { if (els[id]) { const c = centre(id); fxAt("ring" + (e[3] === "storm" ? " cold" : ""), c.x, c.y); } });
+            }
+            else if (kind === "poison") { const h = els[e[2]]; if (!h) return; h.d.querySelector(".bar b").style.width = Math.max(0, 100 * e[4] / h.max) + "%"; if (!quiet) float(e[2], e[3], "poison"); }
+            else if (kind === "stand") { if (!quiet) { label(e[2], "🔥 Last Stand", "talent"); flash(e[2], "cast", 600); } }
+            else if (kind === "blink") { if (!quiet && els[e[2]]) { const c = centre(e[2]); fxAt("puff", c.x, c.y); label(e[2], "🌀 Blink"); } }
         };
-        // ⏱ each unit's countdown, a second at a time (it waits while the unit's stunned)
+        // what wears off (shields, war cries, marks)
         const tickCountdowns = () => {
-            Object.values(els).forEach(el => {
-                if (el.summoned || !el.cdb) return;
-                if (el.stun > t) return;
-                el.cdLeft--;
-                const secs = Math.max(0, Math.ceil(el.cdLeft / 10));
-                const txt = el.cdLeft <= 5 ? "⚡" : el.icon + secs;
-                if (el.cdb.textContent !== txt) { el.cdb.textContent = txt; el.cdb.classList.toggle("ready", el.cdLeft <= 5); }
-            });
             Object.values(els).forEach(el => {
                 if (el.shieldUntil && t >= el.shieldUntil) { el.d.classList.remove("shielded"); el.shieldUntil = 0; }
                 if (el.rallyUntil && t >= el.rallyUntil) { el.d.classList.remove("rallied"); el.rallyUntil = 0; }
@@ -889,56 +1193,56 @@
     const killPreview = () => { if (previewView) { previewView.destroy(); previewView = null; } };
     function sheet(html) { killPreview(); $("sheet").innerHTML = html + `<button class="big" style="width:100%;margin-top:10px" data-do="close">Close</button>`; $("sheetBg").hidden = false; }
     const closeSheet = () => { killPreview(); $("sheetBg").hidden = true; };
-    /* 🏆 this season's board: the top 50 by RP, and your place */
+    /* 🏆 this season's board: the top 50 by trophies, and your place */
     async function boardSheet() {
-        if (LOCAL) return sheet(`<h2>🏆 Season ranks</h2><p>🧪 Practice has no ranks — play 🏆 Ranked on the site.</p>`);
-        sheet(`<h2 id="boardTitle">🏆 This season's ranks</h2><p id="boardBody">Loading…</p>`);
+        if (LOCAL) return sheet(`<h2>🏆 Leaders</h2><p>🧪 Practice has no trophies — play 🏆 trophy matches on the site.</p>`);
+        sheet(`<h2 id="boardTitle">🏆 This season's leaders</h2><p id="boardBody">Loading…</p>`);
         let r;
         try { r = await A.warbandBoard(); }
-        catch (e) { const b = $("boardBody"); if (b) b.textContent = "Couldn't load the ranks — " + (e.message || "try again"); return; }
+        catch (e) { const b = $("boardBody"); if (b) b.textContent = "Couldn't load the leaders — " + (e.message || "try again"); return; }
         const b = $("boardBody"); if (!b) return; // (closed meanwhile)
         if (r.you && r.you.rank) rank = r.you.rank;
-        $("boardTitle").textContent = `🏆 ${monthName(r.season)}'s ranks`;
-        const rows = (r.top || []).map(x => `<tr class="${x.me ? "me" : ""}"><td>${x.place}</td><td>${(W.TIERS[x.tier] || W.TIERS[0]).icon}</td><td class="nm">${esc(x.name)}${x.me ? " (you)" : ""}</td><td>${x.rp}</td><td>${x.played}</td></tr>`).join("");
-        b.outerHTML = `<p id="boardYou">${r.you && r.you.place ? `You're <b>${ORD(r.you.place)}</b> of ${r.size}` : "You're not on it yet — finish a 🏆 Ranked match"} · ${tierHtml(myTier())} · ${rank ? Math.round(rank.rp) : 0} RP</p>
-            ${rows ? `<table class="board-tb" id="boardTable"><tr><th>#</th><th></th><th>Player</th><th>RP</th><th>Ranked</th></tr>${rows}</table>` : `<p id="boardTable">Nobody's finished a ranked match this month yet — be the first.</p>`}
-            <p><small>Everyone who's played 🏆 Ranked this month, by rank points. ${W.TIERS.map(T => `${T.icon} ${T.at}`).join(" · ")} RP. The season ends with the month.</small></p>`;
+        $("boardTitle").textContent = `🏆 ${monthName(r.season)}'s leaders`;
+        const rows = (r.top || []).map(x => `<tr class="${x.me ? "me" : ""}"><td>${x.place}</td><td class="nm">${esc(x.name)}${x.me ? " (you)" : ""}</td><td>🏆 ${fmt(x.rp)}</td><td>${x.played}</td></tr>`).join("");
+        b.outerHTML = `<p id="boardYou">${r.you && r.you.place ? `You're <b>${ORD(r.you.place)}</b> of ${r.size}` : "You're not on it yet — finish a 🏆 trophy match"} · 🏆 ${fmt(myRp())}</p>
+            ${rows ? `<table class="board-tb" id="boardTable"><tr><th>#</th><th>Player</th><th>Trophies</th><th>Matches</th></tr>${rows}</table>` : `<p id="boardTable">Nobody's finished a trophy match this month yet — be the first.</p>`}
+            <p><small>Everyone who's played a 🏆 trophy match this month, by trophies. The season ends with the month — then everyone starts again at 0.</small></p>`;
     }
     /* 📖 the troop book: every unit (its 3D model, stats at each ★, ability, talent), every team bonus, every ability */
     const cx = { tab: "troops", f: "all", unit: null };
-    const CX_FILTERS = [["all", "All"], ["Human", "🛡️ Human"], ["Undead", "💀 Undead"], ["Mage", "🔮 Mage"], ["Demon", "😈 Demon"], ["Elevate", "🌟 Elevate"], ["Melee", "⚔️ Melee"], ["Ranged", "🏹 Ranged"]];
+    const CX_FILTERS = [["all", "All"], ...Object.entries(W.TRAITS).map(([k, T]) => [k, `${T.icon} ${T.name}`])];
     const RARITY = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary", mythic: "Mythic" };
     const thumb = (k) => `<span data-cxu="${esc(k)}" role="button" title="${esc(cat[k].name)}">${unitHtml({ k, s: 1 })}</span>`;
     function troopDetail(k) {
-        const c = cat[k], ab = c.ability, A2 = W.ABILITIES[ab.kind], F = W.TRAITS[c.faction], T = W.TRAITS[c.attack];
-        const have = match ? W.traitsOf(me().board.map(u => cat[u.k])) : {};
+        const c = cat[k], ab = c.ability, A2 = W.ABILITIES[ab.kind], F = W.TRAITS[c.faction], T = W.TRAITS[roleOf(c)];
+        const have = match ? W.traitsOf(me().board.map(u => cat[u.k]), W.cmdTrait(me().cmd)) : {};
         const bonus = (Tr, key) => Tr ? `<p><b>${Tr.icon} ${esc(Tr.name)}</b> team bonus${match && have[key] ? ` (you have ${have[key].n})` : ""}: ${Tr.steps.map((n, j) => `<b>${n}</b>: ${esc(Tr.desc(Tr.vals[j]))}`).join(" · ")}</p>` : "";
         return `<button class="cx-back" data-cxback>← All troops</button>
             <div class="cx-unit"><div class="cx-model" id="cxModel">${can3d() ? "" : unitHtml({ k, s: 1 })}</div>
-            <div><h3 id="cxName">${esc(c.name)}</h3><p>${esc(RARITY[c.rarity] || c.rarity)} · ${c.cost}💰<br>${FACTION_ICON[c.faction] || ""} ${esc(c.faction)} · ${c.attack === "Ranged" ? "🏹 Ranged" : "⚔️ Melee"}</p>${can3d() ? "<p><small>Drag it to turn it.</small></p>" : ""}</div></div>
-            <table class="cx-stats" id="cxStats"><tr><th></th><th>❤️ HP</th><th>⚔️ Attack</th><th>Copies</th><th>Sells for</th></tr>${[1, 2, 3].map(n => `<tr><td>${"★".repeat(n)}</td><td>${Math.round(c.hp * W.STAR_MULT[n])}</td><td>${Math.round(c.atk * W.STAR_MULT[n])}</td><td>${W.copiesOf(n)}</td><td>${W.sellValue(cat, { k, s: n })}💰</td></tr>`).join("")}</table>
+            <div><h3 id="cxName">${esc(c.name)}</h3><p>${esc(RARITY[c.rarity] || c.rarity)} · ${c.cost}💰<br>${FACTION_ICON[c.faction] || ""} ${esc(c.faction)} · ${roleText(c)}<br><small>${esc(roleHow(c))}</small></p>${can3d() ? "<p><small>Drag it to turn it.</small></p>" : ""}</div></div>
+            <table class="cx-stats" id="cxStats"><tr><th></th><th>❤️ HP</th><th>⚔️ Attack</th><th>Copies</th><th>Sells for</th></tr>${[1, 2, 3].map(n => `<tr><td>${"★".repeat(n)}</td><td>${Math.round(c.hp * W.STAR_MULT[n])}</td><td>${Math.round(c.atk * W.STAR_MULT[n])}</td><td>${W.copiesOf(n, match ? W.mergeNeed(me().cmd) : 3)}</td><td>${W.sellValue(cat, { k, s: n }, null, match ? W.mergeNeed(me().cmd) : 3)}💰</td></tr>`).join("")}</table>
             <p>🛡️ Defense <b>${c.def}</b> (takes ${Math.round(10000 / (100 + c.def))}% of each blow) · 🎯 Reach <b>${c.range === 1 ? "1 square" : c.range + " squares"}</b> · ⏱ <b>${c.aspd}</b> attacks a second${c.splash ? " · 💥 <b>Splash</b>: its attacks hit enemies next to its target for half" : ""}</p>
             <p>${A2.icon} <b>${esc(ab.name)}</b> — every ${ab.cd} s (the first a quarter of the way in): ${esc(A2.desc)}${ab.own ? "" : " <small>(its own isn't a fighting ability, so it has one that fits it)</small>"}</p>
             ${c.talent ? `<p>⭐ <b>${esc(c.talent.name)}</b> (talent, always on): ${esc(W.TALENTS[c.talent.kind](c.talent.val))}</p>` : ""}
-            ${bonus(F, c.faction)}${bonus(T, c.attack)}`;
+            ${bonus(F, c.faction)}${bonus(T, roleOf(c))}`;
     }
     function codexSheet(o) {
         Object.assign(cx, o || {});
         if (!cat) return sheet(`<h2>📖 Troop book</h2><p>Loading the troops… try again in a moment.</p>`);
-        const tabs = `<div class="cx-tabs">${[["troops", "📖 Troops"], ["bonuses", "🛡️ Team bonuses"], ["abilities", "⏱ Abilities"], ["items", "🎒 Items"]].map(([k, l]) => `<button class="cx-tab${cx.tab === k ? " on" : ""}" data-cx="${k}">${l}</button>`).join("")}</div>`;
-        const all = Object.values(cat).sort((a, b) => a.cost - b.cost || (a.name < b.name ? -1 : 1));
+        const tabs = `<div class="cx-tabs">${[["troops", "📖 Troops"], ["bonuses", "🤝 Team bonuses"], ["abilities", "⏱ Abilities"], ["items", "🎒 Items"]].map(([k, l]) => `<button class="cx-tab${cx.tab === k ? " on" : ""}" data-cx="${k}">${l}</button>`).join("")}</div>`;
+        const all = Object.values(cat).filter(c => !c.dummy).sort((a, b) => a.cost - b.cost || (a.name < b.name ? -1 : 1));
         let body = "";
         if (cx.tab === "troops" && cx.unit && cat[cx.unit]) body = troopDetail(cx.unit);
         else if (cx.tab === "troops") {
-            const list = all.filter(c => cx.f === "all" || c.faction === cx.f || c.attack === cx.f);
+            const list = all.filter(c => cx.f === "all" || c.faction === cx.f || roleOf(c) === cx.f);
             body = `<div class="cx-filters">${CX_FILTERS.map(([k, l]) => `<button class="cx-f${cx.f === k ? " on" : ""}" data-cxf="${k}">${l}</button>`).join("")}</div>
                 <p><small>${list.length} unit${list.length === 1 ? "" : "s"} — tap one for its 3D model and every number.</small></p>
-                <div class="cx-grid" id="cxGrid">${list.map(c => `<button class="card" style="--c:var(--${c.rarity})" data-cxu="${esc(c.key)}"><img src="${img(c.key)}" alt="" loading="lazy"><span class="co">${c.cost}💰</span><span class="nm">${esc(c.name)}</span><span class="fl">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}${c.attack === "Ranged" ? " 🏹" : ""}</span></button>`).join("")}</div>`;
+                <div class="cx-grid" id="cxGrid">${list.map(c => `<button class="card" style="--c:var(--${c.rarity})" data-cxu="${esc(c.key)}"><img src="${img(c.key)}" alt="" loading="lazy"><span class="co">${c.cost}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span><span class="nm">${esc(c.name)}</span><span class="fl">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}</span></button>`).join("")}</div>`;
         } else if (cx.tab === "bonuses") {
-            const have = match ? W.traitsOf(me().board.map(u => cat[u.k])) : {};
-            body = `<p><small>Units on your board of the same faction or attack type give the whole team a bonus — each different unit counts once. ${match ? "✅: you have it now." : ""}</small></p>` + Object.entries(W.TRAITS).map(([k, T]) => {
-                const n = have[k] ? have[k].n : 0, members = all.filter(c => c.faction === k || c.attack === k);
-                return `<div class="cx-trait" id="cxTrait-${k}"><b>${T.icon} ${esc(T.name)}</b> <small>— ${T.of === "faction" ? `the ${esc(k)} faction` : `every ${k === "Melee" ? "melee" : "ranged"} unit`} · ${members.length} units${match ? ` · you have ${n}` : ""}</small>
+            const have = match ? W.traitsOf(me().board.map(u => cat[u.k]), W.cmdTrait(me().cmd)) : {};
+            body = `<p><small>Units on your board of the same faction or class give a bonus — each different unit counts once. ${match ? "✅: you have it now." : ""}</small></p>` + Object.entries(W.TRAITS).map(([k, T]) => {
+                const n = have[k] ? have[k].n : 0, members = all.filter(c => c.faction === k || roleOf(c) === k);
+                return `<div class="cx-trait" id="cxTrait-${k}"><b>${T.icon} ${esc(T.name)}</b> <small>— ${T.of === "faction" ? `the ${esc(k)} faction` : `the ${esc(T.name)} class: ${esc(W.CLASS_HOW[k])}`} · ${members.length} units${match ? ` · you have ${n}` : ""}</small>
                     <p>${T.steps.map((st, i) => `${match && n >= st ? "✅" : "⬜"} <b>${st}</b>: ${esc(T.desc(T.vals[i]))}`).join("<br>")}</p><div class="mini">${members.map(c => thumb(c.key)).join("")}</div></div>`;
             }).join("");
         } else if (cx.tab === "items") {
@@ -946,7 +1250,7 @@
             body = `<p><small>Equipment comes from 🏕️ rest stages (round 3, then every 4th). Tap it in your 🎒 bag, then one of your units, to put it on — one each. It moves with the unit, and comes back to your bag if you take it off, delete the unit or merge it.</small></p>`
                 + W.ITEM_KEYS.map(k => { const I = W.ITEMS[k], n = mine.filter(x => x === k).length; return `<div class="cx-trait"><b>${I.icon} ${esc(I.name)}</b>${n ? ` <small>· you have ${n}</small>` : ""}<p>${esc(I.desc)}</p></div>`; }).join("");
         } else {
-            body = `<p><small>Each unit uses its own ability when its countdown runs out (☄️5: in 5 s), again and again. Mages' are stronger with the 🔮 Mage bonus.</small></p>` + Object.entries(W.ABILITIES).map(([k, A2]) => {
+            body = `<p><small>Each unit uses its own ability when its countdown runs out, again and again. Mages' are stronger with the ${W.TRAITS.Mage.icon} Mage bonus.</small></p>` + Object.entries(W.ABILITIES).map(([k, A2]) => {
                 const members = all.filter(c => c.ability.kind === k);
                 return `<div class="cx-trait"><b>${A2.icon} ${esc(k[0].toUpperCase() + k.slice(1))}</b> <small>— ${members.length} unit${members.length === 1 ? "" : "s"}</small><p>${esc(A2.desc)}</p><div class="mini">${members.map(c => thumb(c.key)).join("")}</div></div>`;
             }).join("") + `<div class="cx-trait"><b>⭐ Talents</b> (heroes): ${Object.entries(W.TALENTS).map(([k, f]) => esc(f("X").replace("X", "…"))).join(" · ")}</div>`;
@@ -957,35 +1261,73 @@
         }
         $("sheet").scrollTop = 0;
     }
-    function helpSheet() {
-        sheet(`<h2>⚔️ How Warband works</h2><ul>
-            <li><b>You and 7 rivals, 100 ❤️ each — last one standing wins.</b> Each round you get 💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), and more on a winning or losing streak.</li>
-            <li><b>Buy</b> from the shop (a unit costs its rarity: 1–5 💰). <b>🔄 Refresh</b> for a new shop (2 💰). <b>🔒 Lock</b> keeps the shop as it is for the next round (till you 🔓 unlock it). <b>⬆️ XP</b> (4 💰) levels you up: more units on the board, rarer ones in the shop.</li>
-            <li><b>Three of the same</b> (same ★) merge into one a ★ higher: stronger in every way.</li>
-            <li><b>👀 Your next opponent's team</b> is on the top half of the board — put your tanks where they'll hit, and your archers out of reach.</li>
-            <li><b>⏱ Abilities</b>: every unit uses its own (by name) when its countdown runs out — blasts, stuns, heals, shields, summons, leaps… The badge over its head shows which, and the seconds left: <b>☄️5</b> is a blast in 5 s; <b>⚡</b>, it's about to go off. The first comes early in a fight. Tap a unit to see what its does — in a fight too. <b>📖</b> (top right) is the troop book: every unit's stats, ability and talent, and every team bonus. <b>⭐ Talents</b>: heroes with one always have its bonus.</li>
-            <li><b>Tap a unit</b> to see it, then tap a square or bench slot to move it — or drag it. <b>✕ Delete</b> (or drag it onto the shop) gets rid of it, with its 💰 back. <b>👥 2/3</b> says how many you've put on the board, of how many you can (your level, plus any 👥 from rest stages).</li>
-            <li><b>Team bonuses</b>: units of the same faction or attack type on the board (each different unit counts once).</li>
-            <li><b>⚔️ Fight!</b> Lose and you lose ❤️: 2 + the round, and 2 more for each ★ of theirs still standing. At 0 you're out. <b>⏩ No time limit</b>: a fight that runs long goes into overtime — it plays faster, and every blow hits harder and harder till one side falls.</li>
-            <li><b>🔒 Lock</b> and buy from the shop: the gaps you bought are filled with new cards next round; the rest stay.</li>
-            <li><b>🏕️ Rest stages</b> (round 3, 7, 11…): no rival — you fight a camp of bots instead, and lose no ❤️ either way. Then <b>🎁 pick a reward</b>: beat the camp and you choose 1 of 3, lose and 1 of 2. Rewards: 🎒 equipment, a troop or hero for your bench, 👥 room for one more unit on the board (up to +${W.EXTRA_MAX}), 💰 gold or ⬆️ XP. Pick it before you fight again.</li>
-            <li><b>🎒 Equipment</b>: tap it in your bag, then one of your units, to put it on (one each). ${W.ITEM_KEYS.map(k => `${W.ITEMS[k].icon} ${esc(W.ITEMS[k].name)}: ${esc(W.ITEMS[k].desc)}`).join(" · ")}.</li></ul>
-            <h2>🎁 Rewards</h2><p>${payRule()} Starting again mid-match counts as a match, and pays nothing. What each place pays (all of it, at ×1):</p>
-            <p>${Object.entries(W.REWARDS).map(([pl, r]) => `<b>${ORD(+pl)}</b>: ${esc(W.rewardText(W.rewardFor(+pl)))}`).join("<br>")}</p>
-            ${LOCAL ? "" : `<h2>🏆 Ranked</h2><p>⚔️ Casual matches are as they always were. 🏆 Ranked ones move your rank points (RP) by where you finish: ${pointsLine()}. Starting again mid-match counts as 8th.</p>
-            <p>${W.TIERS.map(T => `${T.icon} <b>${T.name}</b> ${T.at} RP`).join(" · ")} — the higher your tier, the sharper the bots. Each tier has ${W.RANK_STARS} ★: one for each fifth of the way to the next (${W.TIERS.slice(0, -1).map((T, i) => `${T.icon} ${W.starRp(i)} RP`).join(" · ")}). Tap a rank on the ladder to see what it gives.</p>
-            <p>A season is a calendar month. When it ends you start the next a tier lower, and the best tier you reached pays once (if you played ${W.SEASON_MIN} or more ranked matches): ${prizeLine()}. The 🎁 rewards above are paid in both modes. 🏆 Season ranks: everyone's place this month.</p>`}
-            <h2>🛡️ Team bonuses</h2>${Object.entries(W.TRAITS).map(([k, T]) => `<p><b>${T.icon} ${T.name}</b> (${T.steps.join(" / ")}): ${esc(T.desc(T.vals.join(" / ")))}</p>`).join("")}
-            <h2>⏱ What abilities do</h2>${Object.values(W.ABILITIES).map(a => `<p>${a.icon} ${esc(a.desc)}</p>`).join("")}`);
+    /* ❓ How to play: short tabs of tiles (each a one-line rule) — the long lists (every ability, every piece of
+       equipment) are a tap away in 📖 the troop book. Every tab is in the sheet; a tab button shows its own. */
+    let helpTab = "basics";
+    function helpSheet(tab) {
+        const tabs = [["basics", "▶️ Basics"], ["modes", "🎲 Modes"], ["bonuses", "🤝 Bonuses"], ...(LOCAL ? [] : [["trophies", "🏆 Trophies"], ["cmds", "👑 Commanders"], ["rewards", "🎁 Rewards"]])];
+        if (tab) helpTab = tab;
+        if (!tabs.some(([k]) => k === helpTab)) helpTab = "basics";
+        const tile = (icon, title, text, more) => `<div class="hp-tile"><span class="hi">${icon}</span><div><b>${title}</b><small>${text}</small>${more || ""}</div></div>`;
+        const book = (cx, label) => `<button class="hp-link" data-cx="${cx}">📖 ${label} ›</button>`;
+        const trRow = (k) => { const T = W.TRAITS[k]; return `<div class="hp-tr"><span class="hi">${T.icon}</span><div><b>${T.name} <i>(${T.steps.join(" / ")})</i></b><small>${W.CLASS_HOW[k] ? `${esc(W.CLASS_HOW[k])} · ` : ""}${esc(T.desc(T.vals.join(" / ")))}</small></div></div>`; };
+        const panel = (k, html, id) => `<div class="hp-panel${helpTab === k ? " on" : ""}" data-hp="${k}"${id ? ` id="${id}"` : ""}>${html}</div>`;
+        const steps = [["🛒", "Buy", "a unit costs 1–5 💰"], ["✨", "Merge", "3 alike → ★ higher"], ["🧩", "Place", "on your half"], ["⚔️", "Fight", "it plays itself"]];
+        const basics = `<div class="hp-steps">${steps.map(([i, t, s], n) => `<div class="hp-step"><span class="n">${n + 1}</span><span class="hi">${i}</span><b>${t}</b><small>${s}</small></div>`).join("")}</div>
+            ${tile("❤️", "You and 3 rivals — your 👑 commander sets your ❤️", `${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => a - b)[0]}–${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => b - a)[0]} ❤️. Lose a fight and you lose 1 ❤️ for each of their units still standing (a summon counts too). Last one standing wins.`)}
+            ${tile("💰", "Gold every round", "💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), more on a streak. 🔄 Refresh 2 💰 · ⬆️ XP 4 💰 — more room on the board, rarer units.")}
+            ${tile("🛒", "The shop changes with every buy", `${W.shopSize(1)} cards, and ${W.benchSize(1)} bench slots, at first — one more of each every 2 levels (up to ${W.SHOP} and ${W.BENCH}). A unit sells for 1 💰 less than it cost you.`)}
+            ${tile("👀", "Your next rival is on top", "Put 🛡️ Guardians where the blows land; keep 🏹 Marksmen and ✨ Casters out of reach.")}
+            ${tile("✋", "Moving units", "Tap a unit, then a square — or drag it. ✕ or drag it onto the shop: gone, with its 💰 back. 👥 2/3 = on the board / how many you can.")}
+            ${tile("🔒", "Lock the shop", "It stays for next round — the gaps you bought are filled with new cards.")}
+            ${tile("🏕️", "Rest stages — round 3, 7, 11…", `No rival: fight a bot camp, no ❤️ lost. Then 🎁 pick a reward (1 of 3 if you win, 1 of 2 if not): 🎒 equipment, a unit, 👥 room for one more (up to +${W.EXTRA_MAX}), 💰 or ⬆️ XP.`)}
+            ${tile("🎒", "Equipment", "Tap it in your bag, then one of your units — one each.", book("items", `All ${W.ITEM_KEYS.length} pieces`))}
+            ${tile("⏱", "Abilities and ⭐ talents", "Every unit casts its own when its countdown ends; a hero's talent always works. Tap any unit to read it.", book("abilities", "What each ability does"))}
+            ${tile("⏩", "No time limit", "A long fight goes into overtime: it plays faster and every blow hits harder till one side falls.")}`;
+        const modes = `<p class="hp-lead"><b>Every match has a twist</b>, picked at random as it starts — it's at the top while you play (tap it).</p>
+            <div class="hp-modes" id="helpModes">${W.MODE_KEYS.map(k => { const M = W.MODES[k], now = match && match.mode === k && mode !== "start"; return `<div class="hp-tile${now ? " now" : ""}"><span class="hi">${M.icon}</span><div><b>${esc(M.name)}${now ? " · this match" : ""}</b><small>${esc(M.desc)}.</small></div></div>`; }).join("")}</div>`;
+        const bonuses = `<p class="hp-lead"><b>Every unit has two roles</b>, shown over it — its faction and its class. Both give team bonuses (each different unit counts once).</p>
+            <h3>Factions</h3>${Object.keys(W.TRAITS).filter(k => W.TRAITS[k].of === "faction").map(trRow).join("")}
+            <h3>Classes</h3>${W.CLASS_KEYS.map(trRow).join("")}`;
+        const places = W.RANK_POINTS.map((b, i) => W.rankPoints(i + 1, myRp())).map((v, i) => `<div class="${v > 0 ? "up" : "dn"}"><small>${ORD(i + 1)}</small><b>${v > 0 ? "+" : "−"}${Math.abs(v)}</b></div>`).join("");
+        const trophies = `<h3>🏆 Trophies and the 🛣️ Glory Road</h3><div class="hp-places" id="helpPlaces">${places}</div>
+            ${tile("🏆", "Trophy matches", `Where you finish moves your trophies (above, below 🏆 ${fmt(W.RANK_HARD)}). From 🏆 ${fmt(W.RANK_HARD)}, every ${fmt(W.RANK_EVERY)} more: a win ${W.RANK_STEP} less and a loss ${W.RANK_STEP} more. ⚔️ Practice doesn't, and its bots are easier. Starting again mid-match counts as ${ORD(W.PLAYERS)}.`)}
+            ${tile("🛣️", "The Glory Road", "A reward at each trophy count — 🎖️ medals, ✨ Stardust, 💗 hearts, 🪙 tokens, chests and new 👑 commanders. Claim each one you reach.")}
+            ${tile("📅", "A season is a month", "Then everyone goes back to 🏆 0 and the road's rewards come back — anything you reached but didn't claim is given to you.")}
+            ${tile("🤖", "Sharper bots", "The more trophies you have, the smarter the bots — and the stronger their commanders. 🏆 Leaders: everyone's place this month.")}`;
+        const cmds = `<h3>👑 Commanders</h3>
+            ${tile("👑", "One leads you in every match", "<b>🚩 Banners</b> count as one more of their faction or class for your team bonuses (once you have one on the board), and have a perk.")}
+            ${tile("⚔️", "Or a power instead", "<b>⚔️ Fight powers</b> act in every fight from the edge of the board — fireballs, shields, heals, lightning, frost, wolves, skeletons. <b>💰 Shop and gold</b> ones bend the shop; <b>📜 rule-benders</b> change a rule (2 copies make a ★, one more on the board…).")}
+            ${tile("❤️", "Its ❤️ is yours", "Each has its own health for the match — a stronger perk, a little less ❤️.")}
+            ${tile("⬆️", `Level up to ${W.CMD_MAX}`, `With its shards and 🎖️ medals — its perk gets stronger. One you have already, as a reward, comes as ${W.CMD_DUPE} of its shards.`)}
+            ${tile("🎁", "Getting more", `You start with ${W.CMD_START.map(k => `${W.COMMANDERS[k].icon} ${esc(W.COMMANDERS[k].name)}`).join(" and ")}; the rest come from the 🛣️ Glory Road and chests. The bots lead with commanders too.`)}
+            <div class="hp-cmds">${W.CMD_KEYS.map(k => { const C = W.COMMANDERS[k]; return `<div class="hp-tr"><span class="hi">${face(k, "sm")}</span><div><b>${esc(C.name)} <i>❤️ ${C.hp} · ${cmdTraitText(k)}</i></b><small>${esc(W.cmdText(k, 1))} <span class="lv">→ level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</span></small></div></div>`; }).join("")}</div>`;
+        const rows = Object.keys(W.REWARDS).map(pl => `<tr><td>${ORD(+pl)}</td><td>${esc(W.rewardText(W.rewardFor(+pl)) || "—")}</td><td>🎖️ ${W.MEDALS[pl] || 0}</td><td>${W.chestFor(+pl, 0) ? W.CHESTS[W.chestFor(+pl, 0)].icon : ""}</td></tr>`).join("");
+        const rewards = `<h3>🎖️ Medals and 📦 chests</h3>
+            ${tile("📅", "Every match pays", `Your first ${W.FULL_PAY} a day all of it, then ${W.PAY_STEP}% less each, down to ${W.PAY_FLOOR}% (a new day starts again, Singapore time). Starting again mid-match pays nothing.`)}
+            ${tile("🏆", "Trophies multiply it", W.TIERS.map((T, i) => `${tierFrom(i)} ${mult(W.TIER_PAY[i])}`).join(" · "))}
+            <table class="hp-tbl" id="helpPay"><thead><tr><th>Place</th><th>Pays (×1)</th><th>Medals</th><th>Chest</th></tr></thead><tbody>${rows}</tbody></table>
+            ${tile("📦", "A chest for 1st or 2nd", `${W.CHESTS.war.icon} ${W.CHESTS.war.name} for 1st, ${W.CHESTS.crate.icon} ${W.CHESTS.crate.name} for 2nd — your first ${W.CHESTS_A_DAY} a day. They open at once.`)}
+            <div class="hp-chests">${Object.values(W.CHESTS).map(X => `<div><span class="hi">${X.icon}</span><b>${X.name}</b><small>🎖️ ${X.lo}–${X.hi}<br>${X.shards} shards<br>${X.newPct}% a new 👑</small></div>`).join("")}</div>`;
+        sheet(`<h2>❓ How to play</h2><div class="cx-tabs hp-tabs">${tabs.map(([k, l]) => `<button class="cx-tab${helpTab === k ? " on" : ""}" data-help="${k}">${l}</button>`).join("")}</div>
+            ${panel("basics", basics)}${panel("modes", modes, "helpModesTab")}${panel("bonuses", bonuses, "helpBonuses")}${LOCAL ? "" : panel("trophies", trophies, "helpTrophies") + panel("cmds", cmds, "helpCmds") + panel("rewards", rewards, "helpMedals")}`);
+        $("sheet").scrollTop = 0;
+    }
+    // (a tab of ❓ How to play: shown in place)
+    function helpShow(k) {
+        helpTab = k;
+        document.querySelectorAll("#sheet [data-hp]").forEach(p => p.classList.toggle("on", p.dataset.hp === k));
+        document.querySelectorAll("#sheet [data-help]").forEach(b => b.classList.toggle("on", b.dataset.help === k));
+        $("sheet").scrollTop = 0;
     }
     // ⓘ a unit in the shop, before you buy it: its faction and that team bonus (and how close you are), how it fights, its ability
     function shopSheet(i) {
         const p = me(), k = p.shop[i]; if (!k) return;
-        const c = cat[k], n = factionHave(c.faction, k), T = W.TRAITS[c.faction], A = W.TRAITS[c.attack], ab = c.ability, A2 = W.ABILITIES[ab.kind];
+        const c = cat[k], n = factionHave(c.faction, k), T = W.TRAITS[c.faction], A = W.TRAITS[roleOf(c)], ab = c.ability, A2 = W.ABILITIES[ab.kind];
         const bonus = (Tr, have) => Tr ? `<p><b>${Tr.icon} ${esc(Tr.name)}</b> team bonus — ${Tr.steps.map((s, j) => `${have + 1 >= s ? "✅" : "⬜"} ${s}: ${esc(Tr.desc(Tr.vals[j]))}`).join("<br>")}<br><small>${have ? `You have ${have} other ${have === 1 ? "unit" : "units"} of it — this makes ${have + 1}.` : "You don't have any of these yet."} (On the board, each different unit counts once.)</small></p>` : "";
         $("sheet").innerHTML = `<h2>${esc(c.name)} · ${c.cost}💰</h2><div class="mini">${unitHtml({ k, s: 1 })}</div>
-            <p>${FACTION_ICON[c.faction] || ""} <b>${esc(c.faction)}</b> · ${c.attack === "Ranged" ? "🏹 Ranged" : "⚔️ Melee"} · ❤️ ${c.hp} ⚔️ ${c.atk}<br>${A2.icon} <b>${esc(ab.name)}</b> (every ${ab.cd} s): ${esc(A2.desc)}${c.talent ? `<br>⭐ <b>${esc(c.talent.name)}</b>: ${esc(W.TALENTS[c.talent.kind](c.talent.val))}` : ""}</p>
-            ${bonus(T, n)}${A ? bonus(A, new Set(W.units(p).filter(u => cat[u.k] && cat[u.k].attack === c.attack && u.k !== k).map(u => u.k)).size) : ""}
+            <p>${FACTION_ICON[c.faction] || ""} <b>${esc(c.faction)}</b> · ${roleText(c)} · ❤️ ${c.hp} ⚔️ ${c.atk}<br><small>${esc(roleHow(c))}</small><br>${A2.icon} <b>${esc(ab.name)}</b> (every ${ab.cd} s): ${esc(A2.desc)}${c.talent ? `<br>⭐ <b>${esc(c.talent.name)}</b>: ${esc(W.TALENTS[c.talent.kind](c.talent.val))}` : ""}</p>
+            ${bonus(T, n)}${A ? bonus(A, new Set(W.units(p).filter(u => cat[u.k] && roleOf(cat[u.k]) === roleOf(c) && u.k !== k).map(u => u.k)).size) : ""}
             <button class="big main" style="width:100%;margin-top:10px" data-buyinfo="${i}"${p.gold < c.cost || mode !== "plan" ? " disabled" : ""}>${p.gold < c.cost ? `Not enough gold (${p.gold}💰)` : `Buy · ${c.cost}💰`}</button>
             <button class="big" style="width:100%;margin-top:8px" data-do="close">Close</button>`;
         $("sheetBg").hidden = false;
@@ -993,7 +1335,7 @@
     // 🎁 a rest stage's reward: its cards — tap one to take it
     function offerLabel(o) {
         if (o.t === "item") { const I = W.ITEMS[o.it]; return { art: `<span class="big">${I.icon}</span>`, name: I.name, sub: `🎒 Equipment: ${I.desc}` }; }
-        if (o.t === "unit") { const c = cat[o.k]; return { art: `<img src="${img(o.k)}" alt="">`, name: c.name, sub: `${c.type === "hero" ? "A hero" : "A troop"} · ${c.cost}💰 · ${FACTION_ICON[c.faction] || ""}${esc(c.faction)}${c.attack === "Ranged" ? " 🏹" : ""} — to your bench` }; }
+        if (o.t === "unit") { const c = cat[o.k]; return { art: `<img src="${img(o.k)}" alt="">`, name: c.name, sub: `${c.type === "hero" ? "A hero" : "A troop"} · ${c.cost}💰 · ${FACTION_ICON[c.faction] || ""}${esc(c.faction)} · ${roleText(c)} — to your bench` }; }
         if (o.t === "slot") return { art: `<span class="big">👥</span>`, name: "One more on the board", sub: `Field one more unit than your level (up to +${W.EXTRA_MAX})` };
         if (o.t === "gold") return { art: `<span class="big">💰</span>`, name: `+${o.n} gold`, sub: "Straight away" };
         return { art: `<span class="big">⬆️</span>`, name: `+${o.n} XP`, sub: "Towards your next level" };
@@ -1004,14 +1346,14 @@
             <div class="offers" id="offers">${p.offer.list.map((o, i) => { const L = offerLabel(o); return `<button class="offer" data-pick="${i}">${L.art}<b>${esc(L.name)}</b><small>${L.sub}</small></button>`; }).join("")}</div>`);
     }
     function traitSheet(k) {
-        const T = W.TRAITS[k], t = W.traitsOf(me().board.map(u => cat[u.k]))[k] || { n: 0, tier: 0 };
-        const all = Object.values(cat).filter(c => c.faction === k || c.attack === k).sort((a, b) => a.cost - b.cost);
-        sheet(`<h2>${T.icon} ${T.name} — ${t.n} on your board</h2><p>${T.steps.map((s, i) => `${t.tier > i ? "✅" : "⬜"} ${s}: ${esc(T.desc(T.vals[i]))}`).join("<br>")}</p>
-            <p>${T.of === "faction" ? "Units of this faction" : "Units that fight this way"} (${all.length}):</p><div class="mini">${all.slice(0, 40).map(c => unitHtml({ k: c.key, s: 1 })).join("")}</div>`);
+        const T = W.TRAITS[k], t = W.traitsOf(me().board.map(u => cat[u.k]), W.cmdTrait(me().cmd))[k] || { n: 0, tier: 0 };
+        const all = Object.values(cat).filter(c => !c.dummy && (c.faction === k || roleOf(c) === k)).sort((a, b) => a.cost - b.cost);
+        sheet(`<h2>${T.icon} ${T.name} — ${t.n} on your board${t.cmd ? " (👑 +1 from your commander)" : ""}</h2><p>${T.steps.map((s, i) => `${t.tier > i ? "✅" : "⬜"} ${s}: ${esc(T.desc(T.vals[i]))}`).join("<br>")}</p>
+            <p>${T.of === "faction" ? "Units of this faction" : `${esc(T.name)}s — ${esc(W.CLASS_HOW[k])}`} (${all.length}):</p><div class="mini">${all.slice(0, 40).map(c => unitHtml({ k: c.key, s: 1 })).join("")}</div>`);
     }
     function playerSheet(id) {
         const p = match.players[id];
-        sheet(`<h2>${id === 0 ? "You" : esc(p.name)} · ❤️ ${Math.max(0, p.hp)} · Lv ${p.level}</h2>${p.alive ? `<p>On the board${p.board.length ? "" : ": nobody yet"}</p><div class="mini">${p.board.map(u => unitHtml(u)).join("")}</div><p>${esc(traitsLine(p.board))}</p>` : `<p>Out — finished ${ORD(p.place)}.</p>`}${p.last ? `<p>Last round: ${p.last.won ? "won" : `lost (−${p.last.dmg} ❤️)`}</p>` : ""}`);
+        sheet(`<h2>${id === 0 ? "You" : esc(p.name)} · ❤️ ${Math.max(0, p.hp)} · Lv ${p.level}</h2>${p.cmd && W.COMMANDERS[p.cmd.k] ? `<p>👑 ${cmdName(p.cmd)} · Lv ${p.cmd.lv}: ${cmdLine(p.cmd)}</p>` : ""}${p.alive ? `<p>On the board${p.board.length ? "" : ": nobody yet"}</p><div class="mini">${p.board.map(u => unitHtml(u)).join("")}</div><p>${esc(traitsLine(p.board, p.cmd))}</p>` : `<p>Out — finished ${ORD(p.place)}.</p>`}${p.last ? `<p>Last round: ${p.last.won ? "won" : `lost (−${p.last.dmg} ❤️)`}</p>` : ""}`);
     }
     function back() {
         if (mode === "fight" && skipFight) skipFight();
@@ -1040,8 +1382,6 @@
     function tap(el) {
         const dl = el.closest("[data-del]"); // ✕ on a unit (hovering, on a computer): that unit, gone — its 💰 back
         if (dl) { const [from, i] = dl.dataset.del.split(":"); sel = null; return act({ t: "sell", from, i: +i }); }
-        const rung = el.closest("[data-tier]"); // 🏆 a rank on the ladder: its rewards, shown (tap again to hide)
-        if (rung) { const i = +rung.dataset.tier; tierOpen = tierOpen === i ? null : i; return render(); }
         const b = el.closest("[data-do]");
         if (b) {
             const d = b.dataset.do;
@@ -1053,7 +1393,10 @@
             if (d === "retry") { mode = "loading"; render(); return boot(); }
             if (d === "start") return startMatch(false, false);
             if (d === "ranked") return startMatch(false, true);
-            if (d === "menu") { mode = "start"; return render(); }
+            if (d === "menu") { mode = "start"; closeSheet(); window.scrollTo(0, 0); return render(); }
+            if (d === "cmds" || d === "road") { if (!meta) return toast("👑 Commanders and the 🛣️ Glory Road aren't on the server yet — try again in a little while."); mode = d; window.scrollTo(0, 0); render(); const h = d === "road" && $("roadHere"); if (h && h.scrollIntoView) h.scrollIntoView({ block: "center" }); return; }
+            if (d === "mycmd") return myCmdSheet();
+            if (d === "modeinfo") return modeSheet();
             if (d === "skip") return skipFight && skipFight();
             if (d === "board") return boardSheet();
             if (d === "codex") return codexSheet({ unit: null });
@@ -1067,6 +1410,11 @@
             if (d === "sell" && sel && sel.from !== "enemy") return act({ t: "sell", from: sel.from, i: sel.i });
             return;
         }
+        const cm = el.closest("[data-cmd]"); if (cm && meta) return cmdSheet(cm.dataset.cmd);
+        const cpk = el.closest("[data-cmdpick]"); if (cpk) return pickCmd(cpk.dataset.cmdpick);
+        const cup = el.closest("[data-cmdup]"); if (cup) { if (cup.disabled) return; return upgradeCmd(cup.dataset.cmdup); }
+        const clm = el.closest("[data-claim]"); if (clm) return claimRoad(clm.dataset.claim === "all" ? "all" : +clm.dataset.claim);
+        const hpt = el.closest("[data-help]"); if (hpt) return helpShow(hpt.dataset.help);
         const cxt = el.closest("[data-cx]"); if (cxt) return codexSheet({ tab: cxt.dataset.cx, unit: null });
         const cxf = el.closest("[data-cxf]"); if (cxf) return codexSheet({ f: cxf.dataset.cxf });
         const cxu = el.closest("[data-cxu]"); if (cxu) return codexSheet({ tab: "troops", unit: cxu.dataset.cxu });
@@ -1106,7 +1454,7 @@
             drag.ghost = drag.el.cloneNode(true); drag.ghost.classList.add("ghost");
             document.body.appendChild(drag.ghost); drag.el.classList.add("dragging");
             const shop = $("shop"), u = drag.src && (drag.src.from === "board" ? me().board : me().bench)[drag.src.i];
-            if (shop) { shop.classList.add("sell-zone"); if (u) shop.dataset.sell = "+" + W.sellValue(cat, u) + " 💰"; }
+            if (shop) { shop.classList.add("sell-zone"); if (u) shop.dataset.sell = "+" + sellFor(u) + " 💰"; }
         }
         drag.ghost.style.left = (e.clientX - 20) + "px"; drag.ghost.style.top = (e.clientY - 20) + "px";
         document.querySelectorAll(".drop").forEach(x => x.classList.remove("drop"));
@@ -1160,7 +1508,8 @@
 
     // for the tests
     window.WarbandDebug = { get match() { return match; }, get moves() { return moves; }, get mode() { return mode; }, get cat() { return cat; }, get runId() { return runId; }, act, fightNow, render: () => render(), skip: () => skipFight && skipFight(), fight: null,
-        get view3d() { return view3d; }, get preview() { return previewView; }, get today() { return today; }, get lastPay() { return lastPay; }, can3d: () => can3d(), codexSheet, boardSheet, offerSheet };
+        get view3d() { return view3d; }, get preview() { return previewView; }, get today() { return today; }, get lastPay() { return lastPay; }, can3d: () => can3d(), codexSheet, boardSheet, offerSheet,
+        get meta() { return meta; }, get rank() { return rank; }, get lastGot() { return lastGot; }, cmdSheet, myCmdSheet };
     boot();
 })();
 </script>

@@ -66,7 +66,7 @@
     function ranks(r) {
         const x = r || {}, place = (p) => (n(p) ? ` · #${n(p).toLocaleString("en-US")}` : "");
         return [
-            x.wb ? [`${esc(x.wb.icon || "🏆")} ${esc(x.wb.name || "")}`, `⚔️ Warband · ${n(x.wb.rp).toLocaleString("en-US")} RP`, `Warband: ${x.wb.name}, ${n(x.wb.rp)} RP this season`] : null,
+            x.wb ? [`🏆 ${n(x.wb.rp).toLocaleString("en-US")}`, `⚔️ Warband trophies`, `Warband: ${n(x.wb.rp).toLocaleString("en-US")} trophies this season${n(x.wb.top) > n(x.wb.rp) ? ` (best ${n(x.wb.top).toLocaleString("en-US")})` : ""}`] : null,
             x.gk ? [`⭐ ${n(x.gk.stars)} / ${n(x.gk.of)}`, `🏯 Gatekeepers${place(x.gk.place)}`, `Gatekeepers: ${n(x.gk.stars)} of ${n(x.gk.of)} ★${n(x.gk.place) ? ", #" + n(x.gk.place) : ""}`] : null,
             x.keep ? [`Lv ${n(x.keep.lv)} / ${n(x.keep.cap)}`, `🏰 The Keep${place(x.keep.place)}`, `The Keep: level ${n(x.keep.lv)} of ${n(x.keep.cap)}, ${n(x.keep.kills)} monsters beaten${n(x.keep.place) ? ", #" + n(x.keep.place) : ""}`] : null
         ].filter(Boolean).map(([big, small, title]) => `<div class="pf-fact" title="${esc(title)}"><b>${big}</b><small>${small}</small></div>`).join("");

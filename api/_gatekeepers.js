@@ -48,7 +48,7 @@ const { ADMIN_UID } = require("./_lib");
 const GK_OPEN = true;
 
 let gkCat = null;
-const catalog = () => (gkCat || (gkCat = W.catalog(loadUnits())));
+const catalog = () => (gkCat || (gkCat = W.catalog(loadUnits(), { dummies: false }))); // (no 🎯 Warband dummies: never in a chest)
 const ref = (db, uid) => db.collection("gkPlayers").doc(uid);
 const isId = (s) => typeof s === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s);
 const isLevel = (x) => (typeof x === "number" && Number.isInteger(x) && x >= 1 && x <= GK.STAGES.length) || (typeof x === "string" && GK.isDaily(x));
@@ -183,4 +183,4 @@ async function gkAction(action, db, uid, body, now, deps) {
 }
 
 const GK_ACTIONS = ["gkGet", "gkPick", "gkStart", "gkFinish", "gkQuit", "gkLevel", "gkAscend", "gkMerge", "gkClaim", "gkOpen", "gkAch", "gkShop", "gkConvert"];
-module.exports = { gkAction, GK_ACTIONS, GK_OPEN, rankFields };
+module.exports = { gkAction, GK_ACTIONS, GK_OPEN, rankFields, catalog };

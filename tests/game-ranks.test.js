@@ -4,7 +4,7 @@
      (api/games.js gameBoard) where equal scores share a place, and your place
    - 🎮 gamesProfile: a player's ranks (Warband's tier too), and for your own, The Keep's and Gatekeepers' achievements
      as they stand (shown, never paid there)
-   - ⚔️ Warband in the site's achievements: wins, top-4 finishes and the best ranked tier (api/progress.js), with their
+   - ⚔️ Warband in the site's achievements: wins, top-2 finishes and the best ranked tier (api/progress.js), with their
      Mythic exclusives
    On an in-memory database. Run:  npm test */
 const { test, describe, beforeEach } = require("node:test");
@@ -93,7 +93,7 @@ describe("🎮 gamesProfile: a player's ranks, and your games' achievements", ()
         db = memoryFirestore(); state.db = db;
         ["player1", "player2"].forEach(u => db._data.set("users/" + u, { name: u }));
     });
-    test("ranks: ⚔️ Warband's tier this season, 🏯 ★ and place, 🏰 level and place — yours or anyone's", async () => {
+    test("ranks: ⚔️ Warband's 🏆 trophies this season, 🏯 ★ and place, 🏰 level and place — yours or anyone's", async () => {
         const season = W.seasonOf(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10));
         db._data.set("warbandPlayers/player2", { rank: { season, rp: 480, best: 2, played: 7 } });
         db._data.set("gkPlayers/player2", { ...gkAccount({ 1: 3 }), stars: 3, cleared: 1, gkScore: 301 });
@@ -101,7 +101,7 @@ describe("🎮 gamesProfile: a player's ranks, and your games' achievements", ()
         await progress({ action: "keepSave", save: keepSaveOf(7, 50) }, "player2-token");
         const r = await games({ action: "gamesProfile", uid: "player2" });
         assert.equal(r.status, 200, JSON.stringify(r.body));
-        assert.deepEqual(r.body.ranks.wb, { tier: W.tierOf(480), name: "Gold", icon: "🥇", rp: 480, played: 7, season });
+        assert.deepEqual(r.body.ranks.wb, { rp: 480, top: 480, played: 7, season });
         assert.deepEqual(r.body.ranks.gk, { stars: 3, cleared: 1, of: 180, stages: 60, place: 2 });
         assert.deepEqual(r.body.ranks.keep, { lv: 7, kills: 50, cap: D.HERO.cap, place: 1 });
         assert.equal(r.body.ach, undefined, "someone else's: no achievements");
@@ -151,12 +151,12 @@ describe("⚔️ Warband in the site's achievements (api/progress.js)", () => {
         ["fx-border-warlord", "fx-border-summit", "fx-name-survivor"].forEach(c => assert.ok(css.includes("." + c + " "), c));
     });
 
-    test("counted from your matches: wins (1st), top 4s (1st–4th) — someone else's don't count", async () => {
+    test("counted from your matches: wins (1st), top 2s (1st–2nd — 4 players since 2026-12-19) — someone else's don't count", async () => {
         runs([1, 1, 2, 4, 5, 8, 3]); runs([1, 1, 1], "player2");
         const r = await progress({ action: "status" });
         assert.equal(r.status, 200, JSON.stringify(r.body));
         assert.equal(r.body.stats.wbWins, 2);
-        assert.equal(r.body.stats.wbTop4, 5);
+        assert.equal(r.body.stats.wbTop4, 3, "1st, 1st, 2nd (the id stays wbTop4: claims already made keep counting)");
         assert.equal(r.body.stats.wbRank, 0, "never played ranked");
     });
 

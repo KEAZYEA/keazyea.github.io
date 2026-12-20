@@ -980,6 +980,10 @@ body {
         .inbox-detail-head .inbox-icon { width: 46px; height: 46px; font-size: 1.45rem; }
         .inbox-detail-title { font-weight: 800; font-size: 1.1rem; line-height: 1.3; overflow-wrap: anywhere; }
         .inbox-detail-prize { margin: 0 0 14px; }
+        /* 🐞 the pictures with a reply to your bug report: tap one to see it big */
+        .inbox-pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+        .inbox-pics a { display: block; }
+        .inbox-pics img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); display: block; }
 
         .badge-dot {
             position: absolute;
@@ -6040,7 +6044,8 @@ function getNewsTypeInfo(type) {
                 const button = inboxActionHtml(n, "");
                 // The card only gives a peek: plain text (announcements can hold
                 // HTML), two lines. The full view shows it as it was written.
-                const peek = escapeHomeHtml(stripHtmlForPreview(n.body || "", 300));
+                const pics = inboxPicsOf(n).length;
+                const peek = escapeHomeHtml(stripHtmlForPreview(n.body || "", 300)) + (pics ? ` · 📷 ${pics}` : "");
                 return `${head}
         <div class="inbox-item cat-${inboxCategoryFor(n)}${inboxFreshIds.has(n.id) ? " fresh" : ""}" data-index="${i}">
             <div class="inbox-icon">${inboxIconFor(n)}</div>
@@ -6064,6 +6069,9 @@ function getNewsTypeInfo(type) {
                 item.addEventListener("click", () => openInboxItemModal(parseInt(item.dataset.index, 10)));
             });
         }
+        // 🐞 the pictures sent with a reply (only ones from this site's storage)
+        const inboxPicsOf = (n) => (Array.isArray(n && n.images) ? n.images : [])
+            .filter(im => im && typeof im.url === "string" && im.url.startsWith("https://firebasestorage.googleapis.com/"));
         function openInboxItemModal(index) {
     const n = currentInboxItems[index];
     const content = document.getElementById("inboxItemModalContent");
@@ -6076,13 +6084,18 @@ function getNewsTypeInfo(type) {
     const prize = Array.isArray(n.prizeItems) && n.prizeItems.length && window.KIHPrize
         ? `<div class="inbox-detail-prize">${window.KIHPrize.render({ items: n.prizeItems, note: n.prizeNote || "" })}</div>` : "";
 
+    // 🐞 a reply to your bug report: plain words (it quotes what you wrote), never read as HTML — and its pictures
+    const plain = n.type === "bugReportReply" || !!n.bugReport;
+    const picList = inboxPicsOf(n);
+    const pics = picList.length ? `<div class="inbox-pics">${picList.map((im, i) => `<a href="${escapeHomeHtml(im.url)}" target="_blank" rel="noopener" title="Open picture ${i + 1}"><img src="${escapeHomeHtml(im.url)}" alt="Picture ${i + 1}" loading="lazy" onerror="this.alt='(picture expired)'"></a>`).join("")}</div>` : "";
     content.innerHTML = `
         <div class="inbox-detail-head cat-${inboxCategoryFor(n)}" style="--cat:${{ promo: "240, 101, 149", tip: "252, 196, 25", social: "34, 184, 207" }[inboxCategoryFor(n)] || "132, 94, 247"}">
             <span class="inbox-icon">${inboxIconFor(n)}</span>
-            <div><div class="inbox-detail-title">${n.title}</div><div class="settings-sub" style="margin:2px 0 0;">${new Date(n.createdAt).toLocaleString()}</div></div>
+            <div><div class="inbox-detail-title">${plain ? escapeHomeHtml(n.title || "") : n.title}</div><div class="settings-sub" style="margin:2px 0 0;">${new Date(n.createdAt).toLocaleString()}</div></div>
         </div>
         ${prize}
-        <div style="white-space:pre-wrap;">${n.body}</div>
+        <div style="white-space:pre-wrap;">${plain ? escapeHomeHtml(n.body || "") : n.body}</div>
+        ${pics}
         ${button}
     `;
 
@@ -6446,8 +6459,22 @@ window.closeInboxItemModal = closeInboxItemModal;
             } catch (e) { /* not loaded yet — the saved tab above covers it */ }
         }
 
+        // ✨ 💗 🧰 live: your inventory as it changes — hearts collected in Social, a gift claimed in the
+        // inbox, a buy in the Store — on Home and the top bar at once, no refresh
+        let liveInv = null, unsubInv = null;
+        function watchInventory() {
+            if (unsubInv) { unsubInv(); unsubInv = null; }
+            liveInv = null;
+            if (!AppState.getCurrentUser() || typeof AppState.listenToMyInventory !== "function") return;
+            unsubInv = AppState.listenToMyInventory((inv) => {
+                liveInv = inv;
+                if (progressStatus) Object.assign(progressStatus, inv);
+                try { renderWallet(); } catch (e) { }
+            });
+        }
         async function startQuestListeners() {
             const generation = ++questListenerGeneration;
+            try { watchInventory(); } catch (e) { }
             if (unsubQuestWallet) { unsubQuestWallet(); unsubQuestWallet = null; }
             if (unsubQuestProgress) { unsubQuestProgress(); unsubQuestProgress = null; }
             questProgress = {};
@@ -6700,7 +6727,7 @@ window.closeInboxItemModal = closeInboxItemModal;
         // ✨ 💗 🧰 on Home, beside the 🪙 (from progressStatus — hidden till it's loaded, and when signed out)
         function renderWallet() {
             const box = document.getElementById("hudMore"), top = document.getElementById("hudMoreTop"); if (!box) return;
-            const st = AppState.getCurrentUser() ? progressStatus : null;
+            const st = AppState.getCurrentUser() && progressStatus ? { ...progressStatus, ...(liveInv || {}) } : null; // (the live numbers win)
             box.hidden = !st; if (top) top.hidden = !st;
             if (!st) return;
             const n = (v) => Math.max(0, Number(v) || 0).toLocaleString("en-US");

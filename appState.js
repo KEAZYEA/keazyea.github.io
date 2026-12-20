@@ -660,6 +660,27 @@ async function signOutUser() {
         if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized.");
         return callBugReportsApi(action, payload);
     }
+    // 🐞 your pictures for a reply (as many as you like): shrunk and uploaded like DM photos, one after another
+    async function uploadBugReplyImages(files, onProgress = () => { }) {
+        await waitForAuthReady();
+        if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized.");
+        const images = [];
+        for (let i = 0; i < files.length; i++) {
+            onProgress(`Uploading picture ${i + 1} of ${files.length}…`);
+            const up = await uploadChatPhoto("dm", files[i]);
+            images.push({ url: up.url, path: up.path, w: up.w, h: up.h });
+        }
+        return images;
+    }
+    // ✨ 💗 🧰 as they change: your inventory (yours to read), live — { stardust, hearts, freeDraws }
+    function listenToMyInventory(callback) {
+        if (!currentUser) return () => { };
+        return onSnapshot(doc(db, "inventories", currentUser.uid), (snap) => {
+            const d = snap.exists() ? snap.data() : {};
+            const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
+            callback({ stardust: n(d.stardust), hearts: n(d.hearts), freeDraws: n(d.freeDraws) });
+        }, (err) => console.warn("Inventory listener failed:", err.message));
+    }
 
     // { polls: [{ id, kind, question, options, ended, expiresAt, counts|null, answers|null, total|null,
     //   myPicks|null, myText|null, reward, rewarded }], now }
@@ -1155,9 +1176,12 @@ async function signOutUser() {
     // a round's moves (then the round's played), the match you're in (or none)
     const warbandStart = (fresh, ranked) => callGamesApi("wbStart", { ...(fresh ? { fresh: true } : {}), ...(ranked ? { ranked: true } : {}) }); // 🏆 ranked: a Ranked match (your RP move by your place)
     const warbandRound = (runId, round, actions) => callGamesApi("wbRound", { runId, round, actions });
-    const warbandForfeit = (runId) => callGamesApi("wbForfeit", { runId }); // 🏳️ give up this match: 8th, no reward
+    const warbandForfeit = (runId) => callGamesApi("wbForfeit", { runId }); // 🏳️ give up this match: last (4th), no reward
     const warbandGet = () => callGamesApi("wbGet");
-    const warbandBoard = () => callGamesApi("wbBoard"); // 🏆 this season's Warband ranks: the top 50 and your place
+    const warbandBoard = () => callGamesApi("wbBoard"); // 🏆 this season's Warband trophies: the top 50 and your place
+    const warbandCmd = (k) => callGamesApi("wbCmd", { k }); // 👑 the commander you play with
+    const warbandUpgrade = (k) => callGamesApi("wbUpgrade", { k }); // 👑 a commander a level up (shards + 🎖️ medals)
+    const warbandRoad = (at) => callGamesApi("wbRoad", at === "all" ? { all: true } : { at }); // 🛣️ a Glory Road reward (or "all")
     // 🏆 the top 50 of 🏯 Gatekeepers ("gk": ★) or 🏰 The Keep ("keep": hero level), and your place
     const gameBoard = (game) => callGamesApi("gameBoard", { game });
     // 🎮 a player's ranks in the games (yours if no uid) — and for your own, The Keep's and Gatekeepers' achievements
@@ -6096,11 +6120,11 @@ async function maybeRefreshAd(containerId) {
         // auth
         signIn, signOut: signOutUser, getCurrentUser, onAuthChange, waitForAuthReady, getIdToken, canPlayKeep, canPlayGatekeepers,
         listPolls, votePoll, adminPolls,
-        submitBugReport, myBugReports, adminBugReports, BUG_REPORT_MAX_IMAGES,
+        submitBugReport, myBugReports, adminBugReports, uploadBugReplyImages, listenToMyInventory, BUG_REPORT_MAX_IMAGES,
         uploadChatPhoto, copyChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, getGamesProfile, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, getGamesProfile, warbandCmd, warbandUpgrade, warbandRoad, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items

@@ -182,7 +182,9 @@ describe("🎲 the Games page shows it", () => {
         assert.match(today, /if \(dailyRun && dailyRun\.daily === day && !\(dailyRun\.over && dailyRun\.seenOver\)\) \{ showRun\(dailyRun\); return; \}/, "a run going (or just over, not seen yet): back to it");
         assert.match(today, /if \(daily\.result\) \{ renderDailyDone\(\); return; \}\s*renderDailyReady\(\);/, "played: how it went; not yet: ▶ Play");
         assert.doesNotMatch(today, /startGame\(/, "not the old fixed puzzle");
-        assert.match(page, /function startDailyRun\(\) \{ if \(tab === "today" && daily && !daily\.result\) startRun\(daily\.game, \{ daily: true \}\); \}/);
+        assert.match(page, /function startDailyRun\(\) \{ if \(tab === "today" && daily && !\(daily\.result && daily\.result\.ranked\)\) startRun\(daily\.game, \{ daily: true \}\); \}/, "a run that wasn't ranked (signed out / no connection) doesn't use up the day");
+        assert.match(page, /ranked: !!ui\.ranked, why: ui\.note === "signin" \? "signin" : "server" \}/, "why it wasn't ranked, kept");
+        assert.match(page, /\$\{r\.ranked \? "" : signedInNow \? `<div class="game-actions" style="margin-top:12px;"><button class="btn-primary" id="dailyRetry" onclick="startDailyRun\(\)">/, "signed in now: ▶ play it for the leaderboard");
         assert.match(page, /resp = await AS\.gamesRunStart\(id, day \? \{ daily: true \} : undefined\);/);
         assert.match(page, /if \(day && resp && resp\.done\) \{/, "played already (another device): how it went");
         assert.match(page, /if \(day && resp\.daily !== day\) throw new Error\("server out of date"\);/, "an older server's ordinary run isn't passed off as the puzzle");
@@ -190,12 +192,14 @@ describe("🎲 the Games page shows it", () => {
         assert.match(read("appState.js"), /const gamesRunStart = \(game, opts\) => callGamesApi\("runStart", \{ game, \.\.\.\(opts && opts\.daily \? \{ daily: true \} : \{\}\) \}\);/);
         assert.match(read("appState.js"), /sig: peek\.sig, \.\.\.\(peek\.daily \? \{ daily: peek\.daily \} : \{\}\), card \}\);/, "🃏 Memory's cards: the day goes with the ask");
     });
-    test("🎲 its end: the points it put on the board and the 🪙, no 'Play again'; leaving it ends it (one a day); kept for the tab", () => {
+    test("🎲 its end: the points it put on the board and the 🪙, no 'Play again'; leaving it once played ends it (one a day) — left before a move, it's only put away; kept for the tab", () => {
         const over = page.slice(page.indexOf("function dailyOverHtml(ui, fb) {"), page.indexOf("// 👑 The game's all-time high score"));
         assert.match(over, /🏆 <b>\+\$\{r \? r\.points : C\.dailyRunPoints\(ui\.game, ui\.score\)\}<\/b> on this week's leaderboard/);
         assert.doesNotMatch(over, /Play again|Challenge a friend/, "one a day — and its seed is everyone's all day");
         assert.match(page, /if \(ui\.daily\) return dailyOverHtml\(ui, fb\);/);
-        assert.match(page, /noteDailyResult\(ui, resp\);/); assert.match(page, /ui\.abandoned = true;\s*noteDailyResult\(ui, null\);/);
+        assert.match(page, /noteDailyResult\(ui, resp\);/); assert.match(page, /ui\.abandoned = true;\s*if \(!putAway\) noteDailyResult\(ui, null\);/);
+        assert.match(page, /const putAway = !!ui\.daily && !ui\.moved;/, "opened, then another tab before a move: not done (2026-12-19: a player tapped away while it started)");
+        assert.match(page, /window\.AppState && !putAway\) window\.AppState\.gamesRunAnswer\(ui\.runId, null\)/, "…and the server's run waits for ▶");
         assert.match(page, /Today's puzzle ends now, at <b>\$\{esc\(what\)\}<\/b> — it's one run a day\./);
         assert.match(page, /JSON\.stringify\(\{ sig: daily\.sig, spun: daily\.spun, play: daily\.play, reward: daily\.reward, balance: daily\.balance, result: daily\.result \}\)/, "a reload still shows how it went");
         assert.match(page, /const dailyDone = \(\) => !!\(daily && daily\.day === dayKey\(\) && daily\.result\);/, "the tab's ✅");
