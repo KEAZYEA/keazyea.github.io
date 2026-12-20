@@ -239,19 +239,20 @@
         .gr-hero { display: flex; gap: 12px; align-items: center; padding: 12px 14px; margin-bottom: 10px; border-radius: 18px; background: radial-gradient(130% 160% at 0% 0%, color-mix(in srgb, var(--tc) 35%, #1c1836), #16122b 70%); border: 1.5px solid color-mix(in srgb, var(--tc) 60%, transparent); text-align: left; }
         .gr-hero .tb { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5)); } .gr-hero .gh { flex: 1; min-width: 0; }
         .gr-hero b.rp { display: block; font-size: 1.35rem; font-weight: 900; } .gr-hero small { display: block; color: var(--dim); font-size: .72rem; margin-top: 2px; } .gr-hero .tp-bar { margin: 6px 0 2px; }
-        .road-list { position: relative; display: flex; flex-direction: column; padding: 4px 0 8px; }
+        .road-list { position: relative; display: flex; flex-direction: column-reverse; padding: 4px 0 8px; } /* (it climbs: 🏆 0 at the bottom, the top rewards up top) */
         .gr-tier { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 8px; padding: 7px 12px; border-radius: 14px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tc) 30%, #1c1836) 18%, color-mix(in srgb, var(--tc) 30%, #1c1836) 82%, transparent); color: #fff; }
         .gr-tier .ti { font-size: 1.5rem; } .gr-tier b { font-size: .95rem; letter-spacing: .04em; } .gr-tier small { color: color-mix(in srgb, var(--tc) 80%, #fff); font-weight: 800; font-size: .72rem; }
         .gr-tier.on { box-shadow: 0 0 0 1.5px var(--tc) inset; }
         .rd { position: relative; display: grid; grid-template-columns: 1fr 58px 1fr; align-items: center; min-height: 92px; }
         .rd::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 8px; margin-left: -4px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); }
-        .rd::after { content: ""; position: absolute; left: 50%; top: 0; width: 8px; margin-left: -4px; height: var(--fill, 0%); border-radius: 4px; background: linear-gradient(180deg, #ffe27a, #ff9f43); box-shadow: 0 0 10px rgba(255, 190, 70, 0.55); }
+        .rd::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 8px; margin-left: -4px; height: var(--fill, 0%); border-radius: 4px; background: linear-gradient(0deg, #ffe27a, #ff9f43); box-shadow: 0 0 10px rgba(255, 190, 70, 0.55); }
         .rd .node { grid-column: 2; z-index: 1; justify-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 50%; background: #241e44; border: 3px solid rgba(255, 255, 255, 0.16); font-weight: 900; font-size: .68rem; line-height: 1.05; color: var(--dim); }
         .rd .node i { font-style: normal; font-size: .9rem; }
         .rd.done .node, .rd.ready .node { background: linear-gradient(180deg, #ffd24a, #e08a1c); border-color: #fff3c4; color: #2a1200; }
         .rd .card { position: relative; display: flex; align-items: center; gap: 9px; margin: 6px 0; padding: 9px 10px; border-radius: 16px; background: linear-gradient(160deg, #2a2350, #1c1836); border: 1.5px solid var(--line); text-align: left; font-size: .78rem; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3); }
         .rd.L .card { grid-column: 1; grid-row: 1; margin-right: 6px; } .rd.R .card { grid-column: 3; grid-row: 1; margin-left: 6px; }
         .rd.L .card::after, .rd.R .card::after { content: ""; position: absolute; top: 50%; width: 8px; height: 3px; margin-top: -1.5px; background: rgba(255, 255, 255, 0.16); } .rd.L .card::after { right: -9px; } .rd.R .card::after { left: -9px; }
+        .rd .card[data-rinfo] { cursor: pointer; } .rd .card .tapi { position: absolute; top: 5px; right: 7px; font-size: .62rem; opacity: .55; }
         .rd .ri { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 13px; background: rgba(0, 0, 0, 0.28); font-size: 1.65rem; }
         .rd .ri .face, .rd .ri .emo { width: 46px; height: 46px; border-radius: 13px; }
         .rd .rt { flex: 1; min-width: 0; font-weight: 800; line-height: 1.25; } .rd .rt small { display: block; font-weight: 600; color: var(--dim); font-size: .64rem; margin-top: 2px; }
@@ -745,7 +746,7 @@
         (got.chests || []).forEach(k => items.push(`<div class="gi"><span>${W.CHESTS[k].icon}</span><b>${esc(W.CHESTS[k].name)}</b><small>opened</small></div>`));
         if (got.medals) items.push(`<div class="gi"><span>🎖️</span><b>${fmt(got.medals)}</b><small>medals</small></div>`);
         Object.keys(got.shards || {}).forEach(k => items.push(`<div class="gi"><span>${face(k, "gf")}</span><b>+${got.shards[k]}</b><small>${esc(W.COMMANDERS[k].name)} shards</small></div>`));
-        [["tokens", "🪙", "tokens"], ["stardust", "✨", "Stardust"], ["hearts", "💗", "hearts"], ["draws", "🧰", "chest draws"]].forEach(([k, i, l]) => { if (got[k]) items.push(`<div class="gi"><span>${i}</span><b>${fmt(got[k])}</b><small>${l}</small></div>`); });
+        [["tokens", "🪙", "tokens"], ["stardust", "✨", "Stardust"], ["hearts", "💗", "hearts"], ["draws", "🧰", "chest draws"]].forEach(([k, i, l]) => { if (got[k]) items.push(`<div class="gi"><span>${i}</span><b>${fmt(got[k])}</b><small>${got[k] === 1 ? l.replace(/s$/, "") : l}</small></div>`); });
         return `<div class="got" id="gotList">${items.join("")}</div>`;
     }
     /* 👑 the Commanders page: all of them — yours (level, shards to the next) and the ones still to find */
@@ -760,7 +761,7 @@
             return head + cmdCard(k, C, c, on);
         }).join("");
         return `<div class="screen page" id="cmdsPage">${pageTop("👑 Commanders")}
-            <p class="sub">The one you pick leads you in every match. <b>🚩 Banners</b> count as one more of a faction or class for your team bonuses and have a perk; the rest have a <b>power</b> instead — ⚔️ in the fight, 💰 in the shop, or 📜 a rule of the game bent. Tap one to see it, lead with it or level it up — with its shards (from 📦 chests and the 🛣️ Glory Road) and 🎖️ medals (from every match).</p>
+            <p class="sub">The one you pick leads you in every match. <b>🚩 Banners</b> count as one more of a faction or class for your team bonuses and have a perk; the rest have a <b>power</b> instead — ⚔️ in the fight, 💰 in the shop, or 📜 a rule of the game bent. Tap one to see it — what it does and its 🎯 challenge — lead with it or level it up — with its shards (from 📦 chests and the 🛣️ Glory Road) and 🎖️ medals (from every match).</p>
             <div class="cmd-grid" id="cmdGrid">${cards}</div>
             <button class="big" data-do="menu">← Back</button></div>`;
     }
@@ -769,13 +770,19 @@
             const need = cmdNeed(k), can = cmdCanUp(k);
             return `<button class="cmd${on ? " on" : ""}${can ? " up" : ""}" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span>${on ? `<span class="use">👑 Leading</span>` : ""}${can ? `<span class="lvup" title="Ready to level up">⬆️</span>` : ""}<b>${esc(C.name)}</b><small>${cmdKind(k)} · ❤️ ${C.hp} · Lv ${c.lv}</small><span class="sh">${need ? `<i><b style="width:${Math.min(100, Math.round(100 * c.sh / need.sh))}%"></b></i>${c.sh}/${need.sh} shards · 🎖️ ${fmt(meta.medals)}/${fmt(need.md)}` : "⭐ Top level"}</span></button>`;
     }
-    function cmdSheet(k) {
+    // 🎯 its challenge, on its sheet — what you'd chase with it, before you pick it
+    function cmdChHtml(k) {
+        const c = W.chOf(k); if (!c) return "";
+        return `<p id="cmdCh"><b>🎯 Challenge: ${esc(W.chText(c))}</b><br><span id="cmdChSteps">${c.steps.map(x => `🎁 ${num(x)}`).join(" → ")}</span><br><small>The same in every match it leads — counted after each round's fights: ${CH_HOW[c.m](c)}. Every step reached, you pick 1 of 3 rewards — 🎒 equipment, a troop or hero (dearer each step), or 💰 gold next round, ⬆️ XP or 👥 room for one more.</small></p>`;
+    }
+    function cmdSheet(k, note) {
         const C = W.COMMANDERS[k], c = meta.cmds[k], lv = c ? c.lv : 1, need = c ? cmdNeed(k) : null, at = roadAtFor(k);
         const chance = Object.values(W.CHESTS).map(X => `${X.icon} ${X.newPct}%`).join(" · ");
-        sheet(`${cmdModelBox(k)}<h2 id="cmdName">${esc(C.name)}${c ? ` · Lv ${lv}` : ""}</h2>
+        sheet(`${cmdModelBox(k)}<h2 id="cmdName">${esc(C.name)}${c ? ` · Lv ${lv}` : ""}</h2>${note || ""}
             <p id="cmdHp"><b>❤️ ${C.hp} health</b> in every match it leads.</p>
             ${cmdPlus(k)}
             <p id="cmdPerk"><b>${W.TRAITS[C.trait] ? "⭐" : C.icon} ${esc(C.title)}</b>: ${esc(W.cmdText(k, lv))}${c && lv < W.CMD_MAX ? `<br><small>Level ${lv + 1}: ${esc(W.cmdText(k, lv + 1))} · level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</small>` : !c ? `<br><small>Level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</small>` : ""}</p>
+            ${cmdChHtml(k)}
             ${!c ? `<p id="cmdLocked">🔒 Not yours yet — ${at ? `reach <b>🏆 ${fmt(at)}</b> on the 🛣️ Glory Road (it comes back every season), or find it in a chest (${chance})` : `find it in a chest (${chance})`}.</p>`
                 : `${meta.pick === k ? `<p id="cmdInUse">👑 Leading you now.</p>` : `<button class="big main" style="width:100%" data-cmdpick="${k}" id="cmdPick">👑 Lead with ${esc(C.name)}</button>`}
                 ${need ? `<p id="cmdCost">⬆️ Level ${lv + 1} needs: <span class="need${c.sh >= need.sh ? " ok" : ""}">${c.sh >= need.sh ? "✅" : "🧩"} <b>${c.sh}/${need.sh}</b> shards</span> + <span class="need${meta.medals >= need.md ? " ok" : ""}">${meta.medals >= need.md ? "✅" : "🎖️"} <b>${fmt(meta.medals)}/${fmt(need.md)}</b> medals</span></p>${cmdCanUp(k) ? `<button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp">⬆️ Level up to ${lv + 1}</button>` : `<button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp" disabled>🔒 Level up — ${[c.sh < need.sh ? `${need.sh - c.sh} more shard${need.sh - c.sh === 1 ? "" : "s"}` : "", meta.medals < need.md ? `🎖️ ${fmt(need.md - meta.medals)} more` : ""].filter(Boolean).join(" and ")} needed</button>`}` : `<p id="cmdCost">⭐ At the top level.</p>`}`}`);
@@ -803,16 +810,37 @@
             // the gold up the middle: all of it to a reward you've passed; part of the way to the next one
             const after = list[n + 1], fill = !x.reached ? 0 : !after || after.reached ? 100 : Math.max(8, Math.min(100, Math.round(100 * (top - x.at) / (after.at - x.at))));
             const state = x.got ? `<span class="st">✅ Claimed</span>` : x.reached ? `<button class="claim" data-claim="${x.at}">🎁 Claim</button>` : `<span class="st">🔒 ${fmt(x.at - top)} to go</span>`;
-            rows += `<div class="rd ${n % 2 ? "R" : "L"} ${rewardKind(x.r)}${x.got ? " done" : x.reached ? " ready" : ""}" id="rd-${x.at}" style="--fill:${fill}%"><div class="node"><i>🏆</i>${fmt(x.at)}</div><div class="card"><span class="ri">${rewardIcon(x.r)}</span><span class="rt">${esc(roadWords(x.r))}${x.r.cmd && meta.cmds[x.r.cmd] && !x.got ? `<small>Yours already: ${W.CMD_DUPE} of its shards instead</small>` : x.r.cmd ? `<small>👑 New commander</small>` : ""}${state}</span></div></div>`;
+            rows += `<div class="rd ${n % 2 ? "R" : "L"} ${rewardKind(x.r)}${x.got ? " done" : x.reached ? " ready" : ""}" id="rd-${x.at}" style="--fill:${fill}%"><div class="node"><i>🏆</i>${fmt(x.at)}</div><div class="card" data-rinfo="${x.at}" title="Tap: what it is"><span class="tapi">ⓘ</span><span class="ri">${rewardIcon(x.r)}</span><span class="rt">${esc(roadWords(x.r))}${x.r.cmd && meta.cmds[x.r.cmd] && !x.got ? `<small>Yours already: ${W.CMD_DUPE} of its shards instead</small>` : x.r.cmd ? `<small>👑 New commander</small>` : ""}${state}</span></div></div>`;
         });
         if (!here) rows += you;
         return `<div class="screen page" id="roadPage">${pageTop("🛣️ Glory Road")}
             <div class="gr-hero" style="--tc:${TIER_COL[T.id] || "#ffd24a"}"><span class="tb">${T.icon}</span><div class="gh"><b class="rp" id="roadRp">🏆 ${fmt(rp)}</b><small>${esc(T.name)}${top > rp ? ` · your best this season: 🏆 ${fmt(top)}` : ""} · season ends in ${days} day${days === 1 ? "" : "s"}</small>
                 <div class="tp-bar"><b style="width:${pct}%"></b></div><small id="roadNextLine">${next ? `Next: ${esc(roadWords(next.r))} at 🏆 ${fmt(next.at)} (${fmt(next.at - top)} to go)` : "Every reward reached this season!"}</small></div></div>
-            <p class="sub">Win trophies in 🏆 trophy matches and claim each reward you reach. When the month ends, everyone goes back to 🏆 0 and the rewards come back — anything you reached but didn't claim is given to you then.</p>
+            <p class="sub">Win trophies in 🏆 trophy matches and climb: claim each reward you reach — once you've reached one it stays yours to claim this season, even if you lose trophies after. Tap any reward to see what it is. When the month ends, everyone goes back to 🏆 0 and the rewards come back — anything you reached but didn't claim is given to you then.</p>
             ${ready > 1 ? `<button class="big main" data-claim="all" id="claimAll">🎁 Claim all (${ready})</button>` : ""}
             <div class="road-list" id="roadList">${rows}</div>
             <button class="big" data-do="menu">← Back</button></div>`;
+    }
+    /* 🛣️ tap a reward on the road (claimed, ready or still ahead): what it is — a 👑 commander's own sheet (its power, its 🎯
+       challenge), a chest's contents, what 🎖️ ✨ 💗 🪙 are for — and where it stands for you */
+    const ROAD_WHAT = {
+        medals: (n) => `🎖️ <b>${fmt(n)} medals</b> — Warband's own: with a commander's shards they level it up (👑 Commanders). Every match pays some too.`,
+        stardust: (n) => `✨ <b>${fmt(n)} Stardust</b> — the site's: for your character, in the Store's Daily Deals.`,
+        hearts: (n) => `💗 <b>${fmt(n)} hearts</b> — the site's: spent in the Heart Shop.`,
+        tokens: (n) => `🪙 <b>${fmt(n)} token${n === 1 ? "" : "s"}</b> — the site's coins: for giveaways.`,
+        chest: (k) => { const X = W.CHESTS[k]; return `${X.icon} <b>${esc(X.name)}</b> — opened the moment you claim it: 🎖️ ${fmt(X.lo)}–${fmt(X.hi)} medals, ${X.shards} shards ${X.picks === 1 ? "for one of your commanders" : `shared between ${X.picks} of your commanders`}, and a ${X.newPct}% chance of a 👑 commander you don't have yet.`; }
+    };
+    function roadState(x) {
+        const top = myTop();
+        return `<p id="rdState">${x.got ? "✅ Claimed this season." : x.reached ? `🎁 Reached — it's yours to claim.<button class="big main" style="width:100%;margin-top:8px" data-claim="${x.at}" id="rdClaim">🎁 Claim</button>`
+            : `🔒 At 🏆 ${fmt(x.at)} — ${fmt(x.at - top)} to go. Once you reach it, it's yours to claim this season, even if you lose trophies after.`}</p>`;
+    }
+    function roadInfo(at) {
+        const x = road().find(y => y.at === at); if (!x) return;
+        const r = x.r, head = `<p id="rdAt"><small>🛣️ Glory Road · 🏆 ${fmt(x.at)}</small></p>`;
+        if (r.cmd && Object.keys(r).length === 1) return cmdSheet(r.cmd, head + (meta.cmds[r.cmd] && !x.got ? `<p id="rdDupe"><small>Yours already: you'd get ${W.CMD_DUPE} of its shards instead.</small></p>` : "") + roadState(x));
+        const parts = Object.keys(r).filter(t => ROAD_WHAT[t]).map(t => `<p class="rd-what">${ROAD_WHAT[t](r[t])}</p>`).join("");
+        sheet(`<h2 id="rdTitle"><span class="ri-h">${rewardIcon(r)}</span> ${esc(roadWords(r))}</h2>${head}<div id="rdWhat">${parts}</div>${roadState(x)}`);
     }
     // the server's answer about your collection
     function takeMeta(r) { if (r.meta) meta = r.meta; if (r.rank) rank = r.rank; if (r.seasonEnded) seasonEnded = r.seasonEnded; if (typeof r.chests === "number") chestsToday = r.chests; }
@@ -1368,7 +1396,7 @@
         const places = W.RANK_POINTS.map((b, i) => W.rankPoints(i + 1, myRp())).map((v, i) => `<div class="${v > 0 ? "up" : "dn"}"><small>${ORD(i + 1)}</small><b>${v > 0 ? "+" : "−"}${Math.abs(v)}</b></div>`).join("");
         const trophies = `<h3>🏆 Trophies and the 🛣️ Glory Road</h3><div class="hp-places" id="helpPlaces">${places}</div>
             ${tile("🏆", "Trophy matches", `Where you finish moves your trophies (above, below 🏆 ${fmt(W.RANK_HARD)}). From 🏆 ${fmt(W.RANK_HARD)}, every ${fmt(W.RANK_EVERY)} more: a win ${W.RANK_STEP} less and a loss ${W.RANK_STEP} more. ⚔️ Practice doesn't, and its bots are easier. Starting again mid-match counts as ${ORD(W.PLAYERS)}.`)}
-            ${tile("🛣️", "The Glory Road", "A reward at each trophy count — 🎖️ medals, ✨ Stardust, 💗 hearts, 🪙 tokens, chests and new 👑 commanders. Claim each one you reach.")}
+            ${tile("🛣️", "The Glory Road", "A reward at each trophy count, up a road that climbs — 🎖️ medals, ✨ Stardust, 💗 hearts, 🪙 tokens, chests and new 👑 commanders. Claim each one you reach: it stays yours to claim this season even if you lose trophies after. Tap any reward to see what it is.")}
             ${tile("📅", "A season is a month", "Then everyone goes back to 🏆 0 and the road's rewards come back — anything you reached but didn't claim is given to you.")}
             ${tile("🤖", "Sharper bots", "The more trophies you have, the smarter the bots — and the stronger their commanders. 🏆 Leaders: everyone's place this month.")}`;
         const cmds = `<h3>👑 Commanders</h3>
@@ -1495,6 +1523,7 @@
         const cpk = el.closest("[data-cmdpick]"); if (cpk) return pickCmd(cpk.dataset.cmdpick);
         const cup = el.closest("[data-cmdup]"); if (cup) { if (cup.disabled) return; return upgradeCmd(cup.dataset.cmdup); }
         const clm = el.closest("[data-claim]"); if (clm) return claimRoad(clm.dataset.claim === "all" ? "all" : +clm.dataset.claim);
+        const rin = el.closest("[data-rinfo]"); if (rin && meta && rank) return roadInfo(+rin.dataset.rinfo); // (after Claim: its button's inside the card)
         const hpt = el.closest("[data-help]"); if (hpt) return helpShow(hpt.dataset.help);
         const cxt = el.closest("[data-cx]"); if (cxt) return codexSheet({ tab: cxt.dataset.cx, unit: null });
         const cxf = el.closest("[data-cxf]"); if (cxf) return codexSheet({ f: cxf.dataset.cxf });
