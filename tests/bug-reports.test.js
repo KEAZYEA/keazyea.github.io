@@ -140,6 +140,87 @@ describe("the admin side", () => {
     });
 });
 
+describe("your reply: as long as you like, any number of pictures, sent with the gift as one message", () => {
+    const upd = (body) => call("bug-reports.js", { token: "admin-token", body: { action: "adminUpdate", ...body } });
+    const reportId = async () => { await send({ text: "Puzzle says signed out" }); return db._docs("bugReports")[0].id; };
+    // a gift as api/tokens.js adminSendGift leaves it: the gift, and its message (with Claim) in their inbox
+    const giftFor = (uid, giftId = "g9") => {
+        db._data.set(`tokenGifts/${giftId}`, { target: uid, amount: 1, title: "🐞 Thanks for reporting a bug!", createdAt: 1 });
+        db._data.set(`users/${uid}/personalNotifications/gift-${giftId}`, { type: "tokenGift", giftId, amount: 1, title: "🐞 Thanks for reporting a bug!", body: "Here's 1 token", createdAt: 1, read: false });
+        return { giftId, what: "1 token" };
+    };
+    test("a 20,000-character reply is kept whole, in the report and in their message", async () => {
+        const id = await reportId(), long = "Thanks for telling us. ".repeat(870).trim();
+        assert.ok(long.length > 20000);
+        assert.equal((await upd({ id, status: "notBug", reply: long, notify: true })).status, 200);
+        assert.equal(db._docs("bugReports")[0].reply, long);
+        const [note] = db._docs("users/player1/personalNotifications");
+        assert.ok(note.body.includes(long), "the whole reply is in the message");
+    });
+    test("12 of your pictures: kept with the report and shown in their message", async () => {
+        const id = await reportId();
+        const pics = Array.from({ length: 12 }, (_, i) => shot(ADMIN_UID, `r${i}.jpg`));
+        assert.equal((await upd({ id, status: "notBug", reply: "See the pictures", images: pics, notify: true })).status, 200);
+        assert.equal(db._docs("bugReports")[0].replyImages.length, 12);
+        const [note] = db._docs("users/player1/personalNotifications");
+        assert.equal(note.type, "bugReportReply");
+        assert.deepEqual(note.images.map(i => i.path), pics.map(i => i.path));
+        // the admin's list shows them too
+        const list = await call("bug-reports.js", { token: "admin-token", body: { action: "adminList", status: "closed" } });
+        assert.equal(list.body.reports[0].replyImages.length, 12);
+    });
+    test("a picture that isn't from your own folder → 400, nothing changed", async () => {
+        const id = await reportId();
+        assert.equal((await upd({ id, status: "fixed", reply: "x", images: [shot("player2")], notify: true })).status, 400);
+        assert.equal(db._docs("bugReports")[0].status, "open");
+        assert.equal(db._docs("users/player1/personalNotifications").length, 0);
+    });
+    test("with a gift: ONE message — the gift's, its Claim kept, with your reply and pictures in it", async () => {
+        const id = await reportId(), gift = giftFor("player1");
+        const r = await upd({ id, status: "notBug", reply: "Not a bug — you tapped away. Here's a token anyway!", images: [shot(ADMIN_UID)], notify: true, gift });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        const inbox = db._docs("users/player1/personalNotifications");
+        assert.equal(inbox.length, 1, "one message, not two");
+        assert.equal(inbox[0].type, "tokenGift");
+        assert.equal(inbox[0].giftId, "g9");
+        assert.equal(inbox[0].amount, 1);
+        assert.match(inbox[0].title, /About your bug report/);
+        assert.match(inbox[0].body, /you tapped away/);
+        assert.match(inbox[0].body, /1 token — tap Claim/);
+        assert.equal(inbox[0].images.length, 1);
+        assert.equal(inbox[0].read, false);
+        assert.equal(db._docs("bugReports")[0].gift.giftId, "g9");
+    });
+    test("a gift that isn't theirs (or no longer in their inbox): a message of its own instead", async () => {
+        const id = await reportId(), gift = giftFor("player2");
+        await upd({ id, status: "fixed", reply: "Fixed", notify: true, gift });
+        const mine = db._docs("users/player1/personalNotifications");
+        assert.equal(mine.length, 1);
+        assert.equal(mine[0].type, "bugReportReply");
+        assert.equal(db._docs("users/player2/personalNotifications")[0].body, "Here's 1 token", "the other player's gift message untouched");
+        const id2 = (await send({ text: "Another one here" }), db._docs("bugReports").find(x => x.id !== id).id);
+        const g3 = giftFor("player1", "g3");
+        db._data.delete("users/player1/personalNotifications/gift-g3");
+        await upd({ id: id2, status: "fixed", reply: "Fixed too", notify: true, gift: g3 });
+        const after = db._docs("users/player1/personalNotifications");
+        assert.equal(after.length, 2);
+        assert.ok(after.every(n => n.type === "bugReportReply"), "no half-made gift message");
+    });
+    test("pictures not sent again: the ones already there stay", async () => {
+        const id = await reportId();
+        await upd({ id, status: "fixed", reply: "x", images: [shot(ADMIN_UID)] });
+        await upd({ id, status: "open" });
+        assert.equal(db._docs("bugReports")[0].replyImages.length, 1);
+    });
+    test("more than one message can hold (over 1 MB) → 400 with what to do", async () => {
+        const id = await reportId();
+        const r = await upd({ id, status: "fixed", reply: "x".repeat(1000001), notify: true });
+        assert.equal(r.status, 400);
+        assert.match(r.body.error, /send it in two/);
+        assert.equal(db._docs("bugReports")[0].status, "open");
+    });
+});
+
 describe("a player's own reports", () => {
     test("'mine' shows only your reports, with the admin's reply — and not your device details", async () => {
         await send({ text: "Mine: the map is blank", device: { ua: "secret-ish UA" } });
@@ -153,5 +234,25 @@ describe("a player's own reports", () => {
         assert.equal(r.body.reports[0].reply, "Fixed!");
         assert.equal(r.body.reports[0].device, undefined);
         assert.equal(r.body.reports[0].uid, undefined);
+    });
+});
+
+describe("the browser side (appState.js)", () => {
+    const src = require("fs").readFileSync(require("path").join(__dirname, "..", "appState.js"), "utf8");
+    const fn = (name) => { const i = src.indexOf(`function ${name}(`); assert.ok(i >= 0, name); return src.slice(i, src.indexOf("\n    }\n", i)); };
+    test("your reply's pictures: admin only, each uploaded like a DM photo (your own folder), no limit on how many", () => {
+        const f = fn("uploadBugReplyImages");
+        assert.match(f, /currentUser\.uid !== ADMIN_UID\) throw new Error\("Not authorized\."\)/);
+        assert.match(f, /for \(let i = 0; i < files\.length; i\+\+\)/);
+        assert.match(f, /await uploadChatPhoto\("dm", files\[i\]\)/);
+        assert.match(f, /images\.push\(\{ url: up\.url, path: up\.path, w: up\.w, h: up\.h \}\)/);
+        assert.doesNotMatch(f, /MAX_IMAGES|length >/, "no count limit");
+    });
+    test("✨ 💗 🧰 live: your own inventory document, listened to — stardust, hearts, freeDraws", () => {
+        const f = fn("listenToMyInventory");
+        assert.match(f, /if \(!currentUser\) return \(\) => \{ \};/);
+        assert.match(f, /onSnapshot\(doc\(db, "inventories", currentUser\.uid\)/);
+        assert.match(f, /callback\(\{ stardust: n\(d\.stardust\), hearts: n\(d\.hearts\), freeDraws: n\(d\.freeDraws\) \}\)/);
+        assert.match(src, /submitBugReport, myBugReports, adminBugReports, uploadBugReplyImages, listenToMyInventory,/, "both on AppState");
     });
 });

@@ -15,12 +15,14 @@ test("every unit: a body and a weapon that fit how it fights", () => {
     const bodies = {};
     Object.values(cat).forEach(c => {
         const b = W3.bodyOf(c), w = W3.weaponOf(c);
-        assert.ok(["biped", "golem", "dragon", "bird", "spider", "toad", "siege", "elemental"].includes(b), c.name + ": " + b);
+        assert.ok(["biped", "golem", "dragon", "bird", "spider", "toad", "siege", "elemental", "dummy"].includes(b), c.name + ": " + b);
+        assert.equal(b === "dummy", !!c.dummy, c.name + ": 🎯 a training dummy is a dummy, and only it");
         if (b === "biped") assert.ok((c.attack === "Ranged" ? RANGED : MELEE).includes(w), `${c.name} (${c.attack}) holds a ${w}`);
         bodies[b] = (bodies[b] || 0) + 1;
     });
     assert.ok(bodies.biped >= 55, "most are people");
-    assert.deepEqual(Object.keys(bodies).sort(), ["biped", "bird", "dragon", "elemental", "golem", "siege", "spider", "toad"]);
+    assert.deepEqual(Object.keys(bodies).sort(), ["biped", "bird", "dragon", "dummy", "elemental", "golem", "siege", "spider", "toad"]);
+    assert.equal(bodies.dummy, 11, "🎯 one for each team bonus — each its own sash (built differently: the next test)");
 });
 test("…as they are: archers have bows, the catapult's a catapult, the dragons dragons", () => {
     const is = (n, body, weapon) => { const c = byName(n); assert.ok(c, n); assert.equal(W3.bodyOf(c), body, n); if (weapon) assert.equal(W3.weaponOf(c), weapon, n); };
@@ -43,6 +45,20 @@ test("🧍 every person has its own look, and no two units are built alike", () 
     const seen = new Map();
     Object.values(cat).forEach(c => { const k = sig(c); assert.ok(!seen.has(k), `${c.name} is built just like ${seen.get(k)}`); seen.set(k, c.name); });
     assert.equal(seen.size, Object.keys(cat).length);
+});
+test("👑 every commander (all 29) has its own 3D look — its name, a weapon that fits how it fights, built like no one else — and 🐺 Orin's wolves are beasts", () => {
+    const m = W3._m, eng = { mesh: (g) => g };
+    assert.deepEqual(Object.keys(W3.CMD_LOOKS), W.CMD_KEYS, "one for each, in order");
+    const sig = (c) => m.buildModel(eng, c).groups.map(g => [g.bone, g.col.map(v => v.toFixed(3)).join(","), g.mesh.p.length].join(":")).sort().join("|");
+    const seen = new Map();
+    W.CMD_KEYS.forEach(k => {
+        const d = W3.cmdDef(k), L = W3.CMD_LOOKS[k];
+        assert.equal(d.name, W.COMMANDERS[k].name, k);
+        assert.ok((L.attack === "Ranged" ? RANGED : MELEE).includes(L.w), `${k} (${L.attack}) holds a ${L.w}`);
+        const s = sig(d); assert.ok(!seen.has(s), `${k} is built just like ${seen.get(s)}`); seen.set(s, k);
+    });
+    const wolf = m.buildMonster(eng, { key: "wolf" });
+    assert.equal(wolf.kind, "quad"); assert.equal(wolf.monster, "wolf");
 });
 // 💡 round things are lit round: each corner's normal points out of the shape (also turned and stretched), and each
 // triangle faces the way its normals do (the shader lights a triangle's back as its front, mirrored)

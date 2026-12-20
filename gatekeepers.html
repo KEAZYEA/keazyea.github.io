@@ -97,6 +97,7 @@
         .bigchest { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 74, 0.45); background: linear-gradient(120deg, rgba(255, 210, 74, 0.16), rgba(24, 21, 44, 0.95) 70%); }
         .bigchest .mid { flex: 1; min-width: 0; } .bigchest b { display: block; font-size: .92rem; } .bigchest small { display: block; color: var(--dim); font-size: .74rem; margin-top: 2px; }
         .mis { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+        .mis .mgo { border-color: rgba(143, 216, 255, 0.6); background: rgba(143, 216, 255, 0.14); color: #8fd8ff; } /* ➜ Go: where to do it */
         .mis .ic { width: 30px; flex-shrink: 0; font-size: 1.4rem; text-align: center; } .mis .mid { flex: 1; min-width: 0; } .mis b { display: block; font-size: .88rem; } .mis .pay { color: var(--dim); font-size: .7rem; margin-top: 3px; }
         .mis .bar, .bigchest .bar { height: 12px; margin: 5px 0 0; } .mis .bar span, .bigchest .bar span { line-height: 12px; font-size: .6rem; }
         .mis.ready { border-color: var(--green); background: rgba(111, 227, 154, 0.08); } .mis.claimed { opacity: .5; }
@@ -385,7 +386,7 @@
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
     const inApp = (() => { try { return window.parent !== window && typeof window.parent.closeKeepHome === "function"; } catch (e) { return false; } })();
     const LOCAL = new URLSearchParams(location.search).has("local"); // 🧪 practice: kept on this device only
-    const FACTION_ICON = { Human: "🛡️", Undead: "💀", Mage: "🔮", Demon: "😈", Elevate: "🌟" };
+    const FACTION_ICON = { Human: "🧑", Undead: "💀", Mage: "🧙", Demon: "😈", Elevate: "🌟" }; // (as in Warband — 🛡️ read as "a tank")
     const img = (k) => `images/thumbs/${esc(String(k).toUpperCase())}.jpg`;
     const abIcon = (kind) => (GK.ABILITIES[kind] || {}).icon || "✨";
     const stars3 = (n) => "★".repeat(n) + `<i>${"★".repeat(3 - n)}</i>`;
@@ -400,7 +401,7 @@
         const get = (f) => (bundle && bundle[f] !== undefined ? bundle[f] : fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); }));
         const files = await Promise.all(G.ALL_DATA_FILES.map(get));
         const byName = Object.fromEntries(G.ALL_DATA_FILES.map((f, i) => [f, files[i]]));
-        cat = W.catalog(G.unitsFromFiles(f => byName[f]));
+        cat = W.catalog(G.unitsFromFiles(f => byName[f]), { dummies: false }); // (no 🎯 Warband dummies: not a unit to find, never in a chest)
     }
     // (🪽 who can hit a flying monster: a ranged unit, or one that flies itself)
     const roleOf = (c) => (c.attack === "Ranged" ? `🏹 Ranged — reaches far, 🪽 fliers too${GK.flies(c) ? " (it flies)" : ""}` : GK.flies(c) ? "🪽 Flying melee — holds enemies beside it, fliers too" : "⚔️ Melee — holds enemies on the road beside it (can't reach 🪽 fliers)");
@@ -810,9 +811,21 @@
                 ${Q.all ? `<button type="button" class="btn" disabled>✓ Claimed</button>` : `<button type="button" class="btn go" id="allBtn"${got < GK.MISSION_COUNT ? " disabled" : ""}>🎁 Claim</button>`}</div>
             ${list.map((m, i) => { const M = GK.MISSIONS[m.k], p = Math.min(m.n, Q.p[i]), done = p >= m.n, c = Q.c[i];
                 return `<div class="mis${c ? " claimed" : done ? " ready" : ""}"><span class="ic">${M.icon}</span><div class="mid"><b>${esc(M.text(m.n))}</b><div class="bar"><i style="width:${100 * p / m.n}%"></i><span>${fmt(p)}/${fmt(m.n)}</span></div><div class="pay">${payText}</div></div>
-                    ${c ? `<button type="button" class="btn" disabled>✓</button>` : `<button type="button" class="btn${done ? " go" : ""}" data-claim="${i}"${done ? "" : " disabled"}>Claim</button>`}</div>`; }).join("")}
+                    ${c ? `<button type="button" class="btn" disabled>✓</button>` : done ? `<button type="button" class="btn go" data-claim="${i}">Claim</button>` : `<button type="button" class="btn mgo" data-mgo="${esc(m.k)}" aria-label="Go: ${esc(M.text(m.n))}">Go ➜</button>`}</div>`; }).join("")}
             <p class="note">${mtab === "d" ? "Play, win and grow your squad — every match counts" : "The week runs Monday to Sunday (Singapore time)"}${LOCAL ? " · 🧪 practice: 🪙 ✨ 💗 aren't paid here" : ""}</p>
         </div>`);
+    }
+    // ➜ Go: from a mission not done yet to where you can do it — a match (the next stage; ★★★: the first stage not
+    // at ★★★ yet), the day's map, 🧙 heroes (level up), 🧰 chests, the 🛒 shop (spend 👑)
+    function missionGo(k) {
+        closeSheet();
+        if (k === "daily") { renderHome(); return stageSheet("d:" + day); }
+        if (k === "level") { renderHeroes(); return toast("Tap a unit, then ⬆ Level up"); }
+        if (k === "chest") return renderChests();
+        if (k === "spend") return renderShop();
+        const open = GK.STAGES.map((_, i) => i + 1).filter(n => GK.stageOpen(me, n));
+        const id = (k === "three" && open.find(n => (me.stars[n] | 0) < 3)) || nextStage() || open[open.length - 1] || 1;
+        land = GK.STAGES[id - 1].chapter; renderHome(); stageSheet(id);
     }
     // what a claim (or a match) gave: a sheet
     function claimedSheet(r) {
@@ -990,7 +1003,7 @@
             <p><b>Abilities:</b> 🤖 Auto — your units use them by themselves. ✋ Manual — they wait, ready, until you tap them (at the bottom, or on the map). Switch all at the top, or one unit at a time.</p>
             <p><b>Your units:</b> matches give XP; spend 👑 crowns to turn it into levels. At level 30, 50, 70 and 90 a unit needs ✴️ gatestones to break through — each one gives it a ★ and a perk; at 100 it awakens (★★★★★). Merge units you don't need into one you do, for their XP.</p>
             <p><b>Rewards:</b> ★★★ (every ❤️ kept) pays the most; a defeat pays a little; leaving pays nothing. Clearing a stage for the first time pays more — and some send a new unit to join you (🎁). 📅 Today's map pays extra once a day.</p>
-            <p><b>📜 Missions:</b> 5 a day and 5 a week, the same for everyone. Claim each one when it's done — and all five for a chest and the site's own 🪙 ✨ 💗, paid to your account.</p>
+            <p><b>📜 Missions:</b> 5 a day and 5 a week, the same for everyone. One not done yet: <b>Go ➜</b> takes you where to do it. Claim each one when it's done — and all five for a chest and the site's own 🪙 ✨ 💗, paid to your account.</p>
             <p><b>🧰 Chests:</b> your first win each day always drops one; first clears and missions give better ones. Inside: 👑, ✴️ and sometimes a unit (🥇 Golden and 👑 Royal: always) — one you have already turns into XP for it, or 👑 once it's at the top level. The first ${GK.DUST_CHESTS} you open each day hold ✨ too.</p>
             <p><b>🏆 Achievements</b> pay once per tier (the top ones in 🪙 too). <b>🛒 The shop</b> has a free 🎁 gift every day, and offers for 👑 — chests, ✴️, a troop and a hero — and turns your 🪙 into 👑 (1 🪙 = ${GK.TOKEN_CROWNS} 👑). Tap the ❗ on 👑 or ✴️ at the top to see what they're for.</p>
             <p><b>60 stages in 6 lands</b> — tap a stage on the road to see its enemies before you fight. ⚔️ Battle plays your next one with your squad.</p>
@@ -1254,6 +1267,7 @@
         if (t.closest("#landNext")) { if (land < GK.LANDS) { land++; renderHome(); } return; }
         const nd = t.closest("[data-node]"); if (nd) return stageSheet(Number(nd.dataset.node));
         const mt = t.closest("[data-mtab]"); if (mt) { mtab = mt.dataset.mtab; return renderMissions(); }
+        const mg = t.closest("[data-mgo]"); if (mg) return missionGo(mg.dataset.mgo);
         const cl = t.closest("[data-claim]"); if (cl) return busy(async () => { const r = await api("gkClaim", { kind: mtab, i: Number(cl.dataset.claim) }); renderMissions(); claimedSheet(r.claimed); });
         if (t.closest("#allBtn")) return busy(async () => { const r = await api("gkClaim", { kind: mtab, i: "all" }); renderMissions(); claimedSheet(r.claimed); });
         const cs = t.closest("[data-chest]"); if (cs) return openChests(cs.dataset.chest);
@@ -1301,7 +1315,7 @@
         get st() { return st; }, get cat() { return cat; }, get view() { return view; }, get screen() { return screen; }, get me() { return me; }, get log() { return log; }, get match() { return match; }, get result() { return lastResult; }, get squadSel() { return squadSel; },
         run(n) { for (let i = 0; i < n && st && st.phase === "wave"; i++) tickOnce(); return st && st.phase; },
         freeze(on) { paused = !!on; if (!on) lastMs = performance.now(); }, // (the clock stopped, with no ⏸ sheet over the screen)
-        home: () => renderHome(), tapPad, tapCard, endLevel, api, stageSheet, battle, openChests, missions: () => renderMissions(), chests: () => renderChests(), codex: () => renderCodex(), ach: () => renderAch(), shop: () => renderShop(), monSheet, grabDrop, get bal() { return bal; }, get snaps() { return snaps; }, get demo() { return demo; }, get land() { return land; },
+        home: () => renderHome(), tapPad, tapCard, endLevel, api, stageSheet, battle, openChests, missions: () => renderMissions(), missionGo, chests: () => renderChests(), codex: () => renderCodex(), ach: () => renderAch(), shop: () => renderShop(), monSheet, grabDrop, get bal() { return bal; }, get snaps() { return snaps; }, get demo() { return demo; }, get land() { return land; },
         grant(x) { if (!LOCAL) return; const p = GK.cleanAccount(JSON.parse(localStorage.getItem(LKEY) || "null")); Object.keys(x).forEach(k => { if (k === "xp") p.units.forEach(u => { u.xp += x.xp; }); else if (k === "units") x.units.forEach(kk => GK.addUnit(p, kk)); else if (k === "stars") Object.assign(p.stars, x.stars); else if (k === "chests") x.chests.forEach(t => GK.addChest(p, t)); else if (k === "stats" || k === "codex") Object.keys(x[k]).forEach(s => { p[k][s] = (p[k][s] | 0) + x[k][s]; }); else if (k === "missions") { GK.rollQuests(p, Date.now()); ["d", "w"].forEach(kind => GK.missionsFor(kind, p.q[kind].key).forEach((m, i) => { p.q[kind].p[i] = m.n; })); } else p[k] = (p[k] || 0) + x[k]; }); localStorage.setItem(LKEY, JSON.stringify(p)); me = GK.view(p); }
     };
 

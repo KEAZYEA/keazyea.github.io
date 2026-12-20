@@ -12,7 +12,7 @@ const GK = require("../gatekeepers-core.js");
 const { loadUnits } = require("../api/_units.js");
 const { ADMIN_UID } = require("../api/_lib.js");
 
-const cat = W.catalog(loadUnits());
+const cat = W.catalog(loadUnits(), { dummies: false }); // (as the game and its server have it: no 🎯 Warband dummies)
 const byName = (n) => Object.values(cat).find(c => c.name === n).key;
 const SQUADS = {
     cheap: ["Archers", "Infantry", "Catapult", "Sorcerer's Apprentice", "Bone Spearthrower", "Battle Golem"],
@@ -1273,7 +1273,29 @@ test("🔄 the page knows which update of its scripts it needs (an old copy kept
     const page = read("gatekeepers.html"), need = Number((page.match(/const BUILD = (\d+);/) || [])[1]);
     assert.ok(need >= 3);
     assert.equal(GK.BUILD, need, "gatekeepers-core.js: the update the page needs");
-    assert.equal(Number((read("warband3d.js").match(/const api = \{ BUILD: (\d+),/) || [])[1]), need, "warband3d.js: the same");
+    assert.ok(Number((read("warband3d.js").match(/const api = \{ BUILD: (\d+),/) || [])[1]) >= need, "warband3d.js: that update or a later one (⚔️ Warband moves it on too)");
     assert.match(page, /fetch\(f, \{ cache: "reload" \}\)/);
     assert.match(page, /\}\)\(\)\.catch\(\(e\) => \{/, "a start that goes wrong says so");
+});
+
+describe("🎯 Warband's training dummies stay in Warband", () => {
+    test("the server's units and the page's: no dummies — the same 75 as before Warband's 🎯 mode", () => {
+        const server = require("../api/_gatekeepers.js").catalog();
+        assert.equal(Object.values(server).filter(c => c.dummy || c.type === "dummy").length, 0);
+        assert.equal(Object.keys(server).length, 75);
+        assert.equal(Object.values(W.catalog(loadUnits())).filter(c => c.dummy).length, 11, "(Warband's own has its 11)");
+        const page = require("fs").readFileSync(require("path").join(__dirname, "..", "gatekeepers.html"), "utf8");
+        assert.match(page, /cat = W\.catalog\(G\.unitsFromFiles\(f => byName\[f\]\), \{ dummies: false \}\);/, "the page asks for it without dummies");
+    });
+    test("2,000 chests from the server's units: never a dummy", () => {
+        const server = require("../api/_gatekeepers.js").catalog(), r = GK.rng("no-dummies");
+        const q = GK.newAccount(); GK.pickStarter(server, q, GK.STARTERS[0]);
+        let got = 0;
+        for (let i = 0; i < 2000; i++) {
+            GK.addChest(q, ["wood", "silver", "gold"][i % 3]);
+            const o = GK.openChest(server, q, q.chests[0].id, r, T0);
+            o.units.forEach(u => { got++; assert.ok(!server[u.k].dummy && u.k.indexOf("dummy") !== 0, "a dummy from a chest: " + u.k); });
+        }
+        assert.ok(got > 100, "(plenty of units came out: " + got + ")");
+    });
 });

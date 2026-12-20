@@ -226,6 +226,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     }
     // what it is
     function bodyOf(c) {
+        if (c.type === "dummy") return "dummy"; // 🎯 (Warband's Training Dummies)
         const n = c.name;
         if (c.key === "undeadPirate") return "biped";   // Drake, Terror of the Seas: a pirate captain, not a dragon
         if (/dragon|drake/i.test(n)) return "dragon";
@@ -351,6 +352,73 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         undeadMage: { hd: "woodMask", hc: "#5a4430", hc2: "#1c1c1c", eye: "#ff8a2a", top: "#3a3a3a", robe: "#2a2a2a", arm: "#3a3a3a", wc: WOOD, magic: "#ff8a2a" },
         undeadGunner: { b: { skel: 1 }, hd: "hood", hc: "#3a4aa8", hr: ["long", "#a8a8b8"], eye: "#7cff9a", top: "#3a4aa8", plate: GOLD, arm: "#3a4aa8", sh: "pads", pad: GOLD, wc: GOLD }
     };
+    /* 👑 the commanders (warband.html's 👑 Commanders page): each their own look, built like a unit (a biped from LOOKS,
+       its weapon from WEAPON_OF) and a little bigger. cmdDef(k): the unit-like definition the models are built from. */
+    const CMD_LOOKS = {
+        rowan: { name: "Captain Rowan", faction: "Human", attack: "Melee", kind: "rally", w: "swordShield",
+            L: { b: { W: 1.1, A: 1.1 }, hr: ["short", "#6a4028"], bd: ["short", "#6a4028"], top: STEEL, tabard: "#3f6fd6", arm: "#3f6fd6", fore: STEEL, leg: "#3a3a48", boot: LEATHER, sh: "big", pad: GOLD, belt: GOLD, cape: "#2f5aa8", wc: STEEL, scale: 1.12 } },
+        elowen: { name: "Ranger Elowen", faction: "Human", attack: "Ranged", kind: "volley", w: "bow",
+            L: { lip: "#a04a4a", b: { fem: 1 }, hd: "hood", hc: "#2f6a3a", hr: ["long", "#f0dca0"], top: "#3e6a2a", arm: LEATHER, fore: LEATHER, leg: "#2f4a2a", boot: LEATHER, back: "quiver", cape: "#2f5a22", belt: LEATHER, wc: WOOD, scale: 1.12 } },
+        veyla: { name: "Archmage Veyla", faction: "Mage", attack: "Ranged", kind: "blast", w: "staff",
+            L: { lip: "#a04a5a", b: { fem: 1 }, hr: ["long", "#e8e8f4"], hd: "wizard", hc: "#4a2a9a", top: "#6b47cc", robe: "#4a2a9a", arm: "#6b47cc", sh: "collar", pad: GOLD, gem: "#c08aff", magic: "#c08aff", wc: GOLD, scale: 1.12 } },
+        brannoc: { name: "Lord Brannoc", faction: "Human", attack: "Melee", kind: "guard", w: "swordShield",
+            L: { b: { W: 1.25, A: 1.3, G: 1.2 }, hd: "full", hc: STEEL, hc2: GOLD, plume: "#3f6fd6", top: STEEL, plate: GOLD, arm: STEEL, leg: STEEL, boot: DARK, sh: "big", pad: GOLD, cape: "#1f3a8a", tower: 1, wc: GOLD, scale: 1.22 } },
+        kazrek: { name: "Warlord Kazrek", faction: "Demon", attack: "Melee", kind: "strike", w: "axe",
+            L: { fierce: 1, b: { W: 1.3, A: 1.45, G: 1.3 }, sk: "#9a2a22", hd: "hornsBig", hc: "#1a1010", eye: "#ffb83a", bd: ["short", "#1a1010"], top: "skin", plate: "#5a2a1a", leg: "#2c1b1f", boot: "#1c1214", sh: "spikes", pad: "#3d2c2c", cape: "#5a1414", tail: 1, cracks: "#ff8a2a", wc: "#4a4048", scale: 1.24 } },
+        abbess: { name: "The Pale Abbess", faction: "Undead", attack: "Ranged", kind: "shield", w: "staff",
+            L: { lip: "#5a5a66", brow: "#c8c8d0", b: { fem: 1 }, sk: "#e8e4dc", hd: "plumeHood", hc: "#1c1c24", hc2: "#c8c8d0", eye: "#7cff9a", top: "#2a2a34", robe: "#14141a", arm: "#2a2a34", glove: "#14141a", sh: "collar", pad: "#c8c8d0", aura: "#7cff9a", magic: "#7cff9a", wc: "#c8c8d0", scale: 1.12 } },
+        ilun: { name: "Seraph Ilun", faction: "Elevate", attack: "Melee", kind: "heal", w: "sword",
+            L: { hr: ["long", "#fff4c8"], hd: "haloSpikes", hc: "#fff0a8", eye: "#fffbe0", top: GOLD, robe: "#f5f1e4", arm: "#f5f1e4", fore: GOLD, sh: "pads", pad: GOLD, back: "angel", wc: GOLD, magic: "#fff0a8", aura: "#fff0a8", scale: 1.16 } },
+        brakka: { name: "Brakka the Unbroken", faction: "Human", attack: "Melee", kind: "strike", w: "fists",
+            L: { fierce: 1, b: { W: 1.35, A: 1.5, G: 1.3 }, sk: "#7a5034", hr: ["bald", "#2a1f1c"], bd: ["huge", "#2a1f1c"], top: "skin", arm: "skin", glove: "#6a4a32", leg: "#5a3e2a", boot: LEATHER, sh: "chains", pad: "#6a6a72", belt: GOLD, scale: 1.2 } },
+        nyx: { name: "Nyx Shadowstep", faction: "Human", attack: "Melee", kind: "leap", w: "daggers",
+            L: { fierce: 1, b: { fem: 1 }, hd: "hoodMask", hc: "#2a2238", top: "#1c1828", arm: "#1c1828", fore: DARK, leg: "#1c1828", boot: DARK, belt: "#b46bff", scarf: "#b46bff", cape: "#2a2238", wc: "#d8d0ff", scale: 1.1 } },
+        sefa: { name: "Oracle Sefa", faction: "Mage", attack: "Ranged", kind: "stun", w: "spell",
+            L: { lip: "#6a2a2a", b: { fem: 1 }, sk: "#8a5a3a", hr: ["braids", "#1a1214"], hd: "tiara", hc: "#7fe3ff", top: "#2f86d0", robe: "#1f5a9a", arm: "skin", sh: "beads", pad: GOLD, gem: "#7fe3ff", magic: "#7fe3ff", scale: 1.12 } },
+        thessaly: { name: "Mother Thessaly", faction: "Human", attack: "Ranged", kind: "heal", w: "staff",
+            L: { lip: "#9a5a58", b: { fem: 1 }, hr: ["bun", "#dcdcdc"], top: "#f0f0f0", robe: "#3e8a3a", arm: "#3e8a3a", sh: "collar", pad: GOLD, book: "#4a2a1a", magic: "#6fe39a", wc: WOOD, scale: 1.12 } },
+        // ⚔️ the fight powers
+        pyra: { name: "Pyra the Flamecaller", faction: "Mage", attack: "Ranged", kind: "blast", w: "spell",
+            L: { lip: "#b0402a", b: { fem: 1 }, hr: ["wild", "#d8432a"], hd: "tiara", hc: "#ffb02e", top: "#a8321e", robe: "#5a1a10", arm: "skin", sh: "collar", pad: "#ffb02e", gem: "#ff7a1a", aura: "#ff7a1a", magic: "#ff7a1a", scale: 1.12 } },
+        hild: { name: "Warden Hild", faction: "Human", attack: "Melee", kind: "guard", w: "swordShield",
+            L: { lip: "#a05a4a", b: { fem: 1, W: 1.1 }, hd: "winged", hc: STEEL, hr: ["braids", "#e8c878"], top: STEEL, plate: "#b8bcc8", arm: STEEL, leg: "#4a4a58", boot: DARK, sh: "big", pad: STEEL, cape: "#7a2a2a", tower: 1, wc: STEEL, scale: 1.14 } },
+        maelis: { name: "Sister Maelis", faction: "Human", attack: "Ranged", kind: "heal", w: "staff",
+            L: { lip: "#b05a6a", b: { fem: 1 }, hd: "hood", hc: "#f4eef4", hr: ["long", "#8a5a3a"], top: "#f4eef4", robe: "#d86aa8", arm: "#f4eef4", sh: "beads", pad: "#ff8ac8", gem: "#ff8ac8", magic: "#ff8ac8", wc: "#f0e0c0", scale: 1.1 } },
+        morth: { name: "Gravecaller Morth", faction: "Undead", attack: "Ranged", kind: "summon", w: "staff",
+            L: { b: { skel: 1 }, hd: "skullMask", hc: "#e8e4dc", eye: "#7cff9a", top: "#24242c", robe: "#121218", arm: "#24242c", sh: "spikes", pad: "#3a3a44", aura: "#7cff9a", magic: "#7cff9a", wc: "#5a5a62", scale: 1.14 } },
+        orin: { name: "Beastmaster Orin", faction: "Human", attack: "Melee", kind: "rally", w: "axe",
+            L: { fierce: 1, b: { W: 1.25, A: 1.35, G: 1.2 }, hd: "bearHood", hc: "#5a3e2a", bd: ["huge", "#6a4028"], top: "#6a4a32", arm: "skin", leg: "#4a3a2a", boot: LEATHER, sh: "fur", pad: "#8c8f96", belt: LEATHER, wc: STEEL, scale: 1.18 } },
+        zeph: { name: "Stormcaller Zeph", faction: "Mage", attack: "Ranged", kind: "stun", w: "staff",
+            L: { hr: ["spiky", "#e8f4ff"], bd: ["short", "#e8f4ff"], top: "#2a3a8a", robe: "#1a2460", arm: "#2a3a8a", sh: "collar", pad: "#9fe6ff", gem: "#9fe6ff", aura: "#9fe6ff", magic: "#9fe6ff", wc: "#4a5aa8", scale: 1.12 } },
+        isra: { name: "Frost Queen Isra", faction: "Mage", attack: "Ranged", kind: "stun", w: "spell",
+            L: { lip: "#7a8aa8", b: { fem: 1 }, sk: "#e8f0f8", hd: "crown", hc: "#bff0ff", hr: ["long", "#f0f8ff"], top: "#5ab0e0", robe: "#2a6a9a", arm: "#5ab0e0", sh: "ice", pad: "#bff0ff", gem: "#bff0ff", magic: "#bff0ff", scale: 1.14 } },
+        pell: { name: "Magus Pell", faction: "Mage", attack: "Ranged", kind: "fear", w: "spell",
+            L: { hd: "hoodMask", hc: "#3a2252", eye: "#c08aff", top: "#4a2a6a", robe: "#2a1640", arm: "#4a2a6a", glove: DARK, sh: "chains", pad: "#8a8a92", magic: "#c08aff", scale: 1.1 } },
+        cass: { name: "Herald Cass", faction: "Human", attack: "Melee", kind: "rally", w: "mace",
+            L: { lip: "#a05050", b: { fem: 1 }, hd: "openHelm", hc: GOLD, plume: "#d8432a", hr: ["ponytail", "#2a1a14"], top: STEEL, tabard: "#d8a02a", arm: "#d8a02a", fore: STEEL, leg: "#3a3a48", boot: LEATHER, sh: "pads", pad: GOLD, cape: "#d8432a", wc: GOLD, scale: 1.12 } },
+        // 💰 shop and gold
+        tobb: { name: "Merchant Tobb", faction: "Human", attack: "Ranged", kind: "volley", w: "mug",
+            L: { b: { W: 1.25, A: 1.1, G: 1.3 }, hr: ["bald", "#5a3a22"], bd: ["mustache", "#5a3a22"], top: "#e8dcc0", coat: "#7a4a1a", arm: "#7a4a1a", leg: "#4a3a2a", boot: LEATHER, belt: GOLD, back: "barrel", scale: 1.1 } },
+        wick: { name: "Lucky Wick", faction: "Human", attack: "Ranged", kind: "volley", w: "throwaxe",
+            L: { hd: "tricorn", hc: "#1a3a2a", feather: "#2fa86a", hr: ["ponytail", "#c8a060"], top: "#f0e6d0", coat: "#2a6a4a", arm: "#2a6a4a", leg: "#2a2a34", boot: DARK, sh: "scarf", pad: "#2fa86a", belt: GOLD, scale: 1.08 } },
+        oswin: { name: "Banker Oswin", faction: "Human", attack: "Ranged", kind: "shield", w: "staff",
+            L: { hd: "kettle", hc: "#1a1a22", hr: ["short", "#d8d8d8"], bd: ["mustache", "#d8d8d8"], top: "#f0f0f0", coat: "#2a2a3a", arm: "#2a2a3a", leg: "#2a2a3a", boot: DARK, belt: GOLD, gem: GOLD, magic: GOLD, wc: GOLD, scale: 1.08 } },
+        bess: { name: "Recruiter Bess", faction: "Human", attack: "Melee", kind: "rally", w: "lance",
+            L: { lip: "#a05a4a", b: { fem: 1 }, hd: "openHelm", hc: STEEL, hr: ["ponytail", "#c8482a"], top: STEEL, tabard: "#3fa85a", arm: "#3fa85a", fore: LEATHER, leg: "#3a3a48", boot: LEATHER, sh: "pads", pad: "#3fa85a", belt: LEATHER, scale: 1.1 } },
+        durra: { name: "Smith Durra", faction: "Human", attack: "Melee", kind: "stun", w: "hammer",
+            L: { fierce: 1, b: { fem: 1, W: 1.3, A: 1.4, G: 1.2 }, hr: ["braids", "#c86a2a"], top: LEATHER, arm: "skin", glove: DARK, leg: "#4a3a2a", boot: DARK, sh: "chains", pad: "#6a6a72", belt: GOLD, wc: "#55575f", scale: 1.06 } },
+        amsel: { name: "Tutor Amsel", faction: "Mage", attack: "Ranged", kind: "rally", w: "spell",
+            L: { hr: ["bald", "#e8e8e8"], bd: ["long", "#e8e8e8"], top: "#8a6a3a", robe: "#5a3a1a", arm: "#8a6a3a", sh: "collar", pad: "#c8a060", book: "#3a2a6a", magic: "#ffe27a", scale: 1.06 } },
+        // 📜 rule-benders
+        twins: { name: "The Twins, Ash & Ember", faction: "Human", attack: "Melee", kind: "leap", w: "daggers",
+            L: { fierce: 1, hr: ["short", "#1a1a1a"], top: "#d84a2a", tabard: "#2a6ad8", arm: "#d84a2a", fore: "#2a6ad8", leg: "#1c1828", boot: DARK, scarf: "#2a6ad8", belt: "#d84a2a", wc: "#d8d0ff", scale: 1.08 } },
+        gerrit: { name: "Marshal Gerrit", faction: "Human", attack: "Melee", kind: "guard", w: "pike",
+            L: { b: { W: 1.15, A: 1.15 }, hd: "full", hc: STEEL, hc2: "#d8a02a", plume: "#d8a02a", top: STEEL, plate: "#d8a02a", arm: STEEL, leg: STEEL, boot: DARK, sh: "big", pad: "#d8a02a", cape: "#8a2a2a", wc: STEEL, scale: 1.18 } },
+        vane: { name: "Duelist Vane", faction: "Human", attack: "Melee", kind: "strike", w: "sword",
+            L: { fierce: 1, hr: ["ponytail", "#2a1a14"], bd: ["short", "#2a1a14"], top: "#f0e6d0", coat: "#8a1a2a", arm: "#8a1a2a", leg: "#1c1c24", boot: DARK, sh: "ruff", pad: "#f0e6d0", cape: "#5a0a14", belt: GOLD, wc: "#e8eef8", scale: 1.1 } }
+    };
+    Object.keys(CMD_LOOKS).forEach(k => { LOOKS["cmd_" + k] = { face: 1, ...CMD_LOOKS[k].L }; WEAPON_OF["cmd_" + k] = CMD_LOOKS[k].w; });
+    const cmdDef = (k) => { const x = CMD_LOOKS[k]; return x ? { key: "cmd_" + k, name: x.name, faction: x.faction, attack: x.attack, ability: { kind: x.kind } } : null; };
     // a bent cone: n pieces from m, each turned a little further (cx forward/back, cz to the side), thinner and thinner
     function chain(g, m, len, r, n, cx, cz) {
         for (let i = 0; i < n; i++) {
@@ -461,8 +529,16 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             add("head", "#f0f0e8", g => { for (let i = -2; i <= 2; i++) g.cyl(0, 0.008, 0.03, 3, rx(at(i * 0.018, 0.035, 0.18), Math.PI)); });
         } else {
             add("head", sk, g => g.ball(0.112, 9, 7, sc(at(0, 0.12, 0), 0.94, 1.05, 1)).box(0.028, 0.045, 0.04, at(0, 0.105, 0.112)));
-            if (!eye) add("head", L.fc === "dark" ? "#120c10" : "#1a1420", g => g.box(0.026, 0.028, 0.02, at(-0.042, 0.13, 0.102)).box(0.026, 0.028, 0.02, at(0.042, 0.13, 0.102)));
+            if (!eye && L.face) add("head", "#f4efe6", g => g.box(0.038, 0.026, 0.014, at(-0.042, 0.13, 0.103)).box(0.038, 0.026, 0.014, at(0.042, 0.13, 0.103))); // 👑 (whites)
+            if (!eye) add("head", L.fc === "dark" ? "#120c10" : "#1a1420", g => L.face ? g.box(0.017, 0.022, 0.014, at(-0.038, 0.129, 0.107)).box(0.017, 0.022, 0.014, at(0.046, 0.129, 0.107)) : g.box(0.026, 0.028, 0.02, at(-0.042, 0.13, 0.102)).box(0.026, 0.028, 0.02, at(0.042, 0.13, 0.102)));
+            // 👑 a fuller face (the commanders): brows (cross ones if fierce) and a mouth
+            if (L.face) {
+                const br = L.brow || (L.hr && L.hr[0] !== "bald" ? L.hr[1] : L.bd ? L.bd[1] : "#3a2a1a"), tilt = L.fierce ? 0.3 : -0.1;
+                add("head", br, g => g.box(0.044, 0.012, 0.016, rz(at(-0.044, 0.16, 0.101), -tilt)).box(0.044, 0.012, 0.016, rz(at(0.044, 0.16, 0.101), tilt)));
+                add("head", L.lip || "#7a3a34", g => g.box(L.fierce ? 0.05 : 0.04, 0.01, 0.014, at(0, 0.068, 0.099)));
+            }
         }
+        if (eye && !headless && L.face) add("head", L.brow || "#1a1214", g => { const tilt = L.fierce ? 0.3 : -0.1; g.box(0.044, 0.012, 0.016, rz(at(-0.044, 0.157, 0.101), -tilt)).box(0.044, 0.012, 0.016, rz(at(0.044, 0.157, 0.101), tilt)).box(0.045, 0.01, 0.014, at(0, 0.068, 0.099)); });
         if (eye && !headless) add("head", eye, g => g.box(0.034, 0.022, 0.02, at(-0.042, 0.13, L.fc === "bear" || L.fc === "wolf" ? 0.122 : L.fc === "ghoul" ? 0.14 : 0.106)).box(0.034, 0.022, 0.02, at(0.042, 0.13, L.fc === "bear" || L.fc === "wolf" ? 0.122 : L.fc === "ghoul" ? 0.14 : 0.106)), 1);
         // hair and beard
         const [hs, hcol] = L.hr || [], [bs, bcol] = L.bd || [];
@@ -687,7 +763,24 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     }
 
     // a unit's model (made once per unit, then reused)
+    // 🎯 a training dummy (Warband's 🎯 Training Dummies mode): a straw sack with a target on a post, and a stub of an arm that punches
+    const DUMMY_SASH = { Human: "#4a7fd4", Undead: "#6fbf73", Mage: "#8a5cf0", Demon: "#d23b3b", Elevate: "#ffd24a", Guardian: "#7d8aa0", Brawler: "#e07a2a", Assassin: "#3a3550", Marksman: "#3fa34d", Caster: "#29b6d6", Support: "#e85aa8" };
+    function dummy(M, c) {
+        const wood = "#8a5a32", straw = "#d9b35a", sack = "#c9a878", red = "#d8433a", white = "#f3efe4", sash = DUMMY_SASH[c.dummy] || "#ffd24a";
+        M.bone("body", "root", [0, 0, 0]).bone("head", "body", [0, 0.84, 0]).bone("arm", "body", [0, 0.6, 0.12]);
+        M.add("body", wood, 0, g => g.cyl(0.28, 0.32, 0.07, 10, at(0, 0.035, 0)).cyl(0.045, 0.05, 0.6, 7, at(0, 0.36, 0)));
+        M.add("body", sack, 0, g => g.ball(0.22, 9, 7, sc(at(0, 0.6, 0), 1, 1.15, 0.85)));
+        M.add("body", red, 0.15, g => g.cyl(0.13, 0.13, 0.02, 12, rx(at(0, 0.6, 0.185), Math.PI / 2)).cyl(0.045, 0.045, 0.04, 10, rx(at(0, 0.6, 0.2), Math.PI / 2)));
+        M.add("body", white, 0, g => g.cyl(0.09, 0.09, 0.03, 12, rx(at(0, 0.6, 0.19), Math.PI / 2)));
+        M.add("body", sash, 0.1, g => g.box(0.06, 0.5, 0.05, rz(at(0, 0.62, 0.17), 0.7))); // (the bonus it counts for: its sash)
+        M.add("head", sack, 0, g => g.ball(0.13, 8, 6, at(0, 0.04, 0)));
+        M.add("head", straw, 0, g => g.cyl(0, 0.11, 0.09, 7, at(0, 0.17, 0)));
+        M.add("arm", wood, 0, g => g.cyl(0.03, 0.03, 0.34, 6, rx(at(0, 0, 0.14), Math.PI / 2)));
+        M.add("arm", straw, 0, g => g.ball(0.07, 6, 4, at(0, 0, 0.33)));
+        M.height = 0.98; M.kind = "siege"; M.legs = 0;
+    }
     function buildModel(eng, c) {
+        if (c.type === "dummy") { const D = new Model(eng); D.weapon = "fists"; D.proj = null; D.magic = "#ffd24a"; D.trim = "#d8433a"; dummy(D, c); D.body = "dummy"; D.squad = false; D.ranged = false; return D.done(); }
         const P = { ...FACTION[c.faction] || FACTION.Human }, look = LOOKS[c.key];
         TINTS.forEach(([re, t]) => { if (re.test(c.name)) Object.assign(P, t); });
         if (look && look.magic) P.magic = look.magic;
@@ -972,7 +1065,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         host.appendChild(canvas); host.appendChild(ov);
         const eng = new Engine(canvas), S = sharedMeshes(eng), BOARD = boardMeshes(eng);
         const models = {};
-        const modelOf = (k) => models[k] || (models[k] = buildModel(eng, cat[k]));
+        const modelOf = (k) => models[k] || (models[k] = cat[k] ? buildModel(eng, cat[k]) : buildMonster(eng, { key: k })); // (🐺 a wolf: not a shop unit — a beast)
         const stats = { frames: 0, draws: 0, fx: {}, models: 0 };
         const count = (k) => { stats.fx[k] = (stats.fx[k] || 0) + 1; };
         let speed = opts.speed || 1, clock = 0, last = performance.now(), raf = 0, alive = true, tick = 0, quiet = false;
@@ -983,7 +1076,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         function addUnit(s, summoned) {
             const M = modelOf(s.k), p = wpos(s.x, s.y), mine = (s.side === 0) !== flip;
             const bar = document.createElement("div"); bar.className = "w3-bar" + (mine ? "" : " foe") + (summoned ? " sum" : "");
-            bar.innerHTML = `<i class="w3-sh"></i><b></b>${summoned ? "" : `<span class="w3-cd"></span>`}`;
+            // over its bar: its ability countdown — or, with opts.badge, a fixed badge (Warband: its faction and role, 🧑🗡️)
+            bar.innerHTML = `<i class="w3-sh"></i><b></b>${summoned ? "" : `<span class="w3-cd${opts.badge ? " tr" : ""}"></span>`}`;
+            if (opts.badge && !summoned) bar.querySelector(".w3-cd").textContent = opts.badge(s.k);
             ov.appendChild(bar);
             units[s.id] = {
                 id: s.id, k: s.k, s: Math.max(1, s.s || 1), side: s.side, mine, model: M, summoned, hp: s.hp, max: s.hp,
@@ -1087,6 +1182,37 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             else if (kind === "stun") { const u = units[e[2]]; if (u) { u.stunUntil = e[3]; count("stun"); if (!quiet) { burst(posOf(u, 1), "#bff0ff", 8, 1, 0.06, 1); } } }
             else if (kind === "fear") { const u = units[e[2]]; if (u) { u.fearUntil = e[3]; count("fear"); } }
             else if (kind === "rally") { const u = units[e[2]]; if (u) { u.rallyUntil = e[3]; count("rally"); if (!quiet) ringFx([u.x, 0, u.z], "#ff9f43", 0.6, 0.5); } }
+            // 👑 a commander's power ([t, "cmd", side, perk, ids]): where it lands (its hits, heals, shields… follow as usual)
+            else if (kind === "cmd") {
+                count("cmd:" + e[3]); if (quiet) return;
+                const ts = (e[4] || []).map(id => units[id]).filter(u => u && !u.deadAt);
+                if (e[3] === "fireball" && ts.length) meteor([ts.reduce((a, u) => a + u.x, 0) / ts.length, 0, ts.reduce((a, u) => a + u.z, 0) / ts.length], "#ff7a1a");
+                else if (e[3] === "storm") ts.forEach(u => lightning([u.x, 0, u.z], "#9fe6ff"));
+                else if (e[3] === "frost") ts.forEach(u => { ringFx([u.x, 0, u.z], "#bff0ff", 0.9, 0.6); burst(posOf(u, 0.5), "#bff0ff", 14, 1.4, 0.08, 1.5); });
+                else if (e[3] === "aegis") ts.forEach(u => flashFx(posOf(u), "#7cc4ff", 0.6));
+                else if (e[3] === "mercy") ts.forEach(u => pillarFx([u.x, 0, u.z], "#ff8ac8", 2, 0.5));
+                else if (e[3] === "pull") ts.forEach(u => { ringFx([u.x, 0, u.z], "#c08aff", 1, 0.5); burst(posOf(u, 0.4), "#c08aff", 12, 1.4, 0.08, 1.4); });
+                else if (e[3] === "warcry") ts.forEach(u => ringFx([u.x, 0, u.z], "#ffb02e", 0.7, 0.5));
+            }
+            // 🎲 the modes: ☠️ the mist's hurt, 🔥 the last one standing, 🌀 a blink (the move that follows is a leap)
+            else if (kind === "poison") {
+                const u = units[e[2]]; if (!u) return;
+                const n = ++seq; if (n > (u.hpSeq || 0)) { u.hp = e[4]; u.hpSeq = n; setBar(u); }
+                count("poison"); if (quiet) return;
+                num(u, String(e[3]), "poison"); u.flashAt = clock; u.flashCol = [0.6, 1, 0.3];
+                for (let i = 0; i < 4; i++) particle([u.x + (Math.random() - 0.5) * 0.5, 0.15 + Math.random() * 0.3, u.z + (Math.random() - 0.5) * 0.5], [0, 0.7 + Math.random() * 0.5, 0], 0.9, 0.08, "#9cff4a", true, 0);
+            }
+            else if (kind === "mist") { count("mist"); if (!quiet) for (let i = 0; i < 40; i++) particle([(Math.random() - 0.5) * 7, 0.1 + Math.random() * 0.4, (Math.random() - 0.5) * 8], [(Math.random() - 0.5) * 0.4, 0.15, (Math.random() - 0.5) * 0.4], 2.4, 0.22, "#7fdc3a", true, 0); }
+            else if (kind === "stand") {
+                const u = units[e[2]]; if (!u) return;
+                count("stand"); if (quiet) return;
+                label(u, "🔥 Last Stand", "talent"); pillarFx([u.x, 0, u.z], "#ff7a1a", 2.2, 0.6); ringFx([u.x, 0, u.z], "#ffb02e", 1.4, 0.7); burst(posOf(u, 0.5), "#ff9f43", 18, 2, 0.09, 2);
+            }
+            else if (kind === "blink") {
+                const u = units[e[2]]; if (!u) return;
+                count("blink"); if (quiet) return;
+                ringFx([u.x, 0, u.z], "#c08aff", 1, 0.45); burst(posOf(u, 0.4), "#c08aff", 14, 1.6, 0.08, 1.6); label(u, "🌀 Blink");
+            }
             else if (kind === "summon") {
                 addUnit({ id: e[2], k: e[3], s: 1, side: e[7], x: e[4], y: e[5], hp: e[6], cdLeft: 0, cdMax: 0 }, true);
                 const u = units[e[2]]; count("summon");
@@ -1124,7 +1250,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             Object.values(units).forEach(u => {
                 u.stunned = u.stunUntil > t && !u.deadAt; u.feared = u.fearUntil > t && !u.deadAt;
                 if (u.shieldUntil && t >= u.shieldUntil) u.shieldUntil = 0;
-                if (u.summoned || !u.cdEl || u.deadAt) return;
+                if (u.summoned || !u.cdEl || u.deadAt || opts.badge) return;
                 if (!u.stunned) u.cdLeft--;
                 const secs = Math.max(0, Math.ceil(u.cdLeft / 10)), txt = u.cdLeft <= 5 ? "⚡" : u.icon + secs;
                 if (u.cdEl.textContent !== txt) { u.cdEl.textContent = txt; u.cdEl.classList.toggle("ready", u.cdLeft <= 5); }
@@ -1995,6 +2121,34 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         } catch (e) { return null; }
     }
 
+    /* 🖼️ a face: head and shoulders, a little turned, on a clear background (cached, as a picture) — the 👑 commanders'
+       portraits. Framed by where its head actually is in this pose (a helmet, horns or a halo included). */
+    function portrait(def, w, h) {
+        const key = "p:" + (def && def.key) + ":" + w + "x" + h;
+        if (snapCache[key]) return snapCache[key];
+        try {
+            if (!snapEng) { snapCanvas = document.createElement("canvas"); snapEng = new Engine(snapCanvas, { keep: true }); snapEng.models = {}; }
+            snapCanvas.width = w; snapCanvas.height = h;
+            const mk = "u:" + def.key, M = snapEng.models[mk] || (snapEng.models[mk] = buildModel(snapEng, def));
+            const s = M.scale || 1, u = { model: M, walk: 0, walkAmt: 0, seed: 1, atkAt: -9, castAt: -9, hitAt: -9, stunned: false, feared: false };
+            const mats = previewMats(M, s, poseOf(u, 0.4))[0], hm = mats.head, pts = (M.bonePts.head || []).map(p => [hm[0] * p[0] + hm[4] * p[1] + hm[8] * p[2] + hm[12], hm[1] * p[0] + hm[5] * p[1] + hm[9] * p[2] + hm[13], hm[2] * p[0] + hm[6] * p[1] + hm[10] * p[2] + hm[14]]);
+            // from the neck up (long hair, a hood's cape hang from the head too: left out), a tall hat cut a little
+            const nx = hm[12], ny = hm[13], nz = hm[14], up = pts.filter(q => q[1] > ny + 0.02 * s);
+            if (!up.length) return null;
+            const top = Math.min(ny + 0.42 * s, Math.max(...up.map(q => q[1]))) + 0.02 * s, bottom = ny - 0.15 * s;
+            const xs = up.filter(q => q[1] <= top).map(q => q[0] - nx), wide = xs.length ? Math.max(...xs.map(Math.abs)) * 2 : 0;
+            const span = Math.max(top - bottom, wide * 1.1) * 1.14, cy = (top + bottom) / 2, cx = nx, cz = nz;
+            const asp = w / h, d = (span / 2) / Math.tan(PV_FOV / 2) * (asp < 1 ? 1 / asp : 1), yaw = 0.38;
+            const eye = [cx + Math.sin(yaw) * d, cy + d * 0.1, cz + Math.cos(yaw) * d], vp = mul(persp(PV_FOV, asp, 0.05, 40), lookAt(eye, [cx, cy, cz], [0, 1, 0]));
+            snapEng.bg = hex("#000000"); snapEng.clearA = 0;
+            M.groups.forEach(g => snapEng.draw(g.mesh, mats[g.bone], g.col, g.em, g.alpha, g.blend));
+            snapEng.frame(vp, eye);
+            return (snapCache[key] = snapCanvas.toDataURL("image/png"));
+        } catch (e) { return null; }
+    }
+    // 👑 a commander: their face (a picture), or turning on a stand (the 👑 sheet)
+    const cmdPortrait = (k, w, h) => { const d = cmdDef(k); return d ? portrait(d, w, h || w) : null; };
+    const previewCmd = (host, k) => { const d = cmdDef(k); return d ? preview(host, d, 1) : null; };
     // a turning monster on its stand (📖 the codex): like the troop book's, with its own model
     function previewMonster(host, m) { return preview(host, m, 1, true); }
     /* ---------------- one unit, turning on a stand (📖 the troop book) ---------------- */
@@ -2104,8 +2258,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return { model: { body: M.body, weapon: M.weapon, squad: M.squad }, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); eng.free(); host.innerHTML = ""; } };
     }
 
-    // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's)
-    const api = { BUILD: 4, supported, fight, td, preview, previewMonster, snapshot, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's; warband.html needs 7: 👑 faces, 🎯 dummies and the modes, ⚔️ commanders' powers and 🐺 wolves)
+    const api = { BUILD: 7, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);

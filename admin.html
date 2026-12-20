@@ -184,6 +184,14 @@
         .bug-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
         .bug-tools .token-input { width: auto; }
         .bug-gift { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #2a2a4a; }
+        .bug-reply { margin-top: 8px; min-height: 70px; resize: vertical; line-height: 1.45; }
+        .bug-add { cursor: pointer; display: inline-flex; align-items: center; }
+        .bug-picks:empty { display: none; }
+        .bug-pic { position: relative; display: block; }
+        .bug-pic img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid #2a2a4a; display: block; }
+        .bug-pic button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: none; background: #e53935; color: #fff; font-size: 0.75rem; cursor: pointer; line-height: 24px; padding: 0; }
+        .bug-send { margin-top: 12px; }
+        .bug-notbug { background: #6b6b80; }
         .token-scroll { max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
         .token-card { border: 1px solid #2a2a4a; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
         .token-card.alert { border-color: #aa3838; background: rgba(170, 56, 56, 0.08); }
@@ -638,8 +646,10 @@
                 <summary>🐞 Bug reports <span class="promo-sub" id="bugReportsOpenCount"></span></summary>
                 <p class="promo-sub" style="margin-top:0;">Players send these from Settings → 🐞 Report a bug (up to 5 screenshots each;
                     screenshots are deleted after 90 days like chat photos, and each player can send 5 a day). You get an inbox
-                    note for each new one. Mark it ✅ Fixed or 🚫 Not a bug with an optional reply; "Tell them" puts your reply in
-                    their inbox. 🎁 sends a thank-you gift (tokens, chest draws or an item) they claim from their inbox.</p>
+                    note for each new one. Write your reply (as long as you like), add any pictures (📷, or paste them into the
+                    reply), put in any rewards, then press ✅ Fixed — send or 🚫 Not a bug — send: with "Tell them" on, your reply,
+                    pictures and rewards reach them together, as one inbox message they claim the rewards from.
+                    Your pictures are kept 90 days, like chat photos.</p>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <select id="bugReportsFilter" class="token-input" style="width:auto;" onchange="loadBugReports()">
                         <option value="open" selected>Open</option>
@@ -3591,40 +3601,89 @@ async function handleLookupUserByUid() {
             };
             document.getElementById("pollsSection").addEventListener("toggle", (e) => { if (e.target.open) loadAdminPolls(); });
 
-            // 🐞 bug reports: read, reply, mark fixed / not a bug, send a thank-you gift
+            // 🐞 bug reports: read, then reply (as long as you like, any number of pictures) with a thank-you
+            // gift, and mark it ✅ Fixed or 🚫 Not a bug — one press sends it all, as one inbox message
             let bugReportsById = {};
+            const bugPics = {};      // id → [File] picked (or pasted) for the reply
+            const bugUploaded = {};  // id → those pictures once uploaded (a retry doesn't upload them again)
+            const bugGiftSent = {};  // id → { giftId, what } sent, if saving the reply then failed (never sent twice)
             const BUG_STATUS = { open: "Open", fixed: "✅ Fixed", notBug: "🚫 Not a bug" };
+            const bugImgsHtml = (list, label) => `<div class="bug-imgs">${list.map((im, i) => `<a href="${escapeHtml(im.url)}" target="_blank" rel="noopener" title="Open ${label} ${i + 1}"><img src="${escapeHtml(im.url)}" alt="${label} ${i + 1}" loading="lazy" onerror="this.alt='(expired)'"></a>`).join("")}</div>`;
             function bugCardHtml(r) {
                 const when = new Date(r.createdAt).toLocaleString();
                 const dev = r.device || {};
                 const meta = [r.page && "📍 " + r.page, dev.screen && "📱 " + dev.screen, dev.lang, dev.standalone ? "home-screen app" : "", dev.ua].filter(Boolean).join(" · ");
                 const gift = r.gift && r.gift.what ? `<div class="bug-meta">🎁 Sent: ${escapeHtml(r.gift.what)}</div>` : "";
-                return `<div class="bug-card${r.status === "open" ? "" : " closed"}" id="bugCard_${escapeHtml(r.id)}">
+                const id = escapeHtml(r.id), sent = r.replyImages || [];
+                return `<div class="bug-card${r.status === "open" ? "" : " closed"}" id="bugCard_${id}">
                     <div class="bug-head"><b>${escapeHtml(r.name || "(no name)")}</b><span class="bug-chip ${escapeHtml(r.status)}">${BUG_STATUS[r.status] || escapeHtml(r.status)}</span>
                         <span class="promo-sub">${escapeHtml(when)}</span>
                         <button class="token-small-btn" style="margin:0;" onclick="navigator.clipboard.writeText(${escapeHtml(JSON.stringify(r.uid))}).then(() => showInfoModal('Copied', 'Their user ID is copied — paste it into 🪙 Tokens or Moderation Lookup.'))">📋 uid</button></div>
                     <div class="bug-text">${escapeHtml(r.text)}</div>
-                    ${r.images.length ? `<div class="bug-imgs">${r.images.map((im, i) => `<a href="${escapeHtml(im.url)}" target="_blank" rel="noopener" title="Open screenshot ${i + 1}"><img src="${escapeHtml(im.url)}" alt="Screenshot ${i + 1}" loading="lazy" onerror="this.alt='(screenshot expired)'"></a>`).join("")}</div>` : ""}
+                    ${r.images.length ? bugImgsHtml(r.images, "Screenshot") : ""}
                     ${meta ? `<div class="bug-meta">${escapeHtml(meta)}</div>` : ""}
                     ${gift}
-                    <textarea class="token-input" id="bugReply_${escapeHtml(r.id)}" rows="2" maxlength="500" placeholder="Reply to them (optional) — e.g. Thanks! Fixed in today's update." style="margin-top:8px;">${escapeHtml(r.reply || "")}</textarea>
+                    ${sent.length ? `<div class="bug-meta">📷 Your pictures with the reply:</div>${bugImgsHtml(sent, "Your picture")}` : ""}
+                    <textarea class="token-input bug-reply" id="bugReply_${id}" rows="3" placeholder="Reply to them — as long as you like (paste pictures here too). E.g. Thanks! Fixed in today's update." oninput="bugGrow(this)" onpaste="bugPaste('${id}', event)">${escapeHtml(r.reply || "")}</textarea>
                     <div class="bug-tools">
-                        <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem;"><input type="checkbox" id="bugNotify_${escapeHtml(r.id)}" checked> 📬 Tell them</label>
-                        <button class="btn-primary" style="padding:8px 14px;" onclick="setBugStatus('${escapeHtml(r.id)}', 'fixed')">✅ Fixed</button>
-                        <button class="token-small-btn" style="margin:0;" onclick="setBugStatus('${escapeHtml(r.id)}', 'notBug')">🚫 Not a bug</button>
-                        ${r.status === "open" ? "" : `<button class="token-small-btn" style="margin:0;" onclick="setBugStatus('${escapeHtml(r.id)}', 'open')">↩ Reopen</button>`}
+                        <label class="token-small-btn bug-add" style="margin:0;">📷 Add pictures<input type="file" accept="image/*" multiple hidden onchange="addBugPics('${id}', this.files); this.value = '';"></label>
+                        <span class="promo-sub" id="bugPicCount_${id}"></span>
                     </div>
+                    <div class="bug-imgs bug-picks" id="bugPics_${id}"></div>
                     <div class="bug-gift">
+                        <div class="promo-sub" style="margin-bottom:6px;">🎁 Rewards (optional) — sent with your reply, in the same message</div>
                         <div class="bug-tools">
-                            <label class="promo-sub">🪙 <input type="number" id="bugGiftTokens_${escapeHtml(r.id)}" min="0" step="1" value="0" class="token-input" style="width:80px;"></label>
-                            <label class="promo-sub">✨ <input type="number" id="bugGiftStardust_${escapeHtml(r.id)}" min="0" step="1" value="0" class="token-input" style="width:80px;"></label>
-                            <label class="promo-sub">💗 <input type="number" id="bugGiftHearts_${escapeHtml(r.id)}" min="0" step="1" value="0" class="token-input" style="width:70px;"></label>
-                            <label class="promo-sub">🧰 <input type="number" id="bugGiftDraws_${escapeHtml(r.id)}" min="0" max="100" step="1" value="0" class="token-input" style="width:70px;"></label>
-                            <select id="bugGiftItem_${escapeHtml(r.id)}" class="token-input" style="max-width:220px;"><option value="">— no item —</option>${itemOptionsHtml("")}</select>
-                            <button class="token-small-btn" style="margin:0;" onclick="sendBugGift('${escapeHtml(r.id)}')">🎁 Send thank-you gift</button>
+                            <label class="promo-sub">🪙 <input type="number" id="bugGiftTokens_${id}" min="0" step="1" value="0" class="token-input" style="width:80px;"></label>
+                            <label class="promo-sub">✨ <input type="number" id="bugGiftStardust_${id}" min="0" step="1" value="0" class="token-input" style="width:80px;"></label>
+                            <label class="promo-sub">💗 <input type="number" id="bugGiftHearts_${id}" min="0" step="1" value="0" class="token-input" style="width:70px;"></label>
+                            <label class="promo-sub">🧰 <input type="number" id="bugGiftDraws_${id}" min="0" max="100" step="1" value="0" class="token-input" style="width:70px;"></label>
+                            <select id="bugGiftItem_${id}" class="token-input" style="max-width:220px;"><option value="">— no item —</option>${itemOptionsHtml("")}</select>
                         </div>
                     </div>
+                    <div class="bug-tools bug-send">
+                        <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem;"><input type="checkbox" id="bugNotify_${id}" checked> 📬 Tell them</label>
+                        <button class="btn-primary" style="padding:8px 14px;" onclick="setBugStatus('${id}', 'fixed')">✅ Fixed — send</button>
+                        <button class="btn-primary bug-notbug" style="padding:8px 14px;" onclick="setBugStatus('${id}', 'notBug')">🚫 Not a bug — send</button>
+                        ${r.status === "open" ? "" : `<button class="token-small-btn" style="margin:0;" onclick="setBugStatus('${id}', 'open')">↩ Reopen</button>`}
+                    </div>
+                    <div class="bug-meta" id="bugProg_${id}" aria-live="polite"></div>
                 </div>`;
+            }
+            // the reply box grows with what you write
+            window.bugGrow = (el) => { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 640) + "px"; };
+            // pictures for the reply: picked, or pasted into the reply box; ✕ takes one out
+            function drawBugPics(id) {
+                const box = document.getElementById("bugPics_" + id), count = document.getElementById("bugPicCount_" + id);
+                if (!box) return;
+                (box._urls || []).forEach(u => URL.revokeObjectURL(u));
+                const files = bugPics[id] || [];
+                box._urls = files.map(f => URL.createObjectURL(f));
+                box.innerHTML = files.map((f, i) => `<span class="bug-pic"><img src="${box._urls[i]}" alt="Picture ${i + 1}"><button type="button" title="Take it out" aria-label="Take picture ${i + 1} out" onclick="removeBugPic('${id}', ${i})">✕</button></span>`).join("");
+                if (count) count.textContent = files.length ? `${files.length} picture${files.length === 1 ? "" : "s"} to send` : "";
+            }
+            window.addBugPics = (id, files) => {
+                const imgs = [...(files || [])].filter(f => f && /^image\//.test(f.type));
+                if (!imgs.length) return;
+                bugPics[id] = [...(bugPics[id] || []), ...imgs];
+                delete bugUploaded[id];
+                drawBugPics(id);
+            };
+            window.removeBugPic = (id, i) => { (bugPics[id] || []).splice(i, 1); delete bugUploaded[id]; drawBugPics(id); };
+            window.bugPaste = (id, e) => {
+                const files = [...((e.clipboardData && e.clipboardData.files) || [])].filter(f => /^image\//.test(f.type));
+                if (!files.length) return; // (words paste as usual)
+                e.preventDefault();
+                window.addBugPics(id, files);
+            };
+            // the rewards typed in: what to send, or null
+            function bugGiftOf(id) {
+                const num = (k) => Number(document.getElementById(k + id).value || 0);
+                const amount = num("bugGiftTokens_"), draws = num("bugGiftDraws_"), stardust = num("bugGiftStardust_"), hearts = num("bugGiftHearts_");
+                const itemId = document.getElementById("bugGiftItem_" + id).value;
+                const PC = window.ProgressCore;
+                const what = [amount ? `${amount} token${amount === 1 ? "" : "s"}` : "", stardust ? `${stardust.toLocaleString("en-US")} ✨ Stardust` : "", hearts ? `${hearts} 💗 heart${hearts === 1 ? "" : "s"}` : "", draws ? `${draws} free chest draw${draws === 1 ? "" : "s"}` : "",
+                    itemId && PC && PC.BY_ID[itemId] ? `${PC.BY_ID[itemId].icon} ${PC.BY_ID[itemId].name}` : ""].filter(Boolean).join(" + ");
+                return what ? { amount, draws, stardust, hearts, itemIds: itemId ? [itemId] : [], what } : null;
             }
             async function loadBugReports() {
                 const list = document.getElementById("bugReportsList");
@@ -3638,35 +3697,48 @@ async function handleLookupUserByUid() {
                 } catch (e) { list.innerHTML = `<p class="promo-sub">Couldn't load: ${escapeHtml(e.message)}</p>`; }
             }
             window.loadBugReports = loadBugReports;
+            // ✅ Fixed / 🚫 Not a bug / ↩ Reopen: your reply, your pictures and the rewards, all in one go
             window.setBugStatus = async (id, status) => {
-                const notify = document.getElementById("bugNotify_" + id).checked;
-                const reply = document.getElementById("bugReply_" + id).value.trim();
-                try {
-                    await AppState.adminBugReports("adminUpdate", { id, status, reply, notify });
-                    await loadBugReports();
-                } catch (e) { showInfoModal("Couldn't save", e.message); }
-            };
-            window.sendBugGift = async (id) => {
                 const r = bugReportsById[id];
                 if (!r) return;
-                const amount = Number(document.getElementById("bugGiftTokens_" + id).value || 0);
-                const draws = Number(document.getElementById("bugGiftDraws_" + id).value || 0);
-                const itemId = document.getElementById("bugGiftItem_" + id).value;
-                const stardust = Number(document.getElementById("bugGiftStardust_" + id).value || 0), hearts = Number(document.getElementById("bugGiftHearts_" + id).value || 0);
-                const PC = window.ProgressCore;
-                const what = [amount ? `${amount} token${amount === 1 ? "" : "s"}` : "", stardust ? `${stardust.toLocaleString("en-US")} ✨ Stardust` : "", hearts ? `${hearts} 💗 hearts` : "", draws ? `${draws} free chest draw${draws === 1 ? "" : "s"}` : "",
-                    itemId && PC && PC.BY_ID[itemId] ? `${PC.BY_ID[itemId].icon} ${PC.BY_ID[itemId].name}` : ""].filter(Boolean).join(" + ");
-                if (!what) { showInfoModal("Nothing to send", "Put some tokens, ✨ Stardust, 💗 hearts, chest draws or an item in the gift."); return; }
-                if (!await showConfirmModal("Send this gift?", `${what} to ${r.name || r.uid}, to claim from their inbox within 30 days.`)) return;
+                const notify = document.getElementById("bugNotify_" + id).checked;
+                const reply = document.getElementById("bugReply_" + id).value.trim();
+                const files = bugPics[id] || [];
+                const gift = bugGiftSent[id] ? null : bugGiftOf(id);
+                const prog = (t) => { const el = document.getElementById("bugProg_" + id); if (el) el.textContent = t; };
+                const what = [
+                    reply ? `💬 your reply (${reply.length.toLocaleString("en-US")} character${reply.length === 1 ? "" : "s"})` : "",
+                    files.length ? `📷 ${files.length} picture${files.length === 1 ? "" : "s"}` : "",
+                    gift ? `🎁 ${gift.what}` : bugGiftSent[id] ? `🎁 ${bugGiftSent[id].what} (sent already)` : ""
+                ].filter(Boolean);
+                if (status !== "open" || files.length || gift) {
+                    const to = r.name || r.uid;
+                    const msg = `${BUG_STATUS[status]} → ${to}` + (what.length ? `\n\n${what.join("\n")}` : "")
+                        + (notify ? `\n\n📬 ${to} gets ${what.length ? "it all in one inbox message" : "a note in their inbox"}.` : `\n\n📬 "Tell them" is off — they won't see your reply or pictures${gift ? " (the gift still arrives, to claim)" : ""}.`);
+                    if (!await showConfirmModal(status === "open" ? "Reopen it?" : "Send it?", msg)) return;
+                }
+                const buttons = document.querySelectorAll(`#bugCard_${CSS.escape(id)} button`);
+                buttons.forEach(b => { b.disabled = true; });
                 try {
-                    const g = await AppState.adminTokens("adminSendGift", {
-                        target: r.uid, amount, draws, stardust, hearts, itemIds: itemId ? [itemId] : [], expiresInHours: 24 * 30,
-                        title: "🐞 Thanks for reporting a bug!", message: `Here's ${what} for helping us find a problem — tap Claim to get it.`
-                    });
-                    await AppState.adminBugReports("adminUpdate", { id, status: r.status, reply: document.getElementById("bugReply_" + id).value.trim(), notify: false, gift: { giftId: g.giftId, what } });
-                    showInfoModal("Gift sent 🎁", `${what} is waiting in ${r.name || "their"}'s inbox.`);
+                    let images;
+                    if (files.length) images = bugUploaded[id] || (bugUploaded[id] = await AppState.uploadBugReplyImages(files, prog));
+                    if (gift) {
+                        prog("Sending the gift…");
+                        const g = await AppState.adminTokens("adminSendGift", {
+                            target: r.uid, amount: gift.amount, draws: gift.draws, stardust: gift.stardust, hearts: gift.hearts, itemIds: gift.itemIds, expiresInHours: 24 * 30,
+                            title: "🐞 Thanks for your bug report!", message: `Here's ${gift.what} — thanks for telling us! Tap Claim to get it.`
+                        });
+                        bugGiftSent[id] = { giftId: g.giftId, what: gift.what };
+                    }
+                    prog("Sending your reply…");
+                    await AppState.adminBugReports("adminUpdate", { id, status, reply, notify, ...(images ? { images } : {}), ...(bugGiftSent[id] ? { gift: bugGiftSent[id] } : {}) });
+                    delete bugPics[id]; delete bugUploaded[id]; delete bugGiftSent[id];
                     await loadBugReports();
-                } catch (e) { showInfoModal("Couldn't send the gift", e.message); }
+                } catch (e) {
+                    prog("");
+                    buttons.forEach(b => { b.disabled = false; });
+                    showInfoModal("Couldn't send", e.message + (bugGiftSent[id] ? `\n\nThe gift (${bugGiftSent[id].what}) was sent already — press again and it goes with your reply, not twice.` : ""));
+                }
             };
             document.getElementById("bugReportsSection").addEventListener("toggle", (e) => { if (e.target.open) loadBugReports(); });
 

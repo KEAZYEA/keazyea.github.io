@@ -55,8 +55,8 @@
         { id: "collector", stat: "items", icon: "🎒", name: "Collector", desc: "Collect different items and styles from chests", targets: [1, 5, 10, 25, 40, 60] },
         // ⚔️ Warband (2026-12-18): counted from your matches played on the server (warbandRuns) and your ranked seasons
         { id: "wbWins", stat: "wbWins", icon: "⚔️", name: "Warlord", desc: "Win Warband matches (finish 1st)", targets: [1, 3, 5, 10, 25, 50] },
-        { id: "wbTop4", stat: "wbTop4", icon: "🛡️", name: "Survivor", desc: "Finish Warband matches in the top 4", targets: [1, 5, 10, 25, 50, 100] },
-        { id: "wbRank", stat: "wbRank", icon: "🏔️", name: "Climber", desc: "Reach a Warband ranked tier: 1 Bronze · 2 Silver · 3 Gold · 4 Platinum · 5 Diamond · 6 Champion", targets: [1, 2, 3, 4, 5, 6] }
+        { id: "wbTop4", stat: "wbTop4", icon: "🛡️", name: "Survivor", desc: "Finish Warband matches in the top 2", targets: [1, 5, 10, 25, 50, 100] },
+        { id: "wbRank", stat: "wbRank", icon: "🏔️", name: "Climber", desc: "Warband trophies in a season: 1 play a trophy match · 2 reach 🏆 200 · 3 🏆 450 · 4 🏆 750 · 5 🏆 1,100 · 6 🏆 1,500", targets: [1, 2, 3, 4, 5, 6] }
     ];
     const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
 
