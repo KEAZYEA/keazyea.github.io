@@ -773,6 +773,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         M.add("body", red, 0.15, g => g.cyl(0.13, 0.13, 0.02, 12, rx(at(0, 0.6, 0.185), Math.PI / 2)).cyl(0.045, 0.045, 0.04, 10, rx(at(0, 0.6, 0.2), Math.PI / 2)));
         M.add("body", white, 0, g => g.cyl(0.09, 0.09, 0.03, 12, rx(at(0, 0.6, 0.19), Math.PI / 2)));
         M.add("body", sash, 0.1, g => g.box(0.06, 0.5, 0.05, rz(at(0, 0.62, 0.17), 0.7))); // (the bonus it counts for: its sash)
+        if (c.pair && DUMMY_SASH[c.pair[1]]) M.add("body", DUMMY_SASH[c.pair[1]], 0.1, g => g.box(0.06, 0.5, 0.05, rz(at(0, 0.62, 0.175), -0.7))); // (🎯 2 bonuses: its class's sash, across the faction's)
         M.add("head", sack, 0, g => g.ball(0.13, 8, 6, at(0, 0.04, 0)));
         M.add("head", straw, 0, g => g.cyl(0, 0.11, 0.09, 7, at(0, 0.17, 0)));
         M.add("arm", wood, 0, g => g.cyl(0.03, 0.03, 0.34, 6, rx(at(0, 0, 0.14), Math.PI / 2)));

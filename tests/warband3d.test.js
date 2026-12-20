@@ -22,7 +22,7 @@ test("every unit: a body and a weapon that fit how it fights", () => {
     });
     assert.ok(bodies.biped >= 55, "most are people");
     assert.deepEqual(Object.keys(bodies).sort(), ["biped", "bird", "dragon", "dummy", "elemental", "golem", "siege", "spider", "toad"]);
-    assert.equal(bodies.dummy, 11, "🎯 one for each team bonus — each its own sash (built differently: the next test)");
+    assert.equal(bodies.dummy, Object.keys(W.TRAITS).length + W.DUMMY_F.length * W.DUMMY_C.length, "🎯 a dummy for every faction + class (2 sashes), and the old one-bonus kind (1) — each built differently: the next test");
 });
 test("…as they are: archers have bows, the catapult's a catapult, the dragons dragons", () => {
     const is = (n, body, weapon) => { const c = byName(n); assert.ok(c, n); assert.equal(W3.bodyOf(c), body, n); if (weapon) assert.equal(W3.weaponOf(c), weapon, n); };
