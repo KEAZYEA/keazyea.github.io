@@ -9,7 +9,8 @@
 import {
     getFirestore,
     doc,
-    getDoc,
+    getDoc as getDocOnce,
+    enableNetwork,
     setDoc,
     addDoc,
     updateDoc,
@@ -66,6 +67,23 @@ const auth = getAuth(app);
 // refreshTopbar() from onAuthChange) catches up. Removing this call
 // avoids the extra internal reset entirely.
 const db = getFirestore(app);
+/* 📶 A read just after you sign in (or sign out and back in) can reach Firestore while it's still reconnecting, and
+   fail at once with "Failed to get document because the client is offline", though the device is online (it showed
+   as "Sign-in failed"). Such a read is tried again a few times (after 0.5, 1, 2 and 4 s) before it gives up. A device
+   that's really offline, and any other error, fail at once, as before. */
+const isOfflineErr = (e) => !!e && (e.code === "unavailable" || /client is offline/i.test(String(e.message || "")));
+async function retryOffline(read) {
+    for (let i = 0; ; i++) {
+        try {
+            return await read();
+        } catch (e) {
+            if (!isOfflineErr(e) || i >= 4 || (typeof navigator !== "undefined" && navigator.onLine === false)) throw e;
+            if (i === 0) enableNetwork(db).catch(() => { }); // (in case it was left switched off)
+            await new Promise(r => setTimeout(r, 500 * 2 ** i));
+        }
+    }
+}
+const getDoc = (ref) => retryOffline(() => getDocOnce(ref));
 const storage = getStorage(app);
 const googleProvider = new GoogleAuthProvider();
 
@@ -1425,7 +1443,7 @@ async function signOutUser() {
         const { getDocFromServer } = await import("https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js");
         let serverSnap;
         try {
-            serverSnap = await getDocFromServer(ref);
+            serverSnap = await retryOffline(() => getDocFromServer(ref));
         } catch (e) {
             console.error("[KIH] Server re-check failed — aborting fresh-profile creation to avoid data loss:", e.message);
             throw e; // bail out loudly instead of silently wiping the profile
@@ -3412,6 +3430,7 @@ async function getClanPostCooldownRemaining() {
             showRestrictedNotice(profile.banReason, profile.banUntil);
             throw new Error("__RESTRICTED__");
         }
+        if (!profile.name) throw new Error("Set an in-game name in your profile before you message."); // 🏷️ (as posts and World Chat)
         let otherUid = null;
         if (threadSnap.exists()) {
             otherUid = threadSnap.data().members.find(m => m !== currentUser.uid);

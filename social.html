@@ -2899,6 +2899,7 @@
                 style="margin:0 0 18px; font-size:0.95rem; line-height:1.5; white-space:pre-wrap;"></p>
             <div class="modal-actions">
                 <button class="btn-primary" onclick="closeInfoModal()">OK</button>
+                <button class="btn-primary" id="infoModalNameBtn" onclick="goSetName()" hidden>✏️ Set my name</button>
             </div>
         </div>
     </div>
@@ -4049,10 +4050,27 @@ function formatDmDateSeparator(ts) {
             }, 8000);
         }
         function showInfoModal(title, message) {
-            document.getElementById("infoModalTitle").textContent = title;
-            document.getElementById("infoModalBody").textContent = message;
+            // 🏷️ "Set an in-game name in your profile…": a button that takes you there, the name box ready
+            const needName = /^Set (an in-game name|your name)/i.test(String(message || ""));
+            document.getElementById("infoModalTitle").textContent = needName ? "✏️ Set your name first" : title;
+            document.getElementById("infoModalBody").textContent = needName ? `${message} Until then you show as "Commander", and nobody can find you by name.` : message;
+            document.getElementById("infoModalNameBtn").hidden = !needName;
             document.getElementById("infoModalOverlay").classList.add("open");
         }
+        window.goSetName = function () {
+            closeInfoModal();
+            try { if (window.top !== window && window.top.openProfileName) { window.top.openProfileName(); return; } } catch (e) { }
+            location.href = "index.html";
+        };
+        /* 🏷️ chatting with no name yet: World Chat and DMs wait until you've picked one (the server refuses it too) — your
+           profile's looked at again first (you may have just set it), and what you typed stays in the box */
+        window.needNameFirst = async function (what) {
+            if (myProfile && myProfile.name) return false;
+            try { myProfile = await AppState.getProfile(); } catch (e) { return false; } // (can't tell: the server decides)
+            if (!AppState.getCurrentUser() || (myProfile && myProfile.name)) return false;
+            showInfoModal("Set your name", `Set an in-game name in your profile before you ${what}.`);
+            return true;
+        };
         window.closeInfoModal = function () {
             document.getElementById("infoModalOverlay").classList.remove("open");
         };
@@ -8521,6 +8539,7 @@ window.removeClanIconPreview = function () {
             if ((!text && !items.length) || worldSending) return;
             if (chatMediaBusy("world")) { showToast("Your video is still being prepared…"); return; }
             if (text.length > WORLD_MAX_LEN) { showInfoModal("Too long", `Messages can be up to ${WORLD_MAX_LEN} characters.`); return; }
+            if (await window.needNameFirst("chat")) return; // 🏷️
             // on screen straight away; the box is ready for the next one
             const p = { tempId: "wp" + (++pendSeq), channel: worldFilter, text, reply: worldReplyTo, items, state: "sending", status: "", error: "", ids: null };
             worldPending.push(p);
@@ -9691,6 +9710,7 @@ window.sendDmFromInput = async function () {
     const items = chatMedia.dm.slice();
     if (!text.trim() && !items.length) return;
     if (chatMediaBusy("dm")) { showToast("Your video is still being prepared…"); return; }
+    if (await window.needNameFirst("message")) return; // 🏷️
     // on screen straight away; the box is ready for the next one
     const p = { tempId: "dp" + (++pendSeq), thread: currentDmThreadId, text, reply: replyingToMsg, items, state: "sending", status: "", error: "", ids: [], sentCount: 0 };
     dmPending.push(p);

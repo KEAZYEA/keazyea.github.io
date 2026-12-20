@@ -67,7 +67,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 5; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges)
+    const BUILD = 6; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
@@ -524,7 +524,7 @@
                 cmd: null, free: 0, // 👑 its commander; 🔄 free refreshes left this round (✨ Oracle Sefa)
                 hp: START_HP, maxHp: START_HP, sold: 0, gold: 0, level: START_LEVEL, xp: 0, streak: 0, board: [], bench: Array(BENCH).fill(null), shop: [], rolls: 0, locked: false,
                 items: [], extra: 0, offer: null, later: [], // 🎒 equipment not on anyone yet; 👥 extra room on the board; 🎁 a reward to pick (and any after it)
-                chp: [0, 0, 0], chs: [0, 0, 0], mg: 0, next: 0, // 🎯 how far along each challenge, and its steps reached; ⭐ merges made; 💰 owed next round
+                cq: 0, cs: 0, mg: 0, m3: 0, rf: 0, ig: 0, next: 0, // 🎯 how far along its commander's challenge, and its steps reached; ⭐ merges, ★3s, 🔄 refreshes, 🏦 interest so far; 💰 owed next round
                 alive: true, place: null, last: null
             });
         }
@@ -533,7 +533,7 @@
         players.forEach(p => { if (p.bot) { const banner = CMD_KEYS.find(c => COMMANDERS[c].trait === p.bot.style), k = rc() < 0.5 && banner ? banner : pick(rc, BOT_POWERS); p.cmd = { k, lv: cmdLevel(opts.botLv) }; } });
         players.forEach(p => { p.hp = p.maxHp = hpOf(p.cmd); }); // ❤️ by commander
         const mode = opts.mode === "none" ? null : MODES[opts.mode] ? opts.mode : pick(r, MODE_KEYS); // ("none": the plain rules — for tests)
-        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: makeChallenges(cat, seed) };
+        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: 1 }; // (ch: 🎯 challenges on — a match from before them has none)
         startRound(cat, st, opts.roundKey);
         return st;
     }
@@ -579,7 +579,8 @@
             if (!p.alive) return;
             const x = cmdPerk(p.cmd);
             const cp = (perk) => (x && x.perk === perk ? x.v : 0);
-            const pay = st.round === 1 ? START_GOLD + cp("gold") : ECON.base + interestFor(p.gold, p.cmd) + (cp("interest") ? 1 : 0) + streakGold(p.streak) + (p.streak >= 2 ? cp("spoils") : 0);
+            const ig = st.round === 1 ? 0 : interestFor(p.gold, p.cmd); p.ig = (p.ig || 0) + ig; // (🏦 for 🎯 Oswin's challenge)
+            const pay = st.round === 1 ? START_GOLD + cp("gold") : ECON.base + ig + (cp("interest") ? 1 : 0) + streakGold(p.streak) + (p.streak >= 2 ? cp("spoils") : 0);
             p.gold += pay + (st.mode === "fair" ? p.sold || 0 : 0) + (p.next || 0); p.sold = 0; p.next = 0; // (🪙 Fair Trade: +1 for each sold last round; 🎯 a challenge's "💰 next round")
             if (st.mode === "armory" && st.round > 1 && (p.items || []).length < ARMORY_BAG) (p.items = p.items || []).push(pick(rng(`armory:${st.rk}:${p.id}`), ITEM_KEYS)); // 🎒
             if (st.mode === "dummies" && DUMMY_ROUNDS.includes(st.round)) giveDummy(cat, st, p); // 🎯
@@ -681,46 +682,77 @@
         for (let i = 0; i < p.offer.list.length; i++) { try { takeOffer(st, p, i); return; } catch (e) { } }
         nextOffer(p);
     }
-    /* 🎯 Challenges: three in every match, the same three for everyone (the rivals race them too) — 🧑 a faction's and
-       🛡️ a class's units defeating enemy units, and 🏆 fights won or ⭐ merges made. Each in 3 steps; every step reached:
-       pick 1 of 3 rewards — 🎒 equipment, a troop or hero (of that faction or class, dearer each step), or 💰 next round,
-       ⬆️ XP or 👥 room for one more — to pick next round. (Counted as each round's fights end.) */
-    const CH_STEPS = { kill: [1, 5, 15], wins: [1, 4, 8], merges: [1, 3, 6] };
-    const CH_MIN_UNITS = 8; // (a faction or class with fewer units than this never gets one: 15 would be too far)
-    const chFits = (c, u) => !!u && (u.faction === c.tr || (u.role || classOf(u)) === c.tr);
-    function makeChallenges(cat, seed) {
-        const r = rng("ch:" + seed), list = Object.values(cat).filter(u => !u.dummy);
-        const have = (of) => Object.keys(TRAITS).filter(k => TRAITS[k].of === of && list.filter(u => chFits({ tr: k }, u)).length >= CH_MIN_UNITS);
-        const f = have("faction"), c = have("class"), out = [];
-        if (f.length) out.push({ id: "kill", tr: pick(r, f) });
-        if (c.length) out.push({ id: "kill", tr: pick(r, c) });
-        out.push({ id: r() < 0.5 ? "wins" : "merges" });
-        return out;
-    }
+    /* 🎯 Challenges: each 👑 commander has its own — the same in every match, and a rival's commander brings its own too.
+       🚩 a banner's: its faction's or class's units defeating enemy units; ⚔️ a fight power's: what the power does (🔥 enemies a
+       fireball hits, 🛡️ damage Aegis blocks, 💖 HP Mercy heals…); 💰 📜 the rest: what they're about (⭐ merges, 🔄 refreshes…).
+       3 steps each; every step reached: pick 1 of 3 rewards — 🎒 equipment, a troop or hero (a banner's: of its faction or class;
+       dearer each step), or 💰 next round, ⬆️ XP or 👥 room for one more. (Counted as each round's fights end. The steps: from
+       all-bot matches — scratch chq-sim.js: the 1st comes in the first rounds, about half reach the 2nd, 1 in 6 the 3rd.)
+       m: what's counted — "kill" (its trait's units' kills), a fight's stats (fire, block, heal, raise, wolf, storm, frozeK, pullK,
+       cryK, eq, mark, all), "wins"; and kept on you (not added up): "mg" ⭐ merges, "rf" 🔄 refreshes, "ig" 🏦 interest, "m3" ★3s, "level" */
+    const CMD_CH = {
+        rowan: { m: "kill", steps: [3, 25, 35] }, elowen: { m: "kill", steps: [3, 30, 42] }, veyla: { m: "kill", steps: [2, 16, 25] },
+        brannoc: { m: "kill", steps: [1, 4, 10] }, kazrek: { m: "all", icon: "😈", text: "Defeat enemy units", short: "Kills", steps: [4, 30, 40] }, abbess: { m: "kill", steps: [2, 20, 32] },
+        ilun: { m: "stand", icon: "🌟", text: "Units still standing when a fight ends", short: "Still standing", steps: [4, 28, 38] }, brakka: { m: "kill", steps: [2, 20, 32] }, nyx: { m: "kill", steps: [1, 4, 11] },
+        sefa: { m: "kill", steps: [1, 2, 6] }, thessaly: { m: "mend", icon: "💚", text: "Your units heal HP (heals and mending)", short: "HP healed", steps: [500, 4000, 9000] },
+        pyra: { m: "fire", icon: "🔥", text: "Hit enemies with fireballs", short: "Fireball hits", steps: [2, 17, 28] },
+        hild: { m: "block", icon: "🛡️", text: "Block damage with Aegis shields", short: "Damage blocked", steps: [100, 1000, 2000] },
+        maelis: { m: "heal", icon: "💖", text: "Heal HP with Mercy", short: "HP healed", steps: [150, 1300, 2500] },
+        morth: { m: "raise", icon: "💀", text: "Raise skeletons from your fallen", short: "Skeletons", steps: [1, 6, 10] },
+        orin: { m: "wolfD", icon: "🐺", text: "Your wolves deal damage", short: "Wolf damage", steps: [60, 500, 1000] },
+        zeph: { m: "storm", icon: "⚡", text: "Strike enemies with lightning", short: "Lightning hits", steps: [2, 18, 30] },
+        isra: { m: "frozeK", icon: "❄️", text: "Defeat enemies you froze", short: "Frozen, then down", steps: [2, 16, 22] },
+        pell: { m: "pullK", icon: "🧲", text: "Defeat enemies you pulled", short: "Pulled, then down", steps: [1, 7, 10] },
+        cass: { m: "cryK", icon: "🎺", text: "Defeat enemies during a war cry", short: "War-cry kills", steps: [1, 10, 16] },
+        tobb: { m: "mg", icon: "⭐", text: "Merge units (★2 or ★3)", short: "Merges", steps: [1, 7, 11] },
+        wick: { m: "rf", icon: "🔄", text: "Refresh the shop", short: "Refreshes", steps: [2, 6, 10] },
+        oswin: { m: "ig", icon: "🏦", text: "Earn interest gold", short: "Interest 💰", steps: [2, 14, 20] },
+        bess: { m: "wins", icon: "🏆", text: "Win fights", short: "Fights won", steps: [1, 6, 8] },
+        durra: { m: "eq", icon: "🎒", text: "Units wearing equipment defeat enemies", short: "Kills in gear", steps: [3, 28, 40] },
+        amsel: { m: "level", icon: "⬆️", text: "Reach a level", short: "Level", steps: [5, 7, 8] },
+        twins: { m: "m3", icon: "🌟", text: "Make ★3 units", short: "★3 units", steps: [1, 5, 7] },
+        gerrit: { m: "all", icon: "⚔️", text: "Defeat enemy units", short: "Kills", steps: [3, 22, 35] },
+        vane: { m: "mark", icon: "🤺", text: "Your marked champion defeats enemies", short: "Champion's kills", steps: [1, 8, 13] }
+    };
+    const CH_KEPT = { mg: 1, rf: 1, ig: 1, m3: 1, level: 1 }; // (kept on you as the match goes — the rest are added up after each round's fights)
     const CH_MANY = { Undead: "Undead", Marksman: "Marksmen", Support: "Support units" };
-    const chText = (c) => (c.id === "kill" ? `${TRAITS[c.tr].icon} ${CH_MANY[c.tr] || TRAITS[c.tr].name + "s"} defeat enemy units` : c.id === "wins" ? "🏆 Win fights" : "⭐ Merge units (★2 or ★3)");
-    function chOffer(cat, st, p, i, step) {
-        const c = st.ch[i], r = rng(`choffer:${st.rk}:${p.id}:${i}:${step}`);
+    const chFits = (c, u) => !!u && (u.faction === c.tr || (u.role || classOf(u)) === c.tr);
+    // a commander's challenge: { k, m, tr?, icon, text, short (for a small tile), steps } (or null)
+    function chOf(k) {
+        const C = Object.prototype.hasOwnProperty.call(CMD_CH, k) && COMMANDERS[k], x = C && CMD_CH[k];
+        if (!x) return null;
+        if (x.m !== "kill") return { k, ...x };
+        const T = TRAITS[C.trait];
+        return { k, m: "kill", tr: C.trait, icon: T.icon, text: `${CH_MANY[C.trait] || T.name + "s"} defeat enemy units`, short: `${T.name} kills`, steps: x.steps };
+    }
+    const chText = (c) => `${c.icon} ${c.text}`;
+    function chOffer(cat, st, p, step) {
+        const c = chOf(p.cmd && p.cmd.k), r = rng(`choffer:${st.rk}:${p.id}:${step}`);
         const item = { t: "item", it: pick(r, ITEM_KEYS) };
         const costs = [[1, 2], [3], [4, 5]][step - 1] || [4, 5], left = (u) => !u.dummy && costs.includes(u.cost) && st.pool[u.key] > 0;
-        let keys = Object.values(cat).filter(u => left(u) && (c.id !== "kill" || chFits(c, u))).map(u => u.key).sort();
+        let keys = Object.values(cat).filter(u => left(u) && (!c || c.m !== "kill" || chFits(c, u))).map(u => u.key).sort();
         if (!keys.length) keys = Object.values(cat).filter(left).map(u => u.key).sort();
         const unit = keys.length ? { t: "unit", k: pick(r, keys) } : { t: "gold", n: 2 + step * 3 };
         const third = step === 1 ? { t: "next", n: 4 } : step === 2 ? (r() < 0.5 ? { t: "xp", n: 8 } : { t: "next", n: 7 })
             : (p.extra || 0) < EXTRA_MAX && r() < 0.5 ? { t: "slot" } : { t: "next", n: 12 };
-        return { ch: i, step, list: [item, unit, third] };
+        return { ch: 1, step, list: [item, unit, third] };
     }
-    // after a round's fights: what each one did, counted — every step reached, a reward to pick
-    function chAdvance(cat, st, p, kills, won) {
-        if (!Array.isArray(st.ch) || !st.ch.length) return; // (a match from before them)
-        p.chp = p.chp || st.ch.map(() => 0); p.chs = p.chs || st.ch.map(() => 0);
-        st.ch.forEach((c, i) => {
-            if (c.id === "kill") p.chp[i] += (kills || []).filter(k => chFits(c, cat[k])).length;
-            else if (c.id === "wins") p.chp[i] += won ? 1 : 0;
-            else if (c.id === "merges") p.chp[i] = p.mg || 0;
-            const S = CH_STEPS[c.id];
-            while (S && p.chs[i] < S.length && p.chp[i] >= S[p.chs[i]]) { p.chs[i]++; give(p, chOffer(cat, st, p, i, p.chs[i])); }
-        });
+    // what this round's fights added to a challenge (d: { kills, won, s: the fights' stats for your side })
+    function chGain(cat, c, d) {
+        if (!d) return 0;
+        if (c.m === "kill") return (d.kills || []).filter(k => chFits(c, cat[k])).length;
+        if (c.m === "all") return (d.kills || []).length;
+        if (c.m === "wins") return d.won ? 1 : 0;
+        return Math.round((d.s && d.s[c.m]) || 0);
+    }
+    // after a round's fights: counted — every step reached, a reward to pick
+    function chAdvance(cat, st, p, d) {
+        if (!st.ch) return; // (a match from before them — one from the three-challenge update (st.ch a list) goes on with this)
+        const c = chOf(p.cmd && p.cmd.k);
+        if (!c) return;
+        p.cq = CH_KEPT[c.m] ? (c.m === "level" ? p.level : p[c.m] || 0) : (p.cq || 0) + chGain(cat, c, d);
+        p.cs = p.cs || 0;
+        while (p.cs < c.steps.length && p.cq >= c.steps[p.cs]) { p.cs++; give(p, chOffer(cat, st, p, p.cs)); }
     }
     // this round's fights: [a, b, ghost] — not the same as last round when it can be helped; one left over fights a copy of someone
     function makePairs(st) {
@@ -769,7 +801,7 @@
             if (keep.where === "board") { keep.u.s = up.s; if (up.it) keep.u.it = up.it; } else { p.bench[keep.i] = up; }
             p.board = p.board.filter(u => !boardDrop.has(u));
             merged.push(up);
-            if (String(up.k).indexOf("dummy") !== 0) p.mg = (p.mg || 0) + 1; // (⭐ for 🎯 a challenge — not a 🎯 dummy's)
+            if (String(up.k).indexOf("dummy") !== 0) { p.mg = (p.mg || 0) + 1; if (up.s === 3) p.m3 = (p.m3 || 0) + 1; } // (⭐ 🌟 for 🎯 a challenge — not a 🎯 dummy's)
         }
         return merged;
     }
@@ -845,7 +877,7 @@
         if (a.t === "reroll") {
             if (p.free > 0) p.free--; // (✨ free)
             else { if (p.gold < ECON.reroll) throw new Error("Not enough gold."); p.gold -= ECON.reroll; }
-            p.rolls++;
+            p.rolls++; p.rf = (p.rf || 0) + 1; // (🔄 for 🎯 Wick's challenge)
             p.shop = rollShop(cat, st, pid, p.rolls);
             return {};
         }
@@ -940,7 +972,7 @@
                 thorns, dodge, talent: tal ? tal.name : null, it: it || null,
                 shield, shieldT: shield ? 40 : 0, moveT: 0, stunT: 0, fearT: 0, rallyT: 0, summon: false, role,
                 rise: it === "phoenix", crit: it === "axe" ? 25 : 0, stunEvery: it === "mace" ? 4 : 0, hits: 0,
-                regen: (it === "moss" ? 3 : 0) + t("Support") + cp("mend"), exec: it === "reaper" ? 60 : 0, ambush: cp("ambush") };
+                regen: (it === "moss" ? 3 : 0) + t("Support") + cp("mend"), exec: it === "reaper" ? 60 : 0, ambush: cp("ambush"), mark: ui === marked };
         });
     }
     // a vs b (boards of { k, s, x, y, it? }; cmds: [a's 👑 commander, b's] — { k, lv } or null): { winner: 0 | 1 | null (only if even the backstop's reached, dead level),
@@ -959,6 +991,7 @@
         const start = record ? all.map(f => ({ id: f.id, k: f.k, s: f.s, side: f.side, x: f.x, y: f.y, hp: f.max, ab: f.ab, abName: f.abName, cdMax: f.cdMax, cdLeft: f.cdLeft, talent: f.talent, it: f.it })) : null;
         const r = rng("fight:" + seed);
         const ev = record ? [] : null, kills = [[], []];
+        const stats = [0, 1].map(() => ({ fire: 0, block: 0, heal: 0, raise: 0, wolfD: 0, storm: 0, frozeK: 0, pullK: 0, cryK: 0, eq: 0, mark: 0, mend: 0, stand: 0 })); // (🎯 what each side's commander and units did)
         const alive = (side) => all.filter(f => f.hp > 0 && f.side === side);
         const free = (x, y) => x >= 0 && x < COLS && y >= 0 && y < FIGHT_ROWS && !all.some(g => g.hp > 0 && g.x === x && g.y === y);
         const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
@@ -979,8 +1012,9 @@
             if (from.cryT > t && how !== "r") raw *= 1 + from.cryV / 100; // 🎺 a war cry
             const ot = t >= MAX_TICKS && how !== "r" ? 1 + (t - MAX_TICKS) / OT_RAMP : 1; // ⏩ overtime: harder and harder
             let dmg = Math.max(1, Math.round((how === "s" ? raw : raw * 100 / (100 + to.def)) * ot));
-            if (to.shield > 0) { const sh = Math.min(to.shield, dmg); to.shield -= sh; dmg -= sh; }
+            if (to.shield > 0) { const sh = Math.min(to.shield, dmg); to.shield -= sh; dmg -= sh; if (to.aeg) { const g = Math.min(to.aeg, sh); to.aeg -= g; stats[to.side].block += g; } } // (🛡️ Aegis's part)
             to.hp -= dmg;
+            if (from.pow === "wolves" && from.side !== to.side) stats[from.side].wolfD += Math.min(dmg, dmg + to.hp); // (🐺 for 🎯: what it took, not past 0)
             const rose = to.hp <= 0 && to.rise; // 🪶 up again, once
             if (rose) { to.rise = false; to.hp = Math.round(to.max * 0.3); to.stunT = 0; to.fearT = 0; }
             if (from.steal && how !== "r") from.hp = Math.min(from.max, from.hp + Math.round(dmg * from.steal / 100));
@@ -989,9 +1023,11 @@
             if (to.hp <= 0) {
                 if (ev) ev.push([t, "die", to.id]);
                 if (from.k && !from.summon && from.side !== to.side) kills[from.side].push(from.k); // (🎯 who defeated it — not a 👑 power, a summon or poison)
+                if (from.side !== to.side) { const S = stats[from.side]; if (from.k && !from.summon) { if (from.it) S.eq++; if (from.mark) S.mark++; } if (to.froze) S.frozeK++; if (to.pulled) S.pullK++; if (from.cryT > t) S.cryK++; }
                 const P = pw[to.side];
                 if (!to.summon && P && P.perk === "raise" && [1, 3].includes(++fell[to.side])) { // 💀 Morth: up again where it fell
                     const sk = summonAt(to.side, "undeadInfantry", to.x, to.y, Math.max(1, Math.round(to.max * P.v / 100)), Math.max(1, Math.round(to.atk * P.v / 100)));
+                    stats[to.side].raise++;
                     if (ev) ev.splice(ev.length - 1, 0, [t, "cmd", to.side, "raise", [sk.id]]);
                 }
                 return;
@@ -1007,8 +1043,8 @@
             else if (f.ab === "strike") hit(f, target, p * 3.5, "s");
             else if (f.ab === "stun") near(target, foes, 1).forEach(g => { hit(f, g, p * 1.5, "s"); if (g.hp > 0) { g.stunT = t + 20; if (ev) ev.push([t, "stun", g.id, g.stunT]); } });
             else if (f.ab === "fear") near(f, foes, 2).forEach(g => { g.fearT = t + 25; if (ev) ev.push([t, "fear", g.id, g.fearT]); });
-            else if (f.ab === "heal") near(f, friends, 2).forEach(g => { const h = Math.min(g.max - g.hp, Math.round(g.max * 0.25 * f.spell)); g.hp += h; if (ev) ev.push([t, "heal", g.id, h, g.hp]); });
-            else if (f.ab === "shield" || f.ab === "guard") (f.ab === "guard" ? [f] : near(f, friends, 2)).forEach(g => { g.shield = Math.round(g.max * (f.ab === "guard" ? 0.35 : 0.2) * f.spell); g.shieldT = 40; if (ev) ev.push([t, "shield", g.id, g.shield]); });
+            else if (f.ab === "heal") near(f, friends, 2).forEach(g => { const h = Math.min(g.max - g.hp, Math.round(g.max * 0.25 * f.spell)); g.hp += h; stats[f.side].mend += h; if (ev) ev.push([t, "heal", g.id, h, g.hp]); });
+            else if (f.ab === "shield" || f.ab === "guard") (f.ab === "guard" ? [f] : near(f, friends, 2)).forEach(g => { g.aeg = 0; g.shield = Math.round(g.max * (f.ab === "guard" ? 0.35 : 0.2) * f.spell); g.shieldT = 40; if (ev) ev.push([t, "shield", g.id, g.shield]); });
             else if (f.ab === "rally") near(f, friends, 2).forEach(g => { g.rallyT = t + 40; if (ev) ev.push([t, "rally", g.id, g.rallyT]); });
             else if (f.ab === "summon") {
                 const spot = DIRS.map(([dx, dy]) => [f.x + dx, f.y + dy]).find(([x, y]) => free(x, y));
@@ -1041,7 +1077,7 @@
         const summonAt = (side, k, x, y, hp, atk, range) => {
             const m = { k, s: 0, side, x, y, hp, max: hp, atk, def: 10, range: range || 1, cd: 10, next: 4,
                 ab: "strike", abName: "", cdMax: 99999, cdLeft: 99999, spell: 1, steal: 0, splash: false, thorns: 0, dodge: 0, talent: null,
-                shield: 0, shieldT: 0, moveT: 0, stunT: 0, fearT: 0, rallyT: 0, summon: true, it: null, id: all.length };
+                shield: 0, shieldT: 0, moveT: 0, stunT: 0, fearT: 0, rallyT: 0, summon: true, it: null, id: all.length, pow: pw[side] && pw[side].perk }; // (pow: 🐺 or 💀, for 🎯)
             all.push(m);
             if (ev) ev.push([t, "summon", m.id, m.k, m.x, m.y, m.hp, m.side, -1 - side]);
             return m;
@@ -1068,27 +1104,27 @@
                     if (n > bn) { bn = n; best = [x0, y0]; }
                 }
                 const hitList = foes.filter(g => g.x >= best[0] && g.x <= best[0] + 1 && g.y >= best[1] && g.y <= best[1] + 1);
-                said(side, hitList.map(g => g.id)); hitList.forEach(g => hit(edge[side], g, g.max * v / 100, "s"));
+                said(side, hitList.map(g => g.id)); stats[side].fire += hitList.length; hitList.forEach(g => hit(edge[side], g, g.max * v / 100, "s"));
             } else if (x.perk === "storm" && t >= 40 && (t - 40) % 70 === 0) { // ⚡ the healthiest, then the nearest to the last one hit
                 const chain = [foes.slice().sort((a, b) => b.hp - a.hp || a.id - b.id)[0]];
                 while (chain.length < 3) { const last = chain[chain.length - 1], next = foes.filter(g => !chain.includes(g)).sort((a, b) => cheb(last, a) - cheb(last, b) || a.id - b.id)[0]; if (!next) break; chain.push(next); }
-                said(side, chain.map(g => g.id)); chain.forEach(g => hit(edge[side], g, g.max * v / 100, "s"));
+                said(side, chain.map(g => g.id)); stats[side].storm += chain.length; chain.forEach(g => hit(edge[side], g, g.max * v / 100, "s"));
             } else if (x.perk === "frost" && t === 30) { // ❄️ the 3 nearest your units
                 const near3 = foes.slice().sort((a, b) => Math.min(...mine.map(m => cheb(m, a))) - Math.min(...mine.map(m => cheb(m, b))) || a.id - b.id).slice(0, 3);
-                said(side, near3.map(g => g.id)); near3.forEach(g => { g.stunT = Math.max(g.stunT, t + v); if (ev) ev.push([t, "stun", g.id, g.stunT]); });
+                said(side, near3.map(g => g.id)); near3.forEach(g => { g.froze = true; g.stunT = Math.max(g.stunT, t + v); if (ev) ev.push([t, "stun", g.id, g.stunT]); });
             } else if (x.perk === "aegis" && t >= 20 && (t - 20) % 50 === 0) { // 🛡️ the most hurt (its share of HP)
                 const g = mine.slice().sort((a, b) => a.hp / a.max - b.hp / b.max || a.id - b.id)[0], sh = Math.round(g.max * v / 100);
-                said(side, [g.id]); g.shield = Math.max(g.shield, sh); g.shieldT = 40; if (ev) ev.push([t, "shield", g.id, g.shield]);
+                said(side, [g.id]); if (sh >= g.shield) g.aeg = sh; g.shield = Math.max(g.shield, sh); g.shieldT = 40; if (ev) ev.push([t, "shield", g.id, g.shield]);
             } else if (x.perk === "mercy" && t >= 40 && (t - 40) % 40 === 0) { // 💖 the most hurt, if anyone is
                 const g = mine.slice().sort((a, b) => a.hp / a.max - b.hp / b.max || a.id - b.id)[0];
                 if (g.hp >= g.max) return;
-                const h = Math.min(g.max - g.hp, Math.round(g.max * v / 100)); said(side, [g.id]); g.hp += h; if (ev) ev.push([t, "heal", g.id, h, g.hp]);
+                const h = Math.min(g.max - g.hp, Math.round(g.max * v / 100)); said(side, [g.id]); g.hp += h; stats[side].heal += h; if (ev) ev.push([t, "heal", g.id, h, g.hp]);
             } else if (x.perk === "pull" && t >= 50 && (t - 50) % 80 === 0) { // 🧲 the enemy farthest from your units, beside your sturdiest
                 const far = foes.slice().sort((a, b) => Math.min(...mine.map(m => cheb(m, b))) - Math.min(...mine.map(m => cheb(m, a))) || a.id - b.id)[0];
                 const host = mine.slice().sort((a, b) => b.hp - a.hp || a.id - b.id)[0];
                 const spot = DIRS.map(([dx, dy]) => [host.x + dx, host.y + dy]).find(([x2, y2]) => free(x2, y2));
                 if (!spot) return;
-                said(side, [far.id]); far.x = spot[0]; far.y = spot[1]; far.moveT = 0;
+                said(side, [far.id]); far.x = spot[0]; far.y = spot[1]; far.moveT = 0; far.pulled = true;
                 if (ev) ev.push([t, "move", far.id, far.x, far.y, 1]);
                 hit(edge[side], far, far.max * v / 100, "s"); if (far.hp <= 0) return;
                 far.stunT = Math.max(far.stunT, t + v); if (ev) ev.push([t, "stun", far.id, far.stunT]);
@@ -1134,8 +1170,8 @@
             const order = all.filter(f => f.hp > 0);
             for (const f of order) {
                 if (f.hp <= 0) continue;
-                if (f.shieldT > 0 && --f.shieldT === 0) f.shield = 0;
-                if (f.regen && t % TICKS === 0 && t && f.hp < f.max) { const h = Math.min(f.max - f.hp, Math.round(f.max * f.regen / 100)); f.hp += h; if (ev) ev.push([t, "heal", f.id, h, f.hp]); } // 🌿
+                if (f.shieldT > 0 && --f.shieldT === 0) { f.shield = 0; f.aeg = 0; }
+                if (f.regen && t % TICKS === 0 && t && f.hp < f.max) { const h = Math.min(f.max - f.hp, Math.round(f.max * f.regen / 100)); f.hp += h; stats[f.side].mend += h; if (ev) ev.push([t, "heal", f.id, h, f.hp]); } // 🌿
                 if (f.stunT > t) continue; // stunned: nothing (its countdown waits too)
                 const foes = alive(1 - f.side);
                 if (!foes.length) break;
@@ -1166,12 +1202,13 @@
             }
         }
         const a = alive(0), b = alive(1);
+        stats[0].stand = a.length; stats[1].stand = b.length; // (🌟 for 🎯)
         let winner = a.length && !b.length ? 0 : b.length && !a.length ? 1 : null;
         if (winner == null && a.length && b.length) { // (the backstop: the bigger share of its ❤️ left)
             const share = (list) => list.reduce((s, f) => s + f.hp / f.max, 0) / list.length, sa = share(a), sb = share(b);
             winner = sa > sb ? 0 : sb > sa ? 1 : null;
         }
-        const out = { winner, ticks: t, overtime: t > MAX_TICKS, survivors: [a.reduce((s, f) => s + f.s, 0), b.reduce((s, f) => s + f.s, 0)], standing: [a.length, b.length], kills };
+        const out = { winner, ticks: t, overtime: t > MAX_TICKS, survivors: [a.reduce((s, f) => s + f.s, 0), b.reduce((s, f) => s + f.s, 0)], standing: [a.length, b.length], kills, stats };
         if (ev) { out.events = ev; out.start = start; }
         return out;
     }
@@ -1261,7 +1298,8 @@
         if (st.over) throw new Error("The match is over.");
         const live = st.players.filter(p => p.alive);
         live.forEach(p => { for (let g = 0; p.offer && g < 20; g++) autoPick(st, p); }); // (🎁 a reward left unpicked: the first that can be had — each one waiting)
-        const did = {}; live.forEach(p => { did[p.id] = { kills: [], won: false }; }); // (🎯 for the challenges)
+        const did = {}; live.forEach(p => { did[p.id] = { kills: [], won: false, s: {} }; }); // (🎯 for the challenges)
+        const tally = (id, res, side) => { const d = did[id]; d.kills.push(...res.kills[side]); d.won = res.winner === side; Object.keys(res.stats[side]).forEach(k => { d.s[k] = (d.s[k] || 0) + res.stats[side][k]; }); };
         const pairs = st.rest ? [] : st.pairs && st.pairs.length ? st.pairs : makePairs(st); // (made when the round started)
         const results = [];
         const before = {};
@@ -1270,7 +1308,7 @@
         if (st.rest && st.camp) live.forEach(P => {
             const seed = `${st.rk}:c${P.id}`, cmds = [P.cmd || null, null], res = fight(cat, P.board, st.camp.board, seed, false, cmds, st.mode);
             give(P, makeOffer(cat, st, P, res.winner === 0));
-            did[P.id].kills.push(...res.kills[0]); did[P.id].won = res.winner === 0;
+            tally(P.id, res, 0);
             results.push({ a: P.id, b: -1, camp: true, ghost: false, seed, winner: res.winner, dmg: [0, 0], boards: [P.board.map(u => ({ ...u })), st.camp.board.map(u => ({ ...u }))], cmds });
         });
         pairs.forEach(([a, b, ghost], n) => {
@@ -1283,8 +1321,8 @@
             const mark = (P, won, vs, dmg) => { P.streak = won ? Math.max(1, P.streak + 1) : Math.min(-1, P.streak - 1); P.last = { vs, won, dmg }; };
             mark(A, res.winner === 0, b, dmgA);
             if (!ghost) mark(B, res.winner === 1, a, dmgB);
-            did[a].kills.push(...res.kills[0]); did[a].won = res.winner === 0;
-            if (!ghost) { did[b].kills.push(...res.kills[1]); did[b].won = res.winner === 1; } // (a copy of someone fights for nobody)
+            tally(a, res, 0);
+            if (!ghost) tally(b, res, 1); // (a copy of someone fights for nobody)
             results.push({ a, b, ghost, seed, winner: res.winner, dmg: [dmgA, ghost ? 0 : dmgB], boards: [A.board.map(u => ({ ...u })), B.board.map(u => ({ ...u }))], cmds });
         });
         // who's out: worst first (the most below 0, then the least ❤️ before)
@@ -1296,7 +1334,7 @@
             p.board = []; p.bench = Array(BENCH).fill(null); p.shop = []; p.items = []; p.offer = null; p.later = [];
         });
         const still = st.players.filter(p => p.alive);
-        if (still.length > 1) still.forEach(p => chAdvance(cat, st, p, did[p.id] && did[p.id].kills, did[p.id] && did[p.id].won)); // 🎯 (not once the match is over)
+        if (still.length > 1) still.forEach(p => chAdvance(cat, st, p, did[p.id])); // 🎯 (not once the match is over)
         st.log.push({ round: st.round, results: results.map(x => ({ a: x.a, b: x.b, ghost: x.ghost, winner: x.winner, dmg: x.dmg, ...(x.camp ? { camp: true } : {}) })) });
         if (st.log.length > 40) st.log.shift();
         const me = st.players[0];
@@ -1326,6 +1364,6 @@
         ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
         newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, HARD_TICKS, OT_RAMP, TICKS,
         isRest, EXTRA_MAX, fieldMax, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
-        CH_STEPS, CH_MIN_UNITS, chFits, makeChallenges, chText, chOffer, chAdvance, give, nextOffer
+        CMD_CH, CH_KEPT, chFits, chOf, chText, chOffer, chGain, chAdvance, give, nextOffer
     };
 });
