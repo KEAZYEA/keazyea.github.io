@@ -67,7 +67,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 4; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes)
+    const BUILD = 5; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
@@ -523,7 +523,8 @@
                 bot: i === 0 ? null : { skill: Math.max(0, Math.min(1, skill + (r() - 0.5) * 0.3)), style: pick(r, styles) },
                 cmd: null, free: 0, // 👑 its commander; 🔄 free refreshes left this round (✨ Oracle Sefa)
                 hp: START_HP, maxHp: START_HP, sold: 0, gold: 0, level: START_LEVEL, xp: 0, streak: 0, board: [], bench: Array(BENCH).fill(null), shop: [], rolls: 0, locked: false,
-                items: [], extra: 0, offer: null, // 🎒 equipment not on anyone yet; 👥 extra room on the board; 🏕️ a reward to pick
+                items: [], extra: 0, offer: null, later: [], // 🎒 equipment not on anyone yet; 👥 extra room on the board; 🎁 a reward to pick (and any after it)
+                chp: [0, 0, 0], chs: [0, 0, 0], mg: 0, next: 0, // 🎯 how far along each challenge, and its steps reached; ⭐ merges made; 💰 owed next round
                 alive: true, place: null, last: null
             });
         }
@@ -532,7 +533,7 @@
         players.forEach(p => { if (p.bot) { const banner = CMD_KEYS.find(c => COMMANDERS[c].trait === p.bot.style), k = rc() < 0.5 && banner ? banner : pick(rc, BOT_POWERS); p.cmd = { k, lv: cmdLevel(opts.botLv) }; } });
         players.forEach(p => { p.hp = p.maxHp = hpOf(p.cmd); }); // ❤️ by commander
         const mode = opts.mode === "none" ? null : MODES[opts.mode] ? opts.mode : pick(r, MODE_KEYS); // ("none": the plain rules — for tests)
-        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [] };
+        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: makeChallenges(cat, seed) };
         startRound(cat, st, opts.roundKey);
         return st;
     }
@@ -579,7 +580,7 @@
             const x = cmdPerk(p.cmd);
             const cp = (perk) => (x && x.perk === perk ? x.v : 0);
             const pay = st.round === 1 ? START_GOLD + cp("gold") : ECON.base + interestFor(p.gold, p.cmd) + (cp("interest") ? 1 : 0) + streakGold(p.streak) + (p.streak >= 2 ? cp("spoils") : 0);
-            p.gold += pay + (st.mode === "fair" ? p.sold || 0 : 0); p.sold = 0; // (🪙 Fair Trade: +1 for each sold last round)
+            p.gold += pay + (st.mode === "fair" ? p.sold || 0 : 0) + (p.next || 0); p.sold = 0; p.next = 0; // (🪙 Fair Trade: +1 for each sold last round; 🎯 a challenge's "💰 next round")
             if (st.mode === "armory" && st.round > 1 && (p.items || []).length < ARMORY_BAG) (p.items = p.items || []).push(pick(rng(`armory:${st.rk}:${p.id}`), ITEM_KEYS)); // 🎒
             if (st.mode === "dummies" && DUMMY_ROUNDS.includes(st.round)) giveDummy(cat, st, p); // 🎯
             if (st.round > 1) addXp(p, ECON.xpPerRound + (st.round % 3 === 0 ? cp("xp") : 0) + (cp("tutor") ? 2 : 0)); // (📚 Amsel: +2 every round)
@@ -666,15 +667,60 @@
         } else if (o.t === "item") p.items.push(o.it);
         else if (o.t === "slot") { if ((p.extra || 0) >= EXTRA_MAX) throw new Error("You've all the room you can have."); p.extra = (p.extra || 0) + 1; }
         else if (o.t === "gold") p.gold += o.n;
+        else if (o.t === "next") p.next = (p.next || 0) + o.n;
         else if (o.t === "xp") addXp(p, o.n);
-        p.offer = null;
+        nextOffer(p);
         return o;
     }
+    // 🎁 a reward to pick: now, or after the one waiting (a rest stage's and a challenge's can come together)
+    const give = (p, o) => { if (!p.offer) p.offer = o; else (p.later = p.later || []).push(o); };
+    const nextOffer = (p) => { p.offer = p.later && p.later.length ? p.later.shift() : null; };
     // (a reward not picked by the end of the round: the first that can be had)
     function autoPick(st, p) {
         if (!p.offer) return;
         for (let i = 0; i < p.offer.list.length; i++) { try { takeOffer(st, p, i); return; } catch (e) { } }
-        p.offer = null;
+        nextOffer(p);
+    }
+    /* 🎯 Challenges: three in every match, the same three for everyone (the rivals race them too) — 🧑 a faction's and
+       🛡️ a class's units defeating enemy units, and 🏆 fights won or ⭐ merges made. Each in 3 steps; every step reached:
+       pick 1 of 3 rewards — 🎒 equipment, a troop or hero (of that faction or class, dearer each step), or 💰 next round,
+       ⬆️ XP or 👥 room for one more — to pick next round. (Counted as each round's fights end.) */
+    const CH_STEPS = { kill: [1, 5, 15], wins: [1, 4, 8], merges: [1, 3, 6] };
+    const CH_MIN_UNITS = 8; // (a faction or class with fewer units than this never gets one: 15 would be too far)
+    const chFits = (c, u) => !!u && (u.faction === c.tr || (u.role || classOf(u)) === c.tr);
+    function makeChallenges(cat, seed) {
+        const r = rng("ch:" + seed), list = Object.values(cat).filter(u => !u.dummy);
+        const have = (of) => Object.keys(TRAITS).filter(k => TRAITS[k].of === of && list.filter(u => chFits({ tr: k }, u)).length >= CH_MIN_UNITS);
+        const f = have("faction"), c = have("class"), out = [];
+        if (f.length) out.push({ id: "kill", tr: pick(r, f) });
+        if (c.length) out.push({ id: "kill", tr: pick(r, c) });
+        out.push({ id: r() < 0.5 ? "wins" : "merges" });
+        return out;
+    }
+    const CH_MANY = { Undead: "Undead", Marksman: "Marksmen", Support: "Support units" };
+    const chText = (c) => (c.id === "kill" ? `${TRAITS[c.tr].icon} ${CH_MANY[c.tr] || TRAITS[c.tr].name + "s"} defeat enemy units` : c.id === "wins" ? "🏆 Win fights" : "⭐ Merge units (★2 or ★3)");
+    function chOffer(cat, st, p, i, step) {
+        const c = st.ch[i], r = rng(`choffer:${st.rk}:${p.id}:${i}:${step}`);
+        const item = { t: "item", it: pick(r, ITEM_KEYS) };
+        const costs = [[1, 2], [3], [4, 5]][step - 1] || [4, 5], left = (u) => !u.dummy && costs.includes(u.cost) && st.pool[u.key] > 0;
+        let keys = Object.values(cat).filter(u => left(u) && (c.id !== "kill" || chFits(c, u))).map(u => u.key).sort();
+        if (!keys.length) keys = Object.values(cat).filter(left).map(u => u.key).sort();
+        const unit = keys.length ? { t: "unit", k: pick(r, keys) } : { t: "gold", n: 2 + step * 3 };
+        const third = step === 1 ? { t: "next", n: 4 } : step === 2 ? (r() < 0.5 ? { t: "xp", n: 8 } : { t: "next", n: 7 })
+            : (p.extra || 0) < EXTRA_MAX && r() < 0.5 ? { t: "slot" } : { t: "next", n: 12 };
+        return { ch: i, step, list: [item, unit, third] };
+    }
+    // after a round's fights: what each one did, counted — every step reached, a reward to pick
+    function chAdvance(cat, st, p, kills, won) {
+        if (!Array.isArray(st.ch) || !st.ch.length) return; // (a match from before them)
+        p.chp = p.chp || st.ch.map(() => 0); p.chs = p.chs || st.ch.map(() => 0);
+        st.ch.forEach((c, i) => {
+            if (c.id === "kill") p.chp[i] += (kills || []).filter(k => chFits(c, cat[k])).length;
+            else if (c.id === "wins") p.chp[i] += won ? 1 : 0;
+            else if (c.id === "merges") p.chp[i] = p.mg || 0;
+            const S = CH_STEPS[c.id];
+            while (S && p.chs[i] < S.length && p.chp[i] >= S[p.chs[i]]) { p.chs[i]++; give(p, chOffer(cat, st, p, i, p.chs[i])); }
+        });
     }
     // this round's fights: [a, b, ghost] — not the same as last round when it can be helped; one left over fights a copy of someone
     function makePairs(st) {
@@ -723,6 +769,7 @@
             if (keep.where === "board") { keep.u.s = up.s; if (up.it) keep.u.it = up.it; } else { p.bench[keep.i] = up; }
             p.board = p.board.filter(u => !boardDrop.has(u));
             merged.push(up);
+            if (String(up.k).indexOf("dummy") !== 0) p.mg = (p.mg || 0) + 1; // (⭐ for 🎯 a challenge — not a 🎯 dummy's)
         }
         return merged;
     }
@@ -757,7 +804,7 @@
                 const two = [...p.board.map((x, j) => ({ where: "board", j, x })), ...p.bench.map((x, j) => ({ where: "bench", j, x }))].filter(o => o.x && o.x.k === key && o.x.s === 1).slice(0, need - 1);
                 const keep = two.find(o => o.where === "board") || two[0];
                 two.filter(o => o !== keep).forEach(o => { if (o.x.it) { if (keep.x.it) (p.items = p.items || []).push(o.x.it); else keep.x.it = o.x.it; } if (o.where === "bench") p.bench[o.j] = null; else p.board = p.board.filter(x => x !== o.x); });
-                keep.x.s = 2; inline = 1;
+                keep.x.s = 2; inline = 1; p.mg = (p.mg || 0) + 1; // (⭐ for 🎯 a challenge)
             }
             const merged = mergeAll(p);
             // ✨ Merge Bounty: every merge pays (+1 a ★2, +3 a ★3)
@@ -911,7 +958,7 @@
         all.forEach((f, i) => { f.id = i; });
         const start = record ? all.map(f => ({ id: f.id, k: f.k, s: f.s, side: f.side, x: f.x, y: f.y, hp: f.max, ab: f.ab, abName: f.abName, cdMax: f.cdMax, cdLeft: f.cdLeft, talent: f.talent, it: f.it })) : null;
         const r = rng("fight:" + seed);
-        const ev = record ? [] : null;
+        const ev = record ? [] : null, kills = [[], []];
         const alive = (side) => all.filter(f => f.hp > 0 && f.side === side);
         const free = (x, y) => x >= 0 && x < COLS && y >= 0 && y < FIGHT_ROWS && !all.some(g => g.hp > 0 && g.x === x && g.y === y);
         const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
@@ -941,6 +988,7 @@
             if (rose && ev) ev.push([t, "heal", to.id, to.hp, to.hp]);
             if (to.hp <= 0) {
                 if (ev) ev.push([t, "die", to.id]);
+                if (from.k && !from.summon && from.side !== to.side) kills[from.side].push(from.k); // (🎯 who defeated it — not a 👑 power, a summon or poison)
                 const P = pw[to.side];
                 if (!to.summon && P && P.perk === "raise" && [1, 3].includes(++fell[to.side])) { // 💀 Morth: up again where it fell
                     const sk = summonAt(to.side, "undeadInfantry", to.x, to.y, Math.max(1, Math.round(to.max * P.v / 100)), Math.max(1, Math.round(to.atk * P.v / 100)));
@@ -1123,7 +1171,7 @@
             const share = (list) => list.reduce((s, f) => s + f.hp / f.max, 0) / list.length, sa = share(a), sb = share(b);
             winner = sa > sb ? 0 : sb > sa ? 1 : null;
         }
-        const out = { winner, ticks: t, overtime: t > MAX_TICKS, survivors: [a.reduce((s, f) => s + f.s, 0), b.reduce((s, f) => s + f.s, 0)], standing: [a.length, b.length] };
+        const out = { winner, ticks: t, overtime: t > MAX_TICKS, survivors: [a.reduce((s, f) => s + f.s, 0), b.reduce((s, f) => s + f.s, 0)], standing: [a.length, b.length], kills };
         if (ev) { out.events = ev; out.start = start; }
         return out;
     }
@@ -1141,10 +1189,12 @@
         const tryDo = (a) => { try { planAction(cat, st, pid, a); return true; } catch (e) { return false; } };
         // 🎁 a rest stage's reward: room for one more, then equipment, a unit, XP, gold (a poor bot: the first it's shown)
         if (p.offer) {
-            const rankOf = { slot: 0, item: 1, unit: 2, xp: 3, gold: 4 };
-            const order = p.offer.list.map((o, i) => ({ o, i })).sort((x, y) => (skill < 0.25 ? x.i - y.i : rankOf[x.o.t] - rankOf[y.o.t] || x.i - y.i));
-            for (const x of order) if (tryDo({ t: "pick", i: x.i })) break;
-            if (p.offer) p.offer = null;
+            const rankOf = { slot: 0, item: 1, unit: 2, xp: 3, next: 4, gold: 4 };
+            for (let g = 0; p.offer && g < 20; g++) { // (and the next, if there's more than one)
+                const was = p.offer, order = p.offer.list.map((o, i) => ({ o, i })).sort((x, y) => (skill < 0.25 ? x.i - y.i : rankOf[x.o.t] - rankOf[y.o.t] || x.i - y.i));
+                for (const x of order) if (tryDo({ t: "pick", i: x.i })) break;
+                if (p.offer === was) nextOffer(p);
+            }
         }
         // how much it keeps for interest: nothing (a match is about 8 rounds — saving up doesn't pay)
         const reserve = () => 0;
@@ -1210,7 +1260,8 @@
     function endRound(cat, st, roundKey) {
         if (st.over) throw new Error("The match is over.");
         const live = st.players.filter(p => p.alive);
-        live.forEach(p => autoPick(st, p)); // (🎁 a reward left unpicked: the first that can be had)
+        live.forEach(p => { for (let g = 0; p.offer && g < 20; g++) autoPick(st, p); }); // (🎁 a reward left unpicked: the first that can be had — each one waiting)
+        const did = {}; live.forEach(p => { did[p.id] = { kills: [], won: false }; }); // (🎯 for the challenges)
         const pairs = st.rest ? [] : st.pairs && st.pairs.length ? st.pairs : makePairs(st); // (made when the round started)
         const results = [];
         const before = {};
@@ -1218,7 +1269,8 @@
         // 🏕️ a rest stage: each against the camp — no ❤️ lost, no streak; then a reward to pick (next round)
         if (st.rest && st.camp) live.forEach(P => {
             const seed = `${st.rk}:c${P.id}`, cmds = [P.cmd || null, null], res = fight(cat, P.board, st.camp.board, seed, false, cmds, st.mode);
-            P.offer = makeOffer(cat, st, P, res.winner === 0);
+            give(P, makeOffer(cat, st, P, res.winner === 0));
+            did[P.id].kills.push(...res.kills[0]); did[P.id].won = res.winner === 0;
             results.push({ a: P.id, b: -1, camp: true, ghost: false, seed, winner: res.winner, dmg: [0, 0], boards: [P.board.map(u => ({ ...u })), st.camp.board.map(u => ({ ...u }))], cmds });
         });
         pairs.forEach(([a, b, ghost], n) => {
@@ -1231,6 +1283,8 @@
             const mark = (P, won, vs, dmg) => { P.streak = won ? Math.max(1, P.streak + 1) : Math.min(-1, P.streak - 1); P.last = { vs, won, dmg }; };
             mark(A, res.winner === 0, b, dmgA);
             if (!ghost) mark(B, res.winner === 1, a, dmgB);
+            did[a].kills.push(...res.kills[0]); did[a].won = res.winner === 0;
+            if (!ghost) { did[b].kills.push(...res.kills[1]); did[b].won = res.winner === 1; } // (a copy of someone fights for nobody)
             results.push({ a, b, ghost, seed, winner: res.winner, dmg: [dmgA, ghost ? 0 : dmgB], boards: [A.board.map(u => ({ ...u })), B.board.map(u => ({ ...u }))], cmds });
         });
         // who's out: worst first (the most below 0, then the least ❤️ before)
@@ -1239,9 +1293,10 @@
         out.forEach(p => {
             p.alive = false; p.place = placeNext--;
             units(p).forEach(u => toPool(cat, st, u, mergeNeed(p.cmd)));
-            p.board = []; p.bench = Array(BENCH).fill(null); p.shop = []; p.items = []; p.offer = null;
+            p.board = []; p.bench = Array(BENCH).fill(null); p.shop = []; p.items = []; p.offer = null; p.later = [];
         });
         const still = st.players.filter(p => p.alive);
+        if (still.length > 1) still.forEach(p => chAdvance(cat, st, p, did[p.id] && did[p.id].kills, did[p.id] && did[p.id].won)); // 🎯 (not once the match is over)
         st.log.push({ round: st.round, results: results.map(x => ({ a: x.a, b: x.b, ghost: x.ghost, winner: x.winner, dmg: x.dmg, ...(x.camp ? { camp: true } : {}) })) });
         if (st.log.length > 40) st.log.shift();
         const me = st.players[0];
@@ -1270,6 +1325,7 @@
         CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_MEDALS, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
         ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
         newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, HARD_TICKS, OT_RAMP, TICKS,
-        isRest, EXTRA_MAX, fieldMax, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES
+        isRest, EXTRA_MAX, fieldMax, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
+        CH_STEPS, CH_MIN_UNITS, chFits, makeChallenges, chText, chOffer, chAdvance, give, nextOffer
     };
 });
