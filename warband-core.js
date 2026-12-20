@@ -67,7 +67,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 6; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
+    const BUILD = 7; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
@@ -92,7 +92,7 @@
         fair: { icon: "🪙", name: "Fair Trade", desc: "units sell for what you paid, and every one you sell pays +1 💰 next round" },
         bounty: { icon: "✨", name: "Merge Bounty", desc: "every merge pays: +1 💰 for a ★2, +3 💰 for a ★3" },
         armory: { icon: "🎒", name: "Armory", desc: "a piece of equipment in your bag every round" },
-        dummies: { icon: "🎯", name: "Training Dummies", desc: "every other round, a dummy for one of your team bonuses — it counts as one more" },
+        dummies: { icon: "🎯", name: "Training Dummies", desc: "in rounds 2, 4, 6, 8 and 10, a free training dummy on your bench — a tough defender with 2 random team bonuses, a faction and a class (like 🧑 Human + 🥷 Assassin): on the board it counts as one more of each. It sells for nothing" },
         mist: { icon: "☠️", name: "Toxic Mist", desc: "after 15 seconds a fight's mist hurts every unit, more and more" },
         stand: { icon: "🔥", name: "Last Stand", desc: "the last unit standing on a side gets +60% attack, attacks faster and heals 30%" },
         blink: { icon: "🌀", name: "Blink", desc: "every 5 seconds a unit on each side teleports next to an enemy at the back" }
@@ -153,6 +153,7 @@
         Support: "heals, shields or cheers on the allies near it"
     };
     const CLASS_KEYS = Object.keys(TRAITS).filter(k => TRAITS[k].of === "class");
+    const DUMMY_F = Object.keys(TRAITS).filter(k => TRAITS[k].of === "faction"), DUMMY_C = CLASS_KEYS; // (🎯 a dummy: one of each)
     // its class, from what it is: leapers (and a few quick killers) are Assassins; healers, shielders and
     // cheerers Supports; ranged ones Casters (a spell) or Marksmen; melee ones Guardians (tough) or Brawlers
     const ASSASSINS = new Set(["Night Hunter", "Headless", "Swordmaster", "Storm Mistresses", "Air Elemental"]);
@@ -319,13 +320,16 @@
             };
             out[u.key].role = classOf(out[u.key]);
         });
-        // 🎯 a training dummy for each team bonus (🎯 Training Dummies): never in a shop, worth nothing sold, counts once for its bonus
-        if (!(opts && opts.dummies === false)) Object.keys(TRAITS).forEach(t => {
-            const T = TRAITS[t], fac = T.of === "faction";
-            out["dummy" + t] = { key: "dummy" + t, name: `${T.name} Dummy`, type: "dummy", img: null, rarity: "common", cost: 1, dummy: t,
-                faction: fac ? t : "Dummy", role: fac ? "Dummy" : t, attack: "Melee", hp: 520, atk: 8, def: 25, range: 1, aspd: 0.5, splash: false,
-                ability: { name: "Brace", kind: "guard", cd: 10, own: false }, talent: null };
-        });
+        /* 🎯 training dummies (🎯 Training Dummies): never in a shop, worth nothing sold. One for every faction + class
+           ("dummyHumanAssassin": counts as one more 🧑 Human and one more 🥷 Assassin) — and the old one-bonus kind
+           ("dummyHuman"), kept for a match that was already going when they changed (BUILD 7) */
+        if (!(opts && opts.dummies === false)) {
+            const dummy = (key, name, F, C) => ({ key, name, type: "dummy", img: null, rarity: "common", cost: 1, dummy: F || C, ...(F && C ? { pair: [F, C] } : {}),
+                faction: F || "Dummy", role: C || "Dummy", attack: "Melee", hp: 520, atk: 8, def: 25, range: 1, aspd: 0.5, splash: false,
+                ability: { name: "Brace", kind: "guard", cd: 10, own: false }, talent: null });
+            Object.keys(TRAITS).forEach(t => { const fac = TRAITS[t].of === "faction"; out["dummy" + t] = dummy("dummy" + t, `${TRAITS[t].name} Dummy`, fac ? t : null, fac ? null : t); });
+            DUMMY_F.forEach(F => DUMMY_C.forEach(C => { out[`dummy${F}${C}`] = dummy(`dummy${F}${C}`, `${TRAITS[F].name} ${TRAITS[C].name} Dummy`, F, C); }));
+        }
         return out;
     }
     /* 🎁 what a finished match pays, by your place (the server pays it, api/games.js). Every match pays —
@@ -612,12 +616,11 @@
         st.pool[k]--; p.bench[slot] = { k, s: 1 };
         mergeAll(p);
     }
-    // 🎯 a training dummy for one of your team bonuses (one your units have — at random; none yet: a faction), onto the bench
+    // 🎯 a training dummy onto the bench: a random faction and a random class (one more of each, on the board)
     function giveDummy(cat, st, p) {
-        const r = rng(`dummy:${st.rk}:${p.id}`), have = traitsOf(units(p).map(u => cat[u.k]).filter(c => c && !c.dummy));
-        const keys = Object.keys(have).length ? Object.keys(have).sort() : Object.keys(TRAITS).filter(t => TRAITS[t].of === "faction");
+        const r = rng(`dummy:${st.rk}:${p.id}`), F = pick(r, DUMMY_F), C = pick(r, DUMMY_C);
         const slot = p.bench.slice(0, benchSize(p.level)).indexOf(null);
-        if (slot >= 0) p.bench[slot] = { k: "dummy" + pick(r, keys), s: 1 };
+        if (slot >= 0 && cat[`dummy${F}${C}`]) p.bench[slot] = { k: `dummy${F}${C}`, s: 1 };
     }
     /* 🏕️ a rest stage's camp: wild troops and heroes, more and stronger as the match goes on (not from the shared
        pool — nobody's shop loses them). CAMPS[k]: the k-th rest stage's — n units, of cost lo–hi, the first `two` ★2
@@ -1358,7 +1361,7 @@
     }
 
     return {
-        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, DUMMY_ROUNDS, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
+        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
         REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, tierOf, seasonOf, rankPoints, rankFor, rankAfter, rankSkill, TRAITS,
         CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_MEDALS, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
         ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,

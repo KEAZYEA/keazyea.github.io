@@ -706,8 +706,8 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         assert.match(html, /#board \.u, #bench \.u \{ touch-action: none; \}/);
         assert.match(html, /\.cmd-model \.w3-canvas, \.cx-model \.w3-canvas \{ touch-action: pan-y; \}/);
         assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k\)[\s\S]*?id="plCh"[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k\);/);
-        assert.match(html, /const BUILD = 6;/);
-        assert.equal(W.BUILD, 6);
+        assert.match(html, /const BUILD = 7;/);
+        assert.equal(W.BUILD, 7);
     });
 });
 
@@ -1402,19 +1402,30 @@ describe("🎲 modes, 🛒 the shop and bench by level, 🎯 dummies", () => {
         me(st).items = Array(W.ARMORY_BAG).fill("blade"); st.round = 4; W.startRound(cat, st);
         assert.equal(me(st).items.length, W.ARMORY_BAG, "a full bag: no more");
     });
-    test("🎯 Training Dummies: every other round, a dummy for one of your bonuses — on the bench, counting once; never in a shop, sold for nothing, never in the pool", () => {
+    test("🎯 Training Dummies: in rounds 2, 4, 6, 8 and 10 a dummy with 2 random bonuses, a faction and a class — on the bench, one more of each; never in a shop, sold for nothing, never in the pool", () => {
         assert.deepEqual(W.DUMMY_ROUNDS, [2, 4, 6, 8, 10]);
-        const dummies = Object.values(cat).filter(c => c.dummy);
-        assert.equal(dummies.length, Object.keys(W.TRAITS).length);
-        dummies.forEach(c => { assert.equal(c.key, "dummy" + c.dummy); assert.ok(c.type === "dummy" && (c.faction === c.dummy || c.role === c.dummy)); assert.ok(W.ABILITIES[c.ability.kind]); });
+        const dummies = Object.values(cat).filter(c => c.dummy), pairs = dummies.filter(c => c.pair);
+        assert.equal(pairs.length, W.DUMMY_F.length * W.DUMMY_C.length, "one for every faction + class");
+        assert.ok(W.DUMMY_F.length >= 5 && W.DUMMY_C.length === 6);
+        pairs.forEach(c => { const [F, C] = c.pair; assert.ok(W.TRAITS[F].of === "faction" && W.TRAITS[C].of === "class"); assert.deepEqual([c.key, c.faction, c.role, c.type, c.name], [`dummy${F}${C}`, F, C, "dummy", `${W.TRAITS[F].name} ${W.TRAITS[C].name} Dummy`]); assert.ok(W.ABILITIES[c.ability.kind]); });
+        const old = dummies.filter(c => !c.pair);
+        assert.equal(old.length, Object.keys(W.TRAITS).length, "the old one-bonus kind kept (a match already going when they changed)");
+        old.forEach(c => assert.equal(c.key, "dummy" + c.dummy));
+        assert.equal(W.traitsOf([cat.dummyHuman]).Human.n, 1, "…and still counts");
         const st = match("dum", { mode: "dummies" }), p = me(st), h = keyOf(2, 0);
         assert.ok(Object.values(cat).filter(c => c.dummy).every(c => st.pool[c.key] === 0), "none in the pool");
         p.bench = Array(W.BENCH).fill(null); p.board = []; p.bench[0] = { k: h, s: 1 };
         st.round = 1; W.startRound(cat, st);
         const d = p.bench.find(u => u && cat[u.k].dummy);
-        assert.ok(d, "round 2: a dummy"); assert.ok([cat[h].faction, cat[h].role].includes(cat[d.k].dummy), `for a bonus you have: ${d.k}`);
-        const t = W.traitsOf([cat[h], cat[d.k]])[cat[d.k].dummy];
-        assert.equal(t.n, 2, "it counts as one more");
+        assert.ok(d && cat[d.k].pair, "round 2: a dummy, with 2 bonuses — " + (d && d.k));
+        const [F, C] = cat[d.k].pair, alone = W.traitsOf([cat[d.k]]);
+        assert.deepEqual([alone[F].n, alone[C].n, Object.keys(alone).length], [1, 1, 2], "on its own: one of its faction and one of its class");
+        const t = W.traitsOf([cat[h], cat[d.k]]);
+        assert.equal(t[F].n, cat[h].faction === F ? 2 : 1); assert.equal(t[C].n, W.classOf(cat[h]) === C ? 2 : 1);
+        // random: not just the bonuses you have — any faction, any class
+        const seen = { F: new Set(), C: new Set() };
+        for (let i = 0; i < 60; i++) { const s2 = match("dum" + i, { mode: "dummies" }), q = me(s2); q.bench = Array(W.BENCH).fill(null); q.board = []; q.bench[0] = { k: h, s: 1 }; s2.round = 1; W.startRound(cat, s2); const x = q.bench.find(u => u && cat[u.k].dummy); seen.F.add(cat[x.k].pair[0]); seen.C.add(cat[x.k].pair[1]); }
+        assert.ok(seen.F.size === W.DUMMY_F.length && seen.C.size === W.DUMMY_C.length, `every faction and class turns up: ${[...seen.F]} · ${[...seen.C]}`);
         const at = p.bench.indexOf(d), g = p.gold;
         W.planAction(cat, st, 0, { t: "sell", from: "bench", i: at });
         assert.deepEqual([p.gold, st.pool[d.k]], [g, 0], "sold: nothing, and not into the pool");
@@ -1748,7 +1759,7 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
     });
     test("📖 no match: the units still come (for the troop book)", async () => {
         const g = await act({ action: "wbGet" });
-        assert.deepEqual([g.body.match, Object.values(g.body.cat).filter(c => !c.dummy).length, Object.values(g.body.cat).filter(c => c.dummy).length], [null, 75, 11], "the 75, and 🎯 a dummy for each team bonus");
+        assert.deepEqual([g.body.match, Object.values(g.body.cat).filter(c => !c.dummy).length, Object.values(g.body.cat).filter(c => c.dummy).length], [null, 75, Object.keys(W.TRAITS).length + W.DUMMY_F.length * W.DUMMY_C.length], "the 75, and 🎯 the dummies (every faction + class, and the old one-bonus kind)");
     });
     test("🏆 a match started saves your name, for the board", async () => {
         db._data.set("publicProfiles/player1", { name: "Zed" });

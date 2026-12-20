@@ -1283,7 +1283,7 @@ describe("🎯 Warband's training dummies stay in Warband", () => {
         const server = require("../api/_gatekeepers.js").catalog();
         assert.equal(Object.values(server).filter(c => c.dummy || c.type === "dummy").length, 0);
         assert.equal(Object.keys(server).length, 75);
-        assert.equal(Object.values(W.catalog(loadUnits())).filter(c => c.dummy).length, 11, "(Warband's own has its 11)");
+        assert.equal(Object.values(W.catalog(loadUnits())).filter(c => c.dummy).length, Object.keys(W.TRAITS).length + W.DUMMY_F.length * W.DUMMY_C.length, "(Warband's own has its dummies: every faction + class, and the old one-bonus kind)");
         const page = require("fs").readFileSync(require("path").join(__dirname, "..", "gatekeepers.html"), "utf8");
         assert.match(page, /cat = W\.catalog\(G\.unitsFromFiles\(f => byName\[f\]\), \{ dummies: false \}\);/, "the page asks for it without dummies");
     });
