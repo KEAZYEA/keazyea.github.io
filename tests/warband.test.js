@@ -117,15 +117,15 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         Object.values(cat).filter(u => u.cost === 1).forEach(u => { st.pool[u.key] = 0; });
         assert.deepEqual(W.rollShop(cat, st, 0, 7), Array(W.shopSize(1)).fill(null));
     });
-    test("a shop comes from the round's key — the page can redo a refresh, but not see next round's shop", () => {
+    test("a shop comes from the round's key — the page can redo a buy's new shop, but not see next round's", () => {
         const key = (r) => "secret-" + r;
         const st = W.newMatch(cat, "k", { roundKey: key });
         assert.equal(st.rk, "secret-1");
         const page = W.forPlayer(st);
         assert.equal(page.seed, undefined, "the match's seed never goes to the page");
-        // the page refreshes with the same rules and gets what the server gets
-        W.planAction(cat, page, 0, { t: "reroll" });
-        W.planAction(cat, st, 0, { t: "reroll" });
+        // the page buys with the same rules and gets the same new shop as the server
+        W.planAction(cat, page, 0, { t: "buy", i: 0 });
+        W.planAction(cat, st, 0, { t: "buy", i: 0 });
         assert.deepEqual(page.players[0].shop, st.players[0].shop);
         // a different key, a different shop
         const other = W.newMatch(cat, "k", { roundKey: (r) => "other-" + r });
@@ -137,12 +137,13 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         const st = match("b"), p = me(st);
         const k = p.shop[0], left = st.pool[k], was = p.shop.slice();
         W.planAction(cat, st, 0, { t: "buy", i: 0 });
-        assert.equal(p.gold, 10 - cat[k].cost);
+        assert.equal(p.gold, 10 - W.priceOf(cat[k]));
+        assert.equal(W.MIN_PRICE, 2); assert.deepEqual([1, 2, 3, 4, 5].map(c => W.priceOf({ cost: c })), [2, 2, 3, 4, 5], "nothing under 2 💰 (a 1-tier unit costs 2)");
         assert.equal(st.pool[k], left - 1);
         assert.deepEqual(p.bench[0], { k, s: 1 });
         assert.equal(p.shop.length, W.shopSize(p.level)); assert.ok(p.shop.every(Boolean), "a full new shop");
         assert.notDeepEqual(p.shop, was, "a new shop after a buy");
-        assert.deepEqual(p.shop, W.rollShop(cat, st, 0, p.rolls), "…the next refresh's (the page works it out the same)");
+        assert.deepEqual(p.shop, W.rollShop(cat, st, 0, p.rolls), "(the page works it out the same)");
         p.shop[1] = null;
         assert.throws(() => W.planAction(cat, st, 0, { t: "buy", i: 1 }), /Nothing to buy/);
         p.gold = 0;
@@ -150,7 +151,7 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
     });
     test("three of a kind merge into a ★2 (on the board, where the first one stood); nine into a ★3", () => {
         const st = match("m"), p = me(st), k = keyOf(1, 2);
-        p.gold = 100; p.level = 3; p.locked = true; // (🔒: the shop stays as it is after each buy)
+        p.gold = 100; p.level = 3;
         p.board = [{ k, s: 1, x: 3, y: 0 }];
         p.bench[0] = { k, s: 1 };
         p.shop = [k, k, k, k, k];
@@ -158,6 +159,7 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         assert.deepEqual(p.board, [{ k, s: 2, x: 3, y: 0 }]);
         assert.ok(p.bench.every(x => !x), "the other two are gone");
         p.bench[0] = { k, s: 2 }; p.bench[1] = { k, s: 1 }; p.bench[2] = { k, s: 1 };
+        p.shop = [k, k, k, k, k]; // (the shop changed with the buy)
         W.planAction(cat, st, 0, { t: "buy", i: 1 }); // three ★1 → ★2, three ★2 → ★3
         assert.deepEqual(p.board, [{ k, s: 3, x: 3, y: 0 }]);
         assert.ok(p.bench.every(x => !x));
@@ -177,7 +179,7 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         assert.equal(p.bench.filter(x => x && x.k === k && x.s === 2).length, 1);
         assert.equal(p.bench.filter(x => x && x.k === k).length, 1);
     });
-    test("sell: 1 less than you paid (a ★1 of 3 → 2, its ★2 → 3 × 3 − 1), never under 1 — and its copies back in the pool", () => {
+    test("sell: 1 less than you paid (a ★1 of 3 → 2, its ★2 → 3 × 3 − 1) — a buy and a sell always lose 1 (nothing costs under 2) — and its copies back in the pool", () => {
         const st = match("v"), p = me(st), k = keyOf(3, 0);
         p.bench[0] = { k, s: 1 }; p.bench[1] = { k, s: 2 };
         st.pool[k] = 10;
@@ -186,54 +188,30 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         W.planAction(cat, st, 0, { t: "sell", from: "bench", i: 1 });
         assert.equal(p.gold, 12 + 3 * 3 - 1);
         assert.equal(st.pool[k], 10 + 1 + 3);
-        assert.deepEqual([W.sellValue(cat, { k: keyOf(1, 0), s: 1 }), W.sellValue(cat, { k: keyOf(1, 0), s: 2 }), W.sellValue(cat, { k: keyOf(5, 0), s: 3 })], [1, 2, 44], "a 1-gold ★1: still 1");
+        assert.deepEqual([W.sellValue(cat, { k: keyOf(1, 0), s: 1 }), W.sellValue(cat, { k: keyOf(1, 0), s: 2 }), W.sellValue(cat, { k: keyOf(5, 0), s: 3 })], [1, 5, 44], "a 1-tier ★1: paid 2, sells for 1; its ★2: 3 × 2 − 1");
         assert.throws(() => W.planAction(cat, st, 0, { t: "sell", from: "bench", i: 0 }), /Nothing to sell/);
     });
-    test("refresh (2 gold, a new shop) and XP (4 gold for 4 XP — levels up)", () => {
+    test("no 🔄 refresh (BUILD 8: buy and sell for a new shop); XP (4 gold for 4 XP — levels up)", () => {
         const st = match("r"), p = me(st);
         p.gold = 20;
         const before = p.shop.slice();
-        W.planAction(cat, st, 0, { t: "reroll" });
-        assert.equal(p.gold, 18);
-        assert.notDeepEqual(p.shop, before);
+        assert.throws(() => W.planAction(cat, st, 0, { t: "reroll" }), /changes with every buy now/);
+        assert.deepEqual([p.gold, p.shop], [20, before], "nothing paid, the same shop");
+        assert.equal(W.ECON.reroll, undefined);
         W.planAction(cat, st, 0, { t: "xp" });
-        assert.deepEqual([p.gold, p.level, p.xp], [14, 4, 0], "4 XP: level 3 → 4");
+        assert.deepEqual([p.gold, p.level, p.xp], [16, 4, 0], "4 XP: level 3 → 4");
         p.gold = 1;
-        assert.throws(() => W.planAction(cat, st, 0, { t: "reroll" }), /Not enough gold/);
         assert.throws(() => W.planAction(cat, st, 0, { t: "xp" }), /Not enough gold/);
     });
-    test("🔒 lock: the shop stays for the next round — what was bought from it is filled again — refresh still works, till it's unlocked", () => {
+    test("no 🔒 lock (BUILD 8): a new shop every round — an old match's lock is let go", () => {
         const st = match("lock"), p = me(st);
-        p.hp = 999; // (fielding nobody for rounds: kept in the match)
-        W.planAction(cat, st, 0, { t: "lock" });
-        assert.equal(p.locked, true);
-        W.planAction(cat, st, 0, { t: "buy", i: 0 });
+        p.hp = 999; p.locked = true; // (a match from before: its shop was locked)
         const was = p.shop.slice();
-        assert.equal(was[0], null);
         W.endRound(cat, st);
-        // (a locked shop grows with your level — the cards it had stay where they were)
-        assert.deepEqual(p.shop.slice(1, was.length), was.slice(1), "round 2: the rest of the same shop");
-        assert.ok(p.shop[0], "…and where you bought, a new one");
-        const kept = p.shop.slice();
-        W.endRound(cat, st);
-        assert.deepEqual(p.shop.slice(0, kept.length), kept, "round 3: still");
-        assert.equal(p.locked, true);
-        p.gold = 20;
-        W.planAction(cat, st, 0, { t: "reroll" });
-        assert.notDeepEqual(p.shop, kept, "🔄 refresh still works");
-        const rolled = p.shop.slice();
-        W.endRound(cat, st);
-        assert.deepEqual(p.shop.slice(0, rolled.length), rolled, "…and the refreshed one's kept");
-        // a shop locked when it had fewer cards (a lower level): those kept, and it grows to your level's
-        const old = p.shop.slice(0, 3); p.shop = old.slice();
-        W.endRound(cat, st);
-        assert.equal(p.shop.length, W.shopSize(p.level)); assert.deepEqual(p.shop.slice(0, 3), old); assert.ok(p.shop.slice(3).every(Boolean));
-        W.planAction(cat, st, 0, { t: "lock" });
-        assert.equal(p.locked, false);
-        W.endRound(cat, st);
-        assert.notDeepEqual(p.shop, rolled, "🔓 unlocked: a new shop");
-        // the bots never lock
-        assert.ok(st.players.every(x => x.id === 0 || !x.locked));
+        assert.equal(p.locked, undefined, "the lock's gone");
+        assert.notDeepEqual(p.shop, was, "round 2: a new shop");
+        assert.deepEqual(p.shop, W.rollShop(cat, st, 0, 0));
+        assert.throws(() => W.planAction(cat, st, 0, { t: "lock" }), /changes with every buy now — buy and sell to see new units/);
     });
     test("placing: only on your half, only as many as your level, swapping places and with the bench", () => {
         const st = match("p"), p = me(st), a = keyOf(1, 0), b = keyOf(1, 1);
@@ -459,13 +437,13 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         assert.equal(W.chText(W.chOf("abbess")), "💀 Undead defeat enemy units");
         assert.equal(W.chOf("rowan").short, "Human kills");
         assert.deepEqual(["pyra", "hild", "maelis", "morth", "orin", "zeph", "isra", "pell", "cass"].map(k => W.chOf(k).m), ["fire", "block", "heal", "raise", "wolfD", "storm", "frozeK", "pullK", "cryK"]);
-        assert.deepEqual(["tobb", "wick", "oswin", "bess", "durra", "amsel", "twins", "gerrit", "vane", "kazrek", "ilun", "thessaly"].map(k => W.chOf(k).m), ["mg", "rf", "ig", "wins", "eq", "level", "m3", "all", "mark", "all", "stand", "mend"]);
+        assert.deepEqual(["tobb", "wick", "oswin", "bess", "durra", "amsel", "twins", "gerrit", "vane", "kazrek", "ilun", "thessaly"].map(k => W.chOf(k).m), ["mg", "sd", "ig", "wins", "eq", "level", "m3", "all", "mark", "all", "stand", "mend"]);
         assert.ok(W.chOf("amsel").steps[2] <= W.MAX_LEVEL, "a level there is");
         assert.equal(W.chOf("nobody"), null); assert.equal(W.chOf("toString"), null); assert.equal(W.chOf(undefined), null);
         // a new match: on, nothing counted yet; and the rivals' commanders bring theirs
         const st = withCmd("chal", "rowan");
         assert.equal(st.ch, 1); assert.equal(W.forPlayer(st).ch, 1, "the page sees it");
-        st.players.forEach(p => { assert.deepEqual([p.cq, p.cs, p.next, p.rf, p.m3], [0, 0, 0, 0, 0]); assert.ok(W.chOf(p.cmd.k), "everyone's commander has one"); });
+        st.players.forEach(p => { assert.deepEqual([p.cq, p.cs, p.next, p.sd, p.m3], [0, 0, 0, 0, 0]); assert.ok(W.chOf(p.cmd.k), "everyone's commander has one"); });
         assert.equal(me(st).mg, 0); assert.equal(me(st).ig, 0);
     });
     test("⚔️ a fight says who took each enemy down: only units — never a 👑 power, a summon or poison", () => {
@@ -580,8 +558,8 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         const il = withCmd("il", "ilun"); W.chAdvance(cat, il, me(il), D([], false, { stand: 3 })); W.chAdvance(cat, il, me(il), D([], true, { stand: 2 })); assert.equal(me(il).cq, 5);
         const be = withCmd("be", "bess"); W.chAdvance(cat, be, me(be), D([human], true)); W.chAdvance(cat, be, me(be), D([human], false)); assert.equal(me(be).cq, 1);
         const ge = withCmd("ge", "gerrit"); W.chAdvance(cat, ge, me(ge), D([human, other, other])); assert.equal(me(ge).cq, 3);
-        // kept on you: ⭐ merges, ★3s, 🔄 refreshes, 🏦 interest, ⬆️ level — what you have, not added up
-        [["tobb", "mg"], ["twins", "m3"], ["wick", "rf"], ["oswin", "ig"]].forEach(([k, f]) => { const s2 = withCmd("kp" + k, k), r = me(s2); r[f] = 2; W.chAdvance(cat, s2, r, D()); W.chAdvance(cat, s2, r, D()); assert.equal(r.cq, 2, k); });
+        // kept on you: ⭐ merges, ★3s, 💰 units sold, 🏦 interest, ⬆️ level — what you have, not added up
+        [["tobb", "mg"], ["twins", "m3"], ["wick", "sd"], ["oswin", "ig"]].forEach(([k, f]) => { const s2 = withCmd("kp" + k, k), r = me(s2); r[f] = 2; W.chAdvance(cat, s2, r, D()); W.chAdvance(cat, s2, r, D()); assert.equal(r.cq, 2, k); });
         const am = withCmd("am", "amsel"), A = me(am); A.level = 6; W.chAdvance(cat, am, A, D()); assert.equal(A.cq, 6);
         assert.equal(A.cs, W.chOf("amsel").steps.filter(x => x <= 6).length);
         // no commander: nothing
@@ -630,15 +608,15 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         assert.deepEqual([...thirds[2]].sort(), ["next7", "xp8"]);
         assert.deepEqual([...thirds[3]].sort(), ["next12", "slot"]);
     });
-    test("💰 next round: paid as it starts, once; ⭐ merges and 🌟 ★3s counted as they're made (not a 🎯 dummy's); 🔄 refreshes; 🏦 interest as it's paid", () => {
+    test("💰 next round: paid as it starts, once; ⭐ merges and 🌟 ★3s counted as they're made (not a 🎯 dummy's); 💰 units sold (not a dummy); 🏦 interest as it's paid", () => {
         const a = match("nx"), b = match("nx");
         me(b).next = 5;
         W.endRound(cat, a); W.endRound(cat, b);
         assert.equal(me(b).gold - me(a).gold, 5);
         assert.equal(me(b).next, 0);
         const st = match("mg"), p = me(st), k = keyOf(1, 0);
-        p.gold = 50; p.shop = [k, k, k]; p.locked = true; p.bench = p.bench.map(() => null); p.board = [];
-        [0, 1, 2].forEach(i => W.planAction(cat, st, 0, { t: "buy", i }));
+        p.gold = 50; p.bench = p.bench.map(() => null); p.board = [];
+        [0, 1, 2].forEach(i => { p.shop = [k, k, k]; W.planAction(cat, st, 0, { t: "buy", i }); }); // (the shop changes with every buy: set again)
         assert.deepEqual([p.mg, p.m3], [1, 0], "★2: one merge");
         p.bench[1] = { k, s: 2 }; p.bench[2] = { k, s: 2 }; W.mergeAll(p);
         assert.deepEqual([p.mg, p.m3], [2, 1], "★3: a merge and a ★3");
@@ -651,8 +629,9 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         p.bench = p.bench.map(() => null); p.bench[0] = { k: dum, s: 1 }; p.bench[1] = { k: dum, s: 1 }; p.bench[2] = { k: dum, s: 1 };
         W.mergeAll(p);
         assert.deepEqual([p.mg, p.m3], [2, 1], "a dummy merge doesn't count");
-        p.gold = 10; p.free = 1; W.planAction(cat, st, 0, { t: "reroll" }); W.planAction(cat, st, 0, { t: "reroll" });
-        assert.equal(p.rf, 2, "a free one and a paid one");
+        p.bench = p.bench.map(() => null); p.bench[0] = { k, s: 1 }; p.bench[1] = { k, s: 1 }; p.bench[2] = { k: dum, s: 1 }; const sd = p.sd || 0;
+        [0, 1, 2].forEach(i => W.planAction(cat, st, 0, { t: "sell", from: "bench", i }));
+        assert.equal(p.sd - sd, 2, "2 units sold — the dummy doesn't count");
         const ig = match("ig", { cmd: { k: "oswin", lv: 1 } }), o = me(ig); o.gold = 23; const was = o.ig;
         W.endRound(cat, ig);
         assert.equal(o.ig - was, W.interestFor(23, o.cmd));
@@ -665,7 +644,7 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
             st.players[0].bot = { skill: 0.6, style: "Human" }; W.botPlan(cat, st, 0); // (you play like a bot here)
             const want = st.players.map(() => 0);
             for (let g = 0; g < 40 && !st.over; g++) {
-                const kept = st.players.map(p => ({ mg: p.mg, m3: p.m3, rf: p.rf, ig: p.ig, level: p.level })); // (as the fights end — before the next round's pay and the bots' planning)
+                const kept = st.players.map(p => ({ mg: p.mg, m3: p.m3, sd: p.sd, ig: p.ig, level: p.level })); // (as the fights end — before the next round's pay and the bots' planning)
                 const res = W.endRound(cat, st);
                 if (st.over) break;
                 const did = st.players.map(() => ({ kills: [], won: false, s: {} }));
@@ -706,8 +685,9 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         assert.match(html, /#board \.u, #bench \.u \{ touch-action: none; \}/);
         assert.match(html, /\.cmd-model \.w3-canvas, \.cx-model \.w3-canvas \{ touch-action: pan-y; \}/);
         assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k\)[\s\S]*?id="plCh"[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k\);/);
-        assert.match(html, /const BUILD = 7;/);
-        assert.equal(W.BUILD, 7);
+        assert.match(html, /const BUILD = 8;/);
+        assert.equal(W.BUILD, 8);
+        assert.ok(!/data-do="reroll"|data-do="lock"|🔄 Refresh/.test(html), "no 🔄 Refresh or 🔒 lock button (BUILD 8)");
     });
 });
 
@@ -892,7 +872,7 @@ describe("👑 commanders, 🛣️ the Glory Road, 📦 chests, 🎖️ medals (
         const lateP = plain.find(e => e[0] >= 30), lateA = amb.find(e => e[0] >= 30);
         if (lateP && lateA) assert.ok(lateA[4] <= lateP[4] + 1, "after 3 s: no more");
     });
-    test("the match's money: 🧑 💰 at the start, 🧙 XP and ✨ free refreshes every 3rd round, 🗡️ on a win streak, 💀 less ❤️ lost", () => {
+    test("the match's money: 🧑 💰 at the start, 🧙 XP every 3rd round, ✨ a sale at the full price every round, 🗡️ on a win streak, 💀 less ❤️ lost", () => {
         const plain = match("eco"), rowan = match("eco", { cmd: { k: "rowan", lv: 5 } });
         assert.equal(me(rowan).gold, me(plain).gold + W.COMMANDERS.rowan.vals[4]);
         assert.deepEqual(me(rowan).cmd, { k: "rowan", lv: 5 });
@@ -900,12 +880,12 @@ describe("👑 commanders, 🛣️ the Glory Road, 📦 chests, 🎖️ medals (
         assert.deepEqual([next().xp, next({ cmd: { k: "veyla", lv: 1 } }).xp, next({ cmd: { k: "veyla", lv: 10 } }).xp], [4, 5, 7], "round 3: +1 (level 1), +3 (level 10)");
         const r4 = (() => { const st = match("eco2", { cmd: { k: "veyla", lv: 10 } }); st.round = 3; Object.assign(me(st), { level: 8, xp: 0 }); W.startRound(cat, st); return me(st).xp; })();
         assert.equal(r4, 4, "round 4: nothing extra");
-        const sefa = next({ cmd: { k: "sefa", lv: 1 } });
-        assert.equal(sefa.free, 1, "round 3: a free refresh");
-        const st = match("eco3", { cmd: { k: "sefa", lv: 10 } }); st.round = 2; W.startRound(cat, st); me(st).gold = 0;
-        W.planAction(cat, st, 0, { t: "reroll" }); W.planAction(cat, st, 0, { t: "reroll" }); W.planAction(cat, st, 0, { t: "reroll" });
-        assert.throws(() => W.planAction(cat, st, 0, { t: "reroll" }), /Not enough gold/, "3 free at level 10, then it costs");
-        assert.equal(me(st).gold, 0);
+        const sefaAt = (lv, round) => { const s2 = match("eco3", { cmd: { k: "sefa", lv } }); s2.round = round; W.startRound(cat, s2); return me(s2).free; };
+        assert.deepEqual([sefaAt(1, 1), sefaAt(1, 2), sefaAt(1, 3), sefaAt(10, 4), sefaAt(10, 5)], [1, 1, 1, 2, 2], "✨ every round the same: 1 (2 at level 9+)");
+        const st = match("eco3", { cmd: { k: "sefa", lv: 10 } }), sp = me(st), k3 = keyOf(3, 0);
+        sp.bench = Array(W.BENCH).fill(null); [0, 1, 2].forEach(i => { sp.bench[i] = { k: k3, s: 1 }; }); sp.gold = 0;
+        [0, 1, 2].forEach(i => W.planAction(cat, st, 0, { t: "sell", from: "bench", i }));
+        assert.deepEqual([sp.gold, sp.free], [3 + 3 + 2, 0], "2 sales at the full price (3 💰 each), then 1 less");
         const pay = (opts, streak) => next(opts, { streak }).gold;
         assert.equal(pay({ cmd: { k: "brakka", lv: 1 } }, 2) - pay(null, 2), 1, "🗡️ +1 on a win streak");
         assert.equal(pay({ cmd: { k: "brakka", lv: 10 } }, 2) - pay(null, 2), 2);
@@ -1113,11 +1093,11 @@ describe("👑 the commanders with powers (⚔️ in the fight, 💰 shop and go
         const realFell = gs.events.filter(e => e[1] === "die" && u0[e[2]] && !u0[e[2]].summon && u0[e[2]].side === 0).map(e => e[2]);
         assert.deepEqual(raised.map(d => d[2]), [realFell[0], realFell[2]].filter(id => id !== undefined), "the 1st and 3rd real ones (a fallen summon isn't counted) " + JSON.stringify(realFell));
     });
-    test("🪙 Tobb: merges pay; 🎲 Wick: free refreshes every round; 🏦 Oswin: +1 and interest on every 5; 📚 Amsel: cheaper XP and +2 a round", () => {
+    test("🪙 Tobb: merges pay; 🎲 Wick: sales at the full price every round; 🏦 Oswin: +1 and interest on every 5; 📚 Amsel: cheaper XP and +2 a round", () => {
         const st = match("tobb", { cmd: { k: "tobb", lv: 10 } }), p = me(st), k = keyOf(1, 0);
         p.bench = Array(W.BENCH).fill(null); p.bench[0] = { k, s: 1 }; p.bench[1] = { k, s: 1 }; p.gold = 50; p.shop[0] = k;
         const r = W.planAction(cat, st, 0, { t: "buy", i: 0 });
-        assert.equal(r.bounty, 1, "a ★2: +1"); assert.equal(p.gold, 50 - 1 + 1);
+        assert.equal(r.bounty, 1, "a ★2: +1"); assert.equal(p.gold, 50 - W.priceOf(cat[k]) + 1);
         p.bench = Array(W.BENCH).fill(null); p.board = [];
         [0, 1].forEach(i => { p.bench[i] = { k, s: 2 }; }); p.bench[2] = { k, s: 1 }; p.bench[3] = { k, s: 1 }; p.shop[0] = k; st.pool[k] = 9;
         const r3 = W.planAction(cat, st, 0, { t: "buy", i: 0 });
@@ -1125,10 +1105,13 @@ describe("👑 the commanders with powers (⚔️ in the fight, 💰 shop and go
         const plain = match("tobb2"); me(plain).bench = Array(W.BENCH).fill(null); me(plain).bench[0] = { k, s: 1 }; me(plain).bench[1] = { k, s: 1 }; me(plain).shop[0] = k; me(plain).gold = 9;
         assert.equal(W.planAction(cat, plain, 0, { t: "buy", i: 0 }).bounty, 0, "no Tobb: nothing");
         const next = (cmd, set) => { const s2 = match("eco5", { cmd }); s2.round = 4; Object.assign(me(s2), { gold: 0 }, set || {}); W.startRound(cat, s2); return me(s2); };
-        assert.deepEqual([next({ k: "wick", lv: 1 }).free, next({ k: "wick", lv: 5 }).free, next({ k: "wick", lv: 10 }).free, next(null).free], [1, 2, 3, 0], "round 5: Wick's free refreshes");
-        const w = match("wick", { cmd: { k: "wick", lv: 1 } }); me(w).gold = 0;
-        W.planAction(cat, w, 0, { t: "reroll" });
-        assert.throws(() => W.planAction(cat, w, 0, { t: "reroll" }), /Not enough gold/, "one free, then it costs");
+        assert.deepEqual([next({ k: "wick", lv: 1 }).free, next({ k: "wick", lv: 5 }).free, next({ k: "wick", lv: 10 }).free, next(null).free], [1, 2, 3, 0], "round 5: Wick's sales at the full price");
+        const w = match("wick", { cmd: { k: "wick", lv: 1 } }), wp = me(w), k3 = keyOf(3, 0); wp.gold = 0; wp.bench = Array(W.BENCH).fill(null); wp.bench[0] = { k: k3, s: 1 }; wp.bench[1] = { k: k3, s: 1 };
+        W.planAction(cat, w, 0, { t: "sell", from: "bench", i: 0 }); W.planAction(cat, w, 0, { t: "sell", from: "bench", i: 1 });
+        assert.equal(wp.gold, 3 + 2, "one at the full price (3), then 1 less (2)");
+        const dw = match("wick2", { cmd: { k: "wick", lv: 1 } }), dq = me(dw); dq.bench[0] = { k: Object.values(cat).find(u => u.dummy).key, s: 1 }; const g0 = dq.gold;
+        W.planAction(cat, dw, 0, { t: "sell", from: "bench", i: 0 });
+        assert.deepEqual([dq.gold, dq.free], [g0, 1], "a 🎯 dummy: still nothing, and the full-price sale kept");
         assert.deepEqual([0, 4, 5, 12, 25, 60].map(g => W.interestFor(g, { k: "oswin", lv: 1 })), [0, 0, 1, 2, 5, 5], "every 5, up to 5 (level 1)");
         assert.deepEqual([0, 4, 5, 12, 25, 60].map(g => W.interestFor(g, null)), [0, 0, 0, 1, 2, 5]);
         for (let g = 0; g <= 120; g++) [1, 10].forEach(lv => assert.ok(W.interestFor(g, { k: "oswin", lv }) >= W.interestFor(g, null), `Oswin never pays less (${g} 💰)`));
@@ -1167,7 +1150,7 @@ describe("👑 the commanders with powers (⚔️ in the fight, 💰 shop and go
         assert.deepEqual(p.bench.filter(Boolean), [{ k, s: 2 }], "2 → ★2");
         assert.equal(W.mergeNeed(p.cmd), 2);
         assert.equal(W.sellValue(cat, { k, s: 2 }, null, 2), 2 * 2 - 1, "it cost 2 copies: sells for 3");
-        assert.equal(W.sellValue(cat, { k, s: 3 }, "fair", 2), 2 * 4, "a ★3 is 4 copies");
+        assert.equal(W.sellValue(cat, { k, s: 3 }, null, 2, true), 2 * 4, "a ★3 is 4 copies (at the full price)");
         W.planAction(cat, st, 0, { t: "sell", from: "bench", i: p.bench.findIndex(Boolean) });
         assert.equal(st.pool[k], 9 + 2, "both copies back");
         // a full bench takes the one that makes a pair
@@ -1340,21 +1323,20 @@ describe("🎲 modes, 🛒 the shop and bench by level, 🎯 dummies", () => {
         const st = match("grow"), p = me(st);
         [1, 4, 9].forEach(lv => { p.level = lv; assert.equal(W.rollShop(cat, st, 0, 3).length, W.shopSize(lv), "level " + lv); });
         // level 1: the 4 open slots full — the shut ones can't take a buy
-        p.level = 1; p.gold = 50; p.locked = true;
+        p.level = 1; p.gold = 50;
         p.bench = Array(W.BENCH).fill(null); [0, 1, 2, 3].forEach(i => { p.bench[i] = { k: keyOf(2, i), s: 1 }; });
         p.shop = [keyOf(1, 0), null, null, null];
         assert.throws(() => W.planAction(cat, st, 0, { t: "buy", i: 0 }), /bench is full/);
         p.level = 3; W.planAction(cat, st, 0, { t: "buy", i: 0 });
         assert.deepEqual(p.bench[4], { k: keyOf(1, 0), s: 1 }, "level 3: a 5th slot");
     });
-    test("🏪 a buy changes the whole shop (the next refresh's, free) — a 🔒 locked one doesn't", () => {
+    test("🏪 a buy changes the whole shop — every time", () => {
         const st = match("reroll"), p = me(st), rolls = p.rolls;
         W.planAction(cat, st, 0, { t: "buy", i: 0 });
         assert.equal(p.rolls, rolls + 1); assert.deepEqual(p.shop, W.rollShop(cat, st, 0, p.rolls));
-        assert.equal(p.gold, 10 - cat[me(match("reroll")).shop[0]].cost, "only the unit's cost");
-        W.planAction(cat, st, 0, { t: "lock" });
-        const kept = p.shop.slice(); W.planAction(cat, st, 0, { t: "buy", i: 1 });
-        assert.deepEqual(p.shop, kept.map((k, i) => (i === 1 ? null : k)), "🔒: the rest stay");
+        assert.equal(p.gold, 10 - W.priceOf(cat[me(match("reroll")).shop[0]]), "only the unit's price");
+        const was = p.shop.slice(); p.gold = 50; W.planAction(cat, st, 0, { t: "buy", i: 1 });
+        assert.notDeepEqual(p.shop, was); assert.deepEqual(p.shop, W.rollShop(cat, st, 0, p.rolls));
     });
     test("🎲 every match has a mode, picked at random (the same seed, the same mode) — all seven come up; \"none\" is the plain rules", () => {
         assert.deepEqual(W.MODE_KEYS, ["fair", "bounty", "armory", "dummies", "mist", "stand", "blink"]);
@@ -1368,30 +1350,35 @@ describe("🎲 modes, 🛒 the shop and bench by level, 🎯 dummies", () => {
         assert.equal(W.forPlayer(W.newMatch(cat, "x", { mode: "blink" })).mode, "blink", "the page knows it");
         assert.deepEqual([W.modeOf({ mode: "fair" }), W.modeOf({ mode: "nope" }), W.modeOf(null)], ["fair", null, null]);
     });
-    test("🪙 Fair Trade: a unit sells for all you paid, and each one sold pays +1 💰 next round", () => {
-        const st = match("fair", { mode: "fair" }), p = me(st), k = keyOf(3, 0);
-        p.bench[0] = { k, s: 1 }; p.bench[1] = { k, s: 2 };
-        W.planAction(cat, st, 0, { t: "sell", from: "bench", i: 0 }); W.planAction(cat, st, 0, { t: "sell", from: "bench", i: 1 });
-        assert.deepEqual([p.gold, p.sold], [10 + 3 + 9, 2]);
-        assert.equal(W.sellValue(cat, { k, s: 2 }, "fair"), 9);
-        st.round = 1; p.gold = 0; p.streak = 0; W.startRound(cat, st);
-        assert.deepEqual([p.gold, p.sold], [W.ECON.base + 2, 0], "round 2: its pay + 2");
-        // the plain rules: 1 less, and nothing next round
-        const pl = match("fair"), q = me(pl); q.bench[0] = { k, s: 1 };
-        W.planAction(cat, pl, 0, { t: "sell", from: "bench", i: 0 });
-        assert.deepEqual([q.gold, q.sold], [12, 0]);
+    test("🎁 Free Pick: the first unit you buy every round is free — then the price; selling as ever (1 less)", () => {
+        assert.deepEqual([W.MODES.fair.icon, W.MODES.fair.name], ["🎁", "Free Pick"]);
+        const st = match("fair", { mode: "fair" }), p = me(st);
+        assert.equal(p.fp, 1, "round 1: one free");
+        const k0 = p.shop[0], g = p.gold;
+        W.planAction(cat, st, 0, { t: "buy", i: 0 });
+        assert.deepEqual([p.gold, p.fp], [g, 0], "the first: free");
+        const k1 = p.shop[0]; W.planAction(cat, st, 0, { t: "buy", i: 0 });
+        assert.equal(p.gold, g - W.priceOf(cat[k1]), "the next: its price");
+        W.planAction(cat, st, 0, { t: "sell", from: "bench", i: p.bench.findIndex(u => u && u.k === k0) });
+        assert.equal(p.gold, g - W.priceOf(cat[k1]) + W.priceOf(cat[k0]) - 1, "sold: 1 less than its price (as ever)");
+        st.round = 1; W.startRound(cat, st);
+        assert.equal(p.fp, 1, "round 2: one free again");
+        const pl = match("fair"), q = me(pl), g2 = q.gold, k2 = q.shop[0];
+        W.planAction(cat, pl, 0, { t: "buy", i: 0 });
+        assert.equal(q.gold, g2 - W.priceOf(cat[k2]), "without the mode: its price");
     });
     test("✨ Merge Bounty: +1 💰 for a ★2, +3 for a ★3", () => {
         const st = match("bounty", { mode: "bounty" }), p = me(st), k = keyOf(1, 2);
-        p.gold = 100; p.locked = true;
+        p.gold = 100;
         p.board = [{ k, s: 1, x: 3, y: 0 }]; p.bench[0] = { k, s: 1 }; p.shop = [k, k, k, k, k];
         let r = W.planAction(cat, st, 0, { t: "buy", i: 0 });
-        assert.deepEqual([r.bounty, p.gold], [1, 100 - 1 + 1], "a ★2: +1");
-        p.bench[0] = { k, s: 2 }; p.bench[1] = { k, s: 1 }; p.bench[2] = { k, s: 1 };
+        const pr = W.priceOf(cat[k]);
+        assert.deepEqual([r.bounty, p.gold], [1, 100 - pr + 1], "a ★2: +1");
+        p.bench[0] = { k, s: 2 }; p.bench[1] = { k, s: 1 }; p.bench[2] = { k, s: 1 }; p.shop = [k, k, k, k, k];
         r = W.planAction(cat, st, 0, { t: "buy", i: 1 });
-        assert.deepEqual([p.board[0].s, r.bounty, p.gold], [3, 4, 100 - 2 + 1 + 4], "a ★2 then a ★3: +1 +3");
-        const plain = match("bounty"), q = me(plain); q.gold = 100; q.locked = true; q.board = [{ k, s: 1, x: 3, y: 0 }]; q.bench[0] = { k, s: 1 }; q.shop = [k, k, k, k, k];
-        assert.equal(W.planAction(cat, plain, 0, { t: "buy", i: 0 }).bounty, 0); assert.equal(q.gold, 99);
+        assert.deepEqual([p.board[0].s, r.bounty, p.gold], [3, 4, 100 - 2 * pr + 1 + 4], "a ★2 then a ★3: +1 +3");
+        const plain = match("bounty"), q = me(plain); q.gold = 100; q.board = [{ k, s: 1, x: 3, y: 0 }]; q.bench[0] = { k, s: 1 }; q.shop = [k, k, k, k, k];
+        assert.equal(W.planAction(cat, plain, 0, { t: "buy", i: 0 }).bounty, 0); assert.equal(q.gold, 100 - pr);
     });
     test("🎒 Armory: a piece of equipment in everyone's bag every round (from round 2, 10 at most)", () => {
         const st = match("arm", { mode: "armory" });
@@ -1497,7 +1484,7 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         assert.ok(W.MODES[r.body.match.mode], "a mode: " + r.body.match.mode);
         assert.deepEqual([r.body.match.players[0].hp, r.body.match.players[0].maxHp], [W.COMMANDERS.rowan.hp, W.COMMANDERS.rowan.hp], "🧑 Rowan leads you: his ❤️");
         assert.equal(r.body.match.round, 1);
-        assert.ok(r.body.match.rk && r.body.match.rk.length >= 16, "this round's key, for refreshes");
+        assert.ok(r.body.match.rk && r.body.match.rk.length >= 16, "this round's key, for the shop after each buy");
         const doc = db._data.get("warbandRuns/" + r.body.runId);
         assert.ok(JSON.parse(doc.state).seed, "the seed stays here");
         const again = await act({ action: "wbStart" });
@@ -1509,7 +1496,7 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
     test("a round: your moves replayed here, the same as the page worked out; then the round played", async () => {
         const start = await act({ action: "wbStart" });
         const page = start.body.match; // the page plans on its copy
-        const moves = [{ t: "buy", i: 0 }, { t: "move", from: "bench", i: 0, to: "board", x: 3, y: 0 }, { t: "reroll" }];
+        const moves = [{ t: "buy", i: 0 }, { t: "move", from: "bench", i: 0, to: "board", x: 3, y: 0 }, { t: "buy", i: 1 }, { t: "sell", from: "bench", i: 0 }];
         moves.forEach(a => W.planAction(cat, page, 0, a));
         const r = await act({ action: "wbRound", runId: start.body.runId, round: 1, actions: moves });
         assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -1551,13 +1538,12 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         r = await act({ action: "wbRound", runId: id, round: r.body.match.round, actions: [{ t: "pick", i: 0 }] });
         assert.equal(r.status, 400);
     });
-    test("🔒 lock is a move the server takes: the next round has the same shop", async () => {
+    test("🔒 lock and 🔄 refresh: gone (BUILD 8) — an old page's move is refused, saying why", async () => {
         const start = await act({ action: "wbStart" });
-        const shop = start.body.match.players[0].shop;
-        const r = await act({ action: "wbRound", runId: start.body.runId, round: 1, actions: [{ t: "lock" }] });
-        assert.equal(r.status, 200, JSON.stringify(r.body));
-        assert.equal(r.body.match.players[0].locked, true);
-        assert.deepEqual(r.body.match.players[0].shop, shop);
+        for (const t of ["lock", "reroll"]) {
+            const r = await act({ action: "wbRound", runId: start.body.runId, round: 1, actions: [{ t }] });
+            assert.equal(r.status, 400, t); assert.match(r.body.error, /changes with every buy now — buy and sell to see new units/);
+        }
     });
     test("🏕️ a rest stage on the server: round 3 against the camp, then 🎁 pick a reward and 🎒 put it on a unit — moves the server takes", async () => {
         const start = await act({ action: "wbStart" }), id = start.body.runId;

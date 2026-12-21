@@ -67,7 +67,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 7; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses)
+    const BUILD = 8; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
@@ -75,7 +75,10 @@
     const shopSize = (level) => Math.min(SHOP, 4 + Math.floor((Math.max(1, level) - 1) / 2));
     const benchSize = (level) => Math.min(BENCH, 4 + Math.floor((Math.max(1, level) - 1) / 2));
     const COLS = 7, ROWS = 4; // your half of the board (the fight's board is 8 × 7)
-    const COST = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
+    const COST = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 }; // (its tier: the shop's odds, the pool, its stats)
+    /* 💰 what a unit costs to buy: its tier, but never under MIN_PRICE — so a buy and a sell always lose 1 💰 (the shop changes
+       with every buy: no 🔄 refresh or 🔒 lock since BUILD 8 — buying and selling is how you see new units) */
+    const MIN_PRICE = 2, priceOf = (c) => Math.max(MIN_PRICE, c.cost);
     const POOL = { 1: 29, 2: 22, 3: 18, 4: 12, 5: 10 }; // copies of each unit, shared by everyone in the match
     // the shop's chance of each cost (1–5), in %, by your level
     const ODDS = {
@@ -83,13 +86,13 @@
         6: [30, 40, 25, 5, 0], 7: [19, 30, 35, 15, 1], 8: [18, 25, 32, 22, 3], 9: [10, 20, 25, 35, 10]
     };
     const XP_TO_NEXT = { 1: 2, 2: 2, 3: 4, 4: 8, 5: 14, 6: 22, 7: 32, 8: 44 };
-    const ECON = { base: 6, interestPer: 10, interestMax: 5, reroll: 2, xpCost: 4, xpBuy: 4, xpPerRound: 4, streak: [[5, 3], [4, 2], [2, 1]] };
+    const ECON = { base: 6, interestPer: 10, interestMax: 5, xpCost: 4, xpBuy: 4, xpPerRound: 4, streak: [[5, 3], [4, 2], [2, 1]] };
     const STAR_MULT = { 1: 1, 2: 1.8, 3: 3.24 };
     // ❤️ a lost fight costs 1 for each enemy unit still standing (a summon counts as one) — at least 1
     const lossDamage = (standing) => Math.max(1, Math.floor(Number(standing) || 0));
     /* 🎲 a mode for every match (picked at random as it starts): one twist on the rules */
     const MODES = {
-        fair: { icon: "🪙", name: "Fair Trade", desc: "units sell for what you paid, and every one you sell pays +1 💰 next round" },
+        fair: { icon: "🎁", name: "Free Pick", desc: "the first unit you buy every round is free" },
         bounty: { icon: "✨", name: "Merge Bounty", desc: "every merge pays: +1 💰 for a ★2, +3 💰 for a ★3" },
         armory: { icon: "🎒", name: "Armory", desc: "a piece of equipment in your bag every round" },
         dummies: { icon: "🎯", name: "Training Dummies", desc: "in rounds 2, 4, 6, 8 and 10, a free training dummy on your bench — a tough defender with 2 random team bonuses, a faction and a class (like 🧑 Human + 🥷 Assassin): on the board it counts as one more of each. It sells for nothing" },
@@ -196,7 +199,7 @@
         ilun: { icon: "🌟", name: "Seraph Ilun", trait: "Elevate", perk: "hp", hp: 13, title: "Blessing", vals: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], text: (v) => `your units: +${v}% HP` },
         brakka: { icon: "🗡️", name: "Brakka the Unbroken", trait: "Brawler", perk: "spoils", hp: 13, title: "Spoils of War", vals: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2], text: (v) => `on a win streak (2 or more), every round pays +${v} 💰 more` },
         nyx: { icon: "🥷", name: "Nyx Shadowstep", trait: "Assassin", perk: "ambush", hp: 10, title: "Ambush", vals: [8, 9, 10, 11, 12, 13, 14, 16, 18, 20], text: (v) => `your units hit ${v}% harder in a fight's first 3 seconds` },
-        sefa: { icon: "✨", name: "Oracle Sefa", trait: "Caster", perk: "reroll", hp: 11, title: "Foresight", vals: [1, 1, 1, 1, 2, 2, 2, 2, 3, 3], text: (v) => `every 3rd round, your first ${v === 1 ? "🔄 refresh is" : `${v} 🔄 refreshes are`} free` },
+        sefa: { icon: "✨", name: "Oracle Sefa", trait: "Caster", perk: "reroll", hp: 11, title: "Foresight", vals: [1, 1, 1, 1, 1, 1, 1, 1, 2, 2], text: (v) => `every round, your first ${v === 1 ? "sale gives" : `${v} sales give`} back the full price` },
         thessaly: { icon: "💚", name: "Mother Thessaly", trait: "Support", perk: "mend", hp: 12, title: "Mending", vals: [1, 1.1, 1.2, 1.35, 1.5, 1.65, 1.8, 2, 2.2, 2.4], text: (v) => `your units heal ${v}% of their HP every second` },
         // ⚔️ fight powers (no +1: the power's the thing) — they act from the edge of the board as the fight goes
         pyra: { icon: "🔥", name: "Pyra the Flamecaller", trait: null, type: "fight", perk: "fireball", hp: 12, title: "Fireball", vals: [13, 14, 15, 16, 17, 18, 19, 20, 22, 24], text: (v) => `every 6 s, a fireball on the 2×2 squares with the most enemies: ${v}% of their HP` },
@@ -210,7 +213,7 @@
         cass: { icon: "🎺", name: "Herald Cass", trait: null, type: "fight", perk: "warcry", hp: 12, title: "War Cry", vals: [20, 22, 24, 26, 28, 30, 32, 34, 37, 40], text: (v) => `every 8 s, a war cry: your units hit ${v}% harder for 3 s` },
         // 💰 shop and gold
         tobb: { icon: "🪙", name: "Merchant Tobb", trait: null, type: "shop", perk: "mergegold", hp: 12, title: "Good Trade", vals: [2, 2, 2, 3, 3, 3, 4, 4, 4, 5], text: (v) => `every merge pays you: +1 💰 for a ★2, +${v} 💰 for a ★3` },
-        wick: { icon: "🎲", name: "Lucky Wick", trait: null, type: "shop", perk: "freeroll", hp: 11, title: "Lucky Draw", vals: [1, 1, 1, 1, 2, 2, 2, 2, 2, 3], text: (v) => `your first ${v === 1 ? "🔄 refresh" : `${v} 🔄 refreshes`} every round free` },
+        wick: { icon: "🎲", name: "Lucky Wick", trait: null, type: "shop", perk: "freeroll", hp: 11, title: "Lucky Draw", vals: [1, 1, 1, 1, 2, 2, 2, 2, 2, 3], text: (v) => `every round, your first ${v === 1 ? "sale gives" : `${v} sales give`} back the full price` },
         oswin: { icon: "🏦", name: "Banker Oswin", trait: null, type: "shop", perk: "interest", hp: 13, title: "Compound Interest", vals: [5, 6, 6, 7, 7, 8, 8, 9, 9, 10], text: (v) => `+1 💰 every round, and interest on every 5 💰 you keep (not every 10), up to +${v}` },
         bess: { icon: "🎁", name: "Recruiter Bess", trait: null, type: "shop", perk: "recruit", hp: 14, title: "Fresh Recruits", vals: [3, 3, 3, 3, 3, 3, 4, 4, 4, 4], text: (v) => `every round, a free unit costing up to ${v} 💰 on your bench (if there's room)` },
         durra: { icon: "🔨", name: "Smith Durra", trait: null, type: "shop", perk: "forge", hp: 13, title: "The Forge", vals: [2, 2, 2, 2, 2, 3, 3, 3, 3, 4], text: (v) => `start with ${v === 1 ? "a piece" : `${v} pieces`} of 🎒 equipment, and another every 3rd round` },
@@ -502,8 +505,9 @@
     // what a road reward is, in words: "👑 Archmage Veyla", "📦 Supply Crate", "🎖️ 100"
     const roadText = (x) => [x.cmd ? `👑 ${COMMANDERS[x.cmd].name}` : "", x.chest ? `${CHESTS[x.chest].icon} ${CHESTS[x.chest].name}` : "", x.medals ? `🎖️ ${x.medals}` : "", rewardText({ tokens: 0, stardust: 0, hearts: 0, draws: 0, ...x })].filter(Boolean).join(" + ");
     // 💰 what a unit sells for: 1 less than it cost you (at least 1) — 🪙 Fair Trade: all of it; a 🎯 dummy: nothing
-    const paidFor = (cat, unit, need) => cat[unit.k].cost * Math.pow(need || 3, Math.max(1, unit.s) - 1); // (👯 need: 2 copies a merge)
-    const sellValue = (cat, unit, mode, need) => (cat[unit.k].dummy ? 0 : mode === "fair" ? paidFor(cat, unit, need) : Math.max(1, paidFor(cat, unit, need) - 1));
+    const paidFor = (cat, unit, need) => priceOf(cat[unit.k]) * Math.pow(need || 3, Math.max(1, unit.s) - 1); // (👯 need: 2 copies a merge)
+    // (`full`: ✨ Sefa's / 🎲 Wick's sale that gives back all of it)
+    const sellValue = (cat, unit, mode, need, full) => (cat[unit.k].dummy ? 0 : full ? paidFor(cat, unit, need) : Math.max(1, paidFor(cat, unit, need) - 1));
     const copiesOf = (s, need) => Math.pow(need || 3, s - 1);
     // back to the shared pool (a 🎯 dummy isn't from it)
     const toPool = (cat, st, u, need) => { if (cat[u.k] && !cat[u.k].dummy) st.pool[u.k] += copiesOf(u.s, need); };
@@ -526,9 +530,9 @@
                 id: i, name: i === 0 ? String(opts.name || "You").slice(0, 40) : names[i - 1],
                 bot: i === 0 ? null : { skill: Math.max(0, Math.min(1, skill + (r() - 0.5) * 0.3)), style: pick(r, styles) },
                 cmd: null, free: 0, // 👑 its commander; 🔄 free refreshes left this round (✨ Oracle Sefa)
-                hp: START_HP, maxHp: START_HP, sold: 0, gold: 0, level: START_LEVEL, xp: 0, streak: 0, board: [], bench: Array(BENCH).fill(null), shop: [], rolls: 0, locked: false,
+                hp: START_HP, maxHp: START_HP, sold: 0, gold: 0, level: START_LEVEL, xp: 0, streak: 0, board: [], bench: Array(BENCH).fill(null), shop: [], rolls: 0,
                 items: [], extra: 0, offer: null, later: [], // 🎒 equipment not on anyone yet; 👥 extra room on the board; 🎁 a reward to pick (and any after it)
-                cq: 0, cs: 0, mg: 0, m3: 0, rf: 0, ig: 0, next: 0, // 🎯 how far along its commander's challenge, and its steps reached; ⭐ merges, ★3s, 🔄 refreshes, 🏦 interest so far; 💰 owed next round
+                cq: 0, cs: 0, mg: 0, m3: 0, sd: 0, ig: 0, next: 0, // 🎯 how far along its commander's challenge, and its steps reached; ⭐ merges, ★3s, 💰 units sold, 🏦 interest so far; 💰 owed next round
                 alive: true, place: null, last: null
             });
         }
@@ -585,19 +589,18 @@
             const cp = (perk) => (x && x.perk === perk ? x.v : 0);
             const ig = st.round === 1 ? 0 : interestFor(p.gold, p.cmd); p.ig = (p.ig || 0) + ig; // (🏦 for 🎯 Oswin's challenge)
             const pay = st.round === 1 ? START_GOLD + cp("gold") : ECON.base + ig + (cp("interest") ? 1 : 0) + streakGold(p.streak) + (p.streak >= 2 ? cp("spoils") : 0);
-            p.gold += pay + (st.mode === "fair" ? p.sold || 0 : 0) + (p.next || 0); p.sold = 0; p.next = 0; // (🪙 Fair Trade: +1 for each sold last round; 🎯 a challenge's "💰 next round")
+            p.gold += pay + (p.next || 0); p.next = 0; // (🎯 a challenge's "💰 next round")
+            p.fp = st.mode === "fair" ? 1 : 0; // (🎁 Free Pick: your first buy this round is free)
             if (st.mode === "armory" && st.round > 1 && (p.items || []).length < ARMORY_BAG) (p.items = p.items || []).push(pick(rng(`armory:${st.rk}:${p.id}`), ITEM_KEYS)); // 🎒
             if (st.mode === "dummies" && DUMMY_ROUNDS.includes(st.round)) giveDummy(cat, st, p); // 🎯
             if (st.round > 1) addXp(p, ECON.xpPerRound + (st.round % 3 === 0 ? cp("xp") : 0) + (cp("tutor") ? 2 : 0)); // (📚 Amsel: +2 every round)
-            p.rolls = 0; p.free = (st.round % 3 === 0 ? cp("reroll") : 0) + cp("freeroll"); // (✨ Sefa every 3rd round; 🎲 Wick every round)
+            p.rolls = 0; p.free = cp("reroll") + cp("freeroll"); // (✨ Sefa, 🎲 Wick: sales that give back the full price, every round)
             if (cp("forge") && (p.items = p.items || []).length < ARMORY_BAG) { // 🔨 Durra: some to start with, then one every 3rd round
                 const n = st.round === 1 ? cp("forge") : (st.round - 1) % 3 === 0 ? 1 : 0, rf = rng(`forge:${st.rk}:${p.id}`);
                 for (let i = 0; i < n && p.items.length < ARMORY_BAG; i++) p.items.push(pick(rf, ITEM_KEYS));
             }
             if (cp("recruit")) recruit(cat, st, p, cp("recruit")); // 🎁 Bess
-            // 🔒 a locked shop keeps what's left in it; what was bought from it is filled again
-            const fresh = rollShop(cat, st, p.id, 0);
-            p.shop = p.locked && st.round > 1 && p.shop.length ? fresh.map((f, i) => p.shop[i] || f || null) : fresh; // (a locked shop grows with your level)
+            p.shop = rollShop(cat, st, p.id, 0); delete p.locked; // (a new shop every round — 🔒 the lock's gone)
         });
         // 🏕️ a rest stage: everyone against the same camp; otherwise the pairs
         st.rest = isRest(st.round);
@@ -708,7 +711,7 @@
         pell: { m: "pullK", icon: "🧲", text: "Defeat enemies you pulled", short: "Pulled, then down", steps: [1, 7, 10] },
         cass: { m: "cryK", icon: "🎺", text: "Defeat enemies during a war cry", short: "War-cry kills", steps: [1, 10, 16] },
         tobb: { m: "mg", icon: "⭐", text: "Merge units (★2 or ★3)", short: "Merges", steps: [1, 7, 11] },
-        wick: { m: "rf", icon: "🔄", text: "Refresh the shop", short: "Refreshes", steps: [2, 6, 10] },
+        wick: { m: "sd", icon: "💰", text: "Sell units", short: "Units sold", steps: [1, 3, 7] },
         oswin: { m: "ig", icon: "🏦", text: "Earn interest gold", short: "Interest 💰", steps: [2, 14, 20] },
         bess: { m: "wins", icon: "🏆", text: "Win fights", short: "Fights won", steps: [1, 6, 8] },
         durra: { m: "eq", icon: "🎒", text: "Units wearing equipment defeat enemies", short: "Kills in gear", steps: [3, 28, 40] },
@@ -717,7 +720,7 @@
         gerrit: { m: "all", icon: "⚔️", text: "Defeat enemy units", short: "Kills", steps: [3, 22, 35] },
         vane: { m: "mark", icon: "🤺", text: "Your marked champion defeats enemies", short: "Champion's kills", steps: [1, 8, 13] }
     };
-    const CH_KEPT = { mg: 1, rf: 1, ig: 1, m3: 1, level: 1 }; // (kept on you as the match goes — the rest are added up after each round's fights)
+    const CH_KEPT = { mg: 1, sd: 1, ig: 1, m3: 1, level: 1 }; // (kept on you as the match goes — the rest are added up after each round's fights)
     const CH_MANY = { Undead: "Undead", Marksman: "Marksmen", Support: "Support units" };
     const chFits = (c, u) => !!u && (u.faction === c.tr || (u.role || classOf(u)) === c.tr);
     // a commander's challenge: { k, m, tr?, icon, text, short (for a small tile), steps } (or null)
@@ -811,7 +814,7 @@
     const units = (p) => [...p.board, ...p.bench.filter(Boolean)];
     const withIt = (u, it) => { if (it) u.it = it; return u; }; // (a unit moved keeps its 🎒 equipment)
     // one planning move; throws if it isn't allowed. a: { t: "buy", i } | { t: "sell", from, i } |
-    // { t: "reroll" } | { t: "xp" } | { t: "lock" } (🔒 / 🔓 the shop) | { t: "move", from, i, to, x, y, slot } |
+    // { t: "xp" } | { t: "move", from, i, to, x, y, slot } |
     // { t: "pick", i } (🎁 a rest stage's reward) | { t: "equip", n, from, i } (🎒 the bag's n-th onto a unit) | { t: "unequip", from, i }
     function planAction(cat, st, pid, a) {
         if (st.over) throw new Error("The match is over.");
@@ -822,7 +825,8 @@
             const i = a.i, key = Number.isInteger(i) ? p.shop[i] : null;
             if (!key) throw new Error("Nothing to buy there.");
             const u = cat[key];
-            if (p.gold < u.cost) throw new Error("Not enough gold.");
+            const price = p.fp > 0 ? 0 : priceOf(u); // (🎁 Free Pick: the round's first)
+            if (p.gold < price) throw new Error("Not enough gold.");
             if (!(st.pool[key] > 0)) throw new Error("None of those left.");
             let slot = p.bench.slice(0, benchSize(p.level)).indexOf(null);
             // a full bench can still take one that makes a merge (three — 👯 or two)
@@ -832,7 +836,7 @@
                 if (same < need - 1) throw new Error("Your bench is full.");
                 slot = -1;
             }
-            p.gold -= u.cost; st.pool[key]--; p.shop[i] = null;
+            p.gold -= price; p.fp = 0; st.pool[key]--; p.shop[i] = null;
             let inline = 0;
             if (slot >= 0) p.bench[slot] = { k: key, s: 1 };
             else { // merge straight away, with the two (👯 one) you have
@@ -847,22 +851,23 @@
             const bounty = (st.mode === "bounty" ? inline + real.reduce((g, m) => g + (m.s === 3 ? 3 : 1), 0) : 0)
                 + (tobb ? inline + real.reduce((g, m) => g + (m.s === 3 ? tobb : 1), 0) : 0); // (🪙 Merchant Tobb: every merge pays too)
             p.gold += bounty;
-            // the shop changes with every buy (a 🔒 locked one keeps the rest)
-            if (!p.locked) { p.rolls++; p.shop = rollShop(cat, st, pid, p.rolls); }
+            // the shop changes with every buy
+            p.rolls++; p.shop = rollShop(cat, st, pid, p.rolls);
             return { merged, bounty };
         }
         if (a.t === "sell") {
             const list = a.from === "board" ? p.board : a.from === "bench" ? p.bench : null;
             const u = list && Number.isInteger(a.i) ? list[a.i] : null;
             if (!u) throw new Error("Nothing to sell there.");
-            p.gold += sellValue(cat, u, st.mode, mergeNeed(p.cmd));
-            if (st.mode === "fair" && !cat[u.k].dummy) p.sold = (p.sold || 0) + 1; // (🪙 +1 next round)
+            const full = p.free > 0 && !cat[u.k].dummy; // (✨ Sefa, 🎲 Wick: all of it back)
+            p.gold += sellValue(cat, u, st.mode, mergeNeed(p.cmd), full);
+            if (full) p.free--;
+            if (!cat[u.k].dummy) p.sd = (p.sd || 0) + 1; // (💰 for 🎯 Wick's challenge)
             toPool(cat, st, u, mergeNeed(p.cmd));
             if (u.it) (p.items = p.items || []).push(u.it); // 🎒 its equipment back to the bag
             if (a.from === "board") p.board.splice(a.i, 1); else p.bench[a.i] = null;
             return {};
         }
-        if (a.t === "lock") { p.locked = !p.locked; return { locked: p.locked }; } // 🔒 keep this shop for the next round (or 🔓 not)
         if (a.t === "pick") { if (!p.offer) throw new Error("No reward to pick."); return { took: takeOffer(st, p, a.i) }; }
         if (a.t === "equip" || a.t === "unequip") {
             const list = a.from === "board" ? p.board : a.from === "bench" ? p.bench : null;
@@ -877,13 +882,7 @@
             u.it = it;
             return {};
         }
-        if (a.t === "reroll") {
-            if (p.free > 0) p.free--; // (✨ free)
-            else { if (p.gold < ECON.reroll) throw new Error("Not enough gold."); p.gold -= ECON.reroll; }
-            p.rolls++; p.rf = (p.rf || 0) + 1; // (🔄 for 🎯 Wick's challenge)
-            p.shop = rollShop(cat, st, pid, p.rolls);
-            return {};
-        }
+        if (a.t === "reroll" || a.t === "lock") throw new Error("The shop changes with every buy now — buy and sell to see new units."); // (gone in BUILD 8)
         if (a.t === "xp") {
             if (p.level >= MAX_LEVEL) throw new Error("You're at the top level.");
             const cost = xpCost(p.cmd); // (📚 Amsel: less)
@@ -1255,7 +1254,7 @@
                 for (const o of ranked) {
                     const c = cat[o.k];
                     if (o.score < 1.5 && units(p).length >= p.level + (skill >= 0.5 ? 3 : 2)) continue; // (a good bot keeps one more to merge)
-                    if (p.gold - c.cost < (have[o.k] ? 0 : reserve())) continue;
+                    if (p.gold - (p.fp > 0 ? 0 : priceOf(c)) < (have[o.k] ? 0 : reserve())) continue;
                     if (p.bench.slice(0, benchSize(p.level)).indexOf(null) < 0 && !have[o.k]) { // make room: sell the least useful thing on the bench
                         const worst = p.bench.map((u, i) => ({ u, i })).filter(x => x.u && !(have[x.u.k] >= 2)).sort((x, y) => unitValue(cat, x.u) - unitValue(cat, y.u))[0];
                         if (!worst) continue;
@@ -1265,9 +1264,7 @@
                 }
                 if (!bought) break;
             }
-            // a good bot with gold to spare looks again (any bot, with a ✨ free refresh)
-            if (!(p.free > 0 || (skill >= 0.6 && p.gold >= reserve() + ECON.reroll + 4 && (st.round >= 8 || p.hp < p.maxHp / 2)))) break;
-            if (!tryDo({ t: "reroll" })) break;
+            break; // (no 🔄 refresh since BUILD 8: the shop already changed with every buy)
         }
         // field the best it has: the strongest units, tanks in front, ranged at the back
         const pool = units(p).map(u => withIt({ k: u.k, s: u.s }, u.it));
@@ -1361,7 +1358,7 @@
     }
 
     return {
-        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
+        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
         REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, tierOf, seasonOf, rankPoints, rankFor, rankAfter, rankSkill, TRAITS,
         CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_MEDALS, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
         ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,

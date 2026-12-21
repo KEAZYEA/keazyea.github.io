@@ -75,10 +75,18 @@
         .trb { position: absolute; right: -8px; top: -8px; height: 16px; padding: 0 2px; border-radius: 8px; background: rgba(26, 20, 48, 0.92); border: 1px solid rgba(255, 255, 255, 0.4); font-size: .56rem; line-height: 14px; white-space: nowrap; letter-spacing: -1px; z-index: 4; }
         .tal { position: absolute; left: -5px; top: -7px; font-size: .62rem; z-index: 4; }
         /* 🎒 what a unit's wearing: a little badge at its feet */
-        .itb { position: absolute; left: -6px; bottom: -6px; width: 17px; height: 17px; border-radius: 50%; background: #1a1430; border: 1px solid #ffd24a; font-size: .58rem; line-height: 15px; text-align: center; z-index: 4; }
+        /* 🎒 what a unit wears: a gold badge in its corner, big enough to see at a glance (it grows with the squares) */
+        .itb { --s: clamp(21px, calc(var(--cell) * .5), 26px); position: absolute; left: -7px; bottom: -7px; width: var(--s); height: var(--s); border-radius: 50%; background: #1a1430; border: 2px solid #ffd24a; box-shadow: 0 0 6px rgba(255, 210, 74, 0.6); font-size: calc(var(--s) * .58); line-height: calc(var(--s) - 4px); text-align: center; z-index: 4; }
         /* 🎒 your bag: equipment not on anyone — tap one, then a unit */
         .bag { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: .7rem; color: var(--dim); font-weight: 800; }
-        .bag .it { display: inline-flex; align-items: center; gap: 3px; padding: 4px 8px; border-radius: 10px; border: 1px solid rgba(255, 210, 74, 0.45); background: rgba(255, 210, 74, 0.08); color: var(--text, #fff); font: inherit; font-size: .7rem; cursor: pointer; }
+        .bag .it { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 6px; border-radius: 10px; border: 2px solid rgba(255, 210, 74, 0.7); background: rgba(255, 210, 74, 0.12); color: var(--text, #fff); font: inherit; font-size: .7rem; cursor: pointer; animation: itWait 1.8s ease-in-out infinite; }
+        .bag .it .ii { font-size: 1.35rem; line-height: 1; } /* (🎒 the item's icon, big: you can't miss it) */
+        @keyframes itWait { 50% { box-shadow: 0 0 10px rgba(255, 210, 74, 0.65); } } /* (not worn yet: it glows) */
+        /* 🎒 an item picked: the units it can go on light up — tap one */
+        .cell.mine.eq, .slot.eq { background: rgba(255, 210, 74, 0.16); outline: 3px solid #ffd24a; outline-offset: -2px; animation: eqGo 1.1s ease-in-out infinite; cursor: pointer; z-index: 2; }
+        @keyframes eqGo { 50% { background: rgba(255, 210, 74, 0.34); outline-color: rgba(255, 210, 74, 0.35); } }
+        .slot .itb { --s: 24px; } /* (a bench unit's badge: the slot's bigger than a square) */
+        @media (prefers-reduced-motion: reduce) { .bag .it, .cell.mine.eq, .slot.eq { animation: none; } }
         .bag .it.sel { background: rgba(255, 210, 74, 0.3); border-color: #ffd24a; box-shadow: 0 0 8px rgba(255, 210, 74, 0.5); }
         /* 🎁 a rest stage's reward: its cards */
         .offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 8px 0; }
@@ -172,10 +180,8 @@
         .card.have { box-shadow: 0 0 0 2px #fff1a8, 0 0 10px #ffd24a; }
         .card.poor { opacity: .45; }
         .card.empty { border-style: dashed; border-color: var(--line); cursor: default; background: none; }
-        .acts { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px; }
-        .acts .lock { padding: 11px 10px; font-size: 1rem; }
-        .acts .lock.on { background: rgba(255, 210, 74, 0.2); border-color: #ffd24a; box-shadow: 0 0 10px rgba(255, 210, 74, 0.45); }
-        .shop.locked { outline: 2px dashed rgba(255, 210, 74, 0.8); outline-offset: 3px; border-radius: 12px; }
+        .acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 6px; } /* (⬆️ XP and ⚔️ Fight! — no 🔄 refresh or 🔒 lock since BUILD 8: buy and sell for new units) */
+        .card .co.free { background: linear-gradient(180deg, #4fe0a0, #1f9a68); color: #06261a; }
         .acts button, .big { padding: 11px 8px; border-radius: 13px; border: 1px solid var(--line); background: var(--panel); font-weight: 900; font-size: .86rem; cursor: pointer; }
         .acts button { padding: 7px 6px; font-size: .82rem; line-height: 1.15; } .acts button small { display: block; font-size: .7rem; color: #ffe27a; font-weight: 800; }
         .acts button:disabled { opacity: .45; cursor: default; }
@@ -357,11 +363,11 @@
            (swipe it sideways for more), and the "🧑🛡️ over a unit…" hint left out (❓ How to play has it) */
         body:not(.wide) .traits { row-gap: 3px; } /* (📱 a second line when there are many — nothing cut off) */
         body:not(.wide) .tr .tn, body:not(.wide) .bag.in-row .tn, body:not(.wide) .slots .tn { display: none; } /* (📱 a bonus as 🧑 3/4 — its name a tap away — so more fit on a line) */
-        .bag.in-row { display: contents; } .bag.in-row .it { flex-shrink: 0; white-space: nowrap; padding: 2px 8px; font-size: .66rem; }
+        .bag.in-row { display: contents; } .bag.in-row .it { flex-shrink: 0; white-space: nowrap; padding: 1px 6px; font-size: .66rem; } .bag.in-row .it .ii { font-size: 1.2rem; }
         body:not(.wide) .info.idle.tip { display: none; }
         body.compact:not(.wide) .info.idle .grow { -webkit-line-clamp: 1; } /* (a phone: the hint on one line — the 🎯 panel needs the room) */
         body.compact .card { min-height: 0; padding: 3px 2px 3px; } body.compact .card img { aspect-ratio: 4 / 3; max-height: 34px; } /* (a short screen: the shop's pictures no taller than this, however few cards — 4 or 5 cards are wide) */ body.compact .card .nm { font-size: .54rem; }
-        body.compact .acts button { padding: 5px 4px; font-size: .76rem; } body.compact .acts .lock { padding: 5px 8px; }
+        body.compact .acts button { padding: 5px 4px; font-size: .76rem; }
         @media (max-width: 370px) { :root { --cell: 42px; } }
         @media (max-width: 330px) { :root { --cell: 39px; } }
         /* 💻 a wide screen (a computer, a phone on its side): the board on the left, as big as the screen's height
@@ -447,7 +453,7 @@
     // 🔄 after an update a browser can keep an old copy of warband-core.js for a while (and the Games page fetches it ahead
     // of time): too old for this page → fresh copies, then once more (tried in the last minute already: it says so, with ↻).
     // BUILD: what this page needs — raise it with warband-core.js's.
-    const BUILD = 7; // (4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
+    const BUILD = 8; // (4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
     if (!W || (W.BUILD | 0) < BUILD || (window.Warband3D && (window.Warband3D.BUILD | 0) < 7)) { // (warband3d.js 5: 👑 faces; 6: 🎯 dummies, ☠️🔥🌀 modes; 7: 👑 powers, 🐺 wolves)
         let tried = 0; try { tried = Number(sessionStorage.getItem("wb_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
@@ -571,9 +577,10 @@
         d.addEventListener("click", go); document.body.appendChild(d); setTimeout(go, 3200);
     }
     // 🎲 the mode, in a few words on its tile — and for 🎯 Training Dummies, when the next one comes
-    const MODE_NOW = { fair: "Sell = full price", bounty: "Merges pay 💰", armory: "🎒 Gear every round", mist: "☠️ Mist from 15 s", stand: "🔥 Last unit +60%", blink: "🌀 Teleports every 5 s" };
+    const MODE_NOW = { fair: "🎁 First buy free", bounty: "Merges pay 💰", armory: "🎒 Gear every round", mist: "☠️ Mist from 15 s", stand: "🔥 Last unit +60%", blink: "🌀 Teleports every 5 s" };
     const dummiesOf = (p) => [...p.board, ...p.bench].filter(u => u && cat[u.k] && cat[u.k].dummy);
     function modeNow() {
+        if (match && match.mode === "fair") return me().fp > 0 ? "🎁 Your next buy's free" : "🎁 Free again next round";
         if (!match || match.mode !== "dummies") return MODE_NOW[match && match.mode] || "🎲 Mode";
         const p = me(), next = W.DUMMY_ROUNDS.find(r => r > match.round), full = p.bench.slice(0, W.benchSize(p.level)).every(Boolean);
         if (W.DUMMY_ROUNDS.includes(match.round) && dummiesOf(p).length) return "🎯 A dummy's yours!";
@@ -590,7 +597,7 @@
     }
     // ⭐ your level (tap "Lv" at the top): what it gives you, and what the next one does
     function levelSheet() {
-        const p = me(), lv = p.level, need = W.XP_TO_NEXT[lv], odds = (l) => W.ODDS[l].map((x, i) => x ? `${i + 1}💰 ${x}%` : "").filter(Boolean).join(" · ");
+        const p = me(), lv = p.level, need = W.XP_TO_NEXT[lv], odds = (l) => W.ODDS[l].map((x, i) => x ? `tier ${i + 1} (${W.priceOf({ cost: i + 1 })}💰) ${x}%` : "").filter(Boolean).join(" · ");
         const nx = lv < W.MAX_LEVEL ? lv + 1 : null;
         sheet(`<h2 id="lvTitle">⭐ Level ${lv}</h2><p id="lvNow">👥 You can field <b>${W.fieldMax(p)}</b> unit${W.fieldMax(p) === 1 ? "" : "s"} on the board · 🪑 <b>${W.benchSize(lv)}</b> bench slots · 🛒 <b>${W.shopSize(lv)}</b> shop cards.<br>🎲 The shop's odds: ${odds(lv)}.</p>
             ${nx ? `<p id="lvNext">⬆️ <b>Level ${nx}</b>: ${p.xp} of ${need} XP — +${W.ECON.xpPerRound} XP every round, or ⬆️ XP: ${W.ECON.xpCost} 💰 for ${W.ECON.xpBuy} XP.<br>It gives: 👥 one more on the board${W.benchSize(nx) > W.benchSize(lv) ? ", 🪑 a bench slot and 🛒 a shop card" : ""} · 🎲 ${odds(nx)}.</p>` : `<p id="lvNext">⭐ The top level.</p>`}`);
@@ -682,7 +689,9 @@
     const unitHtml = (u, extra) => { const c = catOf(u.k); return `<div class="u s${u.s}${extra || ""}" style="--c:var(--${c.rarity})" data-k="${esc(u.k)}"><img src="${img(u.k)}" alt="${esc(c.name)}" loading="lazy"><span class="st">${"★".repeat(Math.max(1, u.s))}</span></div>`; };
     // a unit standing on the board: its shadow, its base, and it (with its ⏱ ability countdown and ⭐ talent)
     // ✕ delete, with what you get back on it (and on hover: "Delete — +3 💰 back")
-    const sellFor = (u) => W.sellValue(cat, u, match && match.mode, match ? W.mergeNeed(me().cmd) : 3); // (🪙 Fair Trade: all you paid; a 🎯 dummy: nothing; 👯 2 copies a ★)
+    const sellFor = (u) => W.sellValue(cat, u, match && match.mode, match ? W.mergeNeed(me().cmd) : 3, !!(match && me().free > 0)); // (✨ Sefa / 🎲 Wick: the full price; a 🎯 dummy: nothing; 👯 2 copies a ★)
+    const priceNow = (c) => (match && me().fp > 0 ? 0 : W.priceOf(c)); // (🎁 Free Pick: the round's first buy is free)
+    const priceTxt = (c) => (priceNow(c) ? `${priceNow(c)}💰` : "🎁 Free");
     const delHtml = (u, from, i) => { const v = sellFor(u); return `<button type="button" class="del" data-del="${from}:${i}" data-tip="Delete — +${v} 💰 back" aria-label="Delete this unit: +${v} gold back">✕</button>`; };
     // its badge: its faction and class (🧑🛡️ — a Human Guardian)
     const trBadge = (c) => `<span class="trb" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span>`;
@@ -926,7 +935,7 @@
         fire: () => "every enemy a fireball lands on", block: () => "the damage Aegis's shields soak up", heal: () => "every HP Mercy gives back", raise: () => "every skeleton that rises from your fallen",
         wolfD: () => "the damage your wolves deal", storm: () => "every enemy the lightning strikes", frozeK: () => "every enemy you froze that's taken down in that fight",
         pullK: () => "every enemy you pulled that's taken down in that fight", cryK: () => "every enemy unit taken down while your war cry rings",
-        mg: () => "every ★2 or ★3 you make", rf: () => "every 🔄 refresh — free ones too", ig: () => "the interest you're paid as each round starts", wins: () => "a rest stage's camp counts too",
+        mg: () => "every ★2 or ★3 you make", sd: () => "every unit you sell (not a 🎯 dummy)", ig: () => "the interest you're paid as each round starts", wins: () => "a rest stage's camp counts too",
         eq: () => "when a unit wearing 🎒 equipment lands the blow that takes an enemy unit down", level: () => "your level", m3: () => "every ★3 you make",
         mark: () => "when your dearest unit (the most 💰 in it) lands the blow that takes an enemy unit down" };
     // the bottom panel: 👑 your commander (tap: what it does), 🎲 the mode (tap: its rules), 🎯 its challenge (tap: every step)
@@ -975,7 +984,7 @@
             const i = p.board.findIndex(u => u.x === x && u.y === y);
             const isSel = sel && sel.from === "board" && sel.i === i;
             const room = i < 0 && p.board.length < W.fieldMax(p) && W.units(p).length > p.board.length && y === 0; // (room for more: a hint on the front row)
-            cells += `<div class="cell mine${room ? " room" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", true, ["board", i]) : ""}</div>`;
+            cells += `<div class="cell mine${room ? " room" : ""}${i >= 0 && sel && sel.from === "item" ? " eq" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", true, ["board", i]) : ""}</div>`;
         }
         return `<div class="stage"><div class="board plan" id="board">${cells}</div></div>`;
     }
@@ -983,14 +992,14 @@
         const p = me(), open = W.benchSize(p.level), lvAt = (i) => { for (let lv = p.level; lv <= 30; lv++) if (W.benchSize(lv) > i) return lv; return null; };
         return `<div class="bench" id="bench">${p.bench.map((u, i) => { const on = sel && sel.from === "bench" && sel.i === i;
             if (i >= open && !u) { const lv = lvAt(i); return `<div class="slot shut" data-shut="${i}" title="Opens at level ${lv}">🔒<br>Lv ${lv}</div>`; }
-            return `<div class="slot" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "") + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
+            return `<div class="slot${u && sel && sel.from === "item" ? " eq" : ""}" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "") + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
     }
     // 🎒 your bag: equipment won at rest stages, not on anyone yet — tap one, then a unit to put it on
     // (📱 a phone: in the bonuses' row — one line less, a bigger board)
     function itemsHtml(inRow) {
         const p = me(), list = p.items || [];
         if (!list.length || (!inRow && !isWide())) return "";
-        return `<${inRow ? "span" : "div"} class="bag${inRow ? " in-row" : ""}" id="bag">🎒 ${list.map((it, n) => { const I = W.ITEMS[it] || { icon: "?", name: it, desc: "" }; return `<button class="it${sel && sel.from === "item" && sel.n === n ? " sel" : ""}" data-item="${n}" title="${esc(I.name)}: ${esc(I.desc)}">${I.icon}<span class="tn"> ${esc(I.name)}</span></button>`; }).join("")}</${inRow ? "span" : "div"}>`;
+        return `<${inRow ? "span" : "div"} class="bag${inRow ? " in-row" : ""}" id="bag">🎒 ${list.map((it, n) => { const I = W.ITEMS[it] || { icon: "?", name: it, desc: "" }; return `<button class="it${sel && sel.from === "item" && sel.n === n ? " sel" : ""}" data-item="${n}" title="${esc(I.name)}: ${esc(I.desc)}"><span class="ii">${I.icon}</span><span class="tn"> ${esc(I.name)}</span></button>`; }).join("")}</${inRow ? "span" : "div"}>`;
     }
     function unitInfo(u, mine) {
         const c = cat[u.k], m = W.STAR_MULT[u.s], ab = c.ability, A2 = W.ABILITIES[ab.kind];
@@ -1003,7 +1012,7 @@
             if (sel.from === "enemy") { const u = foeBoard()[sel.i]; if (u) return `<div class="info">${unitInfo(u, false)}</div>`; }
             if (sel.from === "item") { const I = W.ITEMS[(p.items || [])[sel.n]]; if (I) return `<div class="info"><div class="grow">${I.icon} <b>${esc(I.name)}</b>: ${esc(I.desc)}<br><b>Now tap one of your units to put it on</b> (one each — tap it again to cancel).</div></div>`; }
             const u = sel.from === "board" ? p.board[sel.i] : sel.from === "bench" ? p.bench[sel.i] : null;
-            if (u) return `<div class="info">${unitInfo(u, true)}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>${sellFor(u) ? `+${sellFor(u)} 💰 back` : "no 💰 back"}</small></button></div>`;
+            if (u) return `<div class="info">${unitInfo(u, true)}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>${sellFor(u) ? `+${sellFor(u)} 💰 back${me().free > 0 && !cat[u.k].dummy ? " · full price" : ""}` : "no 💰 back"}</small></button></div>`;
         }
         const room = W.fieldMax(p) - p.board.length;
         const more = room > 0 && W.units(p).length > p.board.length;
@@ -1013,14 +1022,14 @@
     function factionHave(faction, but) { return new Set(W.units(me()).filter(u => cat[u.k] && cat[u.k].faction === faction && u.k !== but).map(u => u.k)).size; }
     function shopHtml() {
         const p = me(), have = new Set(W.units(p).map(u => u.k));
-        return `<div class="shop${p.locked ? " locked" : ""}" id="shop" style="--n:${Math.max(4, p.shop.length)}">${p.shop.map((k, i) => {
+        return `<div class="shop" id="shop" style="--n:${Math.max(4, p.shop.length)}">${p.shop.map((k, i) => {
             if (!k) return `<div class="card empty"></div>`;
             const c = cat[k], n = factionHave(c.faction, k), T = W.TRAITS[c.faction], next = T ? T.steps.find(s => s > n) : null;
             // on its picture: both its roles (🧑🗡️ — a Human Brawler); under its name: its faction (green, with your count towards the next bonus)
             const fl = `<span class="fl${n ? " got" : ""}" title="${esc(c.faction)}${n ? ` — you have ${n}` : ""}">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}${n ? ` ${n + 1}${next ? "/" + next : ""}` : ""}</span>`;
-            return `<button class="card${have.has(k) ? " have" : ""}${p.gold < c.cost ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><span class="inf" data-info="${i}" role="button" aria-label="About the ${esc(c.name)}">ⓘ</span><img src="${img(k)}" alt="" loading="lazy"><span class="co">${c.cost}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span><span class="nm">${esc(c.name)}</span>${fl}</button>`;
+            return `<button class="card${have.has(k) ? " have" : ""}${p.gold < priceNow(c) ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><span class="inf" data-info="${i}" role="button" aria-label="About the ${esc(c.name)}">ⓘ</span><img src="${img(k)}" alt="" loading="lazy"><span class="co${priceNow(c) ? "" : " free"}">${priceTxt(c)}</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span><span class="nm">${esc(c.name)}</span>${fl}</button>`;
         }).join("")}</div>
-        <div class="acts"><button class="lock${p.locked ? " on" : ""}" data-do="lock" aria-pressed="${p.locked}" aria-label="${p.locked ? "Unlock the shop" : "Lock the shop: keep it for the next round"}" title="${p.locked ? "Locked: this shop stays for the next round" : "Lock: keep this shop for the next round"}">${p.locked ? "🔒" : "🔓"}</button><button data-do="reroll" id="rerollBtn"${!(p.free > 0) && p.gold < W.ECON.reroll ? " disabled" : ""}>🔄 Refresh<small>${p.free > 0 ? `Free${p.free > 1 ? ` ×${p.free}` : ""}` : `${W.ECON.reroll} 💰`}</small></button><button data-do="xp" id="xpBtn"${p.gold < W.xpCost(p.cmd) || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>${W.xpCost(p.cmd)} 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
+        <div class="acts"><button data-do="xp" id="xpBtn"${p.gold < W.xpCost(p.cmd) || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>${W.xpCost(p.cmd)} 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
     }
     const PLAN_PARTS = ["top", "players", "vs", "board", "traits", "bench", "items", "info", "shop", "mbar"];
     let partWas = {};
@@ -1344,7 +1353,7 @@
         const bonus = (Tr, key) => Tr ? `<p><b>${Tr.icon} ${esc(Tr.name)}</b> team bonus${match && have[key] ? ` (you have ${have[key].n})` : ""}: ${Tr.steps.map((n, j) => `<b>${n}</b>: ${esc(Tr.desc(Tr.vals[j]))}`).join(" · ")}</p>` : "";
         return `<button class="cx-back" data-cxback>← All troops</button>
             <div class="cx-unit"><div class="cx-model" id="cxModel">${can3d() ? "" : unitHtml({ k, s: 1 })}</div>
-            <div><h3 id="cxName">${esc(c.name)}</h3><p>${esc(RARITY[c.rarity] || c.rarity)} · ${c.cost}💰<br>${FACTION_ICON[c.faction] || ""} ${esc(c.faction)} · ${roleText(c)}<br><small>${esc(roleHow(c))}</small></p>${can3d() ? "<p><small>Drag it to turn it.</small></p>" : ""}</div></div>
+            <div><h3 id="cxName">${esc(c.name)}</h3><p>${esc(RARITY[c.rarity] || c.rarity)} · ${W.priceOf(c)}💰<br>${FACTION_ICON[c.faction] || ""} ${esc(c.faction)} · ${roleText(c)}<br><small>${esc(roleHow(c))}</small></p>${can3d() ? "<p><small>Drag it to turn it.</small></p>" : ""}</div></div>
             <table class="cx-stats" id="cxStats"><tr><th></th><th>❤️ HP</th><th>⚔️ Attack</th><th>Copies</th><th>Sells for</th></tr>${[1, 2, 3].map(n => `<tr><td>${"★".repeat(n)}</td><td>${Math.round(c.hp * W.STAR_MULT[n])}</td><td>${Math.round(c.atk * W.STAR_MULT[n])}</td><td>${W.copiesOf(n, match ? W.mergeNeed(me().cmd) : 3)}</td><td>${W.sellValue(cat, { k, s: n }, null, match ? W.mergeNeed(me().cmd) : 3)}💰</td></tr>`).join("")}</table>
             <p>🛡️ Defense <b>${c.def}</b> (takes ${Math.round(10000 / (100 + c.def))}% of each blow) · 🎯 Reach <b>${c.range === 1 ? "1 square" : c.range + " squares"}</b> · ⏱ <b>${c.aspd}</b> attacks a second${c.splash ? " · 💥 <b>Splash</b>: its attacks hit enemies next to its target for half" : ""}</p>
             <p>${A2.icon} <b>${esc(ab.name)}</b> — every ${ab.cd} s (the first a quarter of the way in): ${esc(A2.desc)}${ab.own ? "" : " <small>(its own isn't a fighting ability, so it has one that fits it)</small>"}</p>
@@ -1362,7 +1371,7 @@
             const list = all.filter(c => cx.f === "all" || c.faction === cx.f || roleOf(c) === cx.f);
             body = `<div class="cx-filters">${CX_FILTERS.map(([k, l]) => `<button class="cx-f${cx.f === k ? " on" : ""}" data-cxf="${k}">${l}</button>`).join("")}</div>
                 <p><small>${list.length} unit${list.length === 1 ? "" : "s"} — tap one for its 3D model and every number.</small></p>
-                <div class="cx-grid" id="cxGrid">${list.map(c => `<button class="card" style="--c:var(--${c.rarity})" data-cxu="${esc(c.key)}"><img src="${img(c.key)}" alt="" loading="lazy"><span class="co">${c.cost}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span><span class="nm">${esc(c.name)}</span><span class="fl">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}</span></button>`).join("")}</div>`;
+                <div class="cx-grid" id="cxGrid">${list.map(c => `<button class="card" style="--c:var(--${c.rarity})" data-cxu="${esc(c.key)}"><img src="${img(c.key)}" alt="" loading="lazy"><span class="co">${W.priceOf(c)}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span><span class="nm">${esc(c.name)}</span><span class="fl">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}</span></button>`).join("")}</div>`;
         } else if (cx.tab === "bonuses") {
             const have = match ? W.traitsOf(me().board.map(u => cat[u.k]), W.cmdTrait(me().cmd)) : {};
             body = `<p><small>Units on your board of the same faction or class give a bonus — each different unit counts once. ${match ? "✅: you have it now." : ""}</small></p>` + Object.entries(W.TRAITS).map(([k, T]) => {
@@ -1397,14 +1406,13 @@
         const book = (cx, label) => `<button class="hp-link" data-cx="${cx}">📖 ${label} ›</button>`;
         const trRow = (k) => { const T = W.TRAITS[k]; return `<div class="hp-tr"><span class="hi">${T.icon}</span><div><b>${T.name} <i>(${T.steps.join(" / ")})</i></b><small>${W.CLASS_HOW[k] ? `${esc(W.CLASS_HOW[k])} · ` : ""}${esc(T.desc(T.vals.join(" / ")))}</small></div></div>`; };
         const panel = (k, html, id) => `<div class="hp-panel${helpTab === k ? " on" : ""}" data-hp="${k}"${id ? ` id="${id}"` : ""}>${html}</div>`;
-        const steps = [["🛒", "Buy", "a unit costs 1–5 💰"], ["✨", "Merge", "3 alike → ★ higher"], ["🧩", "Place", "on your half"], ["⚔️", "Fight", "it plays itself"]];
+        const steps = [["🛒", "Buy", "a unit costs 2–5 💰"], ["✨", "Merge", "3 alike → ★ higher"], ["🧩", "Place", "on your half"], ["⚔️", "Fight", "it plays itself"]];
         const basics = `<div class="hp-steps">${steps.map(([i, t, s], n) => `<div class="hp-step"><span class="n">${n + 1}</span><span class="hi">${i}</span><b>${t}</b><small>${s}</small></div>`).join("")}</div>
             ${tile("❤️", "You and 3 rivals — your 👑 commander sets your ❤️", `${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => a - b)[0]}–${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => b - a)[0]} ❤️. Lose a fight and you lose 1 ❤️ for each of their units still standing (a summon counts too). Last one standing wins.`)}
-            ${tile("💰", "Gold every round", "💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), more on a streak. 🔄 Refresh 2 💰 · ⬆️ XP 4 💰 — more room on the board, rarer units.")}
-            ${tile("🛒", "The shop changes with every buy", `${W.shopSize(1)} cards, and ${W.benchSize(1)} bench slots, at first — one more of each every 2 levels (up to ${W.SHOP} and ${W.BENCH}). A unit sells for 1 💰 less than it cost you.`)}
+            ${tile("💰", "Gold every round", "💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), more on a streak. Nothing costs under 2 💰. ⬆️ XP 4 💰 — more room on the board, rarer units.")}
+            ${tile("🛒", "The shop changes with every buy", `${W.shopSize(1)} cards, and ${W.benchSize(1)} bench slots, at first — one more of each every 2 levels (up to ${W.SHOP} and ${W.BENCH}). A unit sells for 1 💰 less than it cost you — buy and sell to see new units.`)}
             ${tile("👀", "Your next rival is on top", "Put 🛡️ Guardians where the blows land; keep 🏹 Marksmen and ✨ Casters out of reach.")}
-            ${tile("✋", "Moving units", "Tap a unit, then a square — or drag it. ✕ or drag it onto the shop: gone, with its 💰 back. 👥 2/3 = on the board / how many you can.")}
-            ${tile("🔒", "Lock the shop", "It stays for next round — the gaps you bought are filled with new cards.")}
+            ${tile("✋", "Moving units", "Tap a unit, then a square — or drag it. ✕ or drag it onto the shop: sold, for 1 💰 less than it cost. 👥 2/3 = on the board / how many you can.")}
             ${tile("🏕️", "Rest stages — round 3, 7, 11…", `No rival: fight a bot camp, no ❤️ lost. Then 🎁 pick a reward (1 of 3 if you win, 1 of 2 if not): 🎒 equipment, a unit, 👥 room for one more (up to +${W.EXTRA_MAX}), 💰 or ⬆️ XP.`)}
             ${tile("🎯", "Your commander's challenge", "Each 👑 commander has its own — 🧑 Rowan: Humans' kills, 🔥 Pyra: fireball hits, 🛡️ Hild: damage blocked… 3 steps: every step, 🎁 pick 1 of 3 rewards. Tap 🎯 at the bottom.")}
             ${tile("🎒", "Equipment", "Tap it in your bag, then one of your units — one each.", book("items", `All ${W.ITEM_KEYS.length} pieces`))}
@@ -1451,17 +1459,17 @@
         const p = me(), k = p.shop[i]; if (!k) return;
         const c = cat[k], n = factionHave(c.faction, k), T = W.TRAITS[c.faction], A = W.TRAITS[roleOf(c)], ab = c.ability, A2 = W.ABILITIES[ab.kind];
         const bonus = (Tr, have) => Tr ? `<p><b>${Tr.icon} ${esc(Tr.name)}</b> team bonus — ${Tr.steps.map((s, j) => `${have + 1 >= s ? "✅" : "⬜"} ${s}: ${esc(Tr.desc(Tr.vals[j]))}`).join("<br>")}<br><small>${have ? `You have ${have} other ${have === 1 ? "unit" : "units"} of it — this makes ${have + 1}.` : "You don't have any of these yet."} (On the board, each different unit counts once.)</small></p>` : "";
-        $("sheet").innerHTML = `<h2>${esc(c.name)} · ${c.cost}💰</h2><div class="mini">${unitHtml({ k, s: 1 })}</div>
+        $("sheet").innerHTML = `<h2>${esc(c.name)} · ${priceTxt(c)}</h2><div class="mini">${unitHtml({ k, s: 1 })}</div>
             <p>${FACTION_ICON[c.faction] || ""} <b>${esc(c.faction)}</b> · ${roleText(c)} · ❤️ ${c.hp} ⚔️ ${c.atk}<br><small>${esc(roleHow(c))}</small><br>${A2.icon} <b>${esc(ab.name)}</b> (every ${ab.cd} s): ${esc(A2.desc)}${c.talent ? `<br>⭐ <b>${esc(c.talent.name)}</b>: ${esc(W.TALENTS[c.talent.kind](c.talent.val))}` : ""}</p>
             ${bonus(T, n)}${A ? bonus(A, new Set(W.units(p).filter(u => cat[u.k] && roleOf(cat[u.k]) === roleOf(c) && u.k !== k).map(u => u.k)).size) : ""}
-            <button class="big main" style="width:100%;margin-top:10px" data-buyinfo="${i}"${p.gold < c.cost || mode !== "plan" ? " disabled" : ""}>${p.gold < c.cost ? `Not enough gold (${p.gold}💰)` : `Buy · ${c.cost}💰`}</button>
+            <button class="big main" style="width:100%;margin-top:10px" data-buyinfo="${i}"${p.gold < priceNow(c) || mode !== "plan" ? " disabled" : ""}>${p.gold < priceNow(c) ? `Not enough gold (${p.gold}💰)` : `Buy · ${priceTxt(c)}`}</button>
             <button class="big" style="width:100%;margin-top:8px" data-do="close">Close</button>`;
         $("sheetBg").hidden = false;
     }
     // 🎁 a rest stage's reward: its cards — tap one to take it
     function offerLabel(o) {
         if (o.t === "item") { const I = W.ITEMS[o.it]; return { art: `<span class="big">${I.icon}</span>`, name: I.name, sub: `🎒 Equipment: ${I.desc}` }; }
-        if (o.t === "unit") { const c = cat[o.k]; return { art: `<img src="${img(o.k)}" alt="">`, name: c.name, sub: `${c.type === "hero" ? "A hero" : "A troop"} · ${c.cost}💰 · ${FACTION_ICON[c.faction] || ""}${esc(c.faction)} · ${roleText(c)} — to your bench` }; }
+        if (o.t === "unit") { const c = cat[o.k]; return { art: `<img src="${img(o.k)}" alt="">`, name: c.name, sub: `${c.type === "hero" ? "A hero" : "A troop"} · ${W.priceOf(c)}💰 · ${FACTION_ICON[c.faction] || ""}${esc(c.faction)} · ${roleText(c)} — to your bench` }; }
         if (o.t === "slot") return { art: `<span class="big">👥</span>`, name: "One more on the board", sub: `Field one more unit than your level (up to +${W.EXTRA_MAX})` };
         if (o.t === "gold") return { art: `<span class="big">💰</span>`, name: `+${o.n} gold`, sub: "Straight away" };
         if (o.t === "next") return { art: `<span class="big">💰</span>`, name: `+${o.n} gold next round`, sub: "Paid as the next round starts" };
@@ -1533,8 +1541,6 @@
             if (d === "board") return boardSheet();
             if (d === "codex") return codexSheet({ unit: null });
             if (d === "speed") { fightSpeed = fightSpeed === 2 ? 1 : 2; try { localStorage.setItem("wbFightSpeed", String(fightSpeed)); } catch (e) { } if (view3d) view3d.setSpeed(fightSpeed * (view3d._ot ? OT_FAST : 1)); b.textContent = fightSpeed === 2 ? "⏩ 2×" : "▶️ 1×"; return; }
-            if (d === "reroll") return act({ t: "reroll" });
-            if (d === "lock") { if (act({ t: "lock" })) toast(me().locked ? "🔒 Shop locked — it stays for the next round (what you buy is filled again)" : "🔓 Unlocked — a new shop next round"); return; }
             if (d === "offer") return offerSheet();
             if (d === "unequip" && sel && (sel.from === "board" || sel.from === "bench")) { const it = (sel.from === "board" ? me().board : me().bench)[sel.i].it; if (act({ t: "unequip", from: sel.from, i: sel.i })) toast(`🎒 ${W.ITEMS[it] ? W.ITEMS[it].icon + " " + W.ITEMS[it].name : "It"} back in your bag`); return; }
             if (d === "xp") return act({ t: "xp" });

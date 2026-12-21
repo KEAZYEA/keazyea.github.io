@@ -58,7 +58,7 @@ describe("⚔️ Warband's shop: a unit's faction before you buy it (warband.htm
         assert.ok(tap.indexOf("shopSheet(") < tap.indexOf('act({ t: "buy"'), "ⓘ is checked before the card's buy");
         const ss = between(wb, "function shopSheet(i) {", "function traitSheet");
         assert.match(ss, /team bonus — \$\{Tr\.steps\.map/, "its faction's team bonus, step by step");
-        assert.match(ss, /data-buyinfo="\$\{i\}"\$\{p\.gold < c\.cost \|\| mode !== "plan" \? " disabled" : ""\}/, "and a Buy you can't press without the gold");
+        assert.match(ss, /data-buyinfo="\$\{i\}"\$\{p\.gold < priceNow\(c\) \|\| mode !== "plan" \? " disabled" : ""\}/, "and a Buy you can't press without the gold (its price now: 🎁 Free Pick's first is free)");
         assert.match(wb, /const bi = el\.closest\("\[data-buyinfo\]"\); if \(bi\) \{ if \(bi\.disabled\) return; closeSheet\(\); return act\(\{ t: "buy", i: \+bi\.dataset\.buyinfo \}\); \}/);
         assert.match(wb, /function factionHave\(faction, but\) \{ return new Set\(W\.units\(me\(\)\)\.filter\(u => cat\[u\.k\] && cat\[u\.k\]\.faction === faction && u\.k !== but\)\.map\(u => u\.k\)\)\.size; \}/, "different units count once");
     });
