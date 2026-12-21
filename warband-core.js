@@ -67,11 +67,11 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 9; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds)
+    const BUILD = 10; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds; 10: ⬆️ Level up (was ⬆️ XP) — straight to the next level, cheaper every round)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
-    const PLAYERS = 4, START_HP = 12, BENCH = 8, SHOP = 7, MAX_LEVEL = 9, MAX_ROUNDS = 30, START_LEVEL = 3, START_GOLD = 10;
+    const PLAYERS = 4, START_HP = 20, BENCH = 8, SHOP = 7, MAX_LEVEL = 9, MAX_ROUNDS = 30, START_LEVEL = 3, START_GOLD = 10;
     const shopSize = (level) => Math.min(SHOP, 4 + Math.floor((Math.max(1, level) - 1) / 2));
     const benchSize = (level) => Math.min(BENCH, 4 + Math.floor((Math.max(1, level) - 1) / 2));
     const COLS = 7, ROWS = 4; // your half of the board (the fight's board is 8 × 7)
@@ -81,10 +81,14 @@
     const MIN_PRICE = 2, priceOf = (c) => Math.max(MIN_PRICE, c.cost);
     const POOL = { 1: 29, 2: 22, 3: 18, 4: 12, 5: 10 }; // copies of each unit, shared by everyone in the match
     // the shop's chance of each cost (1–5), in %, by your level
+    // (BUILD 10: flatter — every tier comes sooner, so ★ epics, legendaries and mythics can be made too, not mostly commons)
     const ODDS = {
-        1: [100, 0, 0, 0, 0], 2: [100, 0, 0, 0, 0], 3: [75, 25, 0, 0, 0], 4: [55, 30, 15, 0, 0], 5: [45, 33, 20, 2, 0],
-        6: [30, 40, 25, 5, 0], 7: [19, 30, 35, 15, 1], 8: [18, 25, 32, 22, 3], 9: [10, 20, 25, 35, 10]
+        1: [100, 0, 0, 0, 0], 2: [100, 0, 0, 0, 0], 3: [45, 35, 20, 0, 0], 4: [35, 30, 25, 10, 0], 5: [25, 28, 27, 15, 5],
+        6: [20, 22, 28, 20, 10], 7: [15, 20, 27, 25, 13], 8: [12, 16, 25, 30, 17], 9: [10, 12, 23, 32, 23]
     };
+    /* 🔁 OWN_LEAN in 100 shop cards are another copy of a unit you have (of the tier the card rolled, if you have one): with
+       20+ epics and legendaries, three of the same one would hardly ever come — this is what lets them reach ★2 and ★3 */
+    const OWN_LEAN = 40;
     const XP_TO_NEXT = { 1: 2, 2: 2, 3: 4, 4: 8, 5: 14, 6: 22, 7: 32, 8: 44 };
     const ECON = { base: 6, interestPer: 10, interestMax: 5, xpCost: 4, xpBuy: 4, xpPerRound: 4, streak: [[5, 3], [4, 2], [2, 1]] };
     const STAR_MULT = { 1: 1, 2: 1.8, 3: 3.24 };
@@ -94,7 +98,7 @@
     const MODES = {
         fair: { icon: "🎁", name: "Free Pick", desc: "the first unit you buy every round is free" },
         bounty: { icon: "✨", name: "Merge Bounty", desc: "every merge pays: +1 💰 for a ★2, +3 💰 for a ★3" },
-        armory: { icon: "🎒", name: "Armory", desc: "a piece of equipment in your bag every round" },
+        armory: { icon: "🎒", name: "Armory", desc: "a piece of equipment in your bag every round — up to one for each unit you can field" },
         dummies: { icon: "🎯", name: "Training Dummies", desc: "in rounds 2, 4, 6, 8 and 10, a free training dummy on your bench — a tough defender with 2 random team bonuses, a faction and a class (like 🧑 Human + 🥷 Assassin): on the board it counts as one more of each, and one dummy takes no spot (at 4/4: 4 units and a dummy). It sells for nothing" },
         mist: { icon: "☠️", name: "Toxic Mist", desc: "after 15 seconds a fight's mist hurts every unit, more and more" },
         stand: { icon: "🔥", name: "Last Stand", desc: "the last unit standing on a side gets +60% attack, attacks faster and heals 30%" },
@@ -107,6 +111,8 @@
     const isRest = (round) => round >= 3 && (round - 3) % 4 === 0;
     const EXTRA_MAX = 2; // 👥 at most 2 more units on the board than your level, from rest-stage rewards
     const fieldMax = (p) => p.level + (p.extra || 0) + (p.cmd && COMMANDERS[p.cmd.k] && COMMANDERS[p.cmd.k].perk === "tile" ? 1 : 0); // (🏰 Gerrit: one more)
+    // 🎒 your equipment: in your bag and worn (on the board or the bench)
+    const gearCount = (p) => (p.items || []).length + [...(p.board || []), ...(p.bench || [])].filter(u => u && u.it).length;
     /* 👥 the spots a board takes: one a unit — but one 🎯 training dummy is free (at 4/4: 4 units and a dummy); a 2nd dummy takes a spot */
     const FREE_DUMMIES = 1;
     const boardUsed = (cat, board) => { let d = 0, n = 0; for (const u of board) { if (cat[u.k] && cat[u.k].dummy) d++; else n++; } return n + Math.max(0, d - FREE_DUMMIES); };
@@ -194,38 +200,38 @@
        medals (CMD_COST[level - 1]: to go from that level to the next). The bots have one too — of their style. */
     const CMD_MAX = 10;
     const COMMANDERS = {
-        rowan: { icon: "🧑", name: "Captain Rowan", trait: "Human", perk: "gold", hp: 12, title: "War Chest", vals: [2, 3, 3, 4, 4, 5, 5, 6, 7, 8], text: (v) => `start the match with +${v} 💰` },
-        elowen: { icon: "🏹", name: "Ranger Elowen", trait: "Marksman", perk: "haste", hp: 11, title: "Keen Eye", vals: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14], text: (v) => `your units attack ${v}% faster` },
-        veyla: { icon: "🧙", name: "Archmage Veyla", trait: "Mage", perk: "xp", hp: 10, title: "Insight", vals: [1, 1, 1, 1, 2, 2, 2, 2, 3, 3], text: (v) => `+${v} XP every 3rd round` },
-        brannoc: { icon: "🛡️", name: "Lord Brannoc", trait: "Guardian", perk: "shield", hp: 14, title: "Iron Line", vals: [5, 6, 7, 8, 9, 10, 11, 12, 13, 15], text: (v) => `your units start each fight with a shield of ${v}% of their HP` },
-        kazrek: { icon: "😈", name: "Warlord Kazrek", trait: "Demon", perk: "atk", hp: 11, title: "Bloodlust", vals: [5, 6, 7, 8, 9, 10, 10, 11, 12, 13], text: (v) => `your units: +${v}% attack` },
-        abbess: { icon: "💀", name: "The Pale Abbess", trait: "Undead", perk: "ward", hp: 10, title: "Deathless", vals: [1, 1, 1, 1, 1, 1, 2, 2, 2, 2], text: (v) => `a lost fight costs ${v} less ❤️ (at least 1)` },
-        ilun: { icon: "🌟", name: "Seraph Ilun", trait: "Elevate", perk: "hp", hp: 13, title: "Blessing", vals: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], text: (v) => `your units: +${v}% HP` },
-        brakka: { icon: "🗡️", name: "Brakka the Unbroken", trait: "Brawler", perk: "spoils", hp: 13, title: "Spoils of War", vals: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2], text: (v) => `on a win streak (2 or more), every round pays +${v} 💰 more` },
-        nyx: { icon: "🥷", name: "Nyx Shadowstep", trait: "Assassin", perk: "ambush", hp: 10, title: "Ambush", vals: [8, 9, 10, 11, 12, 13, 14, 16, 18, 20], text: (v) => `your units hit ${v}% harder in a fight's first 3 seconds` },
-        sefa: { icon: "✨", name: "Oracle Sefa", trait: "Caster", perk: "reroll", hp: 11, title: "Foresight", vals: [1, 1, 1, 1, 1, 1, 1, 1, 2, 2], text: (v) => `every round, your first ${v === 1 ? "sale gives" : `${v} sales give`} back the full price` },
-        thessaly: { icon: "💚", name: "Mother Thessaly", trait: "Support", perk: "mend", hp: 12, title: "Mending", vals: [1, 1.1, 1.2, 1.35, 1.5, 1.65, 1.8, 2, 2.2, 2.4], text: (v) => `your units heal ${v}% of their HP every second` },
+        rowan: { icon: "🧑", name: "Captain Rowan", trait: "Human", perk: "gold", hp: 20, title: "War Chest", vals: [2, 3, 3, 4, 4, 5, 5, 6, 7, 8], text: (v) => `start the match with +${v} 💰` },
+        elowen: { icon: "🏹", name: "Ranger Elowen", trait: "Marksman", perk: "haste", hp: 18, title: "Keen Eye", vals: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14], text: (v) => `your units attack ${v}% faster` },
+        veyla: { icon: "🧙", name: "Archmage Veyla", trait: "Mage", perk: "xp", hp: 17, title: "Insight", vals: [1, 1, 1, 1, 2, 2, 2, 2, 3, 3], text: (v) => `+${v} XP every 3rd round` },
+        brannoc: { icon: "🛡️", name: "Lord Brannoc", trait: "Guardian", perk: "shield", hp: 23, title: "Iron Line", vals: [5, 6, 7, 8, 9, 10, 11, 12, 13, 15], text: (v) => `your units start each fight with a shield of ${v}% of their HP` },
+        kazrek: { icon: "😈", name: "Warlord Kazrek", trait: "Demon", perk: "atk", hp: 18, title: "Bloodlust", vals: [5, 6, 7, 8, 9, 10, 10, 11, 12, 13], text: (v) => `your units: +${v}% attack` },
+        abbess: { icon: "💀", name: "The Pale Abbess", trait: "Undead", perk: "ward", hp: 17, title: "Deathless", vals: [1, 1, 1, 1, 1, 1, 2, 2, 2, 2], text: (v) => `a lost fight costs ${v} less ❤️ (at least 1)` },
+        ilun: { icon: "🌟", name: "Seraph Ilun", trait: "Elevate", perk: "hp", hp: 22, title: "Blessing", vals: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15], text: (v) => `your units: +${v}% HP` },
+        brakka: { icon: "🗡️", name: "Brakka the Unbroken", trait: "Brawler", perk: "spoils", hp: 22, title: "Spoils of War", vals: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2], text: (v) => `on a win streak (2 or more), every round pays +${v} 💰 more` },
+        nyx: { icon: "🥷", name: "Nyx Shadowstep", trait: "Assassin", perk: "ambush", hp: 17, title: "Ambush", vals: [8, 9, 10, 11, 12, 13, 14, 16, 18, 20], text: (v) => `your units hit ${v}% harder in a fight's first 3 seconds` },
+        sefa: { icon: "✨", name: "Oracle Sefa", trait: "Caster", perk: "reroll", hp: 18, title: "Foresight", vals: [1, 1, 1, 1, 1, 1, 1, 1, 2, 2], text: (v) => `every round, your first ${v === 1 ? "sale gives" : `${v} sales give`} back the full price` },
+        thessaly: { icon: "💚", name: "Mother Thessaly", trait: "Support", perk: "mend", hp: 20, title: "Mending", vals: [1, 1.1, 1.2, 1.35, 1.5, 1.65, 1.8, 2, 2.2, 2.4], text: (v) => `your units heal ${v}% of their HP every second` },
         // ⚔️ fight powers (no +1: the power's the thing) — they act from the edge of the board as the fight goes
-        pyra: { icon: "🔥", name: "Pyra the Flamecaller", trait: null, type: "fight", perk: "fireball", hp: 12, title: "Fireball", vals: [13, 14, 15, 16, 17, 18, 19, 20, 22, 24], text: (v) => `every 6 s, a fireball on the 2×2 squares with the most enemies: ${v}% of their HP` },
-        hild: { icon: "🛡️", name: "Warden Hild", trait: null, type: "fight", perk: "aegis", hp: 12, title: "Aegis", vals: [15, 17, 19, 21, 23, 25, 26, 27, 28, 30], text: (v) => `every 5 s, your most-hurt unit gets a shield of ${v}% of its HP` },
-        maelis: { icon: "💖", name: "Sister Maelis", trait: null, type: "fight", perk: "mercy", hp: 11, title: "Mercy", vals: [17, 18, 19, 20, 22, 23, 24, 26, 28, 30], text: (v) => `every 4 s, your most-hurt unit is healed ${v}% of its HP` },
-        morth: { icon: "💀", name: "Gravecaller Morth", trait: null, type: "fight", perk: "raise", hp: 10, title: "Raise the Fallen", vals: [40, 43, 45, 48, 50, 53, 55, 58, 61, 65], text: (v) => `your 1st and 3rd units to fall rise again as skeletons, with ${v}% of their HP and attack` },
-        orin: { icon: "🐺", name: "Beastmaster Orin", trait: null, type: "fight", perk: "wolves", hp: 11, title: "The Pack", vals: [20, 21, 22, 23, 24, 25, 26, 27, 28, 30], text: (v) => `2 wolves join your front line as a fight starts, each with ${v}% of your strongest unit's HP and attack` },
-        zeph: { icon: "⚡", name: "Stormcaller Zeph", trait: null, type: "fight", perk: "storm", hp: 11, title: "Chain Lightning", vals: [13, 14, 15, 16, 17, 18, 19, 21, 23, 25], text: (v) => `every 7 s, lightning jumps between 3 enemies: ${v}% of their HP each` },
-        isra: { icon: "❄️", name: "Frost Queen Isra", trait: null, type: "fight", perk: "frost", hp: 11, title: "Deep Freeze", vals: [15, 16, 16, 17, 17, 18, 18, 19, 19, 20], text: (v) => `at 3 s, the 3 enemies nearest your units freeze for ${v / 10} s` },
-        pell: { icon: "🧲", name: "Magus Pell", trait: null, type: "fight", perk: "pull", hp: 11, title: "Grasp", vals: [18, 20, 21, 23, 24, 26, 27, 29, 31, 33], text: (v) => `every 8 s, pulls the enemy farthest back into your lines: ${v}% of its HP, and stunned for ${v / 10} s` },
-        cass: { icon: "🎺", name: "Herald Cass", trait: null, type: "fight", perk: "warcry", hp: 12, title: "War Cry", vals: [20, 22, 24, 26, 28, 30, 32, 34, 37, 40], text: (v) => `every 8 s, a war cry: your units hit ${v}% harder for 3 s` },
+        pyra: { icon: "🔥", name: "Pyra the Flamecaller", trait: null, type: "fight", perk: "fireball", hp: 20, title: "Fireball", vals: [13, 14, 15, 16, 17, 18, 19, 20, 22, 24], text: (v) => `every 6 s, a fireball on the 2×2 squares with the most enemies: ${v}% of their HP` },
+        hild: { icon: "🛡️", name: "Warden Hild", trait: null, type: "fight", perk: "aegis", hp: 20, title: "Aegis", vals: [15, 17, 19, 21, 23, 25, 26, 27, 28, 30], text: (v) => `every 5 s, your most-hurt unit gets a shield of ${v}% of its HP` },
+        maelis: { icon: "💖", name: "Sister Maelis", trait: null, type: "fight", perk: "mercy", hp: 18, title: "Mercy", vals: [17, 18, 19, 20, 22, 23, 24, 26, 28, 30], text: (v) => `every 4 s, your most-hurt unit is healed ${v}% of its HP` },
+        morth: { icon: "💀", name: "Gravecaller Morth", trait: null, type: "fight", perk: "raise", hp: 17, title: "Raise the Fallen", vals: [40, 43, 45, 48, 50, 53, 55, 58, 61, 65], text: (v) => `your 1st and 3rd units to fall rise again as skeletons, with ${v}% of their HP and attack` },
+        orin: { icon: "🐺", name: "Beastmaster Orin", trait: null, type: "fight", perk: "wolves", hp: 18, title: "The Pack", vals: [20, 21, 22, 23, 24, 25, 26, 27, 28, 30], text: (v) => `2 wolves join your front line as a fight starts, each with ${v}% of your strongest unit's HP and attack` },
+        zeph: { icon: "⚡", name: "Stormcaller Zeph", trait: null, type: "fight", perk: "storm", hp: 18, title: "Chain Lightning", vals: [13, 14, 15, 16, 17, 18, 19, 21, 23, 25], text: (v) => `every 7 s, lightning jumps between 3 enemies: ${v}% of their HP each` },
+        isra: { icon: "❄️", name: "Frost Queen Isra", trait: null, type: "fight", perk: "frost", hp: 18, title: "Deep Freeze", vals: [15, 16, 16, 17, 17, 18, 18, 19, 19, 20], text: (v) => `at 3 s, the 3 enemies nearest your units freeze for ${v / 10} s` },
+        pell: { icon: "🧲", name: "Magus Pell", trait: null, type: "fight", perk: "pull", hp: 18, title: "Grasp", vals: [18, 20, 21, 23, 24, 26, 27, 29, 31, 33], text: (v) => `every 8 s, pulls the enemy farthest back into your lines: ${v}% of its HP, and stunned for ${v / 10} s` },
+        cass: { icon: "🎺", name: "Herald Cass", trait: null, type: "fight", perk: "warcry", hp: 20, title: "War Cry", vals: [20, 22, 24, 26, 28, 30, 32, 34, 37, 40], text: (v) => `every 8 s, a war cry: your units hit ${v}% harder for 3 s` },
         // 💰 shop and gold
-        tobb: { icon: "🪙", name: "Merchant Tobb", trait: null, type: "shop", perk: "mergegold", hp: 12, title: "Good Trade", vals: [2, 2, 2, 3, 3, 3, 4, 4, 4, 5], text: (v) => `every merge pays you: +1 💰 for a ★2, +${v} 💰 for a ★3` },
-        wick: { icon: "🎲", name: "Lucky Wick", trait: null, type: "shop", perk: "freeroll", hp: 11, title: "Lucky Draw", vals: [1, 1, 1, 1, 2, 2, 2, 2, 2, 3], text: (v) => `every round, your first ${v === 1 ? "sale gives" : `${v} sales give`} back the full price` },
-        oswin: { icon: "🏦", name: "Banker Oswin", trait: null, type: "shop", perk: "interest", hp: 13, title: "Compound Interest", vals: [5, 6, 6, 7, 7, 8, 8, 9, 9, 10], text: (v) => `+1 💰 every round, and interest on every 5 💰 you keep (not every 10), up to +${v}` },
-        bess: { icon: "🎁", name: "Recruiter Bess", trait: null, type: "shop", perk: "recruit", hp: 14, title: "Fresh Recruits", vals: [3, 3, 3, 3, 3, 3, 4, 4, 4, 4], text: (v) => `every round, a free unit costing up to ${v} 💰 on your bench (if there's room)` },
-        durra: { icon: "🔨", name: "Smith Durra", trait: null, type: "shop", perk: "forge", hp: 13, title: "The Forge", vals: [2, 2, 2, 2, 2, 3, 3, 3, 3, 4], text: (v) => `start with ${v === 1 ? "a piece" : `${v} pieces`} of 🎒 equipment, and another every 3rd round` },
-        amsel: { icon: "📚", name: "Tutor Amsel", trait: null, type: "shop", perk: "tutor", hp: 13, title: "Quick Study", vals: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3], text: (v) => `⬆️ XP costs ${v} 💰 less, and +2 XP every round` },
+        tobb: { icon: "🪙", name: "Merchant Tobb", trait: null, type: "shop", perk: "mergegold", hp: 20, title: "Good Trade", vals: [2, 2, 2, 3, 3, 3, 4, 4, 4, 5], text: (v) => `every merge pays you: +1 💰 for a ★2, +${v} 💰 for a ★3` },
+        wick: { icon: "🎲", name: "Lucky Wick", trait: null, type: "shop", perk: "freeroll", hp: 18, title: "Lucky Draw", vals: [1, 1, 1, 1, 2, 2, 2, 2, 2, 3], text: (v) => `every round, your first ${v === 1 ? "sale gives" : `${v} sales give`} back the full price` },
+        oswin: { icon: "🏦", name: "Banker Oswin", trait: null, type: "shop", perk: "interest", hp: 22, title: "Compound Interest", vals: [5, 6, 6, 7, 7, 8, 8, 9, 9, 10], text: (v) => `+1 💰 every round, and interest on every 5 💰 you keep (not every 10), up to +${v}` },
+        bess: { icon: "🎁", name: "Recruiter Bess", trait: null, type: "shop", perk: "recruit", hp: 23, title: "Fresh Recruits", vals: [3, 3, 3, 3, 3, 3, 4, 4, 4, 4], text: (v) => `every round, a free unit costing up to ${v} 💰 on your bench (if there's room)` },
+        durra: { icon: "🔨", name: "Smith Durra", trait: null, type: "shop", perk: "forge", hp: 22, title: "The Forge", vals: [2, 2, 2, 2, 2, 3, 3, 3, 3, 4], text: (v) => `start with ${v === 1 ? "a piece" : `${v} pieces`} of 🎒 equipment, and another every 3rd round` },
+        amsel: { icon: "📚", name: "Tutor Amsel", trait: null, type: "shop", perk: "tutor", hp: 22, title: "Quick Study", vals: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3], text: (v) => `⬆️ Level up costs ${v * 25}% less, and +2 XP every round` },
         // 📜 rule-benders
-        twins: { icon: "👯", name: "The Twins, Ash & Ember", trait: null, type: "rule", perk: "twins", hp: 11, title: "Two of a Kind", vals: [70, 70, 70, 71, 71, 71, 72, 72, 72, 73], text: (v) => `2 copies merge, not 3 — but a merged unit fights at ${v}% of its strength` },
-        gerrit: { icon: "🏰", name: "Marshal Gerrit", trait: null, type: "rule", perk: "tile", hp: 6, title: "Forward Line", vals: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5], text: (v) => `+1 unit on the board${v ? `, and your units +${v}% HP` : ""} (but only ❤️ 6)` },
-        vane: { icon: "🤺", name: "Duelist Vane", trait: null, type: "rule", perk: "mark", hp: 11, title: "Champion's Mark", vals: [18, 20, 22, 24, 26, 28, 30, 32, 34, 36], text: (v) => `your dearest unit on the board (the most 💰 in it) gets +${v}% HP and attack` }
+        twins: { icon: "👯", name: "The Twins, Ash & Ember", trait: null, type: "rule", perk: "twins", hp: 18, title: "Two of a Kind", vals: [70, 70, 70, 71, 71, 71, 72, 72, 72, 73], text: (v) => `2 copies merge, not 3 — but a merged unit fights at ${v}% of its strength` },
+        gerrit: { icon: "🏰", name: "Marshal Gerrit", trait: null, type: "rule", perk: "tile", hp: 10, title: "Forward Line", vals: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5], text: (v) => `+1 unit on the board${v ? `, and your units +${v}% HP` : ""} (but only ❤️ 10)` },
+        vane: { icon: "🤺", name: "Duelist Vane", trait: null, type: "rule", perk: "mark", hp: 18, title: "Champion's Mark", vals: [18, 20, 22, 24, 26, 28, 30, 32, 34, 36], text: (v) => `your dearest unit on the board (the most 💰 in it) gets +${v}% HP and attack` }
     };
     // 🚩 the first eleven: +1 to a faction or class and a perk; the rest: ⚔️ a fight power, 💰 shop and gold, 📜 a rule-bender
     const CMD_TYPES = { banner: { icon: "🚩", name: "Banner", desc: "one more of its faction or class for your team bonuses, and a perk" }, fight: { icon: "⚔️", name: "Fight power", desc: "acts in every fight, from the edge of the board" }, shop: { icon: "💰", name: "Shop and gold", desc: "bends the shop and your gold" }, rule: { icon: "📜", name: "Rule-bender", desc: "changes a rule of the game for you" } };
@@ -554,13 +560,14 @@
         const p = st.players[pid], r = rng(`shop:${st.rk}:${pid}:${salt}`);
         const byCost = {};
         Object.values(cat).forEach(u => { if (!u.dummy && st.pool[u.key] > 0) (byCost[u.cost] = byCost[u.cost] || []).push(u.key); });
-        const odds = ODDS[p.level];
+        const odds = ODDS[p.level], owned = new Set([...(p.board || []), ...(p.bench || [])].filter(u => u && cat[u.k] && !cat[u.k].dummy).map(u => u.k));
         const out = [];
         for (let i = 0, n = shopSize(p.level); i < n; i++) {
             let roll = r() * 100, cost = 1;
             for (let c = 0; c < 5; c++) { if (roll < odds[c]) { cost = c + 1; break; } roll -= odds[c]; }
             while (cost > 1 && !(byCost[cost] || []).length) cost--;
-            const keys = byCost[cost] || [];
+            let keys = byCost[cost] || [];
+            if (r() * 100 < OWN_LEAN) { const mine = keys.filter(k => owned.has(k)); if (mine.length) keys = mine; } // 🔁
             if (!keys.length) { out.push(null); continue; }
             const total = keys.reduce((t, k) => t + st.pool[k], 0);
             let w = r() * total, chosen = keys[keys.length - 1];
@@ -570,6 +577,9 @@
         return out;
     }
     const xpCost = (c) => ECON.xpCost - perkOf(c, "tutor");
+    /* ⬆️ Level up: straight to your next level — you pay for the XP it still needs, 1 💰 each (📚 Amsel: less), so it gets
+       cheaper every round as your free XP comes in: wait, or level up now (at least 1 💰) */
+    const levelCost = (p) => (p.level >= MAX_LEVEL ? 0 : Math.max(1, Math.ceil((XP_TO_NEXT[p.level] - p.xp) * xpCost(p.cmd) / ECON.xpBuy)));
     // your interest at a round's start — 🏦 Banker Oswin: on every 5 (not 10), up to his most (never less than without him)
     const interestFor = (gold, c) => { const o = perkOf(c, "interest"); return o ? Math.min(o, Math.floor(Math.max(0, gold) / 5)) : interest(gold); };
     const interest = (gold) => Math.min(ECON.interestMax, Math.floor(Math.max(0, gold) / ECON.interestPer));
@@ -595,7 +605,7 @@
             const pay = st.round === 1 ? START_GOLD + cp("gold") : ECON.base + ig + (cp("interest") ? 1 : 0) + streakGold(p.streak) + (p.streak >= 2 ? cp("spoils") : 0);
             p.gold += pay + (p.next || 0); p.next = 0; // (🎯 a challenge's "💰 next round")
             p.fp = st.mode === "fair" ? 1 : 0; // (🎁 Free Pick: your first buy this round is free)
-            if (st.mode === "armory" && st.round > 1 && (p.items || []).length < ARMORY_BAG) (p.items = p.items || []).push(pick(rng(`armory:${st.rk}:${p.id}`), ITEM_KEYS)); // 🎒
+            if (st.mode === "armory" && st.round > 1 && gearCount(p) < Math.min(ARMORY_BAG, fieldMax(p))) (p.items = p.items || []).push(pick(rng(`armory:${st.rk}:${p.id}`), ITEM_KEYS)); // 🎒 (no more than you can field)
             if (st.mode === "dummies" && DUMMY_ROUNDS.includes(st.round)) giveDummy(cat, st, p); // 🎯
             if (st.round > 1) addXp(p, ECON.xpPerRound + (st.round % 3 === 0 ? cp("xp") : 0) + (cp("tutor") ? 2 : 0)); // (📚 Amsel: +2 every round)
             p.rolls = 0; p.free = cp("reroll") + cp("freeroll"); // (✨ Sefa, 🎲 Wick: sales that give back the full price, every round)
@@ -700,32 +710,33 @@
        fireball hits, 🛡️ damage Aegis blocks, 💖 HP Mercy heals…); 💰 📜 the rest: what they're about (⭐ merges, 🔄 refreshes…).
        3 steps each; every step reached: pick 1 of 3 rewards — 🎒 equipment, a troop or hero (a banner's: of its faction or class;
        dearer each step), or 💰 next round, ⬆️ XP or 👥 room for one more. (Counted as each round's fights end. The steps: from
-       all-bot matches — scratch chq-sim.js: the 1st comes in the first rounds, about half reach the 2nd, 1 in 6 the 3rd.)
+       all-bot matches — scratch chq-sim.js: the 1st comes in the first rounds, about half reach the 2nd, 1 in 6 the 3rd; set again
+       for BUILD 10's longer matches — 20 ❤️ — and flatter shop. 🎲 Wick's and 🏦 Oswin's: bots seldom sell or save, so set by hand.)
        m: what's counted — "kill" (its trait's units' kills), a fight's stats (fire, block, heal, raise, wolf, storm, frozeK, pullK,
        cryK, eq, mark, all), "wins"; and kept on you (not added up): "mg" ⭐ merges, "rf" 🔄 refreshes, "ig" 🏦 interest, "m3" ★3s, "level" */
     const CMD_CH = {
-        rowan: { m: "kill", steps: [3, 25, 35] }, elowen: { m: "kill", steps: [3, 30, 42] }, veyla: { m: "kill", steps: [2, 16, 25] },
-        brannoc: { m: "kill", steps: [1, 4, 10] }, kazrek: { m: "all", icon: "😈", text: "Defeat enemy units", short: "Kills", steps: [4, 30, 40] }, abbess: { m: "kill", steps: [2, 20, 32] },
-        ilun: { m: "stand", icon: "🌟", text: "Units still standing when a fight ends", short: "Still standing", steps: [4, 28, 38] }, brakka: { m: "kill", steps: [2, 20, 32] }, nyx: { m: "kill", steps: [1, 4, 11] },
-        sefa: { m: "kill", steps: [1, 2, 6] }, thessaly: { m: "mend", icon: "💚", text: "Your units heal HP (heals and mending)", short: "HP healed", steps: [500, 4000, 9000] },
-        pyra: { m: "fire", icon: "🔥", text: "Hit enemies with fireballs", short: "Fireball hits", steps: [2, 17, 28] },
-        hild: { m: "block", icon: "🛡️", text: "Block damage with Aegis shields", short: "Damage blocked", steps: [100, 1000, 2000] },
-        maelis: { m: "heal", icon: "💖", text: "Heal HP with Mercy", short: "HP healed", steps: [150, 1300, 2500] },
-        morth: { m: "raise", icon: "💀", text: "Raise skeletons from your fallen", short: "Skeletons", steps: [1, 6, 10] },
-        orin: { m: "wolfD", icon: "🐺", text: "Your wolves deal damage", short: "Wolf damage", steps: [60, 500, 1000] },
-        zeph: { m: "storm", icon: "⚡", text: "Strike enemies with lightning", short: "Lightning hits", steps: [2, 18, 30] },
-        isra: { m: "frozeK", icon: "❄️", text: "Defeat enemies you froze", short: "Frozen, then down", steps: [2, 16, 22] },
-        pell: { m: "pullK", icon: "🧲", text: "Defeat enemies you pulled", short: "Pulled, then down", steps: [1, 7, 10] },
-        cass: { m: "cryK", icon: "🎺", text: "Defeat enemies during a war cry", short: "War-cry kills", steps: [1, 10, 16] },
-        tobb: { m: "mg", icon: "⭐", text: "Merge units (★2 or ★3)", short: "Merges", steps: [1, 7, 11] },
+        rowan: { m: "kill", steps: [3, 45, 60] }, elowen: { m: "kill", steps: [3, 43, 60] }, veyla: { m: "kill", steps: [2, 32, 45] },
+        brannoc: { m: "kill", steps: [1, 22, 40] }, kazrek: { m: "all", icon: "😈", text: "Defeat enemy units", short: "Kills", steps: [4, 52, 70] }, abbess: { m: "kill", steps: [2, 30, 50] },
+        ilun: { m: "stand", icon: "🌟", text: "Units still standing when a fight ends", short: "Still standing", steps: [4, 40, 55] }, brakka: { m: "kill", steps: [2, 26, 45] }, nyx: { m: "kill", steps: [1, 17, 33] },
+        sefa: { m: "kill", steps: [1, 12, 25] }, thessaly: { m: "mend", icon: "💚", text: "Your units heal HP (heals and mending)", short: "HP healed", steps: [500, 16000, 30000] },
+        pyra: { m: "fire", icon: "🔥", text: "Hit enemies with fireballs", short: "Fireball hits", steps: [2, 37, 50] },
+        hild: { m: "block", icon: "🛡️", text: "Block damage with Aegis shields", short: "Damage blocked", steps: [100, 2800, 5000] },
+        maelis: { m: "heal", icon: "💖", text: "Heal HP with Mercy", short: "HP healed", steps: [150, 4500, 7000] },
+        morth: { m: "raise", icon: "💀", text: "Raise skeletons from your fallen", short: "Skeletons", steps: [1, 11, 16] },
+        orin: { m: "wolfD", icon: "🐺", text: "Your wolves deal damage", short: "Wolf damage", steps: [60, 1400, 2100] },
+        zeph: { m: "storm", icon: "⚡", text: "Strike enemies with lightning", short: "Lightning hits", steps: [2, 43, 60] },
+        isra: { m: "frozeK", icon: "❄️", text: "Defeat enemies you froze", short: "Frozen, then down", steps: [2, 27, 33] },
+        pell: { m: "pullK", icon: "🧲", text: "Defeat enemies you pulled", short: "Pulled, then down", steps: [1, 11, 16] },
+        cass: { m: "cryK", icon: "🎺", text: "Defeat enemies during a war cry", short: "War-cry kills", steps: [1, 20, 30] },
+        tobb: { m: "mg", icon: "⭐", text: "Merge units (★2 or ★3)", short: "Merges", steps: [1, 9, 12] },
         wick: { m: "sd", icon: "💰", text: "Sell units", short: "Units sold", steps: [1, 3, 7] },
         oswin: { m: "ig", icon: "🏦", text: "Earn interest gold", short: "Interest 💰", steps: [2, 14, 20] },
-        bess: { m: "wins", icon: "🏆", text: "Win fights", short: "Fights won", steps: [1, 6, 8] },
-        durra: { m: "eq", icon: "🎒", text: "Units wearing equipment defeat enemies", short: "Kills in gear", steps: [3, 28, 40] },
-        amsel: { m: "level", icon: "⬆️", text: "Reach a level", short: "Level", steps: [5, 7, 8] },
+        bess: { m: "wins", icon: "🏆", text: "Win fights", short: "Fights won", steps: [1, 9, 10] },
+        durra: { m: "eq", icon: "🎒", text: "Units wearing equipment defeat enemies", short: "Kills in gear", steps: [3, 45, 65] },
+        amsel: { m: "level", icon: "⬆️", text: "Reach a level", short: "Level", steps: [5, 8, 9] },
         twins: { m: "m3", icon: "🌟", text: "Make ★3 units", short: "★3 units", steps: [1, 5, 7] },
-        gerrit: { m: "all", icon: "⚔️", text: "Defeat enemy units", short: "Kills", steps: [3, 22, 35] },
-        vane: { m: "mark", icon: "🤺", text: "Your marked champion defeats enemies", short: "Champion's kills", steps: [1, 8, 13] }
+        gerrit: { m: "all", icon: "⚔️", text: "Defeat enemy units", short: "Kills", steps: [3, 40, 58] },
+        vane: { m: "mark", icon: "🤺", text: "Your marked champion defeats enemies", short: "Champion's kills", steps: [1, 14, 20] }
     };
     const CH_KEPT = { mg: 1, sd: 1, ig: 1, m3: 1, level: 1 }; // (kept on you as the match goes — the rest are added up after each round's fights)
     const CH_MANY = { Undead: "Undead", Marksman: "Marksmen", Support: "Support units" };
@@ -892,9 +903,9 @@
         if (a.t === "reroll" || a.t === "lock") throw new Error("The shop changes with every buy now — buy and sell to see new units."); // (gone in BUILD 8)
         if (a.t === "xp") {
             if (p.level >= MAX_LEVEL) throw new Error("You're at the top level.");
-            const cost = xpCost(p.cmd); // (📚 Amsel: less)
+            const cost = levelCost(p); // (⬆️ Level up: the XP still needed — 📚 Amsel: less)
             if (p.gold < cost) throw new Error("Not enough gold.");
-            p.gold -= cost; addXp(p, ECON.xpBuy);
+            p.gold -= cost; addXp(p, XP_TO_NEXT[p.level] - p.xp);
             return {};
         }
         if (a.t === "move") {
@@ -1249,7 +1260,7 @@
         const reserve = () => 0;
         // level on time (a good bot), or now and then (a poor one)
         const wantLevel = Math.min(MAX_LEVEL, START_LEVEL + Math.floor(st.round / (skill >= 0.5 ? 2 : 3)));
-        for (let guard = 0; guard < 8 && p.level < wantLevel && p.gold >= xpCost(p.cmd) + (p.hp > p.maxHp * 0.4 ? reserve() / 2 : 0); guard++) if (!tryDo({ t: "xp" })) break;
+        for (let guard = 0; guard < 8 && p.level < wantLevel && p.gold >= levelCost(p) + (p.hp > p.maxHp * 0.4 ? reserve() / 2 : 0); guard++) if (!tryDo({ t: "xp" })) break;
         for (let roll = 0; roll < 4; roll++) {
             // (the shop changes with every buy: the best of it each time, till nothing's worth it)
             for (let buys = 0; buys < 12; buys++) {
@@ -1369,12 +1380,12 @@
     }
 
     return {
-        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
+        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, gearCount, OWN_LEAN, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
         REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, tierOf, seasonOf, rankPoints, rankFor, rankAfter, rankSkill, TRAITS,
         CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_MEDALS, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
         ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
         newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, HARD_TICKS, OT_RAMP, TICKS,
-        isRest, EXTRA_MAX, fieldMax, FREE_DUMMIES, boardUsed, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
+        isRest, EXTRA_MAX, fieldMax, FREE_DUMMIES, boardUsed, levelCost, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
         CMD_CH, CH_KEPT, chFits, chOf, chText, chOffer, chGain, chAdvance, give, nextOffer
     };
 });
