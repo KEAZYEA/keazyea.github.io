@@ -47,6 +47,8 @@
         /* 🧱 the board: tilted like a table, the units stand up on it */
         /* (the tilt leaves the board's flat height empty above it: the board's pulled up into it, leaving room for the back row standing up) */
         .stage { display: flex; justify-content: center; perspective: 900px; perspective-origin: 50% -20%; margin-top: calc(var(--cell) * -0.55); margin-bottom: 2px; position: relative; z-index: 0; }
+        .stage.gut { padding-left: var(--gut); perspective-origin: calc(50% + var(--gut) / 2) -20%; } /* (📱 a strip on the board's left for the team bonuses) */
+        :root { --gut: 50px; }
         .vs, .top, .players { position: relative; z-index: 1; }
         .board { position: relative; display: grid; grid-template-columns: repeat(7, var(--cell)); grid-template-rows: repeat(8, var(--cell)); transform: rotateX(var(--tilt)); transform-origin: 50% 100%; transform-style: preserve-3d;
             border-radius: 14px; background: linear-gradient(180deg, #3a1f36 0%, #2a2347 48%, #232a52 52%, #1d2446 100%); box-shadow: 0 22px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
@@ -86,9 +88,11 @@
         .ts .ti { font-size: 1rem; } .ts .tc2 { display: flex; flex-direction: column; align-items: flex-start; }
         .ts .pp { font-size: .45rem; letter-spacing: 1px; color: var(--t); }
         /* 📱 a phone: the board fills the width — a bonus is its icon over 3/4 (about 30 px wide), the dots left out */
-        body:not(.wide) .ts { flex-direction: column; gap: 0; padding: 1px 2px 0; min-width: 28px; border-radius: 8px; font-size: .55rem; line-height: 1; } body:not(.wide) .ts .ti { font-size: .85rem; line-height: 1.1; }
+        body:not(.wide) .ts { gap: 2px; padding: 1px 4px 1px 2px; border-radius: 8px; font-size: .8rem; line-height: 1.15; } body:not(.wide) .ts .ti { font-size: .85rem; }
+        body:not(.wide) .ts b small { font-size: .6em; } /* (👑 your commander's: small, after the number) */
+        body:not(.wide) .trside.tight { gap: 1px; } body:not(.wide) .trside.tight .ts { padding: 0 3px 0 1px; font-size: .7rem; line-height: 1.05; } body:not(.wide) .trside.tight .ts .ti { font-size: .72rem; } /* (a short board and many bonuses: a little smaller, so all fit beside it) */
         body:not(.wide) .ts .tc2 { align-items: center; } body:not(.wide) .ts .pp { display: none; } body:not(.wide) .trside { gap: 2px; } body:not(.wide) .trside.l { left: 2px; } body:not(.wide) .trside.r { right: 2px; }
-        body.wide .ts { font-size: .9rem; padding: 4px 9px 4px 5px; gap: 5px; border-radius: 11px; } body.wide .ts .ti { font-size: 1.35rem; } body.wide .ts .pp { font-size: .6rem; } body.wide .trside { gap: 5px; } body.wide .trside.l { left: 10px; } body.wide .trside.r { right: 10px; }
+        body.wide .ts { font-size: 1.05rem; padding: 4px 9px 4px 5px; gap: 5px; border-radius: 11px; } body.wide .ts .ti { font-size: 1.35rem; } body.wide .ts .pp { font-size: .6rem; } body.wide .trside { gap: 5px; } body.wide .trside.l { left: 10px; } body.wide .trside.r { right: 10px; }
         .tal { position: absolute; left: -5px; top: -7px; font-size: .62rem; z-index: 4; }
         /* 🎒 what a unit's wearing: a little badge at its feet */
         /* 🎒 what a unit wears: a gold badge in its corner, big enough to see at a glance (it grows with the squares) */
@@ -209,7 +213,7 @@
         .card.have { box-shadow: 0 0 0 2px #fff1a8, 0 0 10px #ffd24a; }
         .card.poor { opacity: .45; }
         .card.empty { border-style: dashed; border-color: var(--line); cursor: default; background: none; }
-        .acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 6px; } /* (⬆️ XP and ⚔️ Fight! — no 🔄 refresh or 🔒 lock since BUILD 8: buy and sell for new units) */
+        .acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 6px; } /* (⬆️ Level up and ⚔️ Fight! — no 🔄 refresh or 🔒 lock since BUILD 8: buy and sell for new units) */
         .card .co.free { background: linear-gradient(180deg, #4fe0a0, #1f9a68); color: #06261a; }
         .acts button, .big { padding: 11px 8px; border-radius: 13px; border: 1px solid var(--line); background: var(--panel); font-weight: 900; font-size: .86rem; cursor: pointer; }
         .acts button { padding: 7px 6px; font-size: .82rem; line-height: 1.15; } .acts button small { display: block; font-size: .7rem; color: #ffe27a; font-weight: 800; }
@@ -228,7 +232,9 @@
         .screen.start { gap: 12px; max-width: 460px; width: 100%; margin: 0 auto; }
         .screen.start .tagline { font-size: .86rem; margin-top: -4px; }
         .screen.start .practice { color: #ffb8f0; }
-        .screen.start .rw { font-size: .78rem; padding: 7px 10px; }
+        .screen.start .rw { font-size: .82rem; padding: 8px 12px; line-height: 1.45; text-align: left; }
+        .screen.start .rw b, .screen.start .rw span { display: block; } /* (one thing a line: what every match pays, medals and chests, today's pay) */
+        .screen.start .rw b { margin-bottom: 2px; }
         .links.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .links.three .big { padding-left: 4px; padding-right: 4px; font-size: .86rem; line-height: 1.2; overflow-wrap: normal; min-width: 0; }
         .won.none { border-color: var(--line); background: var(--panel); color: var(--dim); font-size: .9rem; animation: none; }
@@ -483,7 +489,7 @@
     // 🔄 after an update a browser can keep an old copy of warband-core.js for a while (and the Games page fetches it ahead
     // of time): too old for this page → fresh copies, then once more (tried in the last minute already: it says so, with ↻).
     // BUILD: what this page needs — raise it with warband-core.js's.
-    const BUILD = 9; // (4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
+    const BUILD = 10; // (4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
     if (!W || (W.BUILD | 0) < BUILD || (window.Warband3D && (window.Warband3D.BUILD | 0) < 7)) { // (warband3d.js 5: 👑 faces; 6: 🎯 dummies, ☠️🔥🌀 modes; 7: 👑 powers, 🐺 wolves)
         let tried = 0; try { tried = Number(sessionStorage.getItem("wb_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
@@ -615,9 +621,11 @@
     }
     // 🎲 the mode, in a few words on its tile — and for 🎯 Training Dummies, when the next one comes
     const MODE_NOW = { fair: "🎁 First buy free", bounty: "Merges pay 💰", armory: "🎒 Gear every round", mist: "☠️ Mist from 15 s", stand: "🔥 Last unit +60%", blink: "🌀 Teleports every 5 s" };
+    const armoryCap = (p) => Math.min(W.ARMORY_BAG, W.fieldMax(p)); // (🎒 Armory: a piece every round while you have fewer than this)
     const dummiesOf = (p) => [...p.board, ...p.bench].filter(u => u && cat[u.k] && cat[u.k].dummy);
     function modeNow() {
         if (match && match.mode === "fair") return me().fp > 0 ? "🎁 Your next buy's free" : "🎁 Free again next round";
+        if (match && match.mode === "armory") { const p = me(), cap = armoryCap(p); return `🎒 Gear ${W.gearCount(p)}/${cap}${W.gearCount(p) >= cap ? " · full" : ""}`; }
         if (!match || match.mode !== "dummies") return MODE_NOW[match && match.mode] || "🎲 Mode";
         const p = me(), next = W.DUMMY_ROUNDS.find(r => r > match.round), full = p.bench.slice(0, W.benchSize(p.level)).every(Boolean);
         if (W.DUMMY_ROUNDS.includes(match.round) && dummiesOf(p).length) return "🎯 A dummy's yours!";
@@ -626,6 +634,10 @@
     function modeSheet() {
         const M = gameMode(); if (!M) return;
         let now = "";
+        if (match.mode === "armory") {
+            const p = me(), n = W.gearCount(p), cap = armoryCap(p);
+            now = `<p id="modeArmory">🎒 You have <b>${n}</b> piece${n === 1 ? "" : "s"} (in your bag and worn) — ${n >= cap ? `that's one for each of the <b>${cap}</b> units you can field, so no more for now: ⬆️ level up for more room, and more gear.` : `one more every round till you have <b>${cap}</b>, one for each unit you can field (⬆️ level up for more).`}</p>`;
+        }
         if (match.mode === "dummies") {
             const p = me(), mine = dummiesOf(p), next = W.DUMMY_ROUNDS.find(r => r > match.round), full = p.bench.slice(0, W.benchSize(p.level)).every(Boolean);
             now = `<p id="modeDummies">${mine.length ? `<b>Yours:</b> ${mine.map(u => { const c = cat[u.k]; return c.pair ? `${W.TRAITS[c.pair[0]].icon}${W.TRAITS[c.pair[1]].icon} ${esc(c.name)}` : `🎯 ${esc(c.name)}`; }).join(" · ")} — put ${mine.length === 1 ? "it" : "them"} on the board for the bonuses.` : "No dummy yet."}<br>${next ? `🎯 The next: <b>round ${next}</b>${full ? " — your bench is full: free a slot, or it's lost" : ""}.` : "That was the last one."}</p>`;
@@ -636,8 +648,8 @@
     function levelSheet() {
         const p = me(), lv = p.level, need = W.XP_TO_NEXT[lv], odds = (l) => W.ODDS[l].map((x, i) => x ? `tier ${i + 1} (${W.priceOf({ cost: i + 1 })}💰) ${x}%` : "").filter(Boolean).join(" · ");
         const nx = lv < W.MAX_LEVEL ? lv + 1 : null;
-        sheet(`<h2 id="lvTitle">⭐ Level ${lv}</h2><p id="lvNow">👥 You can field <b>${W.fieldMax(p)}</b> unit${W.fieldMax(p) === 1 ? "" : "s"} on the board · 🪑 <b>${W.benchSize(lv)}</b> bench slots · 🛒 <b>${W.shopSize(lv)}</b> shop cards.<br>🎲 The shop's odds: ${odds(lv)}.</p>
-            ${nx ? `<p id="lvNext">⬆️ <b>Level ${nx}</b>: ${p.xp} of ${need} XP — +${W.ECON.xpPerRound} XP every round, or ⬆️ XP: ${W.ECON.xpCost} 💰 for ${W.ECON.xpBuy} XP.<br>It gives: 👥 one more on the board${W.benchSize(nx) > W.benchSize(lv) ? ", 🪑 a bench slot and 🛒 a shop card" : ""} · 🎲 ${odds(nx)}.</p>` : `<p id="lvNext">⭐ The top level.</p>`}`);
+        sheet(`<h2 id="lvTitle">⭐ Level ${lv}</h2><p id="lvNow">👥 You can field <b>${W.fieldMax(p)}</b> unit${W.fieldMax(p) === 1 ? "" : "s"} on the board · 🪑 <b>${W.benchSize(lv)}</b> bench slots · 🛒 <b>${W.shopSize(lv)}</b> shop cards.<br>🎲 The shop's odds: ${odds(lv)}.<br><small id="lvLean">🔁 Each card rolls its tier by these odds; ${W.OWN_LEAN}% of the time it's then another copy of a unit of that tier you already have (if you have one).</small></p>
+            ${nx ? `<p id="lvNext">⬆️ <b>Level ${nx}</b>: ${p.xp} of ${need} XP — <b>⬆️ Level up now for ${W.levelCost(p)} 💰</b>, or wait: +${W.ECON.xpPerRound} XP every round makes it cheaper.<br>It gives: 👥 one more on the board${W.benchSize(nx) > W.benchSize(lv) ? ", 🪑 a bench slot and 🛒 a shop card" : ""} · 🎲 ${odds(nx)}.</p>` : `<p id="lvNext">⭐ The top level.</p>`}`);
     }
 
     /* 🏳️ giving up: asked first — last (4th), no reward (and 🏆 4th's trophies in a ranked match) */
@@ -752,7 +764,7 @@
     // 🎁 what the next match pays: its % (all of it for the day's first 3) × your trophies'
     function nextPayLine() {
         const n = today || 0, pct = W.payPct(n), t = myTier(), tp = W.tierPay(t), left = Math.max(0, W.FULL_PAY - n);
-        return `${left ? `<b>${left} full-pay match${left === 1 ? "" : "es"} left today</b>` : `Next match pays <b>${pct}%</b> (match ${n + 1} today)`} · ${tierFrom(t)} ${mult(tp)}`;
+        return `${left ? `💯 <b>${left} full-pay match${left === 1 ? "" : "es"} left today</b>` : `📉 Next match pays <b>${pct}%</b> (match ${n + 1} today)`} · ${tierFrom(t)} pays ${mult(tp)}`;
     }
     const payRule = () => `Every match pays — your first ${W.FULL_PAY} a day all of it, then ${W.PAY_STEP}% less each, down to ${W.PAY_FLOOR}% (a new day, Singapore time, starts again). Your trophies multiply it: ${W.TIERS.map((T, i) => `${tierFrom(i)} ${mult(W.TIER_PAY[i])}`).join(" · ")}.`;
     const pointsLine = () => W.RANK_POINTS.map((b, i) => W.rankPoints(i + 1, myRp())).map((v, i) => `${ORD(i + 1)} ${v > 0 ? "+" : "−"}${Math.abs(v)}`).join(" · ");
@@ -953,7 +965,7 @@
     // 💰 your gold, and what the next round pays (6, +1 for every 10 you've kept, up to 5 — a streak adds more)
     const moneyHtml = () => { const p = me(), int = W.interestFor(p.gold, p.cmd), next = W.ECON.base + int + (W.perkOf(p.cmd, "interest") ? 1 : 0); /* (🏦 Oswin: +1 too) */ return `<span class="money" id="money" title="Your gold — for buying, refreshing and XP. Next round: +${next}${int ? ` (+${int} for saving)` : ""}">💰 ${p.gold} <small>+${next} next round</small></span>`; };
     // 👥 on the board, of how many you can field (your level)
-    const slotsHtml = () => { const p = me(), n = W.boardUsed(cat, p.board), max = W.fieldMax(p); return `<span class="slots${n >= max ? " full" : ""}" id="slots" title="Units on the board, of how many you can field (your level${p.extra ? ` + ${p.extra} from rest stages` : ""})">👥 ${n}/${max}<span class="tn">${n >= max ? (p.level < W.MAX_LEVEL ? " · ⬆️ XP for more" : "") : ` · ${max - n} more`}</span></span>`; };
+    const slotsHtml = () => { const p = me(), n = W.boardUsed(cat, p.board), max = W.fieldMax(p); return `<span class="slots${n >= max ? " full" : ""}" id="slots" title="Units on the board, of how many you can field (your level${p.extra ? ` + ${p.extra} from rest stages` : ""})">👥 ${n}/${max}<span class="tn">${n >= max ? (p.level < W.MAX_LEVEL ? " · ⬆️ Level up for more" : "") : ` · ${max - n} more`}</span></span>`; };
     // 👥 can one more go on the board? (a unit from the bench — 🎯 one dummy takes no spot)
     const canField = () => { const p = me(); return p.bench.some(u => u && W.boardUsed(cat, [...p.board, u]) <= W.fieldMax(p)); };
     // 💰 👥 🎒 under the board (👑 your commander's +1 has its own chip till it's counted)
@@ -970,9 +982,8 @@
         const plus = W.cmdTrait(me().cmd), t = W.traitsOf(board.map(u => cat[u.k]), plus);
         const keys = Object.keys(t).sort((a, b) => t[b].tier - t[a].tier || t[b].n - t[a].n);
         if (!keys.length) return "";
-        const chip = (k) => { const x = t[k], T = W.TRAITS[k]; return `<button class="ts${x.tier ? " on" : ""}" data-trait="${k}" style="--t:${trCol(k)}" title="${esc(T.name)} — tap: what it does"><span class="ti">${T.icon}</span><span class="tc2"><b>${x.n}${x.next ? "/" + x.next : ""}${x.cmd ? "👑" : ""}</b><span class="pp">${T.steps.map((s, j) => (j < x.tier ? "●" : "○")).join("")}</span></span></button>`; };
-        const per = isWide() ? 12 : Math.ceil(keys.length / 2), left = keys.slice(0, per), right = keys.slice(per); // (📱 half down each side: the board's far corners have the room)
-        return `<div class="trside l" id="trSide">${left.map(chip).join("")}</div>${right.length ? `<div class="trside r">${right.map(chip).join("")}</div>` : ""}`;
+        const chip = (k) => { const x = t[k], T = W.TRAITS[k]; return `<button class="ts${x.tier ? " on" : ""}" data-trait="${k}" style="--t:${trCol(k)}" title="${esc(T.name)} — tap: what it does"><span class="ti">${T.icon}</span><span class="tc2"><b>${x.n}${x.next ? "/" + x.next : ""}${x.cmd ? "<small>👑</small>" : ""}</b><span class="pp">${T.steps.map((s, j) => (j < x.tier ? "●" : "○")).join("")}</span></span></button>`; };
+        return `<div class="trside l" id="trSide">${keys.map(chip).join("")}</div>`; // (all down the left — one place to look)
     }
     const traitsLine = (board, cmd) => { const t = W.traitsOf(board.map(u => cat[u.k]), W.cmdTrait(cmd)); return Object.keys(t).filter(k => t[k].tier).map(k => `${W.TRAITS[k].icon} ${W.TRAITS[k].name}`).join(" · ") || "No team bonuses"; };
     // who you'll fight, and their board (as they'll stand facing you)
@@ -1035,7 +1046,7 @@
             const room = i < 0 && canField() && y === 0; // (room for more: a hint on the front row)
             cells += `<div class="cell mine${room ? " room" : ""}${i >= 0 && sel && sel.from === "item" ? " eq" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", true, ["board", i]) : ""}</div>`;
         }
-        return `<div class="stage">${trSideHtml(p.board)}<div class="board plan" id="board">${cells}</div></div>`;
+        return `<div class="stage${isWide() ? "" : " gut"}">${trSideHtml(p.board)}<div class="board plan" id="board">${cells}</div></div>`;
     }
     function benchHtml() {
         const p = me(), open = W.benchSize(p.level), lvAt = (i) => { for (let lv = p.level; lv <= 30; lv++) if (W.benchSize(lv) > i) return lv; return null; };
@@ -1078,7 +1089,7 @@
             const fl = `<span class="fl${n ? " got" : ""}" title="${esc(c.faction)}${n ? ` — you have ${n}` : ""}">${FACTION_ICON[c.faction] || ""}<span class="fn">${esc(c.faction)}</span>${n ? ` ${n + 1}${next ? "/" + next : ""}` : ""}</span>`;
             return `<button class="card${have.has(k) ? " have" : ""}${p.gold < priceNow(c) ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><span class="inf" data-info="${i}" role="button" aria-label="About the ${esc(c.name)}">ⓘ</span><img src="${img(k)}" alt="" loading="lazy"><span class="co${priceNow(c) ? "" : " free"}">${priceTxt(c)}</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${trPieces(c)}</span><span class="nm">${esc(c.name)}</span>${fl}</button>`;
         }).join("")}</div>
-        <div class="acts"><button data-do="xp" id="xpBtn"${p.gold < W.xpCost(p.cmd) || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>${W.xpCost(p.cmd)} 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
+        <div class="acts"><button data-do="xp" id="xpBtn"${p.gold < W.levelCost(p) || p.level >= W.MAX_LEVEL ? " disabled" : ""} title="Straight to level ${p.level + 1} — cheaper every round">${p.level >= W.MAX_LEVEL ? "⭐ Top level<small>Lv " + p.level + "</small>" : `⬆️ Level up<small>${W.levelCost(p)} 💰 → Lv ${p.level + 1}</small>`}</button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
     }
     const PLAN_PARTS = ["top", "players", "vs", "board", "traits", "bench", "items", "info", "shop", "mbar"];
     let partWas = {};
@@ -1094,8 +1105,8 @@
             app.innerHTML = `<div class="screen start"><button class="x-btn" data-do="back" id="startX" aria-label="Leave Warband" title="Leave Warband">✕</button><h1>⚔️ Warband</h1><p class="tagline">You and 3 rivals — buy, merge, fight. Last one standing wins.</p>
                 ${LOCAL ? `<p class="practice">🧪 Practice on this computer — nothing's saved, no rewards.</p>
                 <button class="big main" data-do="start"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Play"}</button>` : `${seasonEndedHtml()}${trophyCardHtml()}${cmdCardHtml()}
-                <div class="modes"><button class="big ranked" data-do="ranked" id="trophyBtn"${busy ? " disabled" : ""}>${busy ? "Starting…" : "🏆 Trophy match"}<small>Win trophies · bots for 🏆 ${fmt(myRp())}</small></button><button class="big main" data-do="start" id="practiceBtn"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Practice"}<small>No trophies · easier bots</small></button></div>
-                <p class="rw" id="rewardLine">🎁 Every match pays, and 🎖️ medals · 📦 a chest for 1st or 2nd (${chestsLeft()} of ${W.CHESTS_A_DAY} left today) · ${nextPayLine()}</p>`}
+                <div class="modes"><button class="big ranked" data-do="ranked" id="trophyBtn"${busy ? " disabled" : ""}>${busy ? "Starting…" : "🏆 Trophy match"}<small>Win trophies · bots get tougher as you climb</small></button><button class="big main" data-do="start" id="practiceBtn"${busy ? " disabled" : ""}>${busy ? "Starting…" : "⚔️ Practice"}<small>No trophies · easier bots</small></button></div>
+                <div class="rw" id="rewardLine"><b>🎁 Every match pays</b><span>🎖️ Medals every match · 📦 a chest for 1st or 2nd (${chestsLeft()} of ${W.CHESTS_A_DAY} left today)</span><span id="payLine">${nextPayLine()}</span></div>`}
                 <div class="links${LOCAL ? "" : " four"}">${LOCAL ? "" : `<button class="big" data-do="board">🏆 Leaders</button><button class="big" data-do="cmds">👑 Commanders</button>`}<button class="big" data-do="codex">📖 Troops</button><button class="big" data-do="help">❓ How to play</button></div>
                 <button class="big" data-do="back">← Back</button></div>`;
             return;
@@ -1165,7 +1176,8 @@
         if (key === fitKey && last.getBoundingClientRect().bottom + window.scrollY + 10 <= window.innerHeight) return;
         fitKey = key;
         document.body.classList.toggle("compact", window.innerHeight < 800); // (a phone: compact below 800 tall — room for the 🎯 panel under ⚔️ Fight!)
-        const widest = Math.max(28, Math.min(70, Math.floor((Math.min(window.innerWidth, 640) - 24) / 7)));
+        const gut = mode === "plan" ? parseFloat(getComputedStyle(root).getPropertyValue("--gut")) || 0 : 0; // (📱 the bonuses' strip on the left)
+        const widest = Math.max(28, Math.min(70, Math.floor((Math.min(window.innerWidth, 640) - 24 - gut) / 7)));
         let c = widest;
         for (let i = 0; i < 5; i++) {
             root.style.setProperty("--cell", c + "px");
@@ -1181,6 +1193,7 @@
         const s = $("trSide"); if (!s) return;
         const stage = s.parentNode, b = $("board").getBoundingClientRect();
         stage.style.setProperty("--tsTop", Math.max(0, Math.round(b.top - stage.getBoundingClientRect().top + 2)) + "px");
+        s.classList.remove("tight"); if (s.getBoundingClientRect().bottom > b.bottom - 2) s.classList.add("tight"); // (too tall for the board: a little smaller)
     }
     let fitT = null;
     window.addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { if (mode === "plan") render(); else document.body.classList.toggle("wide", isWide()); }, 120); });
@@ -1465,8 +1478,9 @@
         const steps = [["🛒", "Buy", "a unit costs 2–5 💰"], ["✨", "Merge", "3 alike → ★ higher"], ["🧩", "Place", "on your half"], ["⚔️", "Fight", "it plays itself"]];
         const basics = `<div class="hp-steps">${steps.map(([i, t, s], n) => `<div class="hp-step"><span class="n">${n + 1}</span><span class="hi">${i}</span><b>${t}</b><small>${s}</small></div>`).join("")}</div>
             ${tile("❤️", "You and 3 rivals — your 👑 commander sets your ❤️", `${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => a - b)[0]}–${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => b - a)[0]} ❤️. Lose a fight and you lose 1 ❤️ for each of their units still standing (a summon counts too). Last one standing wins.`)}
-            ${tile("💰", "Gold every round", "💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), more on a streak. Nothing costs under 2 💰. ⬆️ XP 4 💰 — more room on the board, rarer units.")}
+            ${tile("💰", "Gold every round", "💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), more on a streak. Nothing costs under 2 💰. ⬆️ Level up: cheaper every round — more room on the board, rarer units.")}
             ${tile("🛒", "The shop changes only when you buy — not between rounds", `${W.shopSize(1)} cards, and ${W.benchSize(1)} bench slots, at first — one more of each every 2 levels (up to ${W.SHOP} and ${W.BENCH}). A unit sells for 1 💰 less than it cost you — buy and sell to see new units.`)}
+            ${tile("🔁", "The shop leans to units you have", `${W.OWN_LEAN / 10} in 10 cards are another copy of one of yours — so rarer units reach ★2 and ★3 too.`)}
             ${tile("👀", "Your next rival is on top", "Put 🛡️ Guardians where the blows land; keep 🏹 Marksmen and ✨ Casters out of reach.")}
             ${tile("✋", "Moving units", "Tap a unit, then a square — or drag it. ✕ or drag it onto the shop: sold, for 1 💰 less than it cost. 👥 2/3 = on the board / how many you can.")}
             ${tile("🏕️", "Rest stages — round 3, 7, 11…", `No rival: fight a bot camp, no ❤️ lost. Then 🎁 pick a reward (1 of 3 if you win, 1 of 2 if not): 🎒 equipment, a unit, 👥 room for one more (up to +${W.EXTRA_MAX}), 💰 or ⬆️ XP.`)}
@@ -1620,7 +1634,7 @@
         const pl = el.closest("[data-pl]"); if (pl && match) return playerSheet(+pl.dataset.pl);
         if (el.closest("#sheetBg") && !el.closest("#sheet")) return closeSheet();
         if (mode !== "plan") return;
-        const shut = el.closest("[data-shut]"); if (shut) return toast(`🔒 A bench slot — it opens at level ${shut.title.replace(/\D+/g, "")}. ⬆️ XP levels you up.`);
+        const shut = el.closest("[data-shut]"); if (shut) return toast(`🔒 A bench slot — it opens at level ${shut.title.replace(/\D+/g, "")}. ⬆️ Level up opens more.`);
         const inf = el.closest("[data-info]"); if (inf) return shopSheet(+inf.dataset.info);
         const card = el.closest("[data-shop]"); if (card) return act({ t: "buy", i: +card.dataset.shop });
         const itb = el.closest("[data-item]"); if (itb) { const n = +itb.dataset.item; sel = sel && sel.from === "item" && sel.n === n ? null : { from: "item", n }; return render(); }

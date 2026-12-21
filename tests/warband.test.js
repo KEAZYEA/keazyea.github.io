@@ -88,11 +88,11 @@ describe("⚔️ the units", () => {
 });
 
 describe("⚔️ a match: gold, the shop, buying, merging", () => {
-    test("you and 3 bots, ❤️ by your 👑 commander (12 without one); you start at level 3 with 💰 10 and a shop of 5 — the same seed, the same match", () => {
+    test("you and 3 bots, ❤️ by your 👑 commander (20 without one — BUILD 10, was 12); you start at level 3 with 💰 10 and a shop of 5 — the same seed, the same match", () => {
         const st = match("a");
         assert.equal(st.players.length, 4);
         st.players.forEach((p, i) => { assert.equal(p.hp, W.hpOf(p.cmd)); assert.equal(p.maxHp, p.hp); assert.equal(p.level, 3); assert.equal(p.shop.length, 5); assert.equal(!!p.bot, i > 0); });
-        assert.deepEqual([me(st).hp, W.START_HP], [12, 12], "no commander: 12");
+        assert.deepEqual([me(st).hp, W.START_HP], [20, 20], "no commander: 20");
         st.players.slice(1).forEach(p => assert.equal(p.hp, W.COMMANDERS[p.cmd.k].hp, "a bot: its commander's ❤️"));
         assert.equal(me(st).gold, 10);
         st.players.filter(p => p.bot).forEach(p => assert.ok(p.board.length >= 1, "the bots have planned already"));
@@ -109,6 +109,8 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         const costs = {};
         for (let i = 0; i < 300; i++) W.rollShop(cat, st, 0, i).forEach(k => { costs[cat[k].cost] = (costs[cat[k].cost] || 0) + 1; });
         assert.ok(costs[5] > 60 && costs[4] > costs[1], JSON.stringify(costs));
+        Object.values(W.ODDS).forEach(o => assert.equal(o.reduce((a, b) => a + b, 0), 100));
+        assert.deepEqual([W.ODDS[3], W.ODDS[5], W.ODDS[9]], [[45, 35, 20, 0, 0], [25, 28, 27, 15, 5], [10, 12, 23, 32, 23]], "BUILD 10: flatter — 3 💰 at level 3, mythics from level 5");
         // nothing left of a unit: never shown
         const gone = keyOf(1, 0);
         st.pool[gone] = 0; p.level = 1;
@@ -116,6 +118,20 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         // every 1-gold unit gone: a level-1 shop is empty
         Object.values(cat).filter(u => u.cost === 1).forEach(u => { st.pool[u.key] = 0; });
         assert.deepEqual(W.rollShop(cat, st, 0, 7), Array(W.shopSize(1)).fill(null));
+    });
+    test("🔁 the shop leans to units you have (BUILD 10): OWN_LEAN in 100 cards are another copy of one of yours, of the tier the card rolled", () => {
+        assert.equal(W.OWN_LEAN, 40);
+        const st = match("lean"), p = me(st);
+        p.level = 5; p.board = []; p.bench = Array(W.BENCH).fill(null);
+        const ep = keyOf(3, 5), lg = keyOf(4, 7);
+        const count = (salt0) => { let hit = 0, t3 = 0, t4 = 0, h4 = 0; for (let i = 0; i < 2000; i++) W.rollShop(cat, st, 0, salt0 + i).forEach(k => { if (!k) return; if (cat[k].cost === 3) { t3++; if (k === ep) hit++; } if (cat[k].cost === 4) { t4++; if (k === lg) h4++; } }); return { r3: hit / t3, r4: h4 / t4 }; };
+        const none = count(0);
+        assert.ok(none.r3 < 0.1, "not yours: 1 of the 23 epics " + JSON.stringify(none));
+        p.bench[0] = { k: ep, s: 1 }; p.board = [{ k: lg, s: 2, x: 0, y: 0 }];
+        const mine = count(0);
+        assert.ok(mine.r3 > 0.38 && mine.r3 < 0.5 && mine.r4 > 0.38 && mine.r4 < 0.5, "yours (bench or board): about 40% + its share " + JSON.stringify(mine));
+        const d = Object.values(cat).find(u => u.dummy); p.bench[1] = { k: d.key, s: 1 };
+        for (let i = 0; i < 300; i++) assert.ok(W.rollShop(cat, st, 0, i).every(k => !k || !cat[k].dummy), "a dummy of yours: never in the shop");
     });
     test("a shop comes from the round's key — the page can redo a buy's new shop, but not see next round's", () => {
         const key = (r) => "secret-" + r;
@@ -191,17 +207,29 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         assert.deepEqual([W.sellValue(cat, { k: keyOf(1, 0), s: 1 }), W.sellValue(cat, { k: keyOf(1, 0), s: 2 }), W.sellValue(cat, { k: keyOf(5, 0), s: 3 })], [1, 5, 44], "a 1-tier ★1: paid 2, sells for 1; its ★2: 3 × 2 − 1");
         assert.throws(() => W.planAction(cat, st, 0, { t: "sell", from: "bench", i: 0 }), /Nothing to sell/);
     });
-    test("no 🔄 refresh (BUILD 8: buy and sell for a new shop); XP (4 gold for 4 XP — levels up)", () => {
+    test("no 🔄 refresh (BUILD 8: buy and sell for a new shop); ⬆️ Level up (BUILD 10): straight to the next level, 1 gold for each XP still needed — cheaper every round", () => {
         const st = match("r"), p = me(st);
         p.gold = 20;
         const before = p.shop.slice();
         assert.throws(() => W.planAction(cat, st, 0, { t: "reroll" }), /changes with every buy now/);
         assert.deepEqual([p.gold, p.shop], [20, before], "nothing paid, the same shop");
         assert.equal(W.ECON.reroll, undefined);
+        assert.deepEqual([p.level, p.xp, W.levelCost(p)], [3, 0, 4], "level 3 → 4 needs 4 XP: 4 gold");
         W.planAction(cat, st, 0, { t: "xp" });
-        assert.deepEqual([p.gold, p.level, p.xp], [16, 4, 0], "4 XP: level 3 → 4");
-        p.gold = 1;
+        assert.deepEqual([p.gold, p.level, p.xp], [16, 4, 0], "one tap: level 3 → 4");
+        assert.equal(W.levelCost(p), 8, "level 4 → 5: 8 XP, 8 gold");
+        p.gold = 7;
         assert.throws(() => W.planAction(cat, st, 0, { t: "xp" }), /Not enough gold/);
+        assert.deepEqual([p.gold, p.level, p.xp], [7, 4, 0], "nothing paid");
+        const costs = [];
+        for (let r = 0; r < 3; r++) { costs.push(W.levelCost(p)); W.endRound(cat, st); p.hp = 999; }
+        assert.deepEqual(costs.slice(0, 2), [8, 4], "+4 XP a round: 4 gold cheaper");
+        assert.ok(p.level >= 5, "…and at 8 of 8 XP it levels up by itself");
+        p.level = 6; p.xp = 21; assert.equal(W.levelCost(p), 1, "1 XP short: 1 gold");
+        p.level = 6; p.xp = 0; p.gold = 100; W.planAction(cat, st, 0, { t: "xp" });
+        assert.deepEqual([p.gold, p.level, p.xp], [100 - 22, 7, 0], "level 6 → 7: 22 gold, one tap");
+        p.level = W.MAX_LEVEL; p.xp = 0; assert.equal(W.levelCost(p), 0, "top level: nothing to buy");
+        assert.throws(() => W.planAction(cat, st, 0, { t: "xp" }));
     });
     test("no 🔒 lock, and no new shop between rounds (BUILD 9): the same cards next round — only a sold-out card and a new level's slot get one; an old match's lock is let go", () => {
         const st = match("lock"), p = me(st);
@@ -694,8 +722,9 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         assert.match(html, /#board \.u, #bench \.u \{ touch-action: none; \}/);
         assert.match(html, /\.cmd-model \.w3-canvas, \.cx-model \.w3-canvas \{ touch-action: pan-y; \}/);
         assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k\)[\s\S]*?id="plCh"[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k\);/);
-        assert.match(html, /const BUILD = 9;/);
-        assert.equal(W.BUILD, 9);
+        assert.match(html, /const BUILD = 10;/);
+        assert.equal(W.BUILD, 10);
+        assert.ok(/⬆️ Level up/.test(html) && !/⬆️ XP<small>/.test(html), "⬆️ Level up (BUILD 10), not ⬆️ XP");
         assert.ok(!/data-do="reroll"|data-do="lock"|🔄 Refresh/.test(html), "no 🔄 Refresh or 🔒 lock button (BUILD 8)");
     });
 });
@@ -838,7 +867,7 @@ describe("👑 commanders, 🛣️ the Glory Road, 📦 chests, 🎖️ medals (
         assert.deepEqual(["fight", "shop", "rule"].map(t => W.CMD_KEYS.filter(k => W.cmdType(k) === t).length), [9, 6, 3]);
         W.CMD_KEYS.filter(k => W.cmdType(k) !== "banner").forEach(k => assert.equal(W.COMMANDERS[k].trait, null, k + ": no +1 — its power's the thing"));
         assert.equal(new Set(W.CMD_KEYS.map(k => W.COMMANDERS[k].perk)).size, 29, "every one its own");
-        W.CMD_KEYS.forEach(k => assert.ok(W.COMMANDERS[k].hp >= 6 && W.COMMANDERS[k].hp <= 14 && W.CMD_TYPES[W.cmdType(k)], k));
+        W.CMD_KEYS.forEach(k => assert.ok(W.COMMANDERS[k].hp >= 10 && W.COMMANDERS[k].hp <= 23 && W.CMD_TYPES[W.cmdType(k)], k));
         W.CMD_KEYS.forEach(k => {
             const C = W.COMMANDERS[k];
             assert.equal(C.vals.length, W.CMD_MAX, k);
@@ -904,7 +933,7 @@ describe("👑 commanders, 🛣️ the Glory Road, 📦 chests, 🎖️ medals (
     });
     test("💀 in a match: a lost fight costs the Abbess's side less ❤️ (2 less at level 10); the round's results carry both commanders (the page replays them)", () => {
         const st = match("ward", { cmd: { k: "abbess", lv: 10 }, botLv: 3 });
-        assert.deepEqual([me(st).hp, me(st).maxHp], [10, 10], "💀 her ❤️: 10");
+        assert.deepEqual([me(st).hp, me(st).maxHp], [17, 17], "💀 her ❤️: 17");
         st.players.forEach(p => { p.board = []; });
         const foe = W.opponentOf(st, 0).vs;
         st.players[foe].board = [0, 1, 2].map(x => ({ k: keyOf(1, x), s: 1, x: x + 2, y: 0 }));
@@ -1129,8 +1158,10 @@ describe("👑 the commanders with powers (⚔️ in the fight, 💰 shop and go
         assert.equal(next({ k: "oswin", lv: 1 }, { gold: 0 }).gold - next(null, { gold: 0 }).gold, 1, "…+1 even with nothing kept");
         assert.equal(next({ k: "amsel", lv: 1 }, { level: 8, xp: 0 }).xp - next(null, { level: 8, xp: 0 }).xp, 2, "📚 +2 XP every round");
         assert.deepEqual([W.xpCost(null), W.xpCost({ k: "amsel", lv: 1 }), W.xpCost({ k: "amsel", lv: 10 })], [4, 3, 4 - W.COMMANDERS.amsel.vals[9]]);
-        const a = match("amsel", { cmd: { k: "amsel", lv: 10 } }); me(a).gold = W.xpCost({ k: "amsel", lv: 10 }); me(a).level = 3;
-        W.planAction(cat, a, 0, { t: "xp" }); assert.equal(me(a).gold, 0);
+        const a = match("amsel", { cmd: { k: "amsel", lv: 10 } }); me(a).level = 5; me(a).xp = 0; me(a).gold = W.levelCost(me(a));
+        assert.equal(me(a).gold, Math.ceil(14 * W.xpCost({ k: "amsel", lv: 10 }) / 4), "⬆️ Level up for less: the XP still needed × Amsel's price");
+        assert.ok(me(a).gold < 14, "(14 without him)");
+        W.planAction(cat, a, 0, { t: "xp" }); assert.deepEqual([me(a).gold, me(a).level, me(a).xp], [0, 6, 0]);
     });
     test("🎁 Bess: a free unit from the pool on your bench every round (if there's room); 🔨 Durra: equipment to start with, more every 3rd round", () => {
         const st = match("bess", { cmd: { k: "bess", lv: 1 } }), p = me(st);
@@ -1173,10 +1204,10 @@ describe("👑 the commanders with powers (⚔️ in the fight, 💰 shop and go
         assert.ok(Math.abs(at({ k: "twins", lv: 10 })[0].max - base[0].max * W.COMMANDERS.twins.vals[9] / 100) <= 1 && W.COMMANDERS.twins.vals[9] > 70, "level 10: a bit more");
         assert.deepEqual([W.mergeNeed(null), W.mergeNeed({ k: "rowan", lv: 10 })], [3, 3]);
     });
-    test("🏰 Gerrit: one more on the board (and HP from level 2) but only ❤️ 6; 🤺 Vane: the dearest unit on the board, stronger", () => {
+    test("🏰 Gerrit: one more on the board (and HP from level 2) but only ❤️ 10; 🤺 Vane: the dearest unit on the board, stronger", () => {
         const st = match("gerrit", { cmd: { k: "gerrit", lv: 1 } }), p = me(st);
         assert.equal(W.fieldMax(p), p.level + 1);
-        assert.deepEqual([p.hp, p.maxHp], [6, 6]);
+        assert.deepEqual([p.hp, p.maxHp], [10, 10]);
         const plain = me(match("gerrit")); assert.equal(W.fieldMax(plain), plain.level);
         p.bench = Array(W.BENCH).fill(null); p.board = [];
         for (let i = 0; i < p.level + 1; i++) { p.bench[0] = { k: keyOf(1, i % 7), s: 1 }; W.planAction(cat, st, 0, { t: "move", from: "bench", i: 0, to: "board", x: i, y: 0 }); }
@@ -1397,6 +1428,23 @@ describe("🎲 modes, 🛒 the shop and bench by level, 🎯 dummies", () => {
         st.players.filter(p => p.bot && p.alive).forEach(p => assert.ok((p.items || []).length + p.board.filter(u => u.it).length >= 1, "the bots get theirs (and wear them)"));
         me(st).items = Array(W.ARMORY_BAG).fill("blade"); st.round = 4; W.startRound(cat, st);
         assert.equal(me(st).items.length, W.ARMORY_BAG, "a full bag: no more");
+    });
+    test("🎒 Armory (BUILD 10): no more pieces than units you can field — in your bag and worn (board or bench) together", () => {
+        const st = match("arm2", { mode: "armory" }), p = me(st);
+        p.level = 4; p.extra = 0; p.board = []; p.bench = Array(W.BENCH).fill(null); p.items = ["blade", "orb", "cloak"];
+        assert.deepEqual([W.fieldMax(p), W.gearCount(p)], [4, 3]);
+        const at = (r) => { p.level = 4; p.xp = 0; st.round = r; W.startRound(cat, st); }; // (the level held: a round's XP comes after)
+        at(3);
+        assert.equal(p.items.length, 4, "3 of 4: one more");
+        at(4);
+        assert.equal(p.items.length, 4, "4 of 4: none");
+        p.items = ["blade", "orb"]; p.board = [{ k: keyOf(1, 0), s: 1, x: 0, y: 0, it: "cloak" }]; p.bench[0] = { k: keyOf(1, 1), s: 1, it: "orb" };
+        assert.equal(W.gearCount(p), 4, "2 in the bag, 1 worn on the board, 1 on the bench");
+        at(5);
+        assert.equal(p.items.length, 2, "worn ones count: none");
+        p.extra = 1; at(6);
+        assert.equal(p.items.length, 3, "👥 room for one more: one more piece");
+        assert.equal(W.MODES.armory.desc, "a piece of equipment in your bag every round — up to one for each unit you can field");
     });
     test("🎯 Training Dummies: in rounds 2, 4, 6, 8 and 10 a dummy with 2 random bonuses, a faction and a class — on the bench, one more of each; never in a shop, sold for nothing, never in the pool", () => {
         assert.deepEqual(W.DUMMY_ROUNDS, [2, 4, 6, 8, 10]);
