@@ -203,14 +203,23 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         p.gold = 1;
         assert.throws(() => W.planAction(cat, st, 0, { t: "xp" }), /Not enough gold/);
     });
-    test("no 🔒 lock (BUILD 8): a new shop every round — an old match's lock is let go", () => {
+    test("no 🔒 lock, and no new shop between rounds (BUILD 9): the same cards next round — only a sold-out card and a new level's slot get one; an old match's lock is let go", () => {
         const st = match("lock"), p = me(st);
         p.hp = 999; p.locked = true; // (a match from before: its shop was locked)
         const was = p.shop.slice();
         W.endRound(cat, st);
         assert.equal(p.locked, undefined, "the lock's gone");
-        assert.notDeepEqual(p.shop, was, "round 2: a new shop");
-        assert.deepEqual(p.shop, W.rollShop(cat, st, 0, 0));
+        assert.deepEqual(p.shop.slice(0, was.length), was, "round 2: the same shop");
+        assert.equal(p.shop.length, W.shopSize(p.level));
+        // a card the rivals bought out: a new one in its place, the rest kept
+        const gone = p.shop[1]; st.pool[gone] = 0; const before = p.shop.slice();
+        p.level = 3; W.endRound(cat, st);
+        assert.equal(p.shop.length, W.shopSize(p.level), "a new level's extra slot: a card in it");
+        p.shop.forEach((k, i) => { if (i < before.length && i !== 1 && st.pool[before[i]] > 0) assert.equal(k, before[i], "kept: " + i); });
+        assert.ok(p.shop[1] !== gone && st.pool[p.shop[1]] > 0, "the sold-out card: replaced");
+        // a buy still changes the whole shop
+        p.gold = 50; const b4 = p.shop.slice(); W.planAction(cat, st, 0, { t: "buy", i: p.shop.findIndex(Boolean) });
+        assert.notDeepEqual(p.shop, b4, "a buy: a new shop");
         assert.throws(() => W.planAction(cat, st, 0, { t: "lock" }), /changes with every buy now — buy and sell to see new units/);
     });
     test("placing: only on your half, only as many as your level, swapping places and with the bench", () => {
@@ -685,8 +694,8 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         assert.match(html, /#board \.u, #bench \.u \{ touch-action: none; \}/);
         assert.match(html, /\.cmd-model \.w3-canvas, \.cx-model \.w3-canvas \{ touch-action: pan-y; \}/);
         assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k\)[\s\S]*?id="plCh"[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k\);/);
-        assert.match(html, /const BUILD = 8;/);
-        assert.equal(W.BUILD, 8);
+        assert.match(html, /const BUILD = 9;/);
+        assert.equal(W.BUILD, 9);
         assert.ok(!/data-do="reroll"|data-do="lock"|🔄 Refresh/.test(html), "no 🔄 Refresh or 🔒 lock button (BUILD 8)");
     });
 });
@@ -1421,6 +1430,35 @@ describe("🎲 modes, 🛒 the shop and bench by level, 🎯 dummies", () => {
         p.level = 9;
         for (let i = 0; i < 200; i++) assert.ok(W.rollShop(cat, st, 0, i).every(k => !k || !cat[k].dummy), "never in a shop");
         assert.ok(W.makeCamp(cat, { ...st, round: 23 }).board.every(u => !cat[u.k].dummy) && W.makeOffer(cat, st, p, true).list.every(o => o.t !== "unit" || !cat[o.k].dummy), "nor a camp or a reward");
+    });
+    test("🎯 one training dummy on the board takes no spot: at 4/4, 4 units and a dummy — a 2nd dummy takes one; a swap can't sneak a unit into the dummy's free spot; bots field one too", () => {
+        assert.equal(W.FREE_DUMMIES, 1);
+        const dums = Object.values(cat).filter(c => c.pair).map(c => c.key), st = match("free", { mode: "dummies" }), p = me(st);
+        const ks = [keyOf(2, 0), keyOf(2, 1), keyOf(2, 2), keyOf(2, 3), keyOf(3, 0)];
+        p.level = 4; p.extra = 0; p.board = []; p.bench = Array(W.BENCH).fill(null);
+        ks.forEach((k, i) => { p.bench[i] = { k, s: 1 }; }); p.bench[5] = { k: dums[0], s: 1 }; p.bench[6] = { k: dums[1], s: 1 };
+        assert.equal(W.fieldMax(p), 4);
+        for (let i = 0; i < 4; i++) W.planAction(cat, st, 0, { t: "move", from: "bench", i, to: "board", x: i, y: 0 });
+        assert.equal(W.boardUsed(cat, p.board), 4, "4/4");
+        assert.throws(() => W.planAction(cat, st, 0, { t: "move", from: "bench", i: 4, to: "board", x: 5, y: 0 }), /You can field 4 units/, "a 5th unit: no room");
+        W.planAction(cat, st, 0, { t: "move", from: "bench", i: 5, to: "board", x: 5, y: 1 });
+        assert.deepEqual([p.board.length, W.boardUsed(cat, p.board)], [5, 4], "…but the dummy goes on: 5 on the board, still 4/4");
+        assert.throws(() => W.planAction(cat, st, 0, { t: "move", from: "bench", i: 6, to: "board", x: 6, y: 1 }), /You can field 4 units/, "a 2nd dummy takes a spot");
+        assert.equal(W.boardUsed(cat, [...p.board, { k: dums[1], s: 1 }]), 5);
+        assert.throws(() => W.planAction(cat, st, 0, { t: "move", from: "bench", i: 4, to: "board", x: 5, y: 1 }), /You can field 4 units/, "a unit swapped onto the dummy's square: no — that'd be 5 units");
+        assert.ok(p.board.some(u => u.k === dums[0]) && p.bench[4].k === ks[4], "(nothing moved)");
+        W.planAction(cat, st, 0, { t: "move", from: "bench", i: 4, to: "board", x: 0, y: 0 });
+        assert.ok(p.board.some(u => u.k === ks[4]) && p.bench[4].k === ks[0], "a unit for a unit: fine");
+        W.planAction(cat, st, 0, { t: "move", from: "bench", i: 6, to: "board", x: 5, y: 1 });
+        assert.ok(p.board.some(u => u.k === dums[1]) && W.boardUsed(cat, p.board) === 4, "a dummy for the dummy: fine");
+        // the server's check is the same move: a board over the limit never comes from a plan
+        // 🤖 a bot fields its best units and a dummy on top
+        const sb = match("freebot", { mode: "dummies" }), b = sb.players[1];
+        b.level = 3; b.extra = 0; b.board = []; b.bench = Array(W.BENCH).fill(null);
+        [keyOf(2, 0), keyOf(2, 1), keyOf(2, 2), keyOf(2, 3)].forEach((k, i) => { b.bench[i] = { k, s: 1 }; }); b.bench[4] = { k: dums[2], s: 1 }; b.bench[5] = { k: dums[3], s: 1 };
+        W.botPlan(cat, sb, 1);
+        const bd = b.board.filter(u => cat[u.k].dummy).length;
+        assert.ok(W.boardUsed(cat, b.board) <= W.fieldMax(b) && bd >= 1 && b.board.length === W.fieldMax(b) + 1, `the bot: ${b.board.length} on the board (${bd} dummy) of ${W.fieldMax(b)}`);
     });
     test("☠️ Toxic Mist: from 15 s, every unit loses 3% of its HP a second, 1% more each second — a long fight ends sooner", () => {
         const f = W.fight(cat, long(), long(), "mist", true, null, "mist"), plain = W.fight(cat, long(), long(), "mist", true);
