@@ -367,8 +367,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_2_melee": {
@@ -379,8 +379,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_3_melee": {
@@ -391,8 +391,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_4_melee": {
@@ -403,8 +403,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_5_melee": {
@@ -415,8 +415,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_6_melee": {
@@ -427,8 +427,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_7_melee": {
@@ -439,8 +439,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_8_melee": {
@@ -451,8 +451,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_9_melee": {
@@ -463,8 +463,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "skeleton_10_melee": {
@@ -475,8 +475,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "butcher_1_melee": {
@@ -2683,8 +2683,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_2_melee": {
@@ -2695,8 +2695,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_3_melee": {
@@ -2707,8 +2707,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_4_melee": {
@@ -2719,8 +2719,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_5_melee": {
@@ -2731,8 +2731,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_6_melee": {
@@ -2743,8 +2743,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_7_melee": {
@@ -2755,8 +2755,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_8_melee": {
@@ -2767,8 +2767,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_9_melee": {
@@ -2779,8 +2779,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "catapultSkeleton_10_melee": {
@@ -2791,8 +2791,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "flyingMonster_1_melee": {
@@ -2923,8 +2923,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_2_melee": {
@@ -2935,8 +2935,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_3_melee": {
@@ -2947,8 +2947,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_4_melee": {
@@ -2959,8 +2959,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_5_melee": {
@@ -2971,8 +2971,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_6_melee": {
@@ -2983,8 +2983,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_7_melee": {
@@ -2995,8 +2995,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_8_melee": {
@@ -3007,8 +3007,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_9_melee": {
@@ -3019,8 +3019,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "darknessMageSkeleton_10_melee": {
@@ -3031,8 +3031,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_1_melee": {
@@ -3043,8 +3043,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_2_melee": {
@@ -3055,8 +3055,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_3_melee": {
@@ -3067,8 +3067,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_4_melee": {
@@ -3079,8 +3079,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_5_melee": {
@@ -3091,8 +3091,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_6_melee": {
@@ -3103,8 +3103,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_7_melee": {
@@ -3115,8 +3115,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_8_melee": {
@@ -3127,8 +3127,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_9_melee": {
@@ -3139,8 +3139,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "tombSkeleton_10_melee": {
@@ -3151,8 +3151,8 @@
         "minAttackDistance": 1,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_1_melee": {
@@ -3163,8 +3163,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_2_melee": {
@@ -3175,8 +3175,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_3_melee": {
@@ -3187,8 +3187,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_4_melee": {
@@ -3199,8 +3199,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_5_melee": {
@@ -3211,8 +3211,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_6_melee": {
@@ -3223,8 +3223,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_7_melee": {
@@ -3235,8 +3235,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_8_melee": {
@@ -3247,8 +3247,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_9_melee": {
@@ -3259,8 +3259,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "miniStoneGolem_10_melee": {
@@ -3271,8 +3271,8 @@
         "minAttackDistance": 0.5,
         "aoeRadius": -1,
         "aoeAngle": 0,
-        "aspd": 1,
-        "attackCooldown": 0,
+        "aspd": 0.91,
+        "attackCooldown": 0.1,
         "attackType": "Melee"
     },
     "stormSpearman_1_melee": {

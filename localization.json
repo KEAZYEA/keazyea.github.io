@@ -10706,5 +10706,53 @@
     "caption_restore": {
         "key": "caption_restore",
         "value": "2676"
+    },
+    "caption_battlefield_trial_challenge": {
+        "key": "caption_battlefield_trial_challenge",
+        "value": "2677"
+    },
+    "caption_battlefield_trial_section": {
+        "key": "caption_battlefield_trial_section",
+        "value": "2678"
+    },
+    "description_battlefield_trial_challenge": {
+        "key": "description_battlefield_trial_challenge",
+        "value": "2679"
+    },
+    "description_battlefield_trial_complete": {
+        "key": "description_battlefield_trial_complete",
+        "value": "2680"
+    },
+    "caption_battlefield_trial_visit": {
+        "key": "caption_battlefield_trial_visit",
+        "value": "2681"
+    },
+    "description_battlefield_trial_visit": {
+        "key": "description_battlefield_trial_visit",
+        "value": "2682"
+    },
+    "description_loose_hint_battlefield_trial": {
+        "key": "description_loose_hint_battlefield_trial",
+        "value": "2683"
+    },
+    "caption_battlefield_trial_stage": {
+        "key": "caption_battlefield_trial_stage",
+        "value": "2684"
+    },
+    "caption_battlefield_trial_stage_completed": {
+        "key": "caption_battlefield_trial_stage_completed",
+        "value": "2685"
+    },
+    "caption_battlefield_trial_title": {
+        "key": "caption_battlefield_trial_title",
+        "value": "2686"
+    },
+    "description_archive_no_units_selected": {
+        "key": "description_archive_no_units_selected",
+        "value": "2687"
+    },
+    "hint_battlefield_trial_locked_cell": {
+        "key": "hint_battlefield_trial_locked_cell",
+        "value": "2688"
     }
 }

@@ -271,9 +271,30 @@
         .cmd .use { position: absolute; top: 6px; left: 6px; font-size: .58rem; font-weight: 900; color: #ffe27a; }
         .cmd .lvup { position: absolute; top: 4px; right: 6px; animation: pickGlow 1.4s ease-in-out infinite; border-radius: 50%; }
         .cmd.up { border-color: #6fe39a; }
+        .cc-st { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; } .cc-st span { padding: 1px 6px; border-radius: 8px; background: rgba(0, 0, 0, 0.3); font-size: .7rem; font-weight: 900; } /* (❤️ and its power's number, on its card) */
         .cmd.locked { opacity: .62; } .cmd.locked .ci { filter: grayscale(1) brightness(.7); } .cmd .how { font-size: .62rem; color: #ffb8a0; font-weight: 800; }
         .big.up { background: linear-gradient(180deg, #6fe39a, #2e9a5a); color: #0d2414; border-color: transparent; margin-top: 6px; } .big.up:disabled { background: #3a3550; color: #a29cc0; border-color: var(--line); cursor: default; } /* (greyed: not enough yet) */
         #cmdCost .need { white-space: nowrap; color: #ff9c9c; } #cmdCost .need.ok { color: #8cff9c; }
+        /* 👑 a commander's sheet: big-number tiles, ⬆️ the next level's ▲, its 10 levels in a strip, the long words folded away */
+        .cs-kind { margin: -4px 0 8px; text-align: center; font-size: .78rem; font-weight: 800; color: var(--dim); }
+        .cs-tiles { display: flex; gap: 8px; justify-content: center; margin: 0 0 8px; }
+        .cs-t { flex: 1 1 0; max-width: 130px; display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); }
+        .cs-t span { font-size: 1.3rem; line-height: 1.1; } .cs-t b { font-size: 1.35rem; font-weight: 900; line-height: 1.2; } .cs-t small { font-size: .66rem; color: var(--dim); text-align: center; line-height: 1.2; }
+        .cs-line { font-size: .84rem; text-align: center; margin: 0 0 8px; }
+        .cs-next, .cs-gain { margin: 0 0 8px; padding: 8px 10px; border-radius: 14px; background: rgba(111, 227, 154, 0.1); border: 1px solid rgba(111, 227, 154, 0.5); }
+        .cs-next h3 { margin: 0 0 4px; font-size: .86rem; } .cs-gain > b { display: block; font-size: 1.05rem; margin-bottom: 4px; color: #8cff9c; }
+        .cs-gain { animation: pickGlow 1.4s ease-in-out 2; }
+        .cs-up { display: flex; align-items: center; gap: 6px; font-size: .9rem; } .cs-up .ic { font-size: 1.2rem; } .cs-up .lb { flex: 1; color: var(--dim); font-size: .78rem; }
+        .cs-up .was { color: var(--dim); text-decoration: line-through; } .cs-up .ar { color: var(--dim); } .cs-up b { font-size: 1.15rem; color: #8cff9c; } .cs-up i { font-style: normal; font-weight: 900; color: #6fe39a; }
+        .cs-lvs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0 0 8px; }
+        .cs-lv { display: flex; flex-direction: column; align-items: center; padding: 3px 2px; border-radius: 9px; background: rgba(0, 0, 0, 0.25); border: 1px solid transparent; font-size: .72rem; }
+        .cs-lv small { font-size: .58rem; color: var(--dim); } .cs-lv b { font-size: .78rem; } .cs-lv i { font-style: normal; font-size: .56rem; color: #ff9cb0; }
+        .cs-lv.own { background: rgba(255, 210, 74, 0.14); } .cs-lv.cur { border-color: #ffd24a; } .cs-lv.nx { border-color: #6fe39a; border-style: dashed; }
+        .cs-cost { display: flex; gap: 8px; margin-top: 6px; } .cs-cost .need { flex: 1; font-size: .8rem; }
+        .cs-bar { display: block; height: 6px; margin-top: 3px; border-radius: 4px; background: rgba(0, 0, 0, 0.35); overflow: hidden; } .cs-bar b { display: block; height: 100%; background: linear-gradient(90deg, #6fe39a, #2e9a5a); }
+        .cs-ch { margin: 0 0 8px; padding: 8px 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); font-size: .84rem; }
+        .cs-ch > b, .cs-ch > span { display: block; } .cs-ch > span { font-size: 1rem; font-weight: 900; margin: 2px 0; } .cs-ch summary { cursor: pointer; color: var(--dim); font-size: .76rem; font-weight: 800; }
+        .cs-more { margin: 0 0 8px; font-size: .8rem; } .cs-more summary { cursor: pointer; color: var(--dim); font-weight: 800; }
         .big.again { background: linear-gradient(180deg, #4fe0a0, #1f9a68); border-color: transparent; color: #06261a; } /* ▶ play again: green (🚪 Exit is red) */
         .big.exit { background: linear-gradient(180deg, #ff5a6a, #c8243a); border-color: transparent; color: #fff; }
         /* 🛣️ the Glory Road: a track up the middle — tier banners across it, a reward card each side in turn, gold as far as you've come */
@@ -842,31 +863,61 @@
             return head + cmdCard(k, C, c, on);
         }).join("");
         return `<div class="screen page" id="cmdsPage">${pageTop("👑 Commanders")}
-            <p class="sub">The one you pick leads you in every match. <b>🚩 Banners</b> count as one more of a faction or class for your team bonuses and have a perk; the rest have a <b>power</b> instead — ⚔️ in the fight, 💰 in the shop, or 📜 a rule of the game bent. Tap one to see it — what it does and its 🎯 challenge — lead with it or level it up — with its shards (from 📦 chests and the 🛣️ Glory Road) and 🎖️ medals (from every match).</p>
+            <p class="sub">👑 One leads you in every match — tap it to lead or ⬆️ level up (🧩 shards + 🎖️ medals). Every level: <b>▲ its power, or ❤️ +1</b>.</p>
             <div class="cmd-grid" id="cmdGrid">${cards}</div>
             <button class="big" data-do="menu">← Back</button></div>`;
     }
     function cmdCard(k, C, c, on) {
-            if (!c) { const at = roadAtFor(k); return `<button class="cmd locked" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span><b>${esc(C.name)}</b><small>${cmdKind(k)} · ❤️ ${C.hp}</small><span class="how">🔒 ${at ? `Glory Road 🏆 ${fmt(at)}` : "From chests"}</span></button>`; }
+            if (!c) { const at = roadAtFor(k); return `<button class="cmd locked" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span><b>${esc(C.name)}</b><small>${cmdKind(k)}</small><span class="cc-st"><span>❤️ ${C.hp}</span><span>${cmdIcon(k)} ${esc(perkShort(k, C.vals[0]))}</span></span><span class="how">🔒 ${at ? `Glory Road 🏆 ${fmt(at)}` : "From chests"}</span></button>`; }
             const need = cmdNeed(k), can = cmdCanUp(k);
-            return `<button class="cmd${on ? " on" : ""}${can ? " up" : ""}" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span>${on ? `<span class="use">👑 Leading</span>` : ""}${can ? `<span class="lvup" title="Ready to level up">⬆️</span>` : ""}<b>${esc(C.name)}</b><small>${cmdKind(k)} · ❤️ ${C.hp} · Lv ${c.lv}</small><span class="sh">${need ? `<i><b style="width:${Math.min(100, Math.round(100 * c.sh / need.sh))}%"></b></i>${c.sh}/${need.sh} shards · 🎖️ ${fmt(meta.medals)}/${fmt(need.md)}` : "⭐ Top level"}</span></button>`;
+            return `<button class="cmd${on ? " on" : ""}${can ? " up" : ""}" data-cmd="${k}" id="cmd-${k}"><span class="ci">${face(k)}</span>${on ? `<span class="use">👑 Leading</span>` : ""}${can ? `<span class="lvup" title="Ready to level up">⬆️</span>` : ""}<b>${esc(C.name)}</b><small>${cmdKind(k)} · Lv ${c.lv}</small><span class="cc-st"><span>❤️ ${W.cmdHp(k, c.lv)}</span><span>${cmdIcon(k)} ${esc(perkShort(k, C.vals[c.lv - 1]))}</span></span><span class="sh">${need ? `<i><b style="width:${Math.min(100, Math.round(100 * c.sh / need.sh))}%"></b></i>${c.sh}/${need.sh} shards · 🎖️ ${fmt(meta.medals)}/${fmt(need.md)}` : "⭐ Top level"}</span></button>`;
     }
     // 🎯 its challenge, on its sheet — what you'd chase with it, before you pick it
     function cmdChHtml(k) {
         const c = W.chOf(k); if (!c) return "";
-        return `<p id="cmdCh"><b>🎯 Challenge: ${esc(W.chText(c))}</b><br><span id="cmdChSteps">${c.steps.map(x => `🎁 ${num(x)}`).join(" → ")}</span><br><small>The same in every match it leads — counted after each round's fights: ${CH_HOW[c.m](c)}. Every step reached, you pick 1 of 3 rewards — 🎒 equipment, a troop or hero (dearer each step), or 💰 gold next round, ⬆️ XP or 👥 room for one more.</small></p>`;
+        return `<div class="cs-ch" id="cmdCh"><b>🎯 Challenge: ${esc(W.chText(c))}</b><span id="cmdChSteps">${c.steps.map(x => `🎁 ${num(x)}`).join(" → ")}</span><details><summary>ⓘ How it's counted</summary><small>The same in every match it leads — counted after each round's fights: ${CH_HOW[c.m](c)}. Every step reached, you pick 1 of 3 rewards — 🎒 equipment, a troop or hero (dearer each step), or 💰 gold next round, ⬆️ XP or 👥 room for one more.</small></details></div>`;
     }
+    /* 👑 a commander's power in a few characters — the big number on its sheet's tile, on its card and in the ▲ of a level-up:
+       [what it is, its value at v] (the sentence, W.cmdText, is under the tiles) */
+    const PERK_SHORT = {
+        gold: ["💰 to start", v => `+${v}💰`], haste: ["⚡ attack speed", v => `+${v}%`], xp: ["XP every 3rd round", v => `+${v}`], shield: ["🛡️ shield", v => `${v}%`],
+        atk: ["⚔️ attack", v => `+${v}%`], ward: ["❤️ off a lost fight", v => `−${v}❤️`], hp: ["❤️ units' HP", v => `+${v}%`], spoils: ["💰 a round on a streak", v => `+${v}`],
+        ambush: ["⚔️ first 3 s", v => `+${v}%`], reroll: ["full-price sales", v => `${v}`], mend: ["💚 healed a second", v => `${v}%`], fireball: ["🔥 a fireball", v => `${v}%`],
+        aegis: ["🛡️ every 5 s", v => `${v}%`], mercy: ["💖 healed every 4 s", v => `${v}%`], raise: ["💀 skeletons", v => `${v}%`], wolves: ["🐺 each wolf", v => `${v}%`],
+        storm: ["⚡ each strike", v => `${v}%`], frost: ["❄️ frozen", v => `${v / 10} s`], pull: ["🧲 a pull", v => `${v}%`], warcry: ["🎺 war cry", v => `+${v}%`],
+        mergegold: ["💰 a ★3 merge", v => `+${v}`], freeroll: ["full-price sales", v => `${v}`], interest: ["🏦 most interest", v => `+${v}💰`], recruit: ["🎁 a free unit up to", v => `${v}💰`],
+        forge: ["🎒 to start", v => `${v}`], tutor: ["⬆️ Level up", v => `−${v * 25}%`], twins: ["👯 a merged unit", v => `${v}%`], tile: ["👥 +1 on the board · HP", v => `+${v}%`],
+        mark: ["🤺 your champion", v => `+${v}%`]
+    };
+    const perkShort = (k, v) => { const P = PERK_SHORT[W.COMMANDERS[k].perk]; return P ? P[1](v) : String(v); };
+    const perkLabel = (k) => { const P = PERK_SHORT[W.COMMANDERS[k].perk]; return P ? P[0] : W.COMMANDERS[k].title; };
+    const cmdIcon = (k) => { const C = W.COMMANDERS[k]; return W.TRAITS[C.trait] ? "⭐" : C.icon; };
+    // ⬆️ what going from lv to lv + 1 gives, as ▲ rows (its power, or ❤️ +1 where its power stays)
+    const gainRows = (k, lv) => {
+        const g = W.cmdGain(k, lv); if (!g) return "";
+        return g.v ? `<div class="cs-up"><span class="ic">${cmdIcon(k)}</span><span class="lb">${esc(perkLabel(k))}</span><span class="was">${esc(perkShort(k, g.v[0]))}</span><span class="ar">→</span><b>${esc(perkShort(k, g.v[1]))}</b><i>▲</i></div>`
+            : `<div class="cs-up"><span class="ic">❤️</span><span class="lb">Health</span><span class="was">${W.cmdHp(k, lv)}</span><span class="ar">→</span><b>${W.cmdHp(k, lv + 1)}</b><i>▲ +1</i></div>`;
+    };
+    // the 10 levels in a strip: its power at each (and ❤️ +1 where that's what it gives) — yours lit, the next one marked
+    const levelStrip = (k, lv, have) => `<div class="cs-lvs" id="cmdLevels">${Array.from({ length: W.CMD_MAX }, (_, i) => { const L = i + 1, g = L > 1 ? W.cmdGain(k, L - 1) : null; return `<div class="cs-lv${have && L <= lv ? " own" : ""}${have && L === lv + 1 ? " nx" : ""}${have && L === lv ? " cur" : ""}"><small>${L}</small><b>${esc(perkShort(k, W.COMMANDERS[k].vals[i]))}</b>${g && g.hp ? `<i>❤️+1</i>` : ""}</div>`; }).join("")}</div>`;
+    const bar = (have, need) => `<i class="cs-bar"><b style="width:${Math.min(100, Math.round(100 * have / Math.max(1, need)))}%"></b></i>`;
     function cmdSheet(k, note) {
         const C = W.COMMANDERS[k], c = meta.cmds[k], lv = c ? c.lv : 1, need = c ? cmdNeed(k) : null, at = roadAtFor(k);
-        const chance = Object.values(W.CHESTS).map(X => `${X.icon} ${X.newPct}%`).join(" · ");
-        sheet(`${cmdModelBox(k)}<h2 id="cmdName">${esc(C.name)}${c ? ` · Lv ${lv}` : ""}</h2>${note || ""}
-            <p id="cmdHp"><b>❤️ ${C.hp} health</b> in every match it leads.</p>
-            ${cmdPlus(k)}
-            <p id="cmdPerk"><b>${W.TRAITS[C.trait] ? "⭐" : C.icon} ${esc(C.title)}</b>: ${esc(W.cmdText(k, lv))}${c && lv < W.CMD_MAX ? `<br><small>Level ${lv + 1}: ${esc(W.cmdText(k, lv + 1))} · level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</small>` : !c ? `<br><small>Level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</small>` : ""}</p>
+        const chance = Object.values(W.CHESTS).map(X => `${X.icon} ${X.newPct}%`).join(" · "), T = W.TRAITS[C.trait];
+        const tiles = [["❤️", W.cmdHp(k, lv), "health", "cmdHp"], [cmdIcon(k), perkShort(k, C.vals[lv - 1]), perkLabel(k), "cmdPow"], ...(T ? [[T.icon, "+1", T.name, "cmdBan"]] : [])];
+        const lead = !c ? "" : meta.pick === k ? `<p id="cmdInUse">👑 Leading you now.</p>` : `<button class="big main" style="width:100%" data-cmdpick="${k}" id="cmdPick">👑 Lead with ${esc(C.name)}</button>`;
+        // ⬆️ the next level, all in one box: what it gives (▲), what it costs (bars), the button
+        const upBox = !c ? "" : !need ? `<p id="cmdCost">⭐ At the top level.</p>` : `<div class="cs-next" id="cmdNext"><h3>⬆️ Level ${lv + 1} gives</h3><div id="cmdNextGain">${gainRows(k, lv)}</div>
+            <div class="cs-cost" id="cmdCost"><span class="need${c.sh >= need.sh ? " ok" : ""}">${c.sh >= need.sh ? "✅" : "🧩"} <b>${c.sh}/${need.sh}</b> shards${bar(c.sh, need.sh)}</span><span class="need${meta.medals >= need.md ? " ok" : ""}">${meta.medals >= need.md ? "✅" : "🎖️"} <b>${fmt(meta.medals)}/${fmt(need.md)}</b> medals${bar(meta.medals, need.md)}</span></div>
+            ${cmdCanUp(k) ? `<button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp">⬆️ Level up to ${lv + 1}</button>` : `<button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp" disabled>🔒 Level up — ${[c.sh < need.sh ? `${need.sh - c.sh} more shard${need.sh - c.sh === 1 ? "" : "s"}` : "", meta.medals < need.md ? `🎖️ ${fmt(need.md - meta.medals)} more` : ""].filter(Boolean).join(" and ")} needed</button>`}</div>`;
+        sheet(`${cmdModelBox(k)}<h2 id="cmdName">${esc(C.name)}${c ? ` · Lv ${lv}` : ""}</h2><p class="cs-kind" id="cmdKind">${cmdKind(k)}${T ? " banner" : ""}</p>${note || ""}
+            <div class="cs-tiles" id="cmdTiles">${tiles.map(([i, v, l, id]) => `<div class="cs-t" id="${id}"><span>${i}</span><b>${esc(String(v))}</b><small>${esc(l)}</small></div>`).join("")}</div>
+            <p id="cmdPerk" class="cs-line"><b>${cmdIcon(k)} ${esc(C.title)}</b>: ${esc(W.cmdText(k, lv))}</p>
+            ${lead}${upBox}
+            ${!c ? `<p id="cmdLocked">🔒 Not yours yet — ${at ? `reach <b>🏆 ${fmt(at)}</b> on the 🛣️ Glory Road (it comes back every season), or find it in a chest (${chance})` : `find it in a chest (${chance})`}.</p>` : ""}
+            ${levelStrip(k, lv, !!c)}
             ${cmdChHtml(k)}
-            ${!c ? `<p id="cmdLocked">🔒 Not yours yet — ${at ? `reach <b>🏆 ${fmt(at)}</b> on the 🛣️ Glory Road (it comes back every season), or find it in a chest (${chance})` : `find it in a chest (${chance})`}.</p>`
-                : `${meta.pick === k ? `<p id="cmdInUse">👑 Leading you now.</p>` : `<button class="big main" style="width:100%" data-cmdpick="${k}" id="cmdPick">👑 Lead with ${esc(C.name)}</button>`}
-                ${need ? `<p id="cmdCost">⬆️ Level ${lv + 1} needs: <span class="need${c.sh >= need.sh ? " ok" : ""}">${c.sh >= need.sh ? "✅" : "🧩"} <b>${c.sh}/${need.sh}</b> shards</span> + <span class="need${meta.medals >= need.md ? " ok" : ""}">${meta.medals >= need.md ? "✅" : "🎖️"} <b>${fmt(meta.medals)}/${fmt(need.md)}</b> medals</span></p>${cmdCanUp(k) ? `<button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp">⬆️ Level up to ${lv + 1}</button>` : `<button class="big up" style="width:100%" data-cmdup="${k}" id="cmdUp" disabled>🔒 Level up — ${[c.sh < need.sh ? `${need.sh - c.sh} more shard${need.sh - c.sh === 1 ? "" : "s"}` : "", meta.medals < need.md ? `🎖️ ${fmt(need.md - meta.medals)} more` : ""].filter(Boolean).join(" and ")} needed</button>`}` : `<p id="cmdCost">⭐ At the top level.</p>`}`}`);
+            <details class="cs-more" id="cmdMore"><summary>ⓘ More about it</summary>${cmdPlus(k)}<p><small>❤️ ${W.cmdHp(k, lv)} health in every match it leads. Every level-up makes its power grow — or, where it can't, ❤️ +1.</small></p></details>`);
         cmdModelStart(k, !c);
     }
     // 👑 a commander turning on its stand (the troop book's viewer) — its face where there's no 3D
@@ -939,7 +990,10 @@
     }
     async function upgradeCmd(k) {
         if (busy) return; busy = true;
-        try { const r = await A.warbandUpgrade(k); takeMeta(r); busy = false; render(); cmdSheet(k); toast(`⬆️ ${W.COMMANDERS[k].name}: level ${r.level}!`); return; }
+        try {
+            const was = meta.cmds[k] ? meta.cmds[k].lv : 1, r = await A.warbandUpgrade(k); takeMeta(r); busy = false; render();
+            cmdSheet(k, `<div class="cs-gain" id="cmdGain"><b>⬆️ Level ${r.level}!</b>${gainRows(k, was)}</div>`); toast(`⬆️ ${W.COMMANDERS[k].name}: level ${r.level}!`); return; // (▲ what went up, on top)
+        }
         catch (e) { toast(e.message || "Couldn't level it up — try again."); }
         busy = false; render();
     }
@@ -1502,7 +1556,7 @@
         const cmds = `<h3>👑 Commanders</h3>
             ${tile("👑", "One leads you in every match", "<b>🚩 Banners</b> count as one more of their faction or class for your team bonuses (once you have one on the board), and have a perk.")}
             ${tile("⚔️", "Or a power instead", "<b>⚔️ Fight powers</b> act in every fight from the edge of the board — fireballs, shields, heals, lightning, frost, wolves, skeletons. <b>💰 Shop and gold</b> ones bend the shop; <b>📜 rule-benders</b> change a rule (2 copies make a ★, one more on the board…).")}
-            ${tile("❤️", "Its ❤️ is yours", "Each has its own health for the match — a stronger perk, a little less ❤️.")}
+            ${tile("❤️", "Its ❤️ is yours", "Each has its own health for the match — a stronger perk, a little less ❤️. Every level-up: ▲ its power, or ❤️ +1 where its power stays.")}
             ${tile("⬆️", `Level up to ${W.CMD_MAX}`, `With its shards and 🎖️ medals — its perk gets stronger. One you have already, as a reward, comes as ${W.CMD_DUPE} of its shards.`)}
             ${tile("🎁", "Getting more", `You start with ${W.CMD_START.map(k => `${W.COMMANDERS[k].icon} ${esc(W.COMMANDERS[k].name)}`).join(" and ")}; the rest come from the 🛣️ Glory Road and chests. The bots lead with commanders too.`)}
             <div class="hp-cmds">${W.CMD_KEYS.map(k => { const C = W.COMMANDERS[k]; return `<div class="hp-tr"><span class="hi">${face(k, "sm")}</span><div><b>${esc(C.name)} <i>❤️ ${C.hp} · ${cmdTraitText(k)}</i></b><small>${esc(W.cmdText(k, 1))} <span class="lv">→ level ${W.CMD_MAX}: ${esc(W.cmdText(k, W.CMD_MAX))}</span></small></div></div>`; }).join("")}</div>`;

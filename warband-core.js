@@ -230,7 +230,7 @@
         amsel: { icon: "📚", name: "Tutor Amsel", trait: null, type: "shop", perk: "tutor", hp: 22, title: "Quick Study", vals: [1, 1, 1, 2, 2, 2, 2, 3, 3, 3], text: (v) => `⬆️ Level up costs ${v * 25}% less, and +2 XP every round` },
         // 📜 rule-benders
         twins: { icon: "👯", name: "The Twins, Ash & Ember", trait: null, type: "rule", perk: "twins", hp: 18, title: "Two of a Kind", vals: [70, 70, 70, 71, 71, 71, 72, 72, 72, 73], text: (v) => `2 copies merge, not 3 — but a merged unit fights at ${v}% of its strength` },
-        gerrit: { icon: "🏰", name: "Marshal Gerrit", trait: null, type: "rule", perk: "tile", hp: 10, title: "Forward Line", vals: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5], text: (v) => `+1 unit on the board${v ? `, and your units +${v}% HP` : ""} (but only ❤️ 10)` },
+        gerrit: { icon: "🏰", name: "Marshal Gerrit", trait: null, type: "rule", perk: "tile", hp: 10, title: "Forward Line", vals: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5], text: (v) => `+1 unit on the board${v ? `, and your units +${v}% HP` : ""} (but less ❤️)` },
         vane: { icon: "🤺", name: "Duelist Vane", trait: null, type: "rule", perk: "mark", hp: 18, title: "Champion's Mark", vals: [18, 20, 22, 24, 26, 28, 30, 32, 34, 36], text: (v) => `your dearest unit on the board (the most 💰 in it) gets +${v}% HP and attack` }
     };
     // 🚩 the first eleven: +1 to a faction or class and a perk; the rest: ⚔️ a fight power, 💰 shop and gold, 📜 a rule-bender
@@ -254,7 +254,11 @@
     // ❤️ a lost fight, against `standing` enemy units still up — less with 💀 the Abbess (at least 1)
     const lossFor = (standing, c) => { const d = lossDamage(standing), x = cmdPerk(c); return x && x.perk === "ward" ? Math.max(1, d - x.v) : d; };
     // ❤️ a player's health to start: its commander's (START_HP without one)
-    const hpOf = (c) => { const x = cmdOf(c); return x ? COMMANDERS[x.k].hp : START_HP; };
+    /* ⬆️ every level-up gives something (BUILD 10): its power grows — or, at a level where it doesn't (Sefa's 1 sale stays 1
+       till level 9), ❤️ +1. cmdHp: its ❤️ at a level; cmdGain: what going from lv to lv + 1 gives — { v: [was, now] } or { hp: 1 } */
+    const cmdHp = (k, lv) => { const C = COMMANDERS[k], L = cmdLevel(lv); let h = C.hp; for (let l = 2; l <= L; l++) if (C.vals[l - 1] === C.vals[l - 2]) h++; return h; };
+    const cmdGain = (k, lv) => { const C = COMMANDERS[k], L = cmdLevel(lv); if (L >= CMD_MAX) return null; const a = C.vals[L - 1], b = C.vals[L]; return a === b ? { hp: 1 } : { v: [a, b] }; };
+    const hpOf = (c) => { const x = cmdOf(c); return x ? cmdHp(x.k, x.lv) : START_HP; };
     // the bots' commanders: as strong as your trophies (1 + one level for every 150, up to 10)
     const botCmdLevel = (trophies) => cmdLevel(1 + Math.floor(Math.max(0, Number(trophies) || 0) / 150));
 
@@ -1380,7 +1384,7 @@
     }
 
     return {
-        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, gearCount, OWN_LEAN, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
+        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, cmdHp, cmdGain, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, gearCount, OWN_LEAN, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
         REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, tierOf, seasonOf, rankPoints, rankFor, rankAfter, rankSkill, TRAITS,
         CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_MEDALS, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
         ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,

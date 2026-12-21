@@ -93,7 +93,7 @@ describe("⚔️ a match: gold, the shop, buying, merging", () => {
         assert.equal(st.players.length, 4);
         st.players.forEach((p, i) => { assert.equal(p.hp, W.hpOf(p.cmd)); assert.equal(p.maxHp, p.hp); assert.equal(p.level, 3); assert.equal(p.shop.length, 5); assert.equal(!!p.bot, i > 0); });
         assert.deepEqual([me(st).hp, W.START_HP], [20, 20], "no commander: 20");
-        st.players.slice(1).forEach(p => assert.equal(p.hp, W.COMMANDERS[p.cmd.k].hp, "a bot: its commander's ❤️"));
+        st.players.slice(1).forEach(p => assert.equal(p.hp, W.cmdHp(p.cmd.k, p.cmd.lv), "a bot: its commander's ❤️"));
         assert.equal(me(st).gold, 10);
         st.players.filter(p => p.bot).forEach(p => assert.ok(p.board.length >= 1, "the bots have planned already"));
         assert.equal(st.round, 1);
@@ -860,6 +860,24 @@ describe("⚔️ the fight", () => {
 describe("👑 commanders, 🛣️ the Glory Road, 📦 chests, 🎖️ medals (the rules)", () => {
     const humanKeys = Object.values(cat).filter(u => u.faction === "Human").map(u => u.key).sort();
     const pair = () => [{ k: keyOf(3, 0), s: 2, x: 3, y: 0 }, { k: keyOf(2, 3), s: 1, x: 2, y: 3 }];
+    test("⬆️ every commander level-up gives something (BUILD 10): its power grows — or ❤️ +1 where it stays; a match's ❤️ is its level's", () => {
+        W.CMD_KEYS.forEach(k => {
+            const C = W.COMMANDERS[k];
+            for (let lv = 1; lv < W.CMD_MAX; lv++) {
+                const g = W.cmdGain(k, lv), grows = C.vals[lv] !== C.vals[lv - 1];
+                assert.deepEqual(g, grows ? { v: [C.vals[lv - 1], C.vals[lv]] } : { hp: 1 }, `${k} ${lv} → ${lv + 1}`);
+                assert.equal(W.cmdHp(k, lv + 1) - W.cmdHp(k, lv), grows ? 0 : 1, `${k}: ❤️ at ${lv + 1}`);
+            }
+            assert.equal(W.cmdGain(k, W.CMD_MAX), null, "the top level: nothing more");
+            assert.equal(W.cmdHp(k, 1), C.hp, "level 1: its own ❤️");
+        });
+        assert.deepEqual(["sefa", "elowen", "abbess", "gerrit"].map(k => W.cmdHp(k, 10)), [18 + 8, 18, 17 + 8, 10 + 4]);
+        assert.deepEqual([W.hpOf({ k: "sefa", lv: 5 }), W.hpOf({ k: "sefa", lv: 99 }), W.hpOf(null)], [18 + 4, 26, W.START_HP]);
+        const st = match("lvhp", { cmd: { k: "bess", lv: 7 } });
+        assert.deepEqual([me(st).hp, me(st).maxHp], [W.cmdHp("bess", 7), W.cmdHp("bess", 7)]);
+        assert.ok(me(st).hp > W.COMMANDERS.bess.hp);
+        st.players.slice(1).forEach(p => assert.equal(p.hp, W.cmdHp(p.cmd.k, p.cmd.lv), "a bot: its commander's ❤️ at its level"));
+    });
     test("29 commanders — 11 🚩 banners (one for each faction and class), 9 ⚔️ fight powers, 6 💰 shop-and-gold, 3 📜 rule-benders — each over 10 levels that never get weaker; you start with two", () => {
         assert.equal(W.CMD_KEYS.length, 29);
         const banners = W.CMD_KEYS.filter(k => W.cmdType(k) === "banner");
@@ -933,7 +951,7 @@ describe("👑 commanders, 🛣️ the Glory Road, 📦 chests, 🎖️ medals (
     });
     test("💀 in a match: a lost fight costs the Abbess's side less ❤️ (2 less at level 10); the round's results carry both commanders (the page replays them)", () => {
         const st = match("ward", { cmd: { k: "abbess", lv: 10 }, botLv: 3 });
-        assert.deepEqual([me(st).hp, me(st).maxHp], [17, 17], "💀 her ❤️: 17");
+        assert.deepEqual([me(st).hp, me(st).maxHp], [25, 25], "💀 her ❤️ at level 10: 17, and +1 for each of the 8 levels her power stays the same");
         st.players.forEach(p => { p.board = []; });
         const foe = W.opponentOf(st, 0).vs;
         st.players[foe].board = [0, 1, 2].map(x => ({ k: keyOf(1, x), s: 1, x: x + 2, y: 0 }));

@@ -113,3 +113,23 @@ a.chip { color: #fff; }
 .boss-ab-head h3 { margin: 0 0 3px; font-size: 1.02rem; }
 .boss-ab-ico { width: 44px; height: 44px; display: grid; place-items: center; font-size: 1.5rem; border-radius: 10px; background: #2a2a4a; flex-shrink: 0; }
 .boss-ab p { margin: 8px 0; }
+/* the stat hexagon on each card (the same as Troops & Heroes' own; tap a corner for what it means) */
+.th-radar { max-width: 380px; margin: 10px auto 4px; text-align: center; }
+.th-radar svg { display: block; width: 100%; height: auto; overflow: visible; }
+.th-radar .rg { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; }
+.th-radar .rg.mid { stroke: rgba(255, 255, 255, 0.32); stroke-dasharray: 4 3; }
+.th-radar .rg.edge { stroke: rgba(255, 255, 255, 0.4); stroke-width: 1.5; }
+.th-radar .rs { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; }
+.th-radar .rshape { stroke-width: 2; stroke-linejoin: round; }
+.th-radar .rdot { stroke: #1a1a2e; stroke-width: 2; }
+.th-radar .rname { fill: #b9b9d0; font-size: 13px; }
+.th-radar .rval { fill: #f2f2f7; font-size: 16px; font-weight: 700; }
+.th-radar .rhit { fill: transparent; cursor: pointer; }
+.th-radar .rax:focus { outline: none; }
+.th-radar .rax.on .rname { fill: #ffd76b; }
+.th-radar .rax.on .rval { fill: #fff; }
+.th-radar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 14px; color: #e6e6f0; margin-top: 2px; }
+.th-radar-legend i { display: inline-block; width: 16px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+.th-radar-legend i.dash { border-top-style: dashed; }
+.th-radar-cap { font-size: 13px; color: #b9b9d0; line-height: 1.4; margin: 6px auto 0; max-width: 360px; min-height: 2.8em; }
+.th-radar-cap b { color: #f2f2f7; }

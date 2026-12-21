@@ -2186,7 +2186,7 @@
     "mageStudent_1_range": {
         "key": "mageStudent_1_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 215,
+        "attack": 165,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2198,7 +2198,7 @@
     "mageStudent_2_range": {
         "key": "mageStudent_2_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 245,
+        "attack": 190,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2210,7 +2210,7 @@
     "mageStudent_3_range": {
         "key": "mageStudent_3_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 310,
+        "attack": 240,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2222,7 +2222,7 @@
     "mageStudent_4_range": {
         "key": "mageStudent_4_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 410,
+        "attack": 320,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2234,7 +2234,7 @@
     "mageStudent_5_range": {
         "key": "mageStudent_5_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 470,
+        "attack": 365,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2246,7 +2246,7 @@
     "mageStudent_6_range": {
         "key": "mageStudent_6_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 570,
+        "attack": 440,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2258,7 +2258,7 @@
     "mageStudent_7_range": {
         "key": "mageStudent_7_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 680,
+        "attack": 530,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2270,7 +2270,7 @@
     "mageStudent_8_range": {
         "key": "mageStudent_8_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 780,
+        "attack": 605,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2282,7 +2282,7 @@
     "mageStudent_9_range": {
         "key": "mageStudent_9_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 1350,
+        "attack": 1045,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
@@ -2294,7 +2294,7 @@
     "mageStudent_10_range": {
         "key": "mageStudent_10_range",
         "abilityInfoId": "mageStudent_range",
-        "attack": 1650,
+        "attack": 1280,
         "attackRange": 999,
         "minAttackDistance": 10,
         "aoeRadius": -1,
