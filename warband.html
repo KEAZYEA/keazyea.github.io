@@ -72,7 +72,23 @@
         .u.ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .9; transform: scale(1.12); width: 40px; height: 40px; }
         .u.dragging { opacity: .3; }
         /* its two roles over its head, faction and class: 🧑🛡️ = a Human Guardian */
-        .trb { position: absolute; right: -8px; top: -8px; height: 16px; padding: 0 2px; border-radius: 8px; background: rgba(26, 20, 48, 0.92); border: 1px solid rgba(255, 255, 255, 0.4); font-size: .56rem; line-height: 14px; white-space: nowrap; letter-spacing: -1px; z-index: 4; }
+        .trb { position: absolute; right: -8px; top: -8px; height: 16px; padding: 0 1px; border-radius: 8px; background: rgba(26, 20, 48, 0.92); border: 1px solid rgba(255, 255, 255, 0.4); font-size: .56rem; line-height: 14px; white-space: nowrap; letter-spacing: -1px; z-index: 4; }
+        .trb i { font-style: normal; display: inline-block; padding: 0; border-radius: 5px; background: color-mix(in srgb, var(--t) 70%, transparent); letter-spacing: 0; } /* (each role on its own colour) */
+        .slot .trb { right: -3px; top: -6px; }
+        /* 🎨 a unit's frame: its faction's colour on the left, its class's on the right */
+        .u.tc { border: 3px solid transparent; background: linear-gradient(#241f40, #241f40) padding-box, linear-gradient(90deg, var(--f) 50%, var(--k) 50%) border-box; }
+        body.tiny .u.tc { border-width: 2px; }
+        /* 🤝 the team bonuses down the side of the board */
+        .trside { position: absolute; top: var(--tsTop, 0px); display: flex; flex-direction: column; gap: 3px; z-index: 6; pointer-events: none; } /* (from the board's far edge down: the board's narrowest there, so the most room beside it) */
+        .trside.l { left: 3px; } .trside.r { right: 3px; }
+        .ts { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 2px 5px 2px 3px; border-radius: 9px; border: 2px solid var(--t); background: rgba(20, 16, 38, 0.88); color: var(--dim); font: inherit; font-size: .7rem; font-weight: 800; line-height: 1.05; cursor: pointer; opacity: .8; }
+        .ts.on { background: color-mix(in srgb, var(--t) 38%, rgba(20, 16, 38, 0.92)); color: #fff; opacity: 1; box-shadow: 0 0 8px color-mix(in srgb, var(--t) 65%, transparent); }
+        .ts .ti { font-size: 1rem; } .ts .tc2 { display: flex; flex-direction: column; align-items: flex-start; }
+        .ts .pp { font-size: .45rem; letter-spacing: 1px; color: var(--t); }
+        /* 📱 a phone: the board fills the width — a bonus is its icon over 3/4 (about 30 px wide), the dots left out */
+        body:not(.wide) .ts { flex-direction: column; gap: 0; padding: 1px 2px 0; min-width: 28px; border-radius: 8px; font-size: .55rem; line-height: 1; } body:not(.wide) .ts .ti { font-size: .85rem; line-height: 1.1; }
+        body:not(.wide) .ts .tc2 { align-items: center; } body:not(.wide) .ts .pp { display: none; } body:not(.wide) .trside { gap: 2px; } body:not(.wide) .trside.l { left: 2px; } body:not(.wide) .trside.r { right: 2px; }
+        body.wide .ts { font-size: .9rem; padding: 4px 9px 4px 5px; gap: 5px; border-radius: 11px; } body.wide .ts .ti { font-size: 1.35rem; } body.wide .ts .pp { font-size: .6rem; } body.wide .trside { gap: 5px; } body.wide .trside.l { left: 10px; } body.wide .trside.r { right: 10px; }
         .tal { position: absolute; left: -5px; top: -7px; font-size: .62rem; z-index: 4; }
         /* 🎒 what a unit's wearing: a little badge at its feet */
         /* 🎒 what a unit wears: a gold badge in its corner, big enough to see at a glance (it grows with the squares) */
@@ -176,6 +192,19 @@
         .card .rl { position: absolute; top: 19px; right: 2px; padding: 0 2px; border-radius: 7px; background: rgba(0, 0, 0, 0.72); font-size: .62rem; line-height: 1.35; letter-spacing: -1px; white-space: nowrap; }
         .card .fl { display: block; font-size: .54rem; font-weight: 800; line-height: 1.2; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c9c5ee; }
         .card .fl.got { color: #7ddc92; }
+        .card .rl i { font-style: normal; display: inline-block; border-radius: 5px; background: color-mix(in srgb, var(--t) 70%, transparent); letter-spacing: 0; } /* (🎨 its roles, in their colours) */
+        /* 📱 a narrow card (7 in a row on a phone): the picture kept clear — the price small in its corner, the roles along
+           its foot, the name on up to 2 lines, and under it just the faction's icon and your count (its name's in ⓘ) */
+        .card { container-type: inline-size; }
+        @container (max-width: 62px) {
+            .shop .card .co { top: 1px; right: 1px; padding: 0 2px; font-size: .54rem; border-radius: 5px; }
+            .shop .card .inf { width: 14px; height: 14px; top: 1px; left: 1px; font-size: .5rem; line-height: 11px; }
+            .shop .card .rl { top: calc(4px + 100cqw - 13px); right: auto; left: 50%; transform: translateX(-50%); font-size: .56rem; line-height: 1.25; padding: 0 1px; }
+            .shop .card .nm { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: 2.2em; font-size: .52rem; line-height: 1.1; margin-left: -2px; margin-right: -2px; }
+            .shop .card .fl .fn { display: none; }
+            body.compact .shop .card .rl { top: calc(3px + min(34px, 75cqw) - 13px); } /* (a short screen: the picture's 4:3, at most 34 px) */
+            body.compact .shop .card .nm { font-size: .5rem; }
+        }
         .card .inf { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; font-size: .62rem; font-weight: 900; line-height: 15px; text-align: center; z-index: 2; }
         .card.have { box-shadow: 0 0 0 2px #fff1a8, 0 0 10px #ffd24a; }
         .card.poor { opacity: .45; }
@@ -332,6 +361,7 @@
         .hp-step .hi { font-size: 1.5rem; line-height: 1.2; } .hp-step b { font-size: .8rem; margin-top: 2px; } .hp-step small { font-size: .64rem; color: var(--dim); line-height: 1.25; }
         .hp-tile, .hp-tr { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; margin-bottom: 6px; border-radius: 13px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); }
         .hp-tile .hi, .hp-tr .hi { font-size: 1.3rem; line-height: 1.2; width: 1.6rem; flex-shrink: 0; text-align: center; }
+        .hp-tr { border-left: 4px solid var(--t, var(--line)); } /* (🎨 each bonus in its colour — as on the units' frames and down the board's side) */
         .hp-tile b, .hp-tr b { display: block; font-size: .84rem; } .hp-tr b i { font-style: normal; color: var(--dim); font-weight: 700; font-size: .74rem; }
         .hp-tile small, .hp-tr small { display: block; color: var(--dim); font-size: .76rem; line-height: 1.4; margin-top: 1px; }
         .hp-tr { padding: 7px 10px; margin-bottom: 4px; } .hp-tr .lv { opacity: .75; }
@@ -453,7 +483,7 @@
     // 🔄 after an update a browser can keep an old copy of warband-core.js for a while (and the Games page fetches it ahead
     // of time): too old for this page → fresh copies, then once more (tried in the last minute already: it says so, with ↻).
     // BUILD: what this page needs — raise it with warband-core.js's.
-    const BUILD = 8; // (4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
+    const BUILD = 9; // (4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
     if (!W || (W.BUILD | 0) < BUILD || (window.Warband3D && (window.Warband3D.BUILD | 0) < 7)) { // (warband3d.js 5: 👑 faces; 6: 🎯 dummies, ☠️🔥🌀 modes; 7: 👑 powers, 🐺 wolves)
         let tried = 0; try { tried = Number(sessionStorage.getItem("wb_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
@@ -470,6 +500,13 @@
     // (🛡️ Guardian, 🗡️ Brawler, 🥷 Assassin, 🏹 Marksman, ✨ Caster, 💚 Support — c.role, from the server's catalog)
     const FACTION_ICON = Object.fromEntries(Object.entries(W.TRAITS).filter(([, T]) => T.of === "faction").map(([k, T]) => [k, T.icon]));
     const roleOf = (c) => c.role || W.classOf(c);
+    /* 🎨 every team bonus has its colour — a unit's frame is its faction's (left) and its class's (right), and the
+       bonuses down the side of the board wear the same, so you can match them at a glance */
+    const TRAIT_COLOR = { Human: "#4a7fd4", Undead: "#c9c3a8", Mage: "#9a6cff", Demon: "#e0403f", Elevate: "#ffd24a", Guardian: "#8fa3bf", Brawler: "#f07b2f", Assassin: "#d84fd0", Marksman: "#3fb04d", Caster: "#29b6d6", Support: "#ff9bc4" };
+    const trCol = (k) => TRAIT_COLOR[k] || "#b8c0d0";
+    const factionKey = (c) => (c.faction && W.TRAITS[c.faction] ? c.faction : null);
+    const classKey = (c) => { const k = c.dummy ? c.role : roleOf(c); return k && W.TRAITS[k] ? k : null; };
+    const tcStyle = (c) => { const f = factionKey(c) || classKey(c), k = classKey(c) || f; return `;--f:${trCol(f)};--k:${trCol(k)}`; };
     // (🎯 a training dummy: the bonus it counts for, and 🎯)
     const roleIcon = (c) => (c.dummy ? (W.TRAITS[c.role] ? W.TRAITS[c.role].icon : "") + "🎯" : W.TRAITS[roleOf(c)].icon);
     const roleName = (c) => (c.pair ? `${W.TRAITS[c.pair[1]].name} — a training dummy: on the board, one more ${W.TRAITS[c.pair[0]].icon} ${W.TRAITS[c.pair[0]].name} and one more ${W.TRAITS[c.pair[1]].icon} ${W.TRAITS[c.pair[1]].name}` : c.dummy ? `Training dummy — one more ${W.TRAITS[c.dummy].name}` : `${W.TRAITS[roleOf(c)].name} (${c.attack === "Ranged" ? "ranged" : "melee"})`);
@@ -686,7 +723,7 @@
     // 🐺 what fights but isn't in the shop (Beastmaster Orin's wolves): enough to draw it
     const SUMMON_DEFS = { wolf: { key: "wolf", name: "Wolf", rarity: "common", faction: "", role: "Brawler", attack: "Melee", cost: 0 } };
     const catOf = (k) => cat[k] || SUMMON_DEFS[k];
-    const unitHtml = (u, extra) => { const c = catOf(u.k); return `<div class="u s${u.s}${extra || ""}" style="--c:var(--${c.rarity})" data-k="${esc(u.k)}"><img src="${img(u.k)}" alt="${esc(c.name)}" loading="lazy"><span class="st">${"★".repeat(Math.max(1, u.s))}</span></div>`; };
+    const unitHtml = (u, extra, tc) => { const c = catOf(u.k); return `<div class="u s${u.s}${tc ? " tc" : ""}${extra || ""}" style="--c:var(--${c.rarity})${tc ? tcStyle(c) : ""}" data-k="${esc(u.k)}"><img src="${img(u.k)}" alt="${esc(c.name)}" loading="lazy"><span class="st">${"★".repeat(Math.max(1, u.s))}</span></div>`; };
     // a unit standing on the board: its shadow, its base, and it (with its ⏱ ability countdown and ⭐ talent)
     // ✕ delete, with what you get back on it (and on hover: "Delete — +3 💰 back")
     const sellFor = (u) => W.sellValue(cat, u, match && match.mode, match ? W.mergeNeed(me().cmd) : 3, !!(match && me().free > 0)); // (✨ Sefa / 🎲 Wick: the full price; a 🎯 dummy: nothing; 👯 2 copies a ★)
@@ -694,9 +731,10 @@
     const priceTxt = (c) => (priceNow(c) ? `${priceNow(c)}💰` : "🎁 Free");
     const delHtml = (u, from, i) => { const v = sellFor(u); return `<button type="button" class="del" data-del="${from}:${i}" data-tip="Delete — +${v} 💰 back" aria-label="Delete this unit: +${v} gold back">✕</button>`; };
     // its badge: its faction and class (🧑🛡️ — a Human Guardian)
-    const trBadge = (c) => `<span class="trb" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span>`;
+    const trPieces = (c) => { const pc = (k) => (k ? `<i style="--t:${trCol(k)}">${W.TRAITS[k].icon}</i>` : ""); return `${pc(factionKey(c))}${pc(classKey(c))}${c.dummy ? "🎯" : ""}`; };
+    const trBadge = (c) => `<span class="trb" title="${esc(c.faction)} · ${roleName(c)}">${trPieces(c)}</span>`;
     const itBadge = (u) => (u && u.it && W.ITEMS[u.it] ? `<span class="itb" title="${esc(W.ITEMS[u.it].name)}: ${esc(W.ITEMS[u.it].desc)}">${W.ITEMS[u.it].icon}</span>` : "");
-    const figHtml = (u, extra, badge, del) => { const c = catOf(u.k); return `<span class="shadow"></span><span class="base" style="--c:var(--${c.rarity})"></span><div class="fig">${unitHtml(u, extra)}${badge ? trBadge(c) : ""}${c.talent ? `<span class="tal" title="${esc(c.talent.name)}">⭐</span>` : ""}${itBadge(u)}${del ? delHtml(u, del[0], del[1]) : ""}</div>`; };
+    const figHtml = (u, extra, badge, del) => { const c = catOf(u.k); return `<span class="shadow"></span><span class="base" style="--c:var(--${c.rarity})"></span><div class="fig">${unitHtml(u, extra, true)}${badge ? trBadge(c) : ""}${c.talent ? `<span class="tal" title="${esc(c.talent.name)}">⭐</span>` : ""}${itBadge(u)}${del ? delHtml(u, del[0], del[1]) : ""}</div>`; };
     /* 🏆 trophies, 🛣️ the Glory Road, 👑 commanders, 🎖️ medals */
     const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const monthName = (season) => MONTHS[(+String(season).slice(5, 7) || 1) - 1] || season;
@@ -915,15 +953,26 @@
     // 💰 your gold, and what the next round pays (6, +1 for every 10 you've kept, up to 5 — a streak adds more)
     const moneyHtml = () => { const p = me(), int = W.interestFor(p.gold, p.cmd), next = W.ECON.base + int + (W.perkOf(p.cmd, "interest") ? 1 : 0); /* (🏦 Oswin: +1 too) */ return `<span class="money" id="money" title="Your gold — for buying, refreshing and XP. Next round: +${next}${int ? ` (+${int} for saving)` : ""}">💰 ${p.gold} <small>+${next} next round</small></span>`; };
     // 👥 on the board, of how many you can field (your level)
-    const slotsHtml = () => { const p = me(), n = p.board.length, max = W.fieldMax(p); return `<span class="slots${n >= max ? " full" : ""}" id="slots" title="Units on the board, of how many you can field (your level${p.extra ? ` + ${p.extra} from rest stages` : ""})">👥 ${n}/${max}<span class="tn">${n >= max ? (p.level < W.MAX_LEVEL ? " · ⬆️ XP for more" : "") : ` · ${max - n} more`}</span></span>`; };
-    // 🤝 your team bonuses (👑 your commander's +1 in them, marked 👑 — and its own chip when it isn't counted yet)
+    const slotsHtml = () => { const p = me(), n = W.boardUsed(cat, p.board), max = W.fieldMax(p); return `<span class="slots${n >= max ? " full" : ""}" id="slots" title="Units on the board, of how many you can field (your level${p.extra ? ` + ${p.extra} from rest stages` : ""})">👥 ${n}/${max}<span class="tn">${n >= max ? (p.level < W.MAX_LEVEL ? " · ⬆️ XP for more" : "") : ` · ${max - n} more`}</span></span>`; };
+    // 👥 can one more go on the board? (a unit from the bench — 🎯 one dummy takes no spot)
+    const canField = () => { const p = me(); return p.bench.some(u => u && W.boardUsed(cat, [...p.board, u]) <= W.fieldMax(p)); };
+    // 💰 👥 🎒 under the board (👑 your commander's +1 has its own chip till it's counted)
     function traitsHtml(board) {
         const plus = W.cmdTrait(me().cmd), t = W.traitsOf(board.map(u => cat[u.k]), plus);
-        const keys = Object.keys(t).sort((a, b) => t[b].tier - t[a].tier || t[b].n - t[a].n);
         const cmdChip = plus && !t[plus] ? `<button class="tr cmdtr" data-do="mycmd" title="👑 Your commander adds one ${esc(W.TRAITS[plus].name)} once you have one on the board">👑 +1 ${W.TRAITS[plus].icon} ${W.TRAITS[plus].name}</button>` : "";
         const bag = isWide() ? "" : itemsHtml(true);
-        if (!keys.length) return `<div class="traits">${moneyHtml()}${slotsHtml()}${bag}${cmdChip}<span class="tr">Team bonuses: 2 of a faction…</span></div>`;
-        return `<div class="traits">${moneyHtml()}${slotsHtml()}${bag}${cmdChip}${keys.map(k => { const x = t[k], T = W.TRAITS[k]; return `<button class="tr${x.tier ? " on t" + x.tier : ""}" data-trait="${k}" title="${esc(T.name)} — tap: what it does">${T.icon}<span class="tn"> ${T.name}</span> ${x.n}${x.next ? "/" + x.next : ""}${x.cmd ? " 👑" : ""}</button>`; }).join("")}</div>`;
+        return `<div class="traits">${moneyHtml()}${slotsHtml()}${bag}${cmdChip}${Object.keys(t).length ? "" : `<span class="tr">Team bonuses: 2 of a faction…</span>`}</div>`;
+    }
+    /* 🤝 your team bonuses, down the side of the board (like the side of a card table): each in its own colour —
+       💀 3/4 = 3 now, the next step at 4 — with a dot for each step (lit: reached); a bonus that's on glows.
+       Tap one: what it does. Many? The rest go down the other side. */
+    function trSideHtml(board) {
+        const plus = W.cmdTrait(me().cmd), t = W.traitsOf(board.map(u => cat[u.k]), plus);
+        const keys = Object.keys(t).sort((a, b) => t[b].tier - t[a].tier || t[b].n - t[a].n);
+        if (!keys.length) return "";
+        const chip = (k) => { const x = t[k], T = W.TRAITS[k]; return `<button class="ts${x.tier ? " on" : ""}" data-trait="${k}" style="--t:${trCol(k)}" title="${esc(T.name)} — tap: what it does"><span class="ti">${T.icon}</span><span class="tc2"><b>${x.n}${x.next ? "/" + x.next : ""}${x.cmd ? "👑" : ""}</b><span class="pp">${T.steps.map((s, j) => (j < x.tier ? "●" : "○")).join("")}</span></span></button>`; };
+        const per = isWide() ? 12 : Math.ceil(keys.length / 2), left = keys.slice(0, per), right = keys.slice(per); // (📱 half down each side: the board's far corners have the room)
+        return `<div class="trside l" id="trSide">${left.map(chip).join("")}</div>${right.length ? `<div class="trside r">${right.map(chip).join("")}</div>` : ""}`;
     }
     const traitsLine = (board, cmd) => { const t = W.traitsOf(board.map(u => cat[u.k]), W.cmdTrait(cmd)); return Object.keys(t).filter(k => t[k].tier).map(k => `${W.TRAITS[k].icon} ${W.TRAITS[k].name}`).join(" · ") || "No team bonuses"; };
     // who you'll fight, and their board (as they'll stand facing you)
@@ -983,16 +1032,16 @@
         for (let y = 0; y < W.ROWS; y++) for (let x = 0; x < W.COLS; x++) {
             const i = p.board.findIndex(u => u.x === x && u.y === y);
             const isSel = sel && sel.from === "board" && sel.i === i;
-            const room = i < 0 && p.board.length < W.fieldMax(p) && W.units(p).length > p.board.length && y === 0; // (room for more: a hint on the front row)
+            const room = i < 0 && canField() && y === 0; // (room for more: a hint on the front row)
             cells += `<div class="cell mine${room ? " room" : ""}${i >= 0 && sel && sel.from === "item" ? " eq" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", true, ["board", i]) : ""}</div>`;
         }
-        return `<div class="stage"><div class="board plan" id="board">${cells}</div></div>`;
+        return `<div class="stage">${trSideHtml(p.board)}<div class="board plan" id="board">${cells}</div></div>`;
     }
     function benchHtml() {
         const p = me(), open = W.benchSize(p.level), lvAt = (i) => { for (let lv = p.level; lv <= 30; lv++) if (W.benchSize(lv) > i) return lv; return null; };
         return `<div class="bench" id="bench">${p.bench.map((u, i) => { const on = sel && sel.from === "bench" && sel.i === i;
             if (i >= open && !u) { const lv = lvAt(i); return `<div class="slot shut" data-shut="${i}" title="Opens at level ${lv}">🔒<br>Lv ${lv}</div>`; }
-            return `<div class="slot${u && sel && sel.from === "item" ? " eq" : ""}" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "") + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
+            return `<div class="slot${u && sel && sel.from === "item" ? " eq" : ""}" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "", true) + trBadge(cat[u.k]) + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
     }
     // 🎒 your bag: equipment won at rest stages, not on anyone yet — tap one, then a unit to put it on
     // (📱 a phone: in the bonuses' row — one line less, a bigger board)
@@ -1014,9 +1063,9 @@
             const u = sel.from === "board" ? p.board[sel.i] : sel.from === "bench" ? p.bench[sel.i] : null;
             if (u) return `<div class="info">${unitInfo(u, true)}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>${sellFor(u) ? `+${sellFor(u)} 💰 back${me().free > 0 && !cat[u.k].dummy ? " · full price" : ""}` : "no 💰 back"}</small></button></div>`;
         }
-        const room = W.fieldMax(p) - p.board.length;
-        const more = room > 0 && W.units(p).length > p.board.length;
-        return `<div class="info idle${!more && p.board.length ? " tip" : ""}"><div class="grow">${more ? `<b>You can field ${room} more</b> — tap one on your bench, then a square.` : p.board.length ? "🧑🛡️ over a unit: its faction and class — 🛡️ Guardians in front, 🏹 Marksmen and ✨ Casters behind. Tap a unit to move it or ✕ delete it." : "<b>Buy units below</b>, put them on your half — 🛡️ Guardians in front, 🏹 Marksmen and ✨ Casters behind."}</div></div>`;
+        const room = Math.max(1, W.fieldMax(p) - W.boardUsed(cat, p.board));
+        const more = canField();
+        return `<div class="info idle${!more && p.board.length ? " tip" : ""}"><div class="grow">${more ? `<b>${W.fieldMax(p) > W.boardUsed(cat, p.board) ? `You can field ${room} more` : "Your 🎯 dummy takes no spot"}</b> — tap one on your bench, then a square.` : p.board.length ? "🧑🛡️ over a unit: its faction and class — 🛡️ Guardians in front, 🏹 Marksmen and ✨ Casters behind. Tap a unit to move it or ✕ delete it." : "<b>Buy units below</b>, put them on your half — 🛡️ Guardians in front, 🏹 Marksmen and ✨ Casters behind."}</div></div>`;
     }
     // how many different units of a faction you have (board and bench) — not counting `but`
     function factionHave(faction, but) { return new Set(W.units(me()).filter(u => cat[u.k] && cat[u.k].faction === faction && u.k !== but).map(u => u.k)).size; }
@@ -1026,8 +1075,8 @@
             if (!k) return `<div class="card empty"></div>`;
             const c = cat[k], n = factionHave(c.faction, k), T = W.TRAITS[c.faction], next = T ? T.steps.find(s => s > n) : null;
             // on its picture: both its roles (🧑🗡️ — a Human Brawler); under its name: its faction (green, with your count towards the next bonus)
-            const fl = `<span class="fl${n ? " got" : ""}" title="${esc(c.faction)}${n ? ` — you have ${n}` : ""}">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}${n ? ` ${n + 1}${next ? "/" + next : ""}` : ""}</span>`;
-            return `<button class="card${have.has(k) ? " have" : ""}${p.gold < priceNow(c) ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><span class="inf" data-info="${i}" role="button" aria-label="About the ${esc(c.name)}">ⓘ</span><img src="${img(k)}" alt="" loading="lazy"><span class="co${priceNow(c) ? "" : " free"}">${priceTxt(c)}</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span><span class="nm">${esc(c.name)}</span>${fl}</button>`;
+            const fl = `<span class="fl${n ? " got" : ""}" title="${esc(c.faction)}${n ? ` — you have ${n}` : ""}">${FACTION_ICON[c.faction] || ""}<span class="fn">${esc(c.faction)}</span>${n ? ` ${n + 1}${next ? "/" + next : ""}` : ""}</span>`;
+            return `<button class="card${have.has(k) ? " have" : ""}${p.gold < priceNow(c) ? " poor" : ""}" style="--c:var(--${c.rarity})" data-shop="${i}"><span class="inf" data-info="${i}" role="button" aria-label="About the ${esc(c.name)}">ⓘ</span><img src="${img(k)}" alt="" loading="lazy"><span class="co${priceNow(c) ? "" : " free"}">${priceTxt(c)}</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${trPieces(c)}</span><span class="nm">${esc(c.name)}</span>${fl}</button>`;
         }).join("")}</div>
         <div class="acts"><button data-do="xp" id="xpBtn"${p.gold < W.xpCost(p.cmd) || p.level >= W.MAX_LEVEL ? " disabled" : ""}>⬆️ XP<small>${W.xpCost(p.cmd)} 💰</small></button><button class="go" data-do="fight"${busy ? " disabled" : ""}>${busy ? "…" : "⚔️ Fight!"}</button></div>`;
     }
@@ -1078,6 +1127,7 @@
             PLAN_PARTS.forEach(id => { if (partWas[id] !== parts[id]) { $("sec-" + id).innerHTML = parts[id]; partWas[id] = parts[id]; } });
             $("board").classList.toggle("picking", !!sel && sel.from !== "enemy" && sel.from !== "item");
             fitBoard();
+            sideTop();
             // 💰 changed: it pulses, and how much floats up
             const g = me().gold;
             if (shownGold != null && g !== shownGold) ["goldTop", "money"].forEach(id => {
@@ -1125,6 +1175,12 @@
             c = next;
         }
         document.body.classList.toggle("tiny", c < 38); // (small squares: the 🧑🗡️ badge and the ✕ smaller, so they don't meet)
+    }
+    // 🤝 the team bonuses start level with the board's far edge (it's tilted: its top is lower than its box's)
+    function sideTop() {
+        const s = $("trSide"); if (!s) return;
+        const stage = s.parentNode, b = $("board").getBoundingClientRect();
+        stage.style.setProperty("--tsTop", Math.max(0, Math.round(b.top - stage.getBoundingClientRect().top + 2)) + "px");
     }
     let fitT = null;
     window.addEventListener("resize", () => { clearTimeout(fitT); fitT = setTimeout(() => { if (mode === "plan") render(); else document.body.classList.toggle("wide", isWide()); }, 120); });
@@ -1371,7 +1427,7 @@
             const list = all.filter(c => cx.f === "all" || c.faction === cx.f || roleOf(c) === cx.f);
             body = `<div class="cx-filters">${CX_FILTERS.map(([k, l]) => `<button class="cx-f${cx.f === k ? " on" : ""}" data-cxf="${k}">${l}</button>`).join("")}</div>
                 <p><small>${list.length} unit${list.length === 1 ? "" : "s"} — tap one for its 3D model and every number.</small></p>
-                <div class="cx-grid" id="cxGrid">${list.map(c => `<button class="card" style="--c:var(--${c.rarity})" data-cxu="${esc(c.key)}"><img src="${img(c.key)}" alt="" loading="lazy"><span class="co">${W.priceOf(c)}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${FACTION_ICON[c.faction] || ""}${roleIcon(c)}</span><span class="nm">${esc(c.name)}</span><span class="fl">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}</span></button>`).join("")}</div>`;
+                <div class="cx-grid" id="cxGrid">${list.map(c => `<button class="card" style="--c:var(--${c.rarity})" data-cxu="${esc(c.key)}"><img src="${img(c.key)}" alt="" loading="lazy"><span class="co">${W.priceOf(c)}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${trPieces(c)}</span><span class="nm">${esc(c.name)}</span><span class="fl">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}</span></button>`).join("")}</div>`;
         } else if (cx.tab === "bonuses") {
             const have = match ? W.traitsOf(me().board.map(u => cat[u.k]), W.cmdTrait(me().cmd)) : {};
             body = `<p><small>Units on your board of the same faction or class give a bonus — each different unit counts once. ${match ? "✅: you have it now." : ""}</small></p>` + Object.entries(W.TRAITS).map(([k, T]) => {
@@ -1404,13 +1460,13 @@
         if (!tabs.some(([k]) => k === helpTab)) helpTab = "basics";
         const tile = (icon, title, text, more) => `<div class="hp-tile"><span class="hi">${icon}</span><div><b>${title}</b><small>${text}</small>${more || ""}</div></div>`;
         const book = (cx, label) => `<button class="hp-link" data-cx="${cx}">📖 ${label} ›</button>`;
-        const trRow = (k) => { const T = W.TRAITS[k]; return `<div class="hp-tr"><span class="hi">${T.icon}</span><div><b>${T.name} <i>(${T.steps.join(" / ")})</i></b><small>${W.CLASS_HOW[k] ? `${esc(W.CLASS_HOW[k])} · ` : ""}${esc(T.desc(T.vals.join(" / ")))}</small></div></div>`; };
+        const trRow = (k) => { const T = W.TRAITS[k]; return `<div class="hp-tr" style="--t:${trCol(k)}"><span class="hi">${T.icon}</span><div><b>${T.name} <i>(${T.steps.join(" / ")})</i></b><small>${W.CLASS_HOW[k] ? `${esc(W.CLASS_HOW[k])} · ` : ""}${esc(T.desc(T.vals.join(" / ")))}</small></div></div>`; };
         const panel = (k, html, id) => `<div class="hp-panel${helpTab === k ? " on" : ""}" data-hp="${k}"${id ? ` id="${id}"` : ""}>${html}</div>`;
         const steps = [["🛒", "Buy", "a unit costs 2–5 💰"], ["✨", "Merge", "3 alike → ★ higher"], ["🧩", "Place", "on your half"], ["⚔️", "Fight", "it plays itself"]];
         const basics = `<div class="hp-steps">${steps.map(([i, t, s], n) => `<div class="hp-step"><span class="n">${n + 1}</span><span class="hi">${i}</span><b>${t}</b><small>${s}</small></div>`).join("")}</div>
             ${tile("❤️", "You and 3 rivals — your 👑 commander sets your ❤️", `${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => a - b)[0]}–${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => b - a)[0]} ❤️. Lose a fight and you lose 1 ❤️ for each of their units still standing (a summon counts too). Last one standing wins.`)}
             ${tile("💰", "Gold every round", "💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), more on a streak. Nothing costs under 2 💰. ⬆️ XP 4 💰 — more room on the board, rarer units.")}
-            ${tile("🛒", "The shop changes with every buy", `${W.shopSize(1)} cards, and ${W.benchSize(1)} bench slots, at first — one more of each every 2 levels (up to ${W.SHOP} and ${W.BENCH}). A unit sells for 1 💰 less than it cost you — buy and sell to see new units.`)}
+            ${tile("🛒", "The shop changes only when you buy — not between rounds", `${W.shopSize(1)} cards, and ${W.benchSize(1)} bench slots, at first — one more of each every 2 levels (up to ${W.SHOP} and ${W.BENCH}). A unit sells for 1 💰 less than it cost you — buy and sell to see new units.`)}
             ${tile("👀", "Your next rival is on top", "Put 🛡️ Guardians where the blows land; keep 🏹 Marksmen and ✨ Casters out of reach.")}
             ${tile("✋", "Moving units", "Tap a unit, then a square — or drag it. ✕ or drag it onto the shop: sold, for 1 💰 less than it cost. 👥 2/3 = on the board / how many you can.")}
             ${tile("🏕️", "Rest stages — round 3, 7, 11…", `No rival: fight a bot camp, no ❤️ lost. Then 🎁 pick a reward (1 of 3 if you win, 1 of 2 if not): 🎒 equipment, a unit, 👥 room for one more (up to +${W.EXTRA_MAX}), 💰 or ⬆️ XP.`)}
@@ -1420,7 +1476,7 @@
             ${tile("⏩", "No time limit", "A long fight goes into overtime: it plays faster and every blow hits harder till one side falls.")}`;
         const modes = `<p class="hp-lead"><b>Every match has a twist</b>, picked at random as it starts — it's at the top while you play (tap it).</p>
             <div class="hp-modes" id="helpModes">${W.MODE_KEYS.map(k => { const M = W.MODES[k], now = match && match.mode === k && mode !== "start"; return `<div class="hp-tile${now ? " now" : ""}"><span class="hi">${M.icon}</span><div><b>${esc(M.name)}${now ? " · this match" : ""}</b><small>${esc(M.desc)}.</small></div></div>`; }).join("")}</div>`;
-        const bonuses = `<p class="hp-lead"><b>Every unit has two roles</b>, shown over it — its faction and its class. Both give team bonuses (each different unit counts once).</p>
+        const bonuses = `<p class="hp-lead"><b>Every unit has two roles</b>, shown over it — its faction and its class — and its frame wears both colours (faction left, class right). Both give team bonuses (each different unit counts once): yours are down the side of the board, in the same colours — 💀 3/4 = 3 now, the next step at 4.</p>
             <h3>Factions</h3>${Object.keys(W.TRAITS).filter(k => W.TRAITS[k].of === "faction").map(trRow).join("")}
             <h3>Classes</h3>${W.CLASS_KEYS.map(trRow).join("")}`;
         const places = W.RANK_POINTS.map((b, i) => W.rankPoints(i + 1, myRp())).map((v, i) => `<div class="${v > 0 ? "up" : "dn"}"><small>${ORD(i + 1)}</small><b>${v > 0 ? "+" : "−"}${Math.abs(v)}</b></div>`).join("");

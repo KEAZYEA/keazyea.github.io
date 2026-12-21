@@ -67,7 +67,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 8; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰)
+    const BUILD = 9; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
@@ -95,7 +95,7 @@
         fair: { icon: "🎁", name: "Free Pick", desc: "the first unit you buy every round is free" },
         bounty: { icon: "✨", name: "Merge Bounty", desc: "every merge pays: +1 💰 for a ★2, +3 💰 for a ★3" },
         armory: { icon: "🎒", name: "Armory", desc: "a piece of equipment in your bag every round" },
-        dummies: { icon: "🎯", name: "Training Dummies", desc: "in rounds 2, 4, 6, 8 and 10, a free training dummy on your bench — a tough defender with 2 random team bonuses, a faction and a class (like 🧑 Human + 🥷 Assassin): on the board it counts as one more of each. It sells for nothing" },
+        dummies: { icon: "🎯", name: "Training Dummies", desc: "in rounds 2, 4, 6, 8 and 10, a free training dummy on your bench — a tough defender with 2 random team bonuses, a faction and a class (like 🧑 Human + 🥷 Assassin): on the board it counts as one more of each, and one dummy takes no spot (at 4/4: 4 units and a dummy). It sells for nothing" },
         mist: { icon: "☠️", name: "Toxic Mist", desc: "after 15 seconds a fight's mist hurts every unit, more and more" },
         stand: { icon: "🔥", name: "Last Stand", desc: "the last unit standing on a side gets +60% attack, attacks faster and heals 30%" },
         blink: { icon: "🌀", name: "Blink", desc: "every 5 seconds a unit on each side teleports next to an enemy at the back" }
@@ -107,6 +107,10 @@
     const isRest = (round) => round >= 3 && (round - 3) % 4 === 0;
     const EXTRA_MAX = 2; // 👥 at most 2 more units on the board than your level, from rest-stage rewards
     const fieldMax = (p) => p.level + (p.extra || 0) + (p.cmd && COMMANDERS[p.cmd.k] && COMMANDERS[p.cmd.k].perk === "tile" ? 1 : 0); // (🏰 Gerrit: one more)
+    /* 👥 the spots a board takes: one a unit — but one 🎯 training dummy is free (at 4/4: 4 units and a dummy); a 2nd dummy takes a spot */
+    const FREE_DUMMIES = 1;
+    const boardUsed = (cat, board) => { let d = 0, n = 0; for (const u of board) { if (cat[u.k] && cat[u.k].dummy) d++; else n++; } return n + Math.max(0, d - FREE_DUMMIES); };
+    const fullMsg = (p) => `You can field ${fieldMax(p)} unit${fieldMax(p) === 1 ? "" : "s"} — level up for more.`;
     const CAMP_NAMES = ["Raiders' camp", "Bandit hideout", "Deserters' fort", "Outlaws' wood", "Smugglers' cove", "Brigands' pass"];
     /* 🎒 equipment: one on a unit, for as long as it's on it (sold, it comes back to your bag) */
     const ITEMS = {
@@ -600,7 +604,10 @@
                 for (let i = 0; i < n && p.items.length < ARMORY_BAG; i++) p.items.push(pick(rf, ITEM_KEYS));
             }
             if (cp("recruit")) recruit(cat, st, p, cp("recruit")); // 🎁 Bess
-            p.shop = rollShop(cat, st, p.id, 0); delete p.locked; // (a new shop every round — 🔒 the lock's gone)
+            // 🛒 the shop stays as it was — no new cards between rounds (buy and sell for new ones); only a card that's run out
+            // (rivals bought the last) and the slot a new level adds get one. (🔒 the lock's gone: there's nothing to keep)
+            const fresh = rollShop(cat, st, p.id, 0), had = Array.isArray(p.shop) ? p.shop : [];
+            p.shop = fresh.map((k, i) => (had[i] && st.pool[had[i]] > 0 ? had[i] : k)); delete p.locked;
         });
         // 🏕️ a rest stage: everyone against the same camp; otherwise the pairs
         st.rest = isRest(st.round);
@@ -898,8 +905,11 @@
                 if (!inHalf(a.x, a.y)) throw new Error("That's not your side of the board.");
                 const there = onBoard(p, a.x, a.y);
                 if (fromBench) {
-                    if (there) { p.bench[a.i] = withIt({ k: there.k, s: there.s }, there.it); there.k = u.k; there.s = u.s; if (u.it) there.it = u.it; else delete there.it; return {}; } // swap
-                    if (p.board.length >= fieldMax(p)) throw new Error(`You can field ${fieldMax(p)} unit${fieldMax(p) === 1 ? "" : "s"} — level up for more.`);
+                    if (there) { // swap (a 🎯 dummy's free spot can't be swapped for a unit when you're full)
+                        if (boardUsed(cat, p.board.map(b => (b === there ? u : b))) > Math.max(fieldMax(p), boardUsed(cat, p.board))) throw new Error(fullMsg(p));
+                        p.bench[a.i] = withIt({ k: there.k, s: there.s }, there.it); there.k = u.k; there.s = u.s; if (u.it) there.it = u.it; else delete there.it; return {};
+                    }
+                    if (boardUsed(cat, [...p.board, u]) > fieldMax(p)) throw new Error(fullMsg(p));
                     p.bench[a.i] = null; p.board.push(withIt({ k: u.k, s: u.s, x: a.x, y: a.y }, u.it));
                     return {};
                 }
@@ -1271,7 +1281,8 @@
         const style = (u) => (cat[u.k].faction === b.style || cat[u.k].role === b.style ? 1 : 0);
         // (its strongest — its own faction a little ahead; a poor bot muddles the order)
         pool.sort((x, y) => (unitValue(cat, y) * (1 + 0.15 * style(y)) + (r() - 0.5) * 4 * (1 - skill)) - (unitValue(cat, x) * (1 + 0.15 * style(x))));
-        const field = pool.slice(0, fieldMax(p)), rest = pool.slice(fieldMax(p));
+        const field = [], rest = []; // (as many as it may field — 🎯 one dummy free)
+        for (const u of pool) (boardUsed(cat, [...field, u]) <= fieldMax(p) ? field : rest).push(u);
         const used = new Set();
         const spot = (u, i) => {
             const c = cat[u.k];
@@ -1363,7 +1374,7 @@
         CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_MEDALS, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
         ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
         newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, HARD_TICKS, OT_RAMP, TICKS,
-        isRest, EXTRA_MAX, fieldMax, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
+        isRest, EXTRA_MAX, fieldMax, FREE_DUMMIES, boardUsed, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
         CMD_CH, CH_KEPT, chFits, chOf, chText, chOffer, chGain, chAdvance, give, nextOffer
     };
 });
