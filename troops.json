@@ -1096,7 +1096,7 @@
         "squadInfoName": "HumanAdept",
         "name": "Troop_HumanAdept_Name",
         "description": "Troop_HumanAdept_Description",
-        "сollisionRadius": 0.5,
+        "сollisionRadius": 0.7,
         "rarityId": "legendary",
         "order": 40,
         "killReward": 10,

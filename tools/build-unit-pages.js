@@ -119,7 +119,7 @@ function buildBundle() {
 }
 
 /* ---------------- page parts ---------------- */
-const CSS_VERSION = "3";
+const CSS_VERSION = "4";
 function head({ title, description, canonical, image }) {
     return `<!DOCTYPE html>
 <html lang="en">
@@ -236,7 +236,7 @@ function related(u, names) {
 /* The app's card, made to work on its own page: pictures one folder up, and
    its few app-only buttons (a unit's video, "Applies to" lists, "Switch to"
    a linked unit) pointed at their guide equivalents. */
-const KNOWN_ONCLICK = [/^openUnitVideo\(/, /^let d = document\.getElementById\(/, /^openAppliesToList\(/];
+const KNOWN_ONCLICK = [/^openUnitVideo\(/, /^let d = document\.getElementById\(/, /^openAppliesToList\(/, /^radarTap\(/];
 const unknownHandlers = new Set();
 function cardForGuide(html, names) {
     let h = html.replace(/\b(src|href)="images\//g, '$1="../images/');
@@ -305,6 +305,24 @@ function unitPage(u, ctx) {
         var UNIT_VIDEOS = ${JSON.stringify(myVideos)};
         function openUnitVideo(key) { if (UNIT_VIDEOS[key]) window.open(UNIT_VIDEOS[key], "_blank", "noopener"); }
         function openAppliesToList(value) { location.href = "./?q=" + encodeURIComponent(value); }
+        // the stat hexagon: a corner tapped shows what it means under it (as in Troops & Heroes)
+        function radarTap(g) {
+            var box = g.closest(".th-radar"); if (!box) return;
+            box.querySelectorAll(".rax.on").forEach(function (e) { if (e !== g) e.classList.remove("on"); });
+            g.classList.add("on");
+            // the tip is a stat name and a line in <b>…</b>/<br>: made of text nodes and <b>s, never innerHTML
+            var cap = box.querySelector(".th-radar-cap"); cap.textContent = "";
+            var un = function (t) { return t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"); };
+            (g.getAttribute("data-tip") || "").split(/<br\\s*\\/?>/i).forEach(function (line, i) {
+                if (i) cap.appendChild(document.createElement("br"));
+                line.split(/(<b>[\\s\\S]*?<\\/b>)/i).forEach(function (s) {
+                    if (!s) return;
+                    var m = /^<b>([\\s\\S]*)<\\/b>$/i.exec(s);
+                    if (m) { var b = document.createElement("b"); b.textContent = un(m[1]); cap.appendChild(b); }
+                    else cap.appendChild(document.createTextNode(un(s)));
+                });
+            });
+        }
         // The level slider shows that level's card (and remembers it in the address).
         (function () {
             var slider = document.getElementById("guideLevel");

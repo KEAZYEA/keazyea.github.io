@@ -383,5 +383,10 @@
         "key": "lightningImmune_lightningImmune",
         "abilityRestrictionId": "lightningImmune",
         "statId": "lightningImmune"
+    },
+    "icicleExplosionImmune_blockPiercing": {
+        "key": "icicleExplosionImmune_blockPiercing",
+        "abilityRestrictionId": "icicleExplosionImmune",
+        "statId": "blockPiercing"
     }
 }

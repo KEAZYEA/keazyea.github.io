@@ -88,5 +88,8 @@
     },
     "castImmuneSummon": {
         "key": "castImmuneSummon"
+    },
+    "icicleExplosionImmune": {
+        "key": "icicleExplosionImmune"
     }
 }
