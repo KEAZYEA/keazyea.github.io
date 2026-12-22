@@ -11,6 +11,7 @@
    The interactive Troops & Heroes page builds everything in the browser, so
    search engines (and Google's ad review) see almost no text there; the guide
    carries the same information as plain, readable pages.
+   - data/guide-units.json (tools/build-guide-data.js): every unit's numbers for the 🧭 KIH Guide's answers.
    Re-run after the game data files change:  node tools/build-unit-pages.js */
 const fs = require("fs");
 const path = require("path");
@@ -563,6 +564,7 @@ function indexPage(ordered, names) {
     const bossList = bossesAt(1).map(b => ({ ...b, bossPage: bossSlug(b) + ".html" }));
     bossList.forEach((b, i) => fs.writeFileSync(path.join(OUT, b.bossPage), bossPage(b.id, bossList[i - 1] || null, bossList[i + 1] || null)));
     fs.writeFileSync(path.join(OUT, "index.html"), indexPage(ordered, names));
+    require(path.join(__dirname, "build-guide-data.js")).write(); // what the 🧭 KIH Guide knows about every unit
     if (unknownHandlers.size) console.warn("⚠️  Card buttons this page doesn't handle yet:\n   " + [...unknownHandlers].join("\n   "));
 
     const pages = ["", "units/", "about.html", "promo.html", "tips.html", "games.html", "troopsandheroes.html", "social.html", "store.html", "privacy.html", "terms.html"]
@@ -572,5 +574,5 @@ function indexPage(ordered, names) {
 ${pages.map(p => `  <url><loc>${SITE}/${p}</loc><lastmod>${TODAY}</lastmod></url>`).join("\n")}
 </urlset>
 `);
-    console.log(`guide: ${ordered.length} unit pages${app ? " with the app's cards" : " (no app cards)"}, ${bossList.length} boss pages, units/index.html, sitemap.xml (${pages.length} URLs)`);
+    console.log(`guide: ${ordered.length} unit pages${app ? " with the app's cards" : " (no app cards)"}, ${bossList.length} boss pages, units/index.html, data/guide-units.json, sitemap.xml (${pages.length} URLs)`);
 })();
