@@ -116,7 +116,7 @@ describe("questions people ask", () => {
         memory: ["memory game", "card matching game"],
         unitle: ["unitle"], hilo: ["higher or lower"], trivia: ["trivia quiz"], hangman: ["hangman"], blur: ["blur game"],
         social: ["social", "where is the community"],
-        worldChat: ["world chat", "where is global chat", "chat with everyone", "can i talk to other players", "how to delete my message"],
+        worldChat: ["world chat", "where is global chat", "where is general chat", "chat with everyone", "can i talk to other players", "how to delete my message"],
         music: ["music", "how do i turn off the music", "mute the sound", "the music is too loud", "volume"],
         lore: ["lore", "where can i write fan fiction", "fanfic", "post my lore theory", "i want to write a story", "where are the stories"],
         friends: ["my friends", "where are my messages", "dm a friend"],
@@ -198,5 +198,155 @@ describe("🐉 the bosses as pictures to tap", () => {
         assert.match(troops, /function openBoss\(id\)/);
         assert.match(INDEX, /\.kg-bosses \{/);
         assert.match(INDEX, /\.kg-boss-pick \{/);
+    });
+});
+
+describe("⚔️ troop and hero questions, answered from the game's numbers (reply)", () => {
+    const D = JSON.parse(read("data/guide-units.json"));
+    const by = (name) => D.units.find(u => u.n === name);
+    const key = (name) => by(name).k;
+    const ans = (q) => { const r = H.reply(q, D); return r && r.topic; };
+    const plain = (h) => h.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").replace(/ ([:,.])/g, "$1");
+    const n = (v) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+    test("\"tell me about bone breakers\" is Bonebreaker — not About & contact", () => {
+        assert.equal(H.ask("tell me about bone breakers").topic.id, "about"); // the words alone (what it used to answer)
+        const t = ans("tell me about bone breakers");
+        assert.equal(t.id, "unit:" + key("Bonebreaker"));
+        assert.deepEqual(t.go, { page: "troops", unit: key("Bonebreaker"), type: "troop" });
+        const b = by("Bonebreaker");
+        assert.match(plain(t.a), new RegExp(`Bonebreaker Legendary Human troop · Melee · ${b.roles.join(" · ")}`));
+        assert.ok(plain(t.a).includes(n(b.L[0][1])) && plain(t.a).includes(n(b.L[b.L.length - 1][1])), "HP at level 1 and 10");
+    });
+    test("names however they're typed: plural, spaced, a typo, a hero's own name, dots", () => {
+        const Q = { "bonebraker": "Bonebreaker", "bone-breaker stats": "Bonebreaker", "monks": "Monk", "durand": "Inquisitor Durand", "xana": "Fire Fury Xana",
+            "atreya": "Atreya, Hand of Vengeance", "who is bumi": "Bumi the Dreamwalker", "adept": "A.D.E.P.T.", "what is a.d.e.p.t.": "A.D.E.P.T.",
+            "archer": "Archers", "sorcerer apprentice": "Sorcerer's Apprentice", "catapult": "Catapult", "cursed catapult": "Cursed Catapult",
+            "tristan": "Cleric Tristan", "morgrane": "Plague Lord Morgrane", "harkon": "Herald of Flame Harkon", "lirael's ability": "Lirael, Aria of Triumph" };
+        for (const [q, name] of Object.entries(Q)) assert.equal(ans(q) && ans(q).id, "unit:" + key(name), q);
+        // a little word is never half of a typo: "bar in" isn't Baron
+        assert.equal(H.reply("is there a bar in the keep", D), null);
+    });
+    test("a name that's also an app word ('general') is the unit only when the question is about units", () => {
+        assert.equal(ans("general stats").id, "unit:" + key("General"));
+        assert.equal(ans("general").id, "unit:" + key("General"));
+        assert.equal(H.reply("where is general chat", D), null, "not even a General chip");
+        assert.equal(ans("the general").id, "unit:" + key("General"), "little words only: still the name");
+        assert.equal(ans("assassins").id, "unit:" + key("Assassins"));
+        assert.equal(H.reply("warband assassins", D), null, "Warband's class — an app word, so not the troop");
+        assert.equal(ans("assassins stats").id, "unit:" + key("Assassins"));
+        assert.equal(ans("what does alchemist do").id, "unit:" + key("Alchemist"), "only little words around it (\"does\" too)");
+    });
+    test("another topic said with a unit wins, and the unit is offered under it", () => {
+        const r = H.reply("warband lancer", D);
+        assert.equal(r.topic, undefined);
+        assert.deepEqual(r.also.map(t => t.id), ["unit:" + key("Lancer")]);
+        assert.equal(H.reply("contact support", D), null);
+        assert.equal(H.reply("who is the best hero", D), null, "🏆 Tier list");
+        assert.equal(H.reply("shai khold", D), null, "a boss: the 🐉 answer");
+        assert.equal(H.reply("is dagon stronger than drake", D), null, "a boss named: the 🐉 answer, even with a unit");
+    });
+    test("a stat, at a level: the exact number, its row lit", () => {
+        const m = by("Monk"), t = ans("monk hp at level 5");
+        assert.match(plain(t.a), new RegExp(`At level 5: ❤️ HP ${n(m.L[4][1])} for each of its units`));
+        assert.match(t.a, /<tr class="kg-lit"><th>❤️ HP/);
+        assert.match(t.a, /<th>Level 1<\/th><th>Level 5<\/th><th>Level 10<\/th>/);
+        assert.match(plain(ans("monk attack").a), new RegExp(`⚔️ Attack: ${n(m.L[0][2])} at level 1 → ${n(m.L[9][2])} at level 10`));
+        assert.match(plain(ans("how many units does monk have").a), new RegExp(`👥 Units: ${m.L[0][4]} at level 1 → ${m.L[9][4]} at level 10`));
+        assert.match(plain(ans("archers range").a), new RegExp(`🎯 Range: ${n(by("Archers").rng)}`));
+        assert.match(plain(ans("durand power").a), new RegExp(`💪 Power: ${n(by("Inquisitor Durand").L[0][5])} at level 1`));
+        assert.match(plain(ans("monk level 12").a), /Monk goes from level 1 to 10/);
+        assert.match(ans("monk lv7").a, /<th>Level 7<\/th>/);
+    });
+    test("ability and talent: the game's text and numbers", () => {
+        const d = by("Inquisitor Durand"), ab = d.ab[0];
+        const t = plain(ans("durand ability").a);
+        assert.ok(t.includes(ab.n) && t.includes(ab.d), "name and text");
+        assert.ok(t.includes(`Damage ${n(ab.x.dmg[0][1])} → ${n(ab.x.dmg[9][1])}`), t);
+        assert.ok(plain(ans("durand ability level 5").a).includes(`Damage ${n(ab.x.dmg[4][1])} (level 5)`));
+        assert.match(plain(ans("monk ability").a), /shows no special ability for Monk/);
+        const tal = plain(ans("durands talent").a);
+        assert.ok(tal.includes(d.tal.n) && tal.includes(d.tal.d));
+        const dr = by("Dragon Rider").tal.s[0];
+        assert.ok(plain(ans("dragon rider talent").a).includes(`${dr.l} +${dr.v[0][1]}% → +${dr.v[9][1]}%`));
+        const troop = ans("monk talent");
+        assert.match(plain(troop.a), /Troops don't have talents — heroes do\. Heroes whose talent helps Monk: Dragon Rider, Inquisitor Durand, Lirael, Aria of Triumph/);
+        assert.deepEqual(troop.units, [key("Dragon Rider"), key("Inquisitor Durand"), key("Lirael, Aria of Triumph")]);
+    });
+    test("pairings: the same as under the card (pairings.js)", () => {
+        const t = ans("best hero for monk");
+        const p = plain(t.a);
+        assert.match(p, /🤝 Heroes made for it/);
+        ["Dragon Rider", "Inquisitor Durand", "Lirael, Aria of Triumph"].forEach(h => assert.ok(p.includes(h), h));
+        assert.ok(t.units.includes(key("Inquisitor Durand")));
+        const durand = plain(ans("which troops pair with durand").a);
+        assert.match(durand, /For its talent: Immutability/);
+        assert.ok(durand.includes("Bonebreaker") && durand.includes("Monk"));
+        assert.match(durand, /\+\d+ more in Troops & Heroes/, "11 Tank troops: 6 shown");
+        const bumi = ans("tell me about bumi"); // Sand Storm helps every troop: a note, no units
+        assert.doesNotMatch(bumi.a, /Good with/);
+        assert.equal(bumi.units, undefined);
+        assert.match(plain(ans("bumi pairings").a), /For its talent: Sand Storm/);
+    });
+    test("two units: side by side, the higher number marked, whole-squad numbers multiplied out", () => {
+        const t = ans("lancer vs paladin"), l = by("Lancer"), p = by("Paladin");
+        assert.equal(t.id, `cmp:${l.k},${p.k}`);
+        const L = l.L[l.L.length - 1], P = p.L[p.L.length - 1];
+        assert.ok(t.a.includes(`<td${L[1] > P[1] ? ' class="kg-best"' : ""}>${n(L[1])}</td>`));
+        assert.ok(t.a.includes(n(L[1] * L[4])) && t.a.includes(n(P[1] * P[4])), "HP of all units");
+        assert.equal(L[5], P[5], "(the same power at level 10)");
+        assert.ok(t.a.includes(`<tr><th>💪 Power</th><td>${n(L[5])}</td><td>${n(P[5])}</td></tr>`), "a tie: neither marked");
+        assert.equal(ans("phoenix vs bone dragon vs imp").units.length, 3);
+        assert.match(ans("compare monk and paladin at level 3").a, /at level 3:/);
+        const four = ans("monk vs paladin vs lancer vs imp");
+        assert.equal(four.id, "units");
+        assert.deepEqual(four.units, ["Monk", "Paladin", "Lancer", "Imp"].map(key), "more than 3: tap one");
+    });
+    test("lists: filtered and ranked by the stat asked, from every unit", () => {
+        const und = ans("strongest undead heroes");
+        const pool = D.units.filter(u => u.f === "Undead" && u.t === "hero").sort((a, b) => b.L[b.L.length - 1][5] - a.L[a.L.length - 1][5] || a.n.localeCompare(b.n));
+        assert.deepEqual(und.units, pool.slice(0, 5).map(u => u.k));
+        assert.match(plain(und.a), new RegExp(`Top 5 Undead heroes by 💪 Power at their top level \\(of ${pool.length}\\)`));
+        assert.match(plain(und.a), /The same number is a tie/);
+        const fast = ans("fastest troops"), speeds = fast.units.map(k => D.units.find(u => u.k === k).spd);
+        assert.deepEqual(speeds, speeds.slice().sort((a, b) => b - a));
+        assert.equal(Math.max(...D.units.filter(u => u.t === "troop").map(u => u.spd)), speeds[0]);
+        const slow = ans("slowest troops").units.map(k => D.units.find(u => u.k === k).spd);
+        assert.deepEqual(slow, slow.slice().sort((a, b) => a - b));
+        const all = ans("all undead troops");
+        assert.equal(all.units.length, D.units.filter(u => u.f === "Undead" && u.t === "troop").length);
+        assert.equal(ans("legendary tank troops").units.every(k => { const u = D.units.find(x => x.k === k); return u.r === "legendary" && u.roles.includes("Tank") && u.t === "troop"; }), true);
+        assert.deepEqual(ans("highest hp troops").units.map(k => D.units.find(u => u.k === k).n)[0],
+            D.units.filter(u => u.t === "troop").sort((a, b) => b.L[b.L.length - 1][1] - a.L[a.L.length - 1][1])[0].n);
+    });
+    test("the questions every other topic is tested with aren't taken over (only ones that name a unit)", () => {
+        ["where is my profile", "how do i earn tokens", "which hero buffs my troops", "unit stats", "compare heroes", "where can i see troop stats", "troop hero synergy",
+            "how do i level up", "power", "level", "best units", "help", "asdfgh", "banana", ""].forEach(q => {
+            const r = H.reply(q, D);
+            assert.ok(!r || !r.topic, `${q} → ${r && r.topic && r.topic.id}`);
+        });
+        assert.equal(H.reply("monk", null), null);
+        assert.equal(H.reply("monk", { units: [] }), null);
+    });
+    test("the game's words are escaped, never HTML", () => {
+        const evil = { units: [{ k: "x", n: "Evil <img src=x onerror=alert(1)>", t: "troop", r: "rare\"><b>", f: "Human", a: "Melee", img: "images/thumbs/X.jpg\"onerror=\"alert(1)",
+            L: [[1, 1, 1, 1, 1, 1], [2, 2, 2, 2, 2, 2]], spd: 1, d: "<script>alert(1)</script>", ab: [{ n: "<b>Zap</b>", d: "<i>x</i>", x: {} }] }], why: [] };
+        const t = H.reply(evil.units[0].n, evil).topic;
+        const low = t.a.toLowerCase();
+        ["<img src=x", "<script", "<b>zap", "onerror=\"alert", "\"><b>"].forEach(bad => assert.ok(!low.includes(bad), bad + " in " + t.a));
+        assert.ok(t.a.includes("&lt;script&gt;") && t.a.includes("&lt;img src=x"));
+    });
+    test("a typo's distance", () => {
+        assert.equal(H.dist("bonebraker", "bonebreaker", 2), 1);
+        assert.equal(H.dist("monk", "monk", 1), 0);
+        assert.equal(H.dist("abcdef", "uvwxyz", 2), 3, "past the limit: limit + 1");
+    });
+    test("the page: tiles, the Troops & Heroes button, the styles", () => {
+        const guide = read("help-guide.js"), troops = read("troopsandheroes.html"), css = read("style.css");
+        assert.match(guide, /fetch\("data\/guide-units\.json"\)/);
+        assert.match(guide, /w\.openUnit\(to\.unit\)/);
+        assert.match(guide, /"troopsandheroes\.html\?unit=" \+ encodeURIComponent\(to\.unit\)/);
+        assert.match(troops, /function openUnit\(key\) \{/);
+        [".kg-unit {", ".kg-stats {", ".kg-cmp td.kg-best", ".kg-rank {", ".kg-unit-tile {"].forEach(s => assert.ok(css.includes(s), s));
     });
 });

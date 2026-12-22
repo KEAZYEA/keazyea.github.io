@@ -6,6 +6,10 @@
    question is matched to a topic by its words — typos and other ways of
    saying it included ("pfp", "chnage my name") — and when nothing fits, the
    guide says so and offers topics instead of guessing.
+   Questions about a troop or hero ("tell me about bone breakers", "monk hp at
+   level 5", "best hero for monk", "lancer vs paladin", "strongest undead
+   heroes") are answered from the game's own numbers — data/guide-units.json,
+   the same as Troops & Heroes — see reply().
 
    Shared by the page (window.HelpGuide, which also draws the guide) and the
    tests (require). A topic's `go` is data, not code: the page turns it into
@@ -124,7 +128,7 @@
         { id: "social", broad: true, title: "👥 Social", k: ["social", "community", "people", "players", "chat"],
             a: "<b>👥 Social</b> on Home: World Chat, Friends and messages, Clan recruitment, Formations and Tier lists.",
             go: { page: "social" }, show: ".home-menu-btn[onclick=\"goToPage('social')\"]" },
-        { id: "worldChat", title: "🌍 World Chat", k: ["world chat", "global chat", "public chat", "chat with everyone", "chatroom", "chat room", "world", "talk", "talk to players", "talk to people", "delete message", "delete my message", "translate", "reply", "react"],
+        { id: "worldChat", title: "🌍 World Chat", k: ["world chat", "global chat", "general chat", "public chat", "chat with everyone", "chatroom", "chat room", "world", "talk", "talk to players", "talk to people", "delete message", "delete my message", "translate", "reply", "react"],
             a: "<b>Social → 🌍 World Chat</b> — one chat for everyone. Tap a message for Reply, React, Copy, Translate or Report — and Delete on your own messages.",
             go: { page: "social", tab: "world" } },
         { id: "lore", title: "📜 Lore & fan fiction", k: ["lore!", "fan fiction!", "fanfiction!", "fanfic!", "fan fic!", "lore theory", "lore theories", "theory", "theories", "story", "stories", "write a story", "my story", "backstory", "write"],
@@ -160,7 +164,7 @@
 
         // ----- info -----
         { id: "troops", title: "⚔️ Troops, Heroes & Bosses", k: ["troops", "troop", "heroes", "hero", "units", "unit", "stats", "unit stats", "compare", "comparison", "damage", "hp", "abilities", "ability", "talent", "talents", "upgrade", "pairing", "pairings", "hero pairing", "best hero for", "which hero", "synergy", "buffs my troops"],
-            a: "<b>⚔️ Troops, Heroes & Bosses</b> on Home: every unit's stats, abilities and talents — search one, or compare any two units side by side (a troop with a hero too). Under each card, <b>🤝 Good pairings</b>: the heroes whose talent buffs that troop, or the troops that get the most from a hero's talent and ability.",
+            a: "<b>⚔️ Troops, Heroes & Bosses</b> on Home: every unit's stats, abilities and talents — search one, or compare any two units side by side (a troop with a hero too). Under each card, <b>🤝 Good pairings</b>: the heroes whose talent buffs that troop, or the troops that get the most from a hero's talent and ability. Or ask me about one — <i>\"tell me about Monk\"</i>, <i>\"Durand's talent\"</i>, <i>\"lancer vs paladin\"</i>.",
             go: { page: "troops" }, show: ".home-menu-btn[onclick=\"goToPage('troops')\"]" },
         { id: "bosses", title: "🐉 Bosses", k: ["boss", "bosses", "boss calculator", "boss level", "boss stats", "boss abilities", "boss damage", "compare bosses", "glorious hunt", "hunt",
                 "balthazar!", "ashira!", "dagon!", "kalidor!", "goltharax!", "shai khold", "khold!", "fire dragon", "spider queen", "kraken!", "ancient kraken", "ice snake", "gold keeper", "lord of the dunes", "dragon boss", "spiders"],
@@ -203,7 +207,7 @@
         { id: "thanks", title: "🙏 Thanks", k: ["thanks", "thank you", "thx", "ty", "great", "nice", "cool", "ok", "okay"], small: true,
             a: "Anytime! Ask me something else whenever you like. 🙂" },
         { id: "help", title: "🧭 What can you do?", k: ["help", "what can you do", "how does this work", "what is this", "what is this app", "guide me", "how to use"], small: true,
-            a: "I can find anything in the app for you. Ask things like <i>\"where is World Chat?\"</i>, <i>\"how do I change my name?\"</i> or <i>\"where are the promo codes?\"</i> — then tap <b>▶ Take me there</b>. To ask me again from any page, tap <b>🧭</b> at the top." }
+            a: "I can find anything in the app for you. Ask things like <i>\"where is World Chat?\"</i>, <i>\"how do I change my name?\"</i> or <i>\"where are the promo codes?\"</i> — then tap <b>▶ Take me there</b>. I know every troop and hero too: <i>\"tell me about Bonebreaker\"</i>, <i>\"monk hp at level 5\"</i>, <i>\"best hero for monk\"</i>, <i>\"lancer vs paladin\"</i> or <i>\"strongest undead heroes\"</i>. To ask me again from any page, tap <b>🧭</b> at the top." }
     ];
 
     /* The bosses, as the 🐉 answer's pictures (the same ids and pictures as
@@ -308,6 +312,299 @@
     }
     const byId = (id) => TOPICS.find(t => t.id === id) || null;
 
+    /* ---------------- troops & heroes: answers from the game's own numbers ----------------
+       "tell me about bone breakers", "monk hp at level 5", "durand's talent", "best hero for monk",
+       "lancer vs paladin", "strongest undead heroes" — answered from data/guide-units.json
+       (tools/build-guide-data.js: the same numbers as Troops & Heroes and the unit guide pages):
+       { units: [{ k, n, t: "troop"|"hero", r, f, a, img, L: [[level, hp, attack, defence, units, power]],
+       spd, rng?, splash?, roles?, d?, ab?: [{ n, d, x }], tal?: { n, d, s? }, pr?: [{ t, note?, i: [[key, why#]] }] }], why }.
+       reply(question, data) → { topic } (an answer shaped like a topic: a, go, units — tiles to tap),
+       { also } (no unit answer, but these units fit too — chips under ask()'s answer), or null. */
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const num = (n) => (typeof n === "number" && isFinite(n) ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "—");
+    const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+    const squash = (s) => norm(s).replace(/ /g, "");
+    // topics a unit's name always beats; any other topic said in the rest of the question wins
+    // ("warband lancer"), and the unit is offered under it. ("tell me about" isn't the About topic:
+    // those words are taken out first — FILTER_WORDS.)
+    const GENERIC = new Set(["troops", "bosses", "hello", "thanks", "help"]);
+    // words of a hero's name that aren't a name of their own ("Fire Fury Xana": Xana, not "fire")
+    const NAME_FILLER = new Set("the of and fire fury plague lord herald flame terror seas dragon rider dark bone iron royal night magic stone battle lava giant air steel storm axe explosive cursed undead queen forest hand aria".split(" "));
+    // every word a topic is asked with (a unit called that is only meant when the question is about units: "general chat")
+    const TOPIC_WORDS = new Set();
+    TOPICS.filter(t => !GENERIC.has(t.id)).forEach(t => t.k.forEach(k => words(k.replace(/!$/, "")).forEach(w => { TOPIC_WORDS.add(w); TOPIC_WORDS.add(stem(w)); })));
+
+    // Levenshtein distance, up to max (more → max + 1)
+    function dist(a, b, max) {
+        if (Math.abs(a.length - b.length) > max) return max + 1;
+        let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+        for (let i = 1; i <= a.length; i++) {
+            const cur = [i];
+            let low = i;
+            for (let j = 1; j <= b.length; j++) {
+                cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                low = Math.min(low, cur[j]);
+            }
+            if (low > max) return max + 1;
+            prev = cur;
+        }
+        return prev[b.length];
+    }
+
+    // The names a player might type for each unit: its whole name, the part before a comma or
+    // "the" ("Atreya", "Bumi"), a hero's own name ("Durand", "Xana"), a troop without its "s"
+    // ("Archer"). A short name two units share counts for neither ("Catapult" is Catapult).
+    const NAMES = new WeakMap();
+    function unitNames(data) {
+        if (NAMES.has(data)) return NAMES.get(data);
+        const per = data.units.map(u => {
+            const set = new Set([squash(u.n)]);
+            const beforeComma = u.n.split(",")[0], first = beforeComma.split(/\s+the\s+/i)[0];
+            set.add(squash(beforeComma));
+            set.add(squash(first));
+            if (u.t === "hero") norm(first).split(" ").forEach(w => { if (w.length >= 4 && !NAME_FILLER.has(w)) set.add(w); });
+            if (u.t === "troop") [...set].forEach(a => { if (a.endsWith("s") && a.length > 4) set.add(a.slice(0, -1)); });
+            return { u, list: [...set].filter(a => a.length >= 3) };
+        });
+        const count = new Map();
+        per.forEach(p => p.list.forEach(a => count.set(a, (count.get(a) || 0) + 1)));
+        const exact = new Map(), list = [];
+        per.forEach(({ u, list: l }) => l.forEach(alias => {
+            if (count.get(alias) !== 1 && alias !== squash(u.n)) return;
+            // an everyday word of the app's ("general") only names the unit when the question is about units
+            const e = { u, alias, everyday: TOPIC_WORDS.has(alias) || TOPIC_WORDS.has(stem(alias)) };
+            exact.set(alias, e);
+            list.push(e);
+        }));
+        const out = { exact, list };
+        NAMES.set(data, out);
+        return out;
+    }
+    // the unit a run of words names, exactly ("bone breakers" → Bonebreaker) or one or two letters off
+    function lookup(names, s, exactOnly) {
+        const tries = [s];
+        if (s.length > 4 && s.endsWith("s")) tries.push(s.slice(0, -1));
+        for (const t of tries) if (names.exact.has(t)) return names.exact.get(t);
+        if (exactOnly || s.length < 5 || TOPIC_WORDS.has(s) || TOPIC_WORDS.has(stem(s))) return null;
+        let best = null, bestD = 9, tie = false;
+        names.list.forEach(e => {
+            if (e.alias.length < 5) return;
+            const max = e.alias.length >= 9 ? 2 : 1, d = dist(s, e.alias, max);
+            if (d > max) return;
+            if (d < bestD) { best = e; bestD = d; tie = false; } else if (d === bestD && best.u !== e.u) tie = true;
+        });
+        return best && !tie ? best : null;
+    }
+    // [{ u, everyday, at, n }] — the units a question names, in the order it says them
+    function unitsIn(question, data) {
+        const names = unitNames(data), ws = words(question), used = ws.map(() => false), found = [];
+        for (let n = Math.min(8, ws.length); n >= 1; n--) {
+            for (let i = 0; i + n <= ws.length; i++) {
+                const part = ws.slice(i, i + n);
+                if (used.slice(i, i + n).some(Boolean) || (n === 1 && STOP.has(part[0])) || part.some(w => /^\d+$/.test(w))) continue;
+                // little words only inside a whole name ("A.D.E.P.T." is a d e p t), never one a letter off
+                const hit = lookup(names, part.join(""), part.some(w => STOP.has(w)));
+                if (!hit) continue;
+                for (let j = i; j < i + n; j++) used[j] = true;
+                if (!found.some(f => f.u === hit.u)) found.push({ u: hit.u, everyday: hit.everyday, at: i, n });
+            }
+        }
+        return { found: found.sort((a, b) => a.at - b.at), rest: ws.filter((w, i) => !used[i]) };
+    }
+
+    /* what the rest of the question asks */
+    const STATS = [ // i: the column in L
+        { id: "hp", i: 1, label: "HP", icon: "❤️", k: ["hp", "health", "life", "hit point", "hitpoint", "tanky", "tankiest"] },
+        { id: "atk", i: 2, label: "Attack", icon: "⚔️", k: ["attack", "atk", "damage", "dmg", "dps", "hit hardest", "hardest hitting"] },
+        { id: "def", i: 3, label: "Defence", icon: "🛡️", k: ["defence", "defense", "def", "armor", "armour"] },
+        { id: "count", i: 4, label: "Units", icon: "👥", k: ["squad size", "squad", "unit count", "how many unit", "count", "biggest squad"] },
+        { id: "pwr", i: 5, label: "Power", icon: "💪", k: ["power", "strongest", "strong", "strength", "best", "top", "most powerful"] },
+        { id: "rng", label: "Range", icon: "🎯", k: ["range", "reach", "longest range"] },
+        { id: "spd", label: "Speed", icon: "👟", k: ["speed", "fast", "fastest", "faster", "quick", "quickest", "slow", "slowest", "slower", "move speed"] }
+    ];
+    const WANTS = {
+        ability: ["ability", "abilities", "skill", "skills", "special", "spell", "ultimate", "ult"],
+        talent: ["talent", "talents", "passive"],
+        pair: ["pairing", "pairings", "pair", "pair with", "synergy", "synergies", "combo", "best hero", "which hero", "what hero", "good with", "goes with", "go with", "work with", "works with", "partner", "buff", "buffs", "team with", "use with"],
+        compare: ["vs", "versus", "compare", "comparison", "better", "or"],
+        list: ["all", "list", "which", "every", "what are"],
+        low: ["weakest", "lowest", "slowest", "least", "worst", "shortest", "smallest"],
+        // words that only say "a unit" — so an everyday name ("general") means the unit
+        unit: ["troop", "troops", "hero", "heroes", "unit", "units", "stats", "stat", "card", "level", "lvl", "lv", "tell me about", "who is", "what is", "how good", "is good", "good"]
+    };
+    const FILTER_WORDS = ["troop", "troops", "hero", "heroes", "unit", "units", "common", "rare", "epic", "legendary", "mythic", "melee", "ranged",
+        "human", "humans", "undead", "mage", "mages", "demon", "demons", "elevate", "elevates", "tank", "tanks", "ranger", "rangers", "trickster", "tricksters", "support", "supports",
+        "level", "lvl", "lv", "max", "at", "tell", "me", "about", "who", "is", "what", "how", "good", "the", "of", "with", "for", "a", "an", "and", "my", "most", "highest", "biggest", "more", "has", "have", "does", "do", "much", "many", "show"];
+    const phrase = (ws, k) => { const kw = words(k).map(stem); const s = " " + ws.join(" ") + " "; return s.includes(" " + kw.join(" ") + " "); };
+    const saysAny = (ws, list) => list.some(k => phrase(ws, k));
+    function levelIn(text) {
+        const m = /\b(?:level|lvl|lev|lv|l)\s?(\d{1,2})\b/.exec(norm(text));
+        if (m) return Number(m[1]);
+        return /\bmax(?:imum)?\b/.test(norm(text)) ? "max" : null;
+    }
+    const rowAt = (u, lv) => (lv === "max" || lv == null ? u.L[u.L.length - 1] : u.L.find(r => r[0] === lv)) || null;
+    const maxLv = (u) => u.L[u.L.length - 1][0];
+    const statOf = (u, s, row) => (s.i ? (row || rowAt(u, "max"))[s.i] : s.id === "rng" ? u.rng : u.spd);
+    const nameOf = (data, k) => { const u = data.units.find(x => x.k === k); return u ? u.n : k; };
+    const unitBy = (data, k) => data.units.find(x => x.k === k) || null;
+    const kind = (u) => `${cap(u.r)} ${u.f} ${u.t}`;
+    const tagLine = (u) => [kind(u), u.a, ...(u.roles || []), u.splash ? "area damage" : ""].filter(Boolean).join(" · ");
+    const head = (u) => `<div class="kg-unit kg-r-${esc(u.r)}"><img src="${esc(u.img)}" alt="" loading="lazy" decoding="async"><div><b>${esc(u.n)}</b><small>${esc(tagLine(u))}</small></div></div>`;
+    const pct = (v) => (v > 0 ? "+" : "") + num(v) + "%";
+    const AB_NUMS = { dmg: ["Damage", ""], stun: ["Stun", " s"], cd: ["Cooldown", " s"], radius: ["Area", ""], heal: ["Heal", ""], fear: ["Fear", " s"], dur: ["Lasts", " s"], max: ["Hits up to", " enemies"] };
+
+    // HP, attack… at the levels asked, as a little table (the stat asked lit)
+    function statTable(u, levels, lit) {
+        const rows = levels.map(lv => rowAt(u, lv)).filter(Boolean);
+        const lines = STATS.filter(s => s.i && (s.id !== "count" || u.t === "troop")).map(s =>
+            `<tr${lit === s.id ? ' class="kg-lit"' : ""}><th>${s.icon} ${s.label}${u.t === "troop" && (s.id === "hp" || s.id === "atk" || s.id === "def") ? " <small>each</small>" : ""}</th>${rows.map(r => `<td>${num(r[s.i])}</td>`).join("")}</tr>`);
+        if (u.rng != null) lines.push(`<tr${lit === "rng" ? ' class="kg-lit"' : ""}><th>🎯 Range</th><td colspan="${rows.length}">${num(u.rng)}</td></tr>`);
+        lines.push(`<tr${lit === "spd" ? ' class="kg-lit"' : ""}><th>👟 Speed</th><td colspan="${rows.length}">${num(u.spd)}</td></tr>`);
+        return `<table class="kg-stats"><thead><tr><th></th>${rows.map(r => `<th>Level ${r[0]}</th>`).join("")}</tr></thead><tbody>${lines.join("")}</tbody></table>`;
+    }
+    const levelsFor = (u, lv) => {
+        const last = maxLv(u), want = lv === "max" ? last : lv;
+        return [...new Set([u.L[0][0], ...(want && u.L.some(r => r[0] === want) ? [want] : []), last])];
+    };
+    const badLevel = (u, lv) => (typeof lv === "number" && !u.L.some(r => r[0] === lv) ? `<p class="kg-note">${esc(u.n)} goes from level ${u.L[0][0]} to ${maxLv(u)}.</p>` : "");
+
+    function abilityHtml(u, lv) {
+        if (!u.ab || !u.ab.length) return `<p>Troops &amp; Heroes shows no special ability for <b>${esc(u.n)}</b>.</p>`;
+        return u.ab.map(a => {
+            const nums = Object.keys(AB_NUMS).filter(id => a.x[id] && a.x[id].length).map(id => {
+                const v = a.x[id], [label, unit] = AB_NUMS[id];
+                const at = typeof lv === "number" ? v.find(p => p[0] === lv) : null;
+                const first = v[0], last = v[v.length - 1];
+                const val = at ? `${num(at[1])}${unit} <small>(level ${at[0]})</small>`
+                    : first[1] === last[1] ? `${num(last[1])}${unit}` : `${num(first[1])} → ${num(last[1])}${unit} <small>(level ${first[0]} → ${last[0]})</small>`;
+                return `<span>${label} ${val}</span>`;
+            });
+            return `<p class="kg-ab">✨ <b>${esc(a.n)}</b>${a.d ? ` — ${esc(a.d)}` : ""}${nums.length ? `<span class="kg-nums">${nums.join("")}</span>` : ""}</p>`;
+        }).join("");
+    }
+    function talentHtml(data, u) {
+        if (u.t === "hero") {
+            if (!u.tal) return `<p>Troops &amp; Heroes shows no talent for <b>${esc(u.n)}</b>.</p>`;
+            const s = (u.tal.s || []).map(x => { const a = x.v[0], b = x.v[x.v.length - 1]; return `<span>${esc(x.l)} ${pct(a[1])} → ${pct(b[1])} <small>(talent level ${a[0]} → ${b[0]})</small></span>`; });
+            return `<p class="kg-ab">🌟 <b>${esc(u.tal.n)}</b> (talent) — ${esc(u.tal.d)}${s.length ? `<span class="kg-nums">${s.join("")}</span>` : ""}</p>`;
+        }
+        const made = madeFor(u);
+        return `<p>Troops don't have talents — heroes do.${made ? ` Heroes whose talent helps <b>${esc(u.n)}</b>: ${made.i.slice(0, 6).map(([k]) => `<b>${esc(nameOf(data, k))}</b>`).join(", ")}.` : ""}</p>`;
+    }
+    function pairHtml(data, u, short) {
+        if (!u.pr || !u.pr.length) return `<p>No pairings found for <b>${esc(u.n)}</b>.</p>`;
+        if (short) return withUnits(u) ? `<p>🤝 <b>Good with:</b> ${withUnits(u).i.slice(0, 4).map(([k]) => esc(nameOf(data, k))).join(", ")}</p>` : "";
+        return u.pr.map(g => `<p class="kg-pair-title">🤝 <b>${esc(g.t)}</b>${g.note ? `<small>${esc(g.note)}</small>` : ""}</p><ul class="kg-pairs">${g.i.slice(0, 6).map(([k, w]) =>
+            `<li><b>${esc(nameOf(data, k))}</b> — ${esc((data.why || [])[w] || "")}</li>`).join("")}${g.i.length > 6 ? `<li class="kg-more">+${g.i.length - 6} more in Troops &amp; Heroes</li>` : ""}</ul>`).join("");
+    }
+    // a troop's "Heroes made for it" (pairings.js: their talent is for its faction, role or kind)
+    const madeFor = (u) => (u.pr || []).find(g => /^Heroes made for/.test(g.t)) || null;
+    // the first pairing group that names units (Bumi's Sand Storm only has a note: it helps every troop)
+    const withUnits = (u) => (u.pr || []).find(g => g.i.length) || null;
+    const pairKeys = (u) => [...new Set((u.pr || []).flatMap(g => g.i.map(([k]) => k)))];
+    const asTopic = (u, a, extra) => ({ id: "unit:" + u.k, title: `${u.t === "hero" ? "👑" : "⚔️"} ${u.n}`, a, go: { page: "troops", unit: u.k, type: u.t }, ...(extra || {}) });
+
+    // one unit: what the question asks about it
+    function unitAnswer(data, u, rest, lv) {
+        const lead = (s) => `${head(u)}${s}`;
+        if (saysAny(rest, WANTS.pair)) return asTopic(u, lead(pairHtml(data, u)), { units: pairKeys(u).slice(0, 8) });
+        if (saysAny(rest, WANTS.ability)) return asTopic(u, lead(abilityHtml(u, lv) + badLevel(u, lv)));
+        if (saysAny(rest, WANTS.talent)) return asTopic(u, lead(talentHtml(data, u)), u.t === "troop" && madeFor(u) ? { units: madeFor(u).i.map(([k]) => k).slice(0, 8) } : null);
+        const stat = STATS.find(s => s.id !== "pwr" && saysAny(rest, s.k)) || (saysAny(rest, ["power"]) ? STATS.find(s => s.id === "pwr") : null);
+        if (stat) {
+            const each = u.t === "troop" && ["hp", "atk", "def"].includes(stat.id) ? " for each of its units" : "";
+            let line;
+            if (!stat.i) line = `${stat.icon} ${stat.label}: <b>${num(statOf(u, stat))}</b>`;
+            else if (typeof lv === "number" && rowAt(u, lv)) line = `At level ${lv}: ${stat.icon} ${stat.label} <b>${num(rowAt(u, lv)[stat.i])}</b>${each}`;
+            else line = `${stat.icon} ${stat.label}: <b>${num(u.L[0][stat.i])}</b> at level ${u.L[0][0]} → <b>${num(rowAt(u, "max")[stat.i])}</b> at level ${maxLv(u)}${each}`;
+            return asTopic(u, lead(`<p>${line}.</p>${badLevel(u, lv)}${statTable(u, levelsFor(u, lv), stat.id)}`));
+        }
+        if (lv != null) return asTopic(u, lead(badLevel(u, lv) + statTable(u, levelsFor(u, lv))));
+        // "tell me about …": the whole card, short
+        const parts = [u.d ? `<p class="kg-desc">${esc(u.d)}</p>` : "", statTable(u, levelsFor(u, null))];
+        if (u.ab && u.ab.length) parts.push(abilityHtml(u));
+        if (u.t === "hero" && u.tal) parts.push(talentHtml(data, u));
+        if (withUnits(u)) parts.push(pairHtml(data, u, true));
+        return asTopic(u, lead(parts.join("")), withUnits(u) ? { units: withUnits(u).i.map(([k]) => k).slice(0, 4) } : null);
+    }
+
+    // two or three units side by side
+    function compareAnswer(data, list, lv) {
+        const rows = list.map(u => rowAt(u, typeof lv === "number" ? lv : "max") || rowAt(u, "max"));
+        const atLv = [...new Set(rows.map(r => r[0]))];
+        const line = (label, vals, fmt) => {
+            const best = Math.max(...vals.filter(v => typeof v === "number"));
+            const many = vals.filter(v => v === best).length;
+            return `<tr><th>${label}</th>${vals.map(v => `<td${v === best && many < vals.length ? ' class="kg-best"' : ""}>${fmt ? fmt(v) : num(v)}</td>`).join("")}</tr>`;
+        };
+        const body = [
+            line("❤️ HP <small>each</small>", rows.map(r => r[1])),
+            line("⚔️ Attack <small>each</small>", rows.map(r => r[2])),
+            line("🛡️ Defence", rows.map(r => r[3])),
+            line("👥 Units", rows.map(r => r[4])),
+            line("❤️ HP <small>all units</small>", rows.map(r => r[1] * r[4])),
+            line("⚔️ Attack <small>all units</small>", rows.map(r => r[2] * r[4])),
+            line("💪 Power", rows.map(r => r[5])),
+            line("🎯 Range", list.map(u => u.rng)),
+            line("👟 Speed", list.map(u => u.spd))
+        ];
+        const a = `<p>${list.map(u => `<b>${esc(u.n)}</b>`).join(" vs ")} — at level ${atLv.join(" / ")}${atLv.length === 1 && lv == null ? " (their top level)" : ""}:</p>
+            <table class="kg-stats kg-cmp"><thead><tr><th></th>${list.map(u => `<th><img src="${esc(u.img)}" alt="" loading="lazy">${esc(u.n)}<small>${esc(kind(u))}</small></th>`).join("")}</tr></thead><tbody>${body.join("")}</tbody></table>
+            <p class="kg-note">Highlighted: the higher number. Power is the game's overall strength rating.</p>`;
+        return { id: "cmp:" + list.map(u => u.k).join(","), title: "⚖️ " + list.map(u => u.n).join(" vs "), a, go: { page: "troops", unit: list[0].k, type: list[0].t }, units: list.map(u => u.k) };
+    }
+
+    // "strongest undead heroes", "legendary tank troops", "fastest troops"
+    function listAnswer(data, rest) {
+        const has = (w) => [w, w + "s", w + "es"].some(x => rest.includes(stem(x)));
+        const type = has("troop") && !has("hero") ? "troop" : has("hero") && !has("troop") ? "hero" : null;
+        const faction = ["Human", "Undead", "Mage", "Elevate", "Demon"].find(f => has(f.toLowerCase()));
+        const rarity = ["common", "rare", "epic", "legendary", "mythic"].find(has);
+        const role = ["Tank", "Ranger", "Trickster", "Support"].find(r => has(r.toLowerCase()));
+        const attack = has("melee") ? "Melee" : has("ranged") ? "Ranged" : null;
+        const stat = STATS.find(s => s.id !== "pwr" && saysAny(rest, s.k)) || null;
+        const superl = saysAny(rest, ["best", "strongest", "top", "most", "highest", "biggest", "most powerful", "power", "strong"]) || saysAny(rest, WANTS.low);
+        const filtered = !!(faction || rarity || role || attack);
+        if (!filtered && !(type && (stat || superl))) return null;
+        let pool = data.units.filter(u => (!type || u.t === type) && (!faction || u.f === faction) && (!rarity || u.r === rarity) && (!role || (u.roles || []).includes(role)) && (!attack || u.a === attack));
+        const by = stat || STATS.find(s => s.id === "pwr");
+        const low = saysAny(rest, WANTS.low);
+        pool = pool.filter(u => typeof statOf(u, by) === "number").sort((a, b) => (low ? statOf(a, by) - statOf(b, by) : statOf(b, by) - statOf(a, by)) || a.n.localeCompare(b.n));
+        const all = saysAny(rest, WANTS.list) && !stat && !superl;
+        const shown = pool.slice(0, all ? 20 : 5);
+        const what = [rarity ? cap(rarity) : "", faction || "", role || "", attack || "", type === "hero" ? "heroes" : type === "troop" ? "troops" : "units"].filter(Boolean).join(" ");
+        if (!shown.length) return { id: "list:none", title: "🔎 " + what, a: `<p>No ${esc(what)} in Troops &amp; Heroes.</p>`, go: { page: "troops" } };
+        const a = `<p>${all ? `${pool.length} ${esc(what)}` : `${low ? "Lowest" : "Top"} ${shown.length} ${esc(what)}`} by ${by.icon} ${by.label} at their top level${pool.length > shown.length ? ` (of ${pool.length})` : ""}:</p>
+            <ol class="kg-rank">${shown.map(u => `<li><b>${esc(u.n)}</b> <small>${esc(kind(u))}</small> <span>${num(statOf(u, by))}</span></li>`).join("")}</ol>${
+            new Set(shown.map(u => statOf(u, by))).size < shown.length ? `<p class="kg-note">The same number is a tie — the game rates them the same.</p>` : ""}`;
+        return { id: "list:" + what, title: "🔎 " + what, a, go: { page: "troops" }, units: shown.map(u => u.k) };
+    }
+
+    function reply(question, data) {
+        if (!data || !Array.isArray(data.units) || !data.units.length || !norm(question) || bossIn(question)) return null;
+        const { found, rest: restRaw } = unitsIn(question, data);
+        const rest = restRaw.map(stem);
+        const lv = levelIn(question);
+        // the question without what it says about units: does it name another topic of the app?
+        const other = restRaw.filter(w => !FILTER_WORDS.includes(w) && ![...STATS.flatMap(s => s.k), ...Object.values(WANTS).flat()].some(k => words(k).includes(w)));
+        const topic = other.length ? scores(other.join(" ")).find(s => !GENERIC.has(s.id) && s.score >= MIN_SCORE) : null;
+        const aboutUnits = saysAny(rest, WANTS.unit) || STATS.some(s => saysAny(rest, s.k)) || saysAny(rest, WANTS.ability) || saysAny(rest, WANTS.talent) || saysAny(rest, WANTS.pair) || lv != null;
+        // an everyday name ("general") names the unit only when the question is about units, or is just the name
+        const named = found.filter(f => !f.everyday || aboutUnits || !restRaw.some(w => !STOP.has(w))).map(f => f.u);
+        if (named.length && topic) return { also: named.slice(0, 2).map(u => unitAnswer(data, u, [], null)) };
+        if (named.length >= 2 && named.length <= 3) return { topic: compareAnswer(data, named, lv) };
+        if (named.length > 3) return { topic: { id: "units", title: "⚔️ Units", a: `<p>You named ${named.length} units — tap one:</p>`, go: { page: "troops" }, units: named.map(u => u.k) } };
+        if (named.length === 1) return { topic: unitAnswer(data, named[0], rest, lv) };
+        if (topic) return null;
+        // a list only when no topic of the app fits the whole question well ("who is the best hero": 🏆 Tier list)
+        const whole = scores(question).find(s => !GENERIC.has(s.id));
+        if (whole && whole.score >= 3) return null;
+        const list = listAnswer(data, rest);
+        return list ? { topic: list } : null;
+    }
+    // a unit's own answer, by key (a tile tapped)
+    const unitCard = (data, k) => { const u = unitBy(data, k); return u ? unitAnswer(data, u, [], null) : null; };
+
     /* ---------------- where "Take me there" can go ----------------
        (checked by the tests against index.html and the sections) */
     const PAGES = ["home", "troops", "promo", "tips", "games", "social", "store", "quests", "settings", "profile", "character", "achievements", "inbox"];
@@ -321,7 +618,7 @@
     const STORE_AT = ["chest", "event", "hearts", "deals", "sets", "xmas", "newyear"];
     const CALLS = ["openBugReport", "openShareSite"];
 
-    return { TOPICS, STARTERS, PAGES, TABS, STORE_AT, CALLS, BOSSES, bossIn, ask, scores, norm, stem, close, byId };
+    return { TOPICS, STARTERS, PAGES, TABS, STORE_AT, CALLS, BOSSES, bossIn, ask, scores, norm, stem, close, byId, reply, unitsIn, unitCard, dist, esc };
 });
 
 /* ================================================================
@@ -387,6 +684,16 @@
             }
             if (frame) window.setSectionFrameUrl(frame, "games.html?game=" + encodeURIComponent(to.tab));
             window.goToPage("games");
+            return;
+        }
+        // one unit (the guide's troop and hero answers): its card in Troops & Heroes
+        if (page === "troops" && to.unit) {
+            const frame = document.querySelector("#page-troops iframe");
+            let w = null;
+            try { w = frame && frame.getAttribute("src") && frame.contentWindow; } catch (e) { }
+            if (w && typeof w.openUnit === "function") { Promise.resolve(window.goToPage("troops")).then(() => w.openUnit(to.unit)); return; }
+            if (frame) window.setSectionFrameUrl(frame, "troopsandheroes.html?unit=" + encodeURIComponent(to.unit));
+            window.goToPage("troops");
             return;
         }
         if (page === "troops" && to.tab) {
@@ -465,7 +772,7 @@
         sheet.setAttribute("aria-modal", "true");
         sheet.setAttribute("aria-label", "KIH Guide");
         sheet.innerHTML = `<div class="kih-guide-sheet">
-            <div class="kih-guide-head"><span class="kih-guide-title">🧭 KIH Guide<small>Ask where anything is</small></span><button type="button" class="kih-guide-x" aria-label="Close">✕</button></div>
+            <div class="kih-guide-head"><span class="kih-guide-title">🧭 KIH Guide<small>Ask where anything is — or about any troop or hero</small></span><button type="button" class="kih-guide-x" aria-label="Close">✕</button></div>
             <div class="kih-guide-log" id="kihGuideLog" aria-live="polite"></div>
             <form class="kih-guide-ask" id="kihGuideForm" autocomplete="off">
                 <input type="text" id="kihGuideInput" maxlength="160" placeholder="e.g. where is my profile?" enterkeyhint="send" aria-label="Your question">
@@ -484,7 +791,35 @@
             answer(q);
         });
         document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheet.classList.contains("open")) closeGuide(); });
-        botSay(null, "Hi! I'm the KIH Guide. 🧭 Ask me where anything is, or tap one of these:", G.STARTERS.map(G.byId));
+        botSay(null, "Hi! I'm the KIH Guide. 🧭 Ask me where anything is, or about any troop or hero (\"tell me about Monk\"), or tap one of these:", G.STARTERS.map(G.byId));
+        loadUnits();
+    }
+    /* what the guide knows about every troop and hero (tools/build-guide-data.js), fetched once
+       the guide opens; till it arrives (or if it can't), questions get the topic answers */
+    let unitData = null, unitLoad = null;
+    function loadUnits() {
+        if (!unitLoad) unitLoad = fetch("data/guide-units.json").then(r => (r.ok ? r.json() : null)).then(d => (unitData = d && Array.isArray(d.units) ? d : null))
+            .catch(() => { unitLoad = null; return null; });
+        return unitLoad;
+    }
+    // units as pictures to tap: each asks about that unit
+    function unitTiles(keys) {
+        const row = el("div", "kg-unit-tiles");
+        keys.map(k => unitData && unitData.units.find(u => u.k === k)).filter(Boolean).forEach(u => {
+            const t = el("button", "kg-unit-tile kg-r-" + u.r);
+            t.type = "button";
+            t.dataset.unit = u.k;
+            const img = el("img");
+            img.alt = "";
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.src = u.img;
+            img.onerror = () => { img.onerror = null; img.src = u.img.replace("/thumbs/", "/"); };
+            t.append(img, el("span", null, u.n));
+            t.onclick = () => { youSay(u.n); botSay(G.unitCard(unitData, u.k)); };
+            row.appendChild(t);
+        });
+        return row;
     }
     function scrollDown() { log.scrollTop = log.scrollHeight; }
     function youSay(text) { log.appendChild(el("div", "kg-msg kg-you", text)); scrollDown(); }
@@ -516,13 +851,14 @@
         const m = el("div", "kg-msg kg-bot");
         if (topic) {
             const body = el("div", "kg-text");
-            body.innerHTML = topic.a; // written in help-guide.js, never from what was typed
+            body.innerHTML = topic.a; // written in help-guide.js (the units' answers from the game's text, escaped), never from what was typed
             m.appendChild(body);
             const pick = topic.tiles === "bosses" && question ? G.bossIn(question) : null;
             if (topic.tiles === "bosses") m.appendChild(bossTiles(pick));
+            if (topic.units && topic.units.length) m.appendChild(unitTiles(topic.units));
             const acts = el("div", "kg-acts");
             if (topic.go) {
-                const b = el("button", "kg-go", pick ? `▶ Open ${pick.name}` : "▶ Take me there");
+                const b = el("button", "kg-go", pick ? `▶ Open ${pick.name}` : topic.go.unit ? "▶ Open in Troops & Heroes" : "▶ Take me there");
                 b.type = "button";
                 const to = pick ? { ...topic.go, boss: pick.id } : topic.go;
                 b.onclick = () => { closeGuide(true); go(to); pointBack(); };
@@ -549,14 +885,25 @@
             m.appendChild(row);
         }
         log.appendChild(m);
-        scrollDown();
+        // a tall answer (a unit's card, the bosses) opens at its top, not its last line
+        if (m.offsetHeight > log.clientHeight * 0.8) log.scrollTop += m.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
+        else scrollDown();
     }
     function answer(q) {
         youSay(q);
+        if (unitData) reply(q, unitData);
+        else loadUnits().then(d => reply(q, d));
+    }
+    function reply(q, data) {
+        const u = data ? G.reply(q, data) : null;
+        if (u && u.topic) { botSay(u.topic, null, null, q); return; }
         const r = G.ask(q);
+        const units = u && u.also ? u.also : [];
+        if (!r.topic && units.length) { botSay(units[0], null, units.slice(1), q); return; }
         if (r.topic) {
-            botSay(r.topic, null, r.also.length ? r.also : null, q);
-            if (r.also.length) log.lastChild.querySelector(".kg-chips").insertAdjacentElement("beforebegin", el("div", "kg-or", "Or did you mean:"));
+            const also = [...r.also, ...units].slice(0, 4);
+            botSay(r.topic, null, also.length ? also : null, q);
+            if (also.length) log.lastChild.querySelector(".kg-chips").insertAdjacentElement("beforebegin", el("div", "kg-or", "Or did you mean:"));
         } else {
             botSay(null, "Hmm, I'm not sure about that one. Try other words — or tap one of these:",
                 (r.also.length ? r.also : []).concat(G.STARTERS.map(G.byId)).filter((t, i, a) => a.indexOf(t) === i).slice(0, 6));

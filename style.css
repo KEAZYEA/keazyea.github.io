@@ -1198,3 +1198,42 @@ summary.pair-title { cursor: pointer; }
 .pair-item span { display: flex; flex-direction: column; min-width: 0; }
 .pair-item b { font-size: 15px; }
 .pair-item small { font-size: 12.5px; line-height: 1.4; color: #b8b8d0; overflow-wrap: anywhere; }
+
+/* 🧭 KIH Guide: troop and hero answers (help-guide.js reply(); the guide's other styles are in index.html) */
+.kg-bot:has(.kg-unit), .kg-bot:has(.kg-cmp), .kg-bot:has(.kg-rank) { max-width: 100%; width: 100%; box-sizing: border-box; }
+.kg-unit { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.kg-unit img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 2px solid var(--kg-r, #6a4dff); background: #12122a; flex: none; }
+.kg-unit b { display: block; font-size: 1.02rem; }
+.kg-unit small { display: block; color: #b8b8d0; font-size: 0.76rem; font-weight: 600; }
+.kg-r-common { --kg-r: #9aa0a6; } .kg-r-rare { --kg-r: #3d8bff; } .kg-r-epic { --kg-r: #a855f7; } .kg-r-legendary { --kg-r: #ffb02e; } .kg-r-mythic { --kg-r: #ff4d6d; }
+.kg-desc { margin: 0 0 8px; color: #c8c8de; font-style: italic; font-size: 0.85rem; }
+.kg-text p { margin: 6px 0; }
+.kg-stats { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.kg-stats th, .kg-stats td { padding: 4px 6px; border-bottom: 1px solid #34345e; text-align: right; white-space: nowrap; }
+.kg-stats th:first-child { text-align: left; font-weight: 700; color: #dcdcf2; }
+.kg-stats thead th { color: #9a9ab0; font-size: 0.74rem; font-weight: 800; }
+.kg-stats small { color: #9a9ab0; font-weight: 600; }
+.kg-stats tr.kg-lit th, .kg-stats tr.kg-lit td { background: #ffd75e22; color: #ffd75e; font-weight: 800; }
+.kg-cmp thead th { white-space: normal; vertical-align: bottom; text-align: center; }
+.kg-cmp thead img { display: block; width: 40px; height: 40px; margin: 0 auto 3px; border-radius: 8px; object-fit: cover; }
+.kg-cmp thead small { display: block; }
+.kg-cmp td { text-align: center; }
+.kg-cmp td.kg-best { color: #2ecc71; font-weight: 800; }
+.kg-ab { margin: 6px 0; font-size: 0.86rem; }
+.kg-nums { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.kg-nums span { padding: 2px 7px; border-radius: 8px; background: #1c1c38; border: 1px solid #34345e; font-size: 0.76rem; }
+.kg-nums small, .kg-pair-title small { color: #9a9ab0; }
+.kg-pair-title small { display: block; font-size: 0.74rem; }
+.kg-pairs { margin: 4px 0 8px; padding-left: 18px; font-size: 0.83rem; }
+.kg-pairs li { margin: 3px 0; }
+.kg-more { color: #9a9ab0; list-style: none; margin-left: -18px; }
+.kg-rank { margin: 6px 0; padding-left: 22px; font-size: 0.86rem; }
+.kg-rank li { margin: 4px 0; }
+.kg-rank small { color: #9a9ab0; }
+.kg-rank span { float: right; font-weight: 800; color: #ffd75e; font-variant-numeric: tabular-nums; }
+.kg-note { color: #9a9ab0; font-size: 0.76rem; }
+.kg-unit-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.kg-unit-tile { display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 3px; border-radius: 999px; border: 1px solid var(--kg-r, #4a4a7a); background: #1c1c38; color: #dcdcf2;
+    font-family: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.kg-unit-tile img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.kg-unit-tile:hover, .kg-unit-tile:focus-visible { background: #26264a; }
