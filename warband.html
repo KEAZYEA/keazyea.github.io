@@ -196,6 +196,8 @@
         .card .rl { position: absolute; top: 19px; right: 2px; padding: 0 2px; border-radius: 7px; background: rgba(0, 0, 0, 0.72); font-size: .62rem; line-height: 1.35; letter-spacing: -1px; white-space: nowrap; }
         .card .fl { display: block; font-size: .54rem; font-weight: 800; line-height: 1.2; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #c9c5ee; }
         .card .fl.got { color: #7ddc92; }
+        .card .lk { position: absolute; top: 2px; left: 2px; padding: 0 3px; border-radius: 7px; background: rgba(0, 0, 0, 0.72); font-size: .62rem; line-height: 1.35; } /* (🔄 🔒 a locked unit: only from 🎯 challenges) */
+        .cx-lock { padding: 8px 10px; border-radius: 10px; background: rgba(255, 200, 80, 0.1); border: 1px solid rgba(255, 200, 80, 0.35); }
         .card .rl i { font-style: normal; display: inline-block; border-radius: 5px; background: color-mix(in srgb, var(--t) 70%, transparent); letter-spacing: 0; } /* (🎨 its roles, in their colours) */
         /* 📱 a narrow card (7 in a row on a phone): the picture kept clear — the price small in its corner, the roles along
            its foot, the name on up to 2 lines, and under it just the faction's icon and your count (its name's in ⓘ) */
@@ -510,7 +512,7 @@
     // 🔄 after an update a browser can keep an old copy of warband-core.js for a while (and the Games page fetches it ahead
     // of time): too old for this page → fresh copies, then once more (tried in the last minute already: it says so, with ↻).
     // BUILD: what this page needs — raise it with warband-core.js's.
-    const BUILD = 10; // (4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
+    const BUILD = 11; // (11: 🔄 W.seasonPool; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
     if (!W || (W.BUILD | 0) < BUILD || (window.Warband3D && (window.Warband3D.BUILD | 0) < 7)) { // (warband3d.js 5: 👑 faces; 6: 🎯 dummies, ☠️🔥🌀 modes; 7: 👑 powers, 🐺 wolves)
         let tried = 0; try { tried = Number(sessionStorage.getItem("wb_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
@@ -557,6 +559,7 @@
 
     /* 🧪 Practice on this computer only (localhost, ?local): the match is played here, in the page, with the
        same rules — nothing's saved, nothing's sent anywhere. (For trying Warband before its server code is live.) */
+    function monthNow() { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7); } // (this month, in Singapore time — as the seasons are)
     const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("local");
     async function localServer() {
         await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "games-core.js"; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -569,7 +572,7 @@
         const fail = (status, msg) => { const e = new Error(msg); e.status = status; return e; };
         return {
             warbandGet: async () => (st && !st.over ? view() : { ok: true, runId: null, match: null, cat: localCat }),
-            warbandStart: async () => { id = Math.random().toString(16).slice(2, 14); st = W.newMatch(localCat, id, { name: "You", skill: 0.3, roundKey: key }); return view(); },
+            warbandStart: async () => { id = Math.random().toString(16).slice(2, 14); st = W.newMatch(localCat, id, { name: "You", skill: 0.3, roundKey: key, season: monthNow() }); return view(); },
             warbandForfeit: async (runId) => {
                 if (!st || runId !== id) throw fail(404, "That match doesn't exist.");
                 if (st.over) throw fail(409, "This match is over.");
@@ -1465,7 +1468,16 @@
             ${rows ? `<table class="board-tb" id="boardTable"><tr><th>#</th><th>Player</th><th>Trophies</th><th>Matches</th></tr>${rows}</table>` : `<p id="boardTable">Nobody's finished a trophy match this month yet — be the first.</p>`}
             <p><small>Everyone who's played a 🏆 trophy match this month, by trophies. The season ends with the month — then everyone starts again at 0.</small></p>`;
     }
-    /* 📖 the troop book: every unit (its 3D model, stats at each ★, ability, talent), every team bonus, every ability */
+    /* 🔄 this season's troops (BUILD 11): the match's own — one from before them has none (all of them) — or, with no match,
+       this month's. The rest aren't shown anywhere; 🔒 a locked one: only from 🎯 challenges */
+    function seasonUnits() {
+        if (!cat) return null;
+        if (match) return match.open ? { open: match.open, locked: match.locked || {} } : null;
+        return W.seasonPool(cat, rank && rank.season ? rank.season : monthNow());
+    }
+    const lockedHere = (k) => { const s = seasonUnits(); return !!(s && Object.values(s.locked).includes(k)); };
+    const shownHere = (k) => { const s = seasonUnits(); return !s || s.open.includes(k) || Object.values(s.locked).includes(k); };
+    /* 📖 the troop book: this season's units (its 3D model, stats at each ★, ability, talent), every team bonus, every ability */
     const cx = { tab: "troops", f: "all", unit: null };
     const CX_FILTERS = [["all", "All"], ...Object.entries(W.TRAITS).map(([k, T]) => [k, `${T.icon} ${T.name}`])];
     const RARITY = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary", mythic: "Mythic" };
@@ -1481,20 +1493,21 @@
             <p>🛡️ Defense <b>${c.def}</b> (takes ${Math.round(10000 / (100 + c.def))}% of each blow) · 🎯 Reach <b>${c.range === 1 ? "1 square" : c.range + " squares"}</b> · ⏱ <b>${c.aspd}</b> attacks a second${c.splash ? " · 💥 <b>Splash</b>: its attacks hit enemies next to its target for half" : ""}</p>
             <p>${A2.icon} <b>${esc(ab.name)}</b> — every ${ab.cd} s (the first a quarter of the way in): ${esc(A2.desc)}${ab.own ? "" : " <small>(its own isn't a fighting ability, so it has one that fits it)</small>"}</p>
             ${c.talent ? `<p>⭐ <b>${esc(c.talent.name)}</b> (talent, always on): ${esc(W.TALENTS[c.talent.kind](c.talent.val))}</p>` : ""}
+            ${lockedHere(k) ? `<p class="cx-lock">🔒 <b>Locked this season</b> — never in the shop. It can come from a 🎯 challenge step's 🔓 random locked troop (★1 at the 1st step, ★2 at the 2nd, ★3 at the 3rd): the 6th ${FACTION_ICON[c.faction] || ""}${esc(c.faction)} for its 6/6 bonus, and only yours, for that match.</p>` : ""}
             ${bonus(F, c.faction)}${bonus(T, roleOf(c))}`;
     }
     function codexSheet(o) {
         Object.assign(cx, o || {});
         if (!cat) return sheet(`<h2>📖 Troop book</h2><p>Loading the troops… try again in a moment.</p>`);
         const tabs = `<div class="cx-tabs">${[["troops", "📖 Troops"], ["bonuses", "🤝 Team bonuses"], ["abilities", "⏱ Abilities"], ["items", "🎒 Items"]].map(([k, l]) => `<button class="cx-tab${cx.tab === k ? " on" : ""}" data-cx="${k}">${l}</button>`).join("")}</div>`;
-        const all = Object.values(cat).filter(c => !c.dummy).sort((a, b) => a.cost - b.cost || (a.name < b.name ? -1 : 1));
+        const all = Object.values(cat).filter(c => !c.dummy && shownHere(c.key)).sort((a, b) => a.cost - b.cost || (a.name < b.name ? -1 : 1));
         let body = "";
         if (cx.tab === "troops" && cx.unit && cat[cx.unit]) body = troopDetail(cx.unit);
         else if (cx.tab === "troops") {
             const list = all.filter(c => cx.f === "all" || c.faction === cx.f || roleOf(c) === cx.f);
             body = `<div class="cx-filters">${CX_FILTERS.map(([k, l]) => `<button class="cx-f${cx.f === k ? " on" : ""}" data-cxf="${k}">${l}</button>`).join("")}</div>
-                <p><small>${list.length} unit${list.length === 1 ? "" : "s"} — tap one for its 3D model and every number.</small></p>
-                <div class="cx-grid" id="cxGrid">${list.map(c => `<button class="card" style="--c:var(--${c.rarity})" data-cxu="${esc(c.key)}"><img src="${img(c.key)}" alt="" loading="lazy"><span class="co">${W.priceOf(c)}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${trPieces(c)}</span><span class="nm">${esc(c.name)}</span><span class="fl">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}</span></button>`).join("")}</div>`;
+                <p><small>${list.length} unit${list.length === 1 ? "" : "s"} this season${list.some(c => lockedHere(c.key)) ? " · 🔒 only from 🎯 challenges" : ""} — a new season each month brings others. Tap one for its 3D model and every number.</small></p>
+                <div class="cx-grid" id="cxGrid">${list.map(c => `<button class="card" style="--c:var(--${c.rarity})" data-cxu="${esc(c.key)}"><img src="${img(c.key)}" alt="" loading="lazy"><span class="co">${W.priceOf(c)}💰</span><span class="rl" title="${esc(c.faction)} · ${roleName(c)}">${trPieces(c)}</span><span class="nm">${esc(c.name)}</span><span class="fl">${FACTION_ICON[c.faction] || ""}${esc(c.faction)}</span>${lockedHere(c.key) ? `<span class="lk" title="Locked: only from 🎯 challenges">🔒</span>` : ""}</button>`).join("")}</div>`;
         } else if (cx.tab === "bonuses") {
             const have = match ? W.traitsOf(me().board.map(u => cat[u.k]), W.cmdTrait(me().cmd)) : {};
             body = `<p><small>Units on your board of the same faction or class give a bonus — each different unit counts once. ${match ? "✅: you have it now." : ""}</small></p>` + Object.entries(W.TRAITS).map(([k, T]) => {
@@ -1534,6 +1547,7 @@
             ${tile("❤️", "You and 3 rivals — your 👑 commander sets your ❤️", `${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => a - b)[0]}–${W.CMD_KEYS.map(k => W.COMMANDERS[k].hp).sort((a, b) => b - a)[0]} ❤️. Lose a fight and you lose 1 ❤️ for each of their units still standing (a summon counts too). Last one standing wins.`)}
             ${tile("💰", "Gold every round", "💰 6 (💰 10 to start), +1 for every 10 you've saved (up to 5), more on a streak. Nothing costs under 2 💰. ⬆️ Level up: cheaper every round — more room on the board, rarer units.")}
             ${tile("🛒", "The shop changes only when you buy — not between rounds", `${W.shopSize(1)} cards, and ${W.benchSize(1)} bench slots, at first — one more of each every 2 levels (up to ${W.SHOP} and ${W.BENCH}). A unit sells for 1 💰 less than it cost you — buy and sell to see new units.`)}
+            ${tile("🔄", "Each season has its own troops", `${W.SEASON_OPEN} of each big faction (🧑 💀 🧙) in the shop, and every 😈 and 🌟. Each one's 6th (for 6/6) is 🔒 locked: a 🎯 challenge step can offer a 🔓 random locked troop, ★1–★3 by the step, only yours.`, book("troops", "This season's troops"))}
             ${tile("🔁", "The shop leans to units you have", `${W.OWN_LEAN / 10} in 10 cards are another copy of one of yours — so rarer units reach ★2 and ★3 too.`)}
             ${tile("👀", "Your next rival is on top", "Put 🛡️ Guardians where the blows land; keep 🏹 Marksmen and ✨ Casters out of reach.")}
             ${tile("✋", "Moving units", "Tap a unit, then a square — or drag it. ✕ or drag it onto the shop: sold, for 1 💰 less than it cost. 👥 2/3 = on the board / how many you can.")}
@@ -1551,7 +1565,7 @@
         const trophies = `<h3>🏆 Trophies and the 🛣️ Glory Road</h3><div class="hp-places" id="helpPlaces">${places}</div>
             ${tile("🏆", "Trophy matches", `Where you finish moves your trophies (above, below 🏆 ${fmt(W.RANK_HARD)}). From 🏆 ${fmt(W.RANK_HARD)}, every ${fmt(W.RANK_EVERY)} more: a win ${W.RANK_STEP} less and a loss ${W.RANK_STEP} more. ⚔️ Practice doesn't, and its bots are easier. Starting again mid-match counts as ${ORD(W.PLAYERS)}.`)}
             ${tile("🛣️", "The Glory Road", "A reward at each trophy count, up a road that climbs — 🎖️ medals, ✨ Stardust, 💗 hearts, 🪙 tokens, chests and new 👑 commanders. Claim each one you reach: it stays yours to claim this season even if you lose trophies after. Tap any reward to see what it is.")}
-            ${tile("📅", "A season is a month", "Then everyone goes back to 🏆 0 and the road's rewards come back — anything you reached but didn't claim is given to you.")}
+            ${tile("📅", "A season is a month", "It brings other troops and heroes. Everyone goes back to 🏆 0 and the road's rewards come back — anything you reached but didn't claim is given to you.")}
             ${tile("🤖", "Sharper bots", "The more trophies you have, the smarter the bots — and the stronger their commanders. 🏆 Leaders: everyone's place this month.")}`;
         const cmds = `<h3>👑 Commanders</h3>
             ${tile("👑", "One leads you in every match", "<b>🚩 Banners</b> count as one more of their faction or class for your team bonuses (once you have one on the board), and have a perk.")}
@@ -1593,6 +1607,7 @@
     // 🎁 a rest stage's reward: its cards — tap one to take it
     function offerLabel(o) {
         if (o.t === "item") { const I = W.ITEMS[o.it]; return { art: `<span class="big">${I.icon}</span>`, name: I.name, sub: `🎒 Equipment: ${I.desc}` }; }
+        if (o.t === "unit" && o.lock) { const n = Object.keys((seasonUnits() || { locked: {} }).locked).length || 1, s = o.s || 1; return { art: `<span class="big">🔓</span>`, name: `Random locked troop ${"★".repeat(s)}`, sub: `One of this season's ${n} 🔒 locked units (1 in ${n} each), at ★${s} — which one shows when you take it · only yours, this match — to your bench` }; }
         if (o.t === "unit") { const c = cat[o.k]; return { art: `<img src="${img(o.k)}" alt="">`, name: c.name, sub: `${c.type === "hero" ? "A hero" : "A troop"} · ${W.priceOf(c)}💰 · ${FACTION_ICON[c.faction] || ""}${esc(c.faction)} · ${roleText(c)} — to your bench` }; }
         if (o.t === "slot") return { art: `<span class="big">👥</span>`, name: "One more on the board", sub: `Field one more unit than your level (up to +${W.EXTRA_MAX})` };
         if (o.t === "gold") return { art: `<span class="big">💰</span>`, name: `+${o.n} gold`, sub: "Straight away" };
@@ -1607,9 +1622,9 @@
     }
     function traitSheet(k) {
         const T = W.TRAITS[k], t = W.traitsOf(me().board.map(u => cat[u.k]), W.cmdTrait(me().cmd))[k] || { n: 0, tier: 0 };
-        const all = Object.values(cat).filter(c => !c.dummy && (c.faction === k || roleOf(c) === k)).sort((a, b) => a.cost - b.cost);
+        const all = Object.values(cat).filter(c => !c.dummy && shownHere(c.key) && (c.faction === k || roleOf(c) === k)).sort((a, b) => a.cost - b.cost);
         sheet(`<h2>${T.icon} ${T.name} — ${t.n} on your board${t.cmd ? " (👑 +1 from your commander)" : ""}</h2><p>${T.steps.map((s, i) => `${t.tier > i ? "✅" : "⬜"} ${s}: ${esc(T.desc(T.vals[i]))}`).join("<br>")}</p>
-            <p>${T.of === "faction" ? "Units of this faction" : `${esc(T.name)}s — ${esc(W.CLASS_HOW[k])}`} (${all.length}):</p><div class="mini">${all.slice(0, 40).map(c => unitHtml({ k: c.key, s: 1 })).join("")}</div>`);
+            <p>${T.of === "faction" ? "Units of this faction" : `${esc(T.name)}s — ${esc(W.CLASS_HOW[k])}`} this season (${all.length}${all.some(c => lockedHere(c.key)) ? ", 🔒 one from 🎯 challenges" : ""}):</p><div class="mini">${all.slice(0, 40).map(c => unitHtml({ k: c.key, s: 1 })).join("")}</div>`);
     }
     function playerSheet(id) {
         const p = match.players[id];
@@ -1684,7 +1699,7 @@
         if (el.closest("[data-cxback]")) return codexSheet({ unit: null });
         const tr = el.closest("[data-trait]"); if (tr) return traitSheet(tr.dataset.trait);
         const bi = el.closest("[data-buyinfo]"); if (bi) { if (bi.disabled) return; closeSheet(); return act({ t: "buy", i: +bi.dataset.buyinfo }); }
-        const pk = el.closest("[data-pick]"); if (pk) { const o = me().offer && me().offer.list[+pk.dataset.pick]; closeSheet(); if (act({ t: "pick", i: +pk.dataset.pick }) && o) toast(o.t === "item" ? `🎒 ${W.ITEMS[o.it].icon} ${W.ITEMS[o.it].name} — tap it, then a unit, to put it on` : o.t === "slot" ? "👥 One more on the board!" : o.t === "unit" ? `🧙 ${cat[o.k].name} joins your bench` : o.t === "gold" ? `💰 +${o.n}` : o.t === "next" ? `💰 +${o.n} next round` : `⬆️ +${o.n} XP`); if (me().offer) setTimeout(offerSheet, 350); return; }
+        const pk = el.closest("[data-pick]"); if (pk) { const o = me().offer && me().offer.list[+pk.dataset.pick]; closeSheet(); if (act({ t: "pick", i: +pk.dataset.pick }) && o) toast(o.t === "item" ? `🎒 ${W.ITEMS[o.it].icon} ${W.ITEMS[o.it].name} — tap it, then a unit, to put it on` : o.t === "slot" ? "👥 One more on the board!" : o.t === "unit" && o.lock ? `🔓 ${cat[o.k].name} ★${o.s || 1} unlocked — on your bench` : o.t === "unit" ? `🧙 ${cat[o.k].name} joins your bench` : o.t === "gold" ? `💰 +${o.n}` : o.t === "next" ? `💰 +${o.n} next round` : `⬆️ +${o.n} XP`); if (me().offer) setTimeout(offerSheet, 350); return; }
         const pl = el.closest("[data-pl]"); if (pl && match) return playerSheet(+pl.dataset.pl);
         if (el.closest("#sheetBg") && !el.closest("#sheet")) return closeSheet();
         if (mode !== "plan") return;

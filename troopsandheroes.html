@@ -148,6 +148,7 @@
     <div id="troopsResults"></div>
             <div class="adsterra-slot" id="troopsAdSlot" style="display:none; justify-content:center; margin:12px auto; max-width:100%; overflow:hidden;"></div>
             <div id="troopsCard"></div>
+            <div id="troopsPairs"></div>
 
     <!-- Kept OUTSIDE .sticky-controls so it scrolls normally instead of
          sticking to the top and covering the gallery/hero card. Placed
@@ -280,6 +281,7 @@
         </script>
         <script src="abilities.js"></script>
         <script src="talents.js"></script>
+        <script src="pairings.js"></script>
         <script src="boss-calc.js"></script>
         <script>
 
@@ -302,6 +304,24 @@
             let en = {};
             let heroList = [];
             let troopList = [];
+            // 🤝 good pairings (pairings.js): built once the units are in; its files come from the same bundle
+            let pairings = null;
+            function loadPairingFiles() {
+                const names = [...new Set(["unitSetNested.json", "troopsSetNested.json", "heroTalent.json", "heroTalentLevel.json", "localization.json", "en.json",
+                    ...Pairings.TALENT_FILES, ...Pairings.SUMMON_FILES, ...Pairings.FEAR_FILES, ...Pairings.DEBUFF_FILES])];
+                return Promise.all(names.map(n => loadJSON(n).catch(() => ({})))).then(list => Object.fromEntries(names.map((n, i) => [n, list[i]])));
+            }
+            function renderPairs() {
+                const box = document.getElementById("troopsPairs");
+                if (!box) return;
+                if (!pairings || !selectTroop) { box.innerHTML = ""; return; }
+                const hero = heroList.includes(selectTroop), all = [...troopList, ...heroList];
+                box.innerHTML = Pairings.html(hero ? pairings.forHero(selectTroop.key) : pairings.forTroop(selectTroop.key), {
+                    name: (k) => (all.find(u => u.key === k) || {}).displayName || k,
+                    img: (k) => `images/thumbs/${(imageAliasMap[k] || k).toUpperCase()}.jpg`,
+                    open: (it) => `href="#" onclick="selectUnitFromAppliesTo('${it.key}', '${it.type}'); return false;"`
+                });
+            }
 
             let selectleft = null;
             let selectright = null;
@@ -1539,10 +1559,11 @@ function unlockBackgroundScroll() {
                 loadJSON("heroTalentLevel.json"),
                 loadJSON("abilityAddUnitModifierOnAttack.json"),
                 loadJSON("troopsRole.json"),         // <-- new
-                loadJSON("troopsSetNested.json")     // <-- new
+                loadJSON("troopsSetNested.json"),    // <-- new
+                loadPairingFiles()
             ]).then(function ([troopsData, troopLevelData, heroData, heroLevelData, locData, enData,
                 _abilities, _talents, modifierNested, modifierLinks, abilityLinks, heroTalentJson, hpAddModifierJson, heroTalentLevelJson,
-                attackProbModifierJson, troopsRoleJson, troopsSetJson]) {
+                attackProbModifierJson, troopsRoleJson, troopsSetJson, pairFiles]) {
                 // add this line inside the .then:
                 heroTalentData = heroTalentJson;
                 hpAddModifierData = hpAddModifierJson;   // <-- new
@@ -1646,6 +1667,8 @@ function unlockBackgroundScroll() {
 
                                 // Sort heroes by order field so the list is predictable
                 troopList.sort((a, b) => (a.meta.order || 99) - (b.meta.order || 99));
+                pairings = Pairings.build(pairFiles, [...troopList.map(u => ({ key: u.key, type: "troop", name: u.displayName, levels: u.levels })),
+                    ...heroList.map(u => ({ key: u.key, type: "hero", name: u.displayName, levels: u.levels }))]);
                 document.getElementById("loadingMsg").textContent = "";
                 showTroopsGallery();
                 openUnitFromLink();
@@ -1925,7 +1948,7 @@ function switchTab(tab) {
     troopType = null;
     troopNavStack = [];
     troopsCameFromCompare = false;
-    document.getElementById("troopsCard").innerHTML = "";
+    document.getElementById("troopsCard").innerHTML = ""; document.getElementById("troopsPairs").innerHTML = "";
     document.getElementById("troopsBackBtnSlot").innerHTML = "";
     document.getElementById("troopsSearch").value = "";
     showTroopsGallery();
@@ -2014,7 +2037,7 @@ function goBackToCompareTab() {
     selectTroop = null;
     troopType = null;
     troopNavStack = [];
-    document.getElementById("troopsCard").innerHTML = "";
+    document.getElementById("troopsCard").innerHTML = ""; document.getElementById("troopsPairs").innerHTML = "";
     document.getElementById("troopsBackBtnSlot").innerHTML = "";
     document.getElementById("troopsSearch").value = "";
     switchTab("compare");
@@ -2083,7 +2106,7 @@ function goBackToCompareTab() {
                 AppState.maybeRefreshAd("troopsAdSlot");
                 if (this.value === "") {
                     document.getElementById("troopsBackBtnSlot").innerHTML = "";
-                    document.getElementById("troopsCard").innerHTML = "";
+                    document.getElementById("troopsCard").innerHTML = ""; document.getElementById("troopsPairs").innerHTML = "";
                     selectTroop = null;
                     troopType = null;
                     troopNavStack = [];
@@ -2464,6 +2487,7 @@ ${effectDesc ? `<tr id="${effectDescId}" style="display:none;"><td colspan="2" c
 
                 html += "</table>";
                 cardDiv.innerHTML = html;
+                renderPairs();
                 persistedOpenDescs.forEach(id => {
                     let el = document.getElementById(id);
                     if (el) el.style.display = "table-row";

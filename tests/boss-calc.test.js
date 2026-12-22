@@ -19,9 +19,9 @@ const row = (r, label) => (r.rows.find(x => x.label === label) || {}).value;
 const ability = (bossId, level, name) => B.bossAt(DATA, bossId, level).abilities.find(a => a.name === name);
 
 describe("the bosses", () => {
-    test("6 bosses, as the game names them, each ability with English text", () => {
+    test("7 bosses, as the game names them (the second Shai-Khold marked II), each ability with English text", () => {
         assert.deepEqual(B.BOSSES.map(b => `${B.text(DATA, b.name)} — ${B.text(DATA, b.title)}`),
-            ["Balthazar — Fire Dragon", "Ashira — Spider Queen", "Dagon — Ancient Kraken", "Kalidor — Lord of the Dunes", "Goltharax — Gold Keeper", "Shai-Khold — Ice Snake"]);
+            ["Balthazar — Fire Dragon", "Ashira — Spider Queen", "Dagon — Ancient Kraken", "Kalidor — Lord of the Dunes", "Goltharax — Gold Keeper", "Shai-Khold — Ice Snake", "Shai-Khold II — Ice Snake (second version)"]);
         for (const b of B.BOSSES) for (const a of b.abilities) {
             assert.ok(B.text(DATA, a.name), `${b.id}: ${JSON.stringify(a.name)}`);
             assert.ok(B.text(DATA, a.desc).length > 15, `${b.id}: ${JSON.stringify(a.desc)}`);
@@ -50,7 +50,7 @@ describe("the bosses", () => {
         const r = B.bossAt(DATA, "iceSnake", 300);
         assert.deepEqual(r.abilities.map(a => a.name), ["Frost Needles", "Summon Ice Guardians"]);
         // nobody shows another boss's text
-        const own = { dragon: /^boss_dragon_/, gold: /^boss_dragon_gold_|^boss_dragon_/, spiderQueen: /^boss_spiderQueen_/, kraken: /^boss_kraken_/, sand: /^bossSand_/, iceSnake: /^boss_IceSnake_/ };
+        const own = { dragon: /^boss_dragon_/, gold: /^boss_dragon_gold_|^boss_dragon_/, spiderQueen: /^boss_spiderQueen_/, kraken: /^boss_kraken_/, sand: /^bossSand_/, iceSnake: /^boss_IceSnake_/, iceSnake2: /^boss_IceSnake_/ };
         for (const b of B.BOSSES) for (const a of b.abilities) {
             if (typeof a.desc === "string") assert.match(a.desc, own[b.id], `${b.id}: ${a.desc}`);
         }
@@ -106,6 +106,22 @@ describe("the game's numbers", () => {
         assert.deepEqual([row(n, "Needles"), row(n, "Damage per needle"), row(n, "Shard burst when blocked")], [7, 10000, 5000]);
         const g = ability("iceSnake", 300, "Summon Ice Guardians");
         assert.deepEqual([row(g, "Guardian health"), row(g, "Guardian damage (per strike)"), row(g, "Hits up to (enemies)")], [17634, 16224, 9]);
+        assert.deepEqual([row(g, "Guardians summoned"), row(g, "Cooldown")], [14, "4s"]);
+        assert.deepEqual([row(n, "Needle area radius"), row(n, "Shard burst area (wide × deep)"), row(n, "Shard burst offset"), row(n, "Immune to the shard burst")], [1.15, "6.3 × 2.3", 3.85, undefined]);
+        assert.equal(B.bossAt(DATA, "iceSnake", 1).fight, null);
+    });
+    test("the second Shai-Khold (the game's update 7): bigger first and last needles, a bigger shard burst A.D.E.P.T. is immune to, its own layout", () => {
+        const n = ability("iceSnake2", 1, "Frost Needles"), top = ability("iceSnake2", 300, "Frost Needles");
+        assert.deepEqual([row(n, "Needles"), row(n, "Damage per needle"), row(top, "Damage per needle"), row(n, "Shard burst when blocked")], [7, 10000, 600000, 5000]);
+        assert.equal(row(n, "Needle area radius"), "2.25 first & last · 1.5 the rest");
+        assert.deepEqual([row(n, "Shard burst area (wide × deep)"), row(n, "Shard burst offset"), row(n, "Immune to the shard burst")], ["7 × 3", 2.5, "A.D.E.P.T."]);
+        assert.deepEqual(DATA.bosses.abilities.bossIceSnake2_defaultAoe.fixed.hitRadii, [2.25, 1.5, 1.5, 1.5, 1.5, 1.5, 2.25]);
+        // the same guardians and health bar as the first
+        assert.deepEqual(ability("iceSnake2", 300, "Summon Ice Guardians").rows, ability("iceSnake", 300, "Summon Ice Guardians").rows);
+        assert.deepEqual(B.bossAt(DATA, "iceSnake2", 300).levelUp, B.bossAt(DATA, "iceSnake", 300).levelUp);
+        const fight = B.bossAt(DATA, "iceSnake2", 1).fight;
+        assert.equal(fight.length, 4);
+        assert.match(fight.join(" "), /fixed layout[\s\S]*zig-zag[\s\S]*set zone/);
     });
     test("resistance passives: 30% less damage", () => {
         assert.equal(row(ability("dragon", 1, "Sharp Growths"), "Damage taken from melee"), "−30%");
@@ -145,6 +161,42 @@ describe("tools/build-boss-data.js", () => {
         for (let l = 1; l <= 3; l++) file[`bossXNew_hit_${l}`] = { key: `bossXNew_hit_${l}`, abilityInfoId: "bossX_hit", attack: 100 * l };
         const out = T.build((f) => (f === "abilityTest.json" ? JSON.stringify(file) : "{}"), ["abilityTest.json"], "test");
         assert.deepEqual(out.abilities.bossX_hit.perLevel.attack, [100, 200, 300]);
+    });
+    test("a boss's second version (bossIceSnake2: the first one's abilityInfoId, its own rows) is kept under its own name too", () => {
+        const file = {};
+        for (let l = 1; l <= 2; l++) {
+            file[`bossY_aoe_${l}`] = { key: `bossY_aoe_${l}`, abilityInfoId: "bossY_aoe", attack: l };
+            file[`bossY2_aoe_${l}`] = { key: `bossY2_aoe_${l}`, abilityInfoId: "bossY_aoe", attack: 10 * l };
+            file[`bossYNew1_aoe_${l}`] = { key: `bossYNew1_aoe_${l}`, abilityInfoId: "bossY_aoe", attack: 5 };
+            file[`bossY1_aoe_${l}`] = { key: `bossY1_aoe_${l}`, abilityInfoId: "bossY_aoe", attack: 6 }; // (like bossDragon1_pull: a set of rows, not a 2nd boss)
+        }
+        const out = T.build((f) => (f === "abilityTest.json" ? JSON.stringify(file) : "{}"), ["abilityTest.json"], "test");
+        assert.deepEqual(out.abilities.bossY2_aoe.perLevel.attack, [10, 20]);
+        assert.ok(out.abilities.bossY_aoe, "the first version's stays");
+        assert.equal(out.abilities.bossYNew1_aoe, undefined, "not every other set of rows — only a numbered second version");
+        assert.equal(out.abilities.bossY1_aoe, undefined, "…numbered 2 or more (bossDragon1 is the first)");
+    });
+    test("hits of different sizes: each hit's radius, in order (only when they differ)", () => {
+        const multi = {}, hits = {};
+        for (let l = 1; l <= 2; l++) {
+            multi[`bossZ_multi_${l}`] = { key: `bossZ_multi_${l}`, abilityInfoId: "bossZ_multi", cooldown: 3 };
+            [2, 1, 1, 2].forEach((r, i) => { hits[`bossZ_multi_${l}_hit_${i + 1}`] = { key: `bossZ_multi_${l}_hit_${i + 1}`, multiAoeDamageAbilityId: `bossZ_multi_${l}`, attackNumber: i, aoeRadius: r, attack: 100 * l }; });
+            multi[`bossW_multi_${l}`] = { key: `bossW_multi_${l}`, abilityInfoId: "bossW_multi", cooldown: 3 };
+            hits[`bossW_multi_${l}_hit_1`] = { key: `bossW_multi_${l}_hit_1`, multiAoeDamageAbilityId: `bossW_multi_${l}`, attackNumber: 0, aoeRadius: 1, attack: 5 };
+            hits[`bossW_multi_${l}_hit_2`] = { key: `bossW_multi_${l}_hit_2`, multiAoeDamageAbilityId: `bossW_multi_${l}`, attackNumber: 1, aoeRadius: 1, attack: 5 };
+        }
+        // hits listed out of order: put in order by attackNumber
+        for (let l = 1; l <= 2; l++) {
+            multi[`bossV_multi_${l}`] = { key: `bossV_multi_${l}`, abilityInfoId: "bossV_multi", cooldown: 3 };
+            [[2, 2], [0, 3], [1, 1]].forEach(([a, r]) => { hits[`bossV_multi_${l}_hit_${a + 1}`] = { key: `bossV_multi_${l}_hit_${a + 1}`, multiAoeDamageAbilityId: `bossV_multi_${l}`, attackNumber: a, aoeRadius: r, attack: 5 }; });
+        }
+        const files = { "abilityMultiAoeDamage.json": multi, "abilityMultiAoeDamageHit.json": hits };
+        const out = T.build((f) => JSON.stringify(files[f] || {}), Object.keys(files), "test");
+        assert.deepEqual(out.abilities.bossZ_multi.fixed.hitRadii, [2, 1, 1, 2]);
+        assert.equal(out.abilities.bossZ_multi.fixed.hits, 4);
+        assert.equal(out.abilities.bossW_multi.fixed.hitRadii, undefined);
+        assert.deepEqual(out.abilities.bossV_multi.fixed.hitRadii, [3, 1, 2], "in the hits' order");
+        assert.equal(B.rowsFor({ bosses: out }, { show: "needles", data: "bossZ_multi" }, 1).find(r => r.label === "Needle area radius").value, "2 first & last · 1 the rest");
     });
     test("tools/strip-boss-data.js saves the boss numbers before taking the rows out", () => {
         const strip = fs.readFileSync(path.join(ROOT, "tools/strip-boss-data.js"), "utf8");
@@ -231,7 +283,15 @@ describe("the Troops, Heroes & Bosses guide (units/)", () => {
             const v = first.rows.find(x => typeof x.value === "number").value;
             assert.ok(html.includes(Math.round(v * 100) / 100 >= 1000 ? (Math.round(v * 100) / 100).toLocaleString("en-US") : String(Math.round(v * 100) / 100)), `${b.id}: its level-300 numbers are there`);
             assert.ok(html.includes(`../?goto=troops&amp;boss=${b.id}`), `${b.id}: Open in the app`);
+            // 🗺️ The fight: only a boss that has notes about it
+            if (r.fight) r.fight.forEach(t => assert.ok(html.includes(`<li>${t.replace(/'/g, "&#39;")}</li>`), `${b.id}: ${t}`));
+            else assert.doesNotMatch(html, /🗺️ The fight/, b.id);
         }
+        const snake2 = page("boss-shai-khold-ii.html");
+        assert.match(snake2, /<h2>🗺️ The fight<\/h2>/);
+        assert.match(snake2, /<td>Needle area radius<\/td>(<td>2\.25 first &amp; last · 1\.5 the rest<\/td>){7}/);
+        assert.match(snake2, /<td>Immune to the shard burst<\/td>(<td>A\.D\.E\.P\.T\.<\/td>){7}/);
+        assert.match(page("boss-shai-khold.html"), /<td>Shard burst area \(wide × deep\)<\/td>(<td>6\.3 × 2\.3<\/td>){7}/);
     });
     test("the guide's index lists the bosses (with a Bosses filter); the sitemap has their pages", () => {
         const index = page("index.html");

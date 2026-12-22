@@ -111,7 +111,7 @@ describe("questions people ask", () => {
         puzzle: ["today's puzzle", "daily puzzle"],
         leaderboard: ["leaderboard", "weekly prizes", "rankings"],
         gameRanks: ["gatekeepers leaderboard", "where's my keep rank", "my game ranks", "rank on my profile", "who has the most stars in gatekeepers"],
-        warband: ["warband", "how do i play warband", "auto battler", "auto chess", "how do i merge units", "team bonuses", "what is a vanguard", "warband icons", "warband classes", "what does a guardian do", "what is the glory road", "warband commanders", "commander powers", "merge with 2", "how do i level up a commander", "warband trophies", "warband medals", "warband modes", "toxic mist", "training dummy"],
+        warband: ["warband", "how do i play warband", "warband locked troop", "warband season troops", "auto battler", "auto chess", "how do i merge units", "team bonuses", "what is a vanguard", "warband icons", "warband classes", "what does a guardian do", "what is the glory road", "warband commanders", "commander powers", "merge with 2", "how do i level up a commander", "warband trophies", "warband medals", "warband modes", "toxic mist", "training dummy"],
         keep: ["the keep", "dungeon game", "where is the adventure game", "how do i fuse items", "the missing warden", "where is the furnace", "how do i level up my weapon", "where do i find recipes", "my fusion failed", "how do i level up", "character level", "tokens from the keep", "keep coins"],
         memory: ["memory game", "card matching game"],
         unitle: ["unitle"], hilo: ["higher or lower"], trivia: ["trivia quiz"], hangman: ["hangman"], blur: ["blur game"],
@@ -126,7 +126,7 @@ describe("questions people ask", () => {
         formation: ["formations", "share my lineup"],
         tierList: ["tier list", "best units", "who is the best hero"],
         reportPlayer: ["report a player", "someone is spamming", "how do i block someone"],
-        troops: ["unit stats", "compare heroes", "where can i see troop stats"],
+        troops: ["unit stats", "compare heroes", "where can i see troop stats", "best hero pairing for monk", "which hero buffs my troops", "troop hero synergy"],
         bosses: ["boss calculator", "where are the bosses", "balthazar abilities", "how strong is the kraken at level 50", "ashira spiders", "glorious hunt boss",
             "compare bosses", "shai khold", "how strong is the ice snake"],
         tips: ["team comps", "strategy tips"],
@@ -185,9 +185,10 @@ describe("🐉 the bosses as pictures to tap", () => {
     });
     test("a question that names one boss opens that boss", () => {
         const one = { "how strong is shai-khold": "iceSnake", "shai khold level 100": "iceSnake", "the ice snake": "iceSnake", "balthazar abilities": "dragon",
-            "how strong is the kraken at level 50": "kraken", "ashira spiders": "spiderQueen", "kalidor": "sand", "goltharax": "gold", "Dagon!": "kraken" };
+            "how strong is the kraken at level 50": "kraken", "ashira spiders": "spiderQueen", "kalidor": "sand", "goltharax": "gold", "Dagon!": "kraken",
+            "shai khold 2": "iceSnake2", "Shai-Khold II needles": "iceSnake2", "the new shai-khold": "iceSnake2", "ice snake 2 level 300": "iceSnake2" };
         for (const [q, id] of Object.entries(one)) assert.equal(H.bossIn(q) && H.bossIn(q).id, id, q);
-        ["where are the bosses", "boss calculator", "compare balthazar and dagon"].forEach(q => assert.equal(H.bossIn(q), null, q));
+        ["where are the bosses", "boss calculator", "compare balthazar and dagon", "compare shai khold 2 and the ice snake"].forEach(q => assert.equal(H.bossIn(q), null, q));
     });
     test("a picture opens Troops, Heroes & Bosses on that boss", () => {
         const guide = read("help-guide.js"), troops = read("troopsandheroes.html");

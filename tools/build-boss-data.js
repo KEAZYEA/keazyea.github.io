@@ -90,9 +90,16 @@ function build(readFile, files, note) {
             const [family, level] = splitLevel(key);
             ((byAbility[id] = byAbility[id] || {})[family] = byAbility[id][family] || {})[level] = r;
         });
+        // A boss's second version (bossIceSnake2: the same name, its own rows, but the first one's
+        // abilityInfoId) is kept under its own name too: "bossIceSnake2_defaultAoe".
+        const secondVersion = (family, id) => { const m = /^(boss[A-Za-z]+?)([2-9])(_.+)$/.exec(family); return !!m && id === m[1] + m[3]; };
         for (const [id, families] of Object.entries(byAbility)) {
             const [, chosen] = Object.entries(families).sort(([fa, a], [fb, b]) =>
                 Object.keys(b).length - Object.keys(a).length || (/New/.test(fb) ? 1 : 0) - (/New/.test(fa) ? 1 : 0))[0];
+            const targets = [[id, chosen], ...Object.entries(families).filter(([family]) => secondVersion(family, id))];
+            for (const [saveAs, rowsOfFamily] of targets) save(saveAs, rowsOfFamily);
+        }
+        function save(id, chosen) {
             const entry = { file: file.replace(/\.json$/, ""), ...squash(chosen) };
             // a "multi" ability: how many hits, and each hit's damage and radius, by level
             const hitRows = {};
@@ -103,6 +110,11 @@ function build(readFile, files, note) {
                 const h = squash(perLevel);
                 Object.assign(entry.fixed, h.fixed);
                 Object.assign(entry.perLevel, h.perLevel);
+                // hits with areas of different sizes (the second Shai-Khold's first and last needles are bigger):
+                // every hit's radius, in order — when it's the same list at every level
+                const radii = Object.values(hitRows).map(hs => JSON.stringify(hs.slice().sort((a, b) => a.attackNumber - b.attackNumber).map(x => x.aoeRadius)));
+                const first = JSON.parse(radii[0]);
+                if (radii.every(r => r === radii[0]) && first.some(r => r !== first[0])) entry.fixed.hitRadii = first;
             }
             // never let a file with fewer levels replace one with more for the same ability
             if (!abilities[id] || entry.levels > abilities[id].levels) abilities[id] = entry;

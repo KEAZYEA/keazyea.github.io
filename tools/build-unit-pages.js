@@ -224,6 +224,22 @@ function galleryItem(u, appName) {
             <img src="${thumbOf(u)}" alt="" loading="lazy" decoding="async" width="100" height="100"><span>${esc(appName || u.name)}</span></a>`;
 }
 
+/* 🤝 Good pairings (pairings.js, the same as under the app's card): heroes that buff a troop, troops that suit a hero —
+   once on the page (the app's card is saved at every level, so it isn't inside it) */
+const Pairings = require(path.join(ROOT, "pairings.js"));
+const PAIR_FILES = {};
+[...new Set(["unitSetNested.json", "troopsSetNested.json", "heroTalent.json", "heroTalentLevel.json", "localization.json", "en.json",
+    ...Pairings.TALENT_FILES, ...Pairings.SUMMON_FILES, ...Pairings.FEAR_FILES, ...Pairings.DEBUFF_FILES])]
+    .forEach(f => { if (fs.existsSync(path.join(ROOT, f))) PAIR_FILES[f] = readJSON(f); });
+let PAIRS = null;
+function pairSection(u, names) {
+    if (!PAIRS) PAIRS = Pairings.build(PAIR_FILES, units.map(x => ({ key: x.key, type: isHero(x) ? "hero" : "troop", name: names[x.key] || x.name,
+        levels: x.levels.map(l => ({ count: l.count, attack: l.atk })) })));
+    const box = Pairings.html(isHero(u) ? PAIRS.forHero(u.key) : PAIRS.forTroop(u.key), {
+        name: (k) => names[k] || byKey.get(k).name, img: (k) => thumbOf(byKey.get(k)), open: (it) => `href="${urlOf(byKey.get(it.key))}"` });
+    return box ? `<section class="guide-section" id="pairings">${box}</section>` : "";
+}
+
 function related(u, names) {
     const sameFaction = units.filter(x => x !== u && x.faction === u.faction && x.type === u.type);
     const sameRarity = units.filter(x => x !== u && x.rarity === u.rarity && x.type === u.type && x.faction !== u.faction);
@@ -288,6 +304,7 @@ function unitPage(u, ctx) {
         </div>
         ${card}
         ${levelTable(u)}
+        ${pairSection(u, names)}
         ${related(u, names)}
         <nav class="guide-prevnext" aria-label="More units">
             ${prev ? `<a href="${urlOf(prev)}">‹ ${esc(names[prev.key] || prev.name)}</a>` : "<span></span>"}
@@ -403,7 +420,10 @@ function bossPage(id, prev, next) {
         <p class="lead">${lead}</p>
         <div class="guide-actions">
             <a class="ga-btn" href="${appLinkBoss}">🐉 Open in the app (any level)</a>
-        </div>
+        </div>${b.fight ? `
+        <section class="guide-section"><h2>🗺️ The fight</h2>
+            <ul>${b.fight.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+        </section>` : ""}
         <section class="guide-section"><h2>⚔️ Abilities</h2>
             <p class="dim">Each ability's numbers at levels ${BOSS_LEVELS.join(", ")} — the app shows any level from 1 to ${B.MAX_LEVEL}.</p>
             ${b.abilities.map(ability).join("")}

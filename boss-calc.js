@@ -68,7 +68,15 @@
         { id: "iceSnake", icon: "❄️", img: "BOSSICESNAKE", name: "boss_IceSnake_name", title: "boss_IceSnake_name_description", levelUp: "bossIceSnake_DmgLvlUp", abilities: [
             act("boss_IceSnake_ability1_name", "boss_IceSnake_ability1_description", "bossIceSnake_defaultAoe", "needles", "BOSSICESNAKE_ICEARROWS"),
             // (the game gives Shai-Khold these two and no passive)
-            act("boss_IceSnake_ability2_name", "boss_IceSnake_ability2_description", null, "guardians", "BOSSICESNAKE_SUMMON", { unit: "bossIceSnakeSummon", unitAttack: "bossIceSnakeSummon_lightning" })] }
+            act("boss_IceSnake_ability2_name", "boss_IceSnake_ability2_description", "bossIceSnake_summon", "guardians", "BOSSICESNAKE_SUMMON", { unit: "bossIceSnakeSummon", unitAttack: "bossIceSnakeSummon_lightning" })] },
+        // 2026-12-22 (the game's update 7): a second Shai-Khold (bossIceSnake2) — the same name, levels, damage and
+        // guardians, its own rows: bigger first and last needles, a bigger shard burst that A.D.E.P.T. (the one unit
+        // whose shield blocks piercing shots: the game's "blockPiercing") is immune to, and its own battle layout.
+        { id: "iceSnake2", icon: "❄️", img: "BOSSICESNAKE", name: { text: "Shai-Khold II" }, title: { text: "Ice Snake (second version)" }, levelUp: "bossIceSnake2_DmgLvlUp",
+            fight: ["Your units start in a fixed layout — the game places them, not you.", "Its Ice Guardians are summoned in a zig-zag.", "It attacks a set zone.", "The same name in the game as the first Shai-Khold, and the same 300 levels, damage and guardians."],
+            abilities: [
+                act("boss_IceSnake_ability1_name", "boss_IceSnake_ability1_description", "bossIceSnake2_defaultAoe", "needles", "BOSSICESNAKE_ICEARROWS", { immune: "A.D.E.P.T." }),
+                act("boss_IceSnake_ability2_name", "boss_IceSnake_ability2_description", "bossIceSnake2_summon", "guardians", "BOSSICESNAKE_SUMMON", { unit: "bossIceSnakeSummon", unitAttack: "bossIceSnakeSummon_lightning" })] }
     ];
     const MAX_LEVEL = 300;
 
@@ -132,6 +140,14 @@
     const n = (v) => Number(v);
     const pct = (v) => `${Math.round(v * 1000) / 10}%`;
     const secs = (v) => `${Math.round(v * 100) / 100}s`;
+    // a multi-hit attack's area: one radius, or (hits of different sizes) "2.25 first & last · 1.5 the rest"
+    function radii(d) {
+        const r = d.hitRadii;
+        if (!Array.isArray(r) || !r.length) return d.hitRadius != null ? n(d.hitRadius) : null;
+        const ends = r[0], mid = r.slice(1, -1);
+        if (r.length > 2 && r[r.length - 1] === ends && mid.every(x => x === mid[0])) return `${ends} first & last · ${mid[0]} the rest`;
+        return r.join(" · ");
+    }
     // One ability at a level → rows: { label, value (a number, or text), icon, unit }
     function rowsFor(data, a, level) {
         const d = a.data ? at(data, a.data, level) : null;
@@ -178,10 +194,17 @@
             case "needles":
                 if (!d) break;
                 R("Needles", n(d.hits), "COUNT"); R("Damage per needle", n(d.hitAttack), "ATTACK");
-                if (d.blockExplosionAttack) R("Shard burst when blocked", n(d.blockExplosionAttack), "ATTACK");
+                R("Needle area radius", radii(d), "AOERADIUS");
+                if (d.blockExplosionAttack) {
+                    R("Shard burst when blocked", n(d.blockExplosionAttack), "ATTACK");
+                    if (d.blockExplosionWidth) R("Shard burst area (wide × deep)", `${n(d.blockExplosionWidth)} × ${n(d.blockExplosionHeight)}`, "AOERADIUS");
+                    R("Shard burst offset", d.blockExplosionOffset != null ? n(d.blockExplosionOffset) : null);
+                    if (a.immune) R("Immune to the shard burst", a.immune);
+                }
                 cd(); break;
             case "guardians": {
                 const u = a.unit ? unitAt(data, a.unit, level) : null, l = a.unitAttack ? at(data, a.unitAttack, level) : null;
+                if (d) { R("Guardians summoned", n(d.numSummons), "SUMMON"); cd(); }
                 if (u) { R("Guardian health", n(u.health), "HEALTH"); R("Guardian defense", n(u.defense), "DEFENSE"); }
                 if (l) { R("Guardian damage (per strike)", n(l.attack), "ATTACK"); R("Hits up to (enemies)", n(l.maxNumEnemies), "COUNT"); R("Strikes every", secs(l.aspd)); }
                 break;
@@ -210,7 +233,7 @@
         const reflectPct = reflect && reflect.modifier ? modifier(data, reflect.modifier) : null;
         return {
             id: b.id, icon: b.icon, img: b.img, level: lv, name: text(data, b.name), title: text(data, b.title),
-            levelUp: levelUpAt(data, b.levelUp, lv),
+            levelUp: levelUpAt(data, b.levelUp, lv), fight: b.fight ? b.fight.slice() : null,
             abilities: b.abilities.map(a => {
                 let desc = text(data, a.desc);
                 if (reflectPct) desc = desc.replace("{0}", String(Math.round(reflectPct.value * 1000) / 10));
@@ -236,7 +259,8 @@
     if (typeof window === "undefined" || typeof document === "undefined" || !window.BossCalc) return;
     const B = window.BossCalc;
     const $ = (id) => document.getElementById(id);
-    const fmt = (v) => (typeof v === "number" ? Math.round(v).toLocaleString("en-US") : String(v));
+    // (decimals kept, up to 2: an area radius of 1.15 is 1.15, not 1)
+    const fmt = (v) => (typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : String(v));
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const KEY = "kih_boss_calc";
     const st = { boss: null, level: 1, open: {} };
@@ -340,6 +364,10 @@
             <div class="bc-pills"><span class="bc-pill">${esc(r.title)}</span><span class="bc-pill boss">Boss</span></div>
             <p class="bc-note">Every number is the game's own, at this level. Tap <b>i</b> for what an ability does.</p>
             <table>`;
+        if (r.fight) {
+            html += `<tr><td colspan="2" class="section-header">🗺️ The fight</td></tr>`;
+            r.fight.forEach(t => { html += `<tr><td colspan="2" class="bc-fight" style="text-align:left; font-size:15px; line-height:1.45; color:#dcdcf2; padding:6px 10px;">• ${esc(t)}</td></tr>`; });
+        }
         if (r.levelUp) {
             html += `<tr><td colspan="2" class="section-header">❤️ Health bar</td></tr>`;
             html += statRow({ label: "Damage dealt to reach this level", value: r.levelUp.total, icon: "HEALTH" });
