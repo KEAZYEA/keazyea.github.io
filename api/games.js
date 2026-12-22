@@ -765,7 +765,7 @@ async function wbStart(db, uid, body, now) {
   // trophies (a practice match: as yours)
   const meta = r.meta, pick = typeof body.cmd === "string" && meta.cmds[body.cmd] ? body.cmd : meta.pick, cmd = { k: pick, lv: meta.cmds[pick].lv };
   const runId = crypto.randomBytes(12).toString("hex");
-  const st = W.newMatch(wbCatalog(), crypto.randomBytes(8).toString("hex"), { name, skill: ranked ? W.rankSkill(r.rank.rp) : WB_SKILL, roundKey: wbRoundKey(runId), cmd, botLv: ranked ? W.botCmdLevel(r.rank.rp) : cmd.lv });
+  const st = W.newMatch(wbCatalog(), crypto.randomBytes(8).toString("hex"), { name, skill: ranked ? W.rankSkill(r.rank.rp) : WB_SKILL, roundKey: wbRoundKey(runId), season: W.seasonOf(dayKeyFor(now)), cmd, botLv: ranked ? W.botCmdLevel(r.rank.rp) : cmd.lv });
   const batch = db.batch();
   batch.set(db.collection("warbandRuns").doc(runId), { uid, state: JSON.stringify(st), round: st.round, over: false, ranked, createdAt: now, updatedAt: now });
   batch.set(pRef, { active: runId, name, pick, updatedAt: now }, { merge: true }); // (your name: for 🏆 the season's board)

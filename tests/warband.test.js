@@ -722,10 +722,95 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         assert.match(html, /#board \.u, #bench \.u \{ touch-action: none; \}/);
         assert.match(html, /\.cmd-model \.w3-canvas, \.cx-model \.w3-canvas \{ touch-action: pan-y; \}/);
         assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k\)[\s\S]*?id="plCh"[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k\);/);
-        assert.match(html, /const BUILD = 10;/);
-        assert.equal(W.BUILD, 10);
+        assert.match(html, /const BUILD = 11;/);
+        assert.equal(W.BUILD, 11);
         assert.ok(/⬆️ Level up/.test(html) && !/⬆️ XP<small>/.test(html), "⬆️ Level up (BUILD 10), not ⬆️ XP");
         assert.ok(!/data-do="reroll"|data-do="lock"|🔄 Refresh/.test(html), "no 🔄 Refresh or 🔒 lock button (BUILD 8)");
+    });
+});
+
+describe("🔄 the season's troops (BUILD 11): only some in the game each month; each big faction's 6th 🔒 only from 🎯 challenges", () => {
+    const BIG = ["Human", "Undead", "Mage"];
+    const seasons = []; for (let y = 2026; y <= 2030; y++) for (let m = 1; m <= 12; m++) seasons.push(`${y}-${String(m).padStart(2, "0")}`);
+    test("every season: 5 of each big faction in the shop and a 6th locked (3 💰 or more); every 😈 and 🌟; at least 2 of each cost 1–4 and 3 of each class — the same for everyone", () => {
+        const seen = new Set();
+        seasons.forEach(s => {
+            const x = W.seasonPool(cat, s), lk = Object.values(x.locked);
+            assert.deepEqual(Object.keys(x.locked).sort(), BIG.slice().sort(), s + ": a locked one for each big faction");
+            BIG.forEach(F => {
+                assert.equal(x.open.filter(k => cat[k].faction === F).length, W.SEASON_OPEN, `${s}: ${W.SEASON_OPEN} ${F} in the shop`);
+                assert.equal(cat[x.locked[F]].faction, F); assert.ok(cat[x.locked[F]].cost >= 3, `${s}: ${F}'s locked one costs 3+`);
+                assert.ok(x.open.some(k => cat[k].faction === F && cat[k].cost <= 2), `${s}: a cheap ${F} to start with`);
+                assert.equal(W.TRAITS[F].steps[W.TRAITS[F].steps.length - 1], W.SEASON_OPEN + 1, "the 6th makes 6/6");
+            });
+            ["Demon", "Elevate"].forEach(F => assert.deepEqual(x.open.filter(k => cat[k].faction === F), units75().filter(u => u.faction === F).map(u => u.key).sort(), `${s}: every ${F}`));
+            assert.equal(x.open.length, 21); assert.ok(lk.every(k => !x.open.includes(k)), "a locked one is never in the shop's list");
+            [1, 2, 3, 4].forEach(c => assert.ok(x.open.filter(k => cat[k].cost === c).length >= W.SEASON_COST_MIN, `${s}: cost ${c}`));
+            W.CLASS_KEYS.forEach(C => assert.ok(x.open.filter(k => cat[k].role === C).length >= W.SEASON_CLASS_MIN, `${s}: ${C}`));
+            assert.deepEqual(W.seasonPool(W.catalog(loadUnits()), s), x, s + ": the same, worked out again");
+            seen.add(x.open.join());
+        });
+        assert.ok(seen.size >= 55, `different every season (${seen.size} of ${seasons.length})`);
+        const every = new Set(); seasons.forEach(s => { const x = W.seasonPool(cat, s); [...x.open, ...Object.values(x.locked)].forEach(k => every.add(k)); });
+        assert.equal(every.size, units75().length, "every unit comes round in time");
+    });
+    test("a match keeps its season's: the rest are in no shop, camp or reward; a locked one isn't either — without a season (an old match, the tests): all of them", () => {
+        const st = match("rot", { season: "2026-12", cmd: { k: "rowan", lv: 1 } }), x = W.seasonPool(cat, "2026-12");
+        assert.deepEqual([st.season, st.open, st.locked], ["2026-12", x.open, x.locked]);
+        units75().forEach(u => assert.equal(st.pool[u.key] > 0, x.open.includes(u.key), u.name));
+        const shown = new Set();
+        for (let i = 0; i < 400; i++) { st.players[0].level = 1 + (i % 9); W.rollShop(cat, st, i % 4, "r" + i).forEach(k => k && shown.add(k)); }
+        for (let round = 3; round <= 27; round += 4) { st.round = round; W.makeCamp(cat, st).board.forEach(u => shown.add(u.k)); }
+        for (let i = 0; i < 300; i++) { st.rk = "o" + i; st.round = 3 + 4 * (i % 7); W.makeOffer(cat, st, me(st), true).list.forEach(o => o.t === "unit" && shown.add(o.k)); }
+        assert.ok([...shown].every(k => x.open.includes(k)), "only the season's open ones: " + [...shown].filter(k => !x.open.includes(k)).map(k => cat[k].name));
+        assert.ok(shown.size >= 18, "and most of them come up: " + shown.size);
+        const old = match("rot", { cmd: { k: "rowan", lv: 1 } });
+        assert.ok(!old.open && !old.locked && units75().every(u => old.pool[u.key] > 0), "no season: every unit");
+        assert.equal(W.lockOffer(cat, old, me(old), 1), null, "and nothing locked");
+    });
+    test("🔓 a challenge step's troop place is a random locked troop LOCK_PCT% of the time, each step on its own: any locked one (1 in 3 each), ★ by the step; taken, it's yours only", () => {
+        const st = match("lk", { season: "2026-12", cmd: { k: "rowan", lv: 1 } }), p = me(st), locked = Object.values(st.locked);
+        let lock = 0, n = 0;
+        const seen = {}, byStep = { 1: 0, 2: 0, 3: 0 };
+        for (let i = 0; i < 900; i++) {
+            st.rk = "c" + i; const step = 1 + (i % 3), o = W.chOffer(cat, st, p, step); n++; const u = o.list[1];
+            if (u.lock) { lock++; byStep[step]++; assert.ok(locked.includes(u.k), "one of the season's locked ones"); assert.equal(u.s, step, "★ = the step"); seen[u.k] = (seen[u.k] || 0) + 1; }
+            else assert.ok(st.open.includes(u.k) || u.t !== "unit");
+            assert.equal(o.list.length, 3, "still 3 to pick from: 🎒, the troop place, the third");
+        }
+        assert.ok(Math.abs(lock / n * 100 - W.LOCK_PCT) < 7, `about ${W.LOCK_PCT}% (${lock} of ${n})`);
+        [1, 2, 3].forEach(s => assert.ok(Math.abs(byStep[s] / (n / 3) * 100 - W.LOCK_PCT) < 10, `at every step on its own: step ${s} ${byStep[s]}`));
+        assert.deepEqual(Object.keys(seen).sort(), locked.slice().sort(), "every locked one comes");
+        locked.forEach(k => assert.ok(Math.abs(seen[k] / lock - 1 / locked.length) < 0.08, `each as likely (1 in ${locked.length}): ${cat[k].name} ${seen[k]} of ${lock}`));
+        // not your banner's faction's on purpose — 🧑 Rowan gets 💀 and 🧙 ones as often as 🧑
+        assert.ok(seen[st.locked.Undead] > lock / 5 && seen[st.locked.Mage] > lock / 5);
+        // all 3 steps of one match can offer it
+        let all3 = false;
+        for (let i = 0; i < 200 && !all3; i++) { st.rk = "a" + i; all3 = [1, 2, 3].every(s => W.lockOffer(cat, st, p, s)); }
+        assert.ok(all3, "all 3 steps, sometimes");
+        // ★ by the step: taken at step 2 → a ★2 on your bench; not from the pool; nobody else's shop has it; sold, it goes nowhere
+        const und = st.open.filter(k => cat[k].faction === "Undead").slice(0, 2), mag = st.open.filter(k => cat[k].faction === "Mage")[0];
+        p.board = [{ k: und[0], s: 1, x: 0, y: 0 }, { k: und[1], s: 1, x: 1, y: 0 }]; p.bench = [{ k: mag, s: 1 }, ...Array(W.BENCH - 1).fill(null)];
+        let got = null;
+        for (let i = 0; i < 200 && !got; i++) { st.rk = "p" + i; const o = W.lockOffer(cat, st, p, 2); if (o && o.k === st.locked.Undead) got = o; }
+        assert.ok(got && got.s === 2, "a ★2 💀 came");
+        p.offer = { ch: 1, step: 2, list: [{ t: "item", it: W.ITEM_KEYS[0] }, got, { t: "next", n: 7 }] };
+        const before = JSON.stringify(st.pool);
+        W.takeOffer(st, p, 1);
+        assert.ok(p.bench.some(u => u && u.k === st.locked.Undead && u.s === 2), "a ★2 on your bench");
+        assert.equal(JSON.stringify(st.pool), before, "the pool's the same");
+        assert.equal(W.traitsOf([...und, mag, st.locked.Undead].map(k => cat[k])).Undead.n, 3, "it counts for 💀");
+        for (let s = 1; s <= 3; s++) { const q = { ...p, bench: Array(W.BENCH).fill(null), board: [], offer: { ch: 1, step: s, list: [{ t: "unit", k: st.locked.Mage, s, lock: 1 }] } }; W.takeOffer(st, q, 0); assert.equal(q.bench[0].s, s, `step ${s}: ★${s}`); }
+        for (let i = 0; i < 300; i++) { st.rk = "z" + i; assert.ok(!W.rollShop(cat, st, i % 4, "s" + i).includes(st.locked.Undead), "never in a shop"); }
+        W.toPool(cat, st, { k: st.locked.Undead, s: 2 }); assert.equal(st.pool[st.locked.Undead], 0, "sold: it goes nowhere");
+        // a forged one isn't taken
+        p.offer = { ch: 1, step: 1, list: [{ t: "unit", k: st.open[0], lock: 1 }] };
+        assert.throws(() => W.takeOffer(st, p, 0), /No such reward/);
+    });
+    test("🤖 the bots never take a locked one (a reward left: the first that can be had — 🎒 equipment)", () => {
+        const st = match("bot", { season: "2027-03", cmd: { k: "rowan", lv: 1 } }), b = st.players[1];
+        for (let i = 0; i < 60; i++) { st.rk = "b" + i; b.offer = W.chOffer(cat, st, b, 1); W.takeOffer(st, b, 0); }
+        assert.ok(W.units(b).every(u => !W.isLocked(st, u.k)));
     });
 });
 
@@ -1596,6 +1681,8 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         assert.equal(again.body.resumed, true);
         const got = await act({ action: "wbGet" });
         assert.equal(got.body.runId, r.body.runId);
+        const season = W.seasonOf(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)), x = W.seasonPool(cat, season);
+        assert.deepEqual([r.body.match.season, r.body.match.open, r.body.match.locked], [season, x.open, x.locked], "🔄 this month's troops (BUILD 11)");
     });
     test("a round: your moves replayed here, the same as the page worked out; then the round played", async () => {
         const start = await act({ action: "wbStart" });

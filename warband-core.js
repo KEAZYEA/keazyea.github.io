@@ -67,7 +67,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 10; // (2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds; 10: ⬆️ Level up (was ⬆️ XP) — straight to the next level, cheaper every round)
+    const BUILD = 11; // (11: 🔄 the season's troops — the rest not in the game that month, and each big faction's 6th 🔒 only from 🎯 challenges; 2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds; 10: ⬆️ Level up (was ⬆️ XP) — straight to the next level, cheaper every round)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
@@ -523,8 +523,48 @@
     // (`full`: ✨ Sefa's / 🎲 Wick's sale that gives back all of it)
     const sellValue = (cat, unit, mode, need, full) => (cat[unit.k].dummy ? 0 : full ? paidFor(cat, unit, need) : Math.max(1, paidFor(cat, unit, need) - 1));
     const copiesOf = (s, need) => Math.pow(need || 3, s - 1);
-    // back to the shared pool (a 🎯 dummy isn't from it)
-    const toPool = (cat, st, u, need) => { if (cat[u.k] && !cat[u.k].dummy) st.pool[u.k] += copiesOf(u.s, need); };
+    // back to the shared pool (a 🎯 dummy isn't from it, nor a 🔒 locked unit — that player's only)
+    const toPool = (cat, st, u, need) => { if (cat[u.k] && !cat[u.k].dummy && !isLocked(st, u.k)) st.pool[u.k] += copiesOf(u.s, need); };
+
+    /* ---------------- 🔄 the season's troops (BUILD 11, 2026-12-22) ----------------
+       A season (a month) has only some of the troops and heroes in it. Each big faction (🧑 💀 🧙): SEASON_OPEN of its
+       units in the shop — and a 6th, 🔒 locked: the one for its 6/6 bonus. A locked unit is never in a shop, a camp or a
+       rest stage's rewards: it comes only from a 🎯 challenge step's 🔓 random locked troop (see lockOffer), and is that
+       player's only, for that match (sold, it goes nowhere). 😈 Demon and 🌟 Elevate (3 units each, their
+       bonus 1/2/3): all in. The rest aren't in the season at all — not in a match, nor the 📖 troop book.
+       Picked from the season's name, so it's the same for everyone: each big faction gets one 💰1 unit and one 💰2 (when
+       it has one) and the rest at random, its locked one costing 3 💰 or more; picked again (up to SEASON_TRIES times —
+       about 1 draw in 35 fits) until the shop has at least SEASON_COST_MIN units of each cost 1–4 and SEASON_CLASS_MIN
+       of each class, so every class's bonus can be had. A match keeps its season's (st.open, st.locked). */
+    const SEASON_OPEN = 5, LOCK_PCT = 50, SEASON_TRIES = 2000, SEASON_COST_MIN = 2, SEASON_CLASS_MIN = 3;
+    const seasonCache = new WeakMap();
+    function seasonPool(cat, season) {
+        let byCat = seasonCache.get(cat);
+        if (!byCat) seasonCache.set(cat, (byCat = new Map()));
+        if (byCat.has(season)) return byCat.get(season);
+        const r = rng("wbseason:" + season), real = Object.values(cat).filter(u => !u.dummy);
+        const draw = () => {
+            const open = [], locked = {};
+            Object.keys(TRAITS).filter(t => TRAITS[t].of === "faction").forEach(F => {
+                const mine = real.filter(u => u.faction === F).map(u => u.key).sort(), steps = TRAITS[F].steps;
+                if (mine.length <= steps[steps.length - 1]) { open.push(...mine); return; }
+                const mix = shuffle(r, mine), six = [mix.find(k => cat[k].cost === 1), mix.find(k => cat[k].cost === 2)].filter(Boolean);
+                for (const k of mix) if (six.length < SEASON_OPEN + 1 && !six.includes(k)) six.push(k);
+                const big = six.filter(k => cat[k].cost >= 3), L = big.length ? pick(r, big) : six[six.length - 1];
+                locked[F] = L;
+                open.push(...six.filter(k => k !== L));
+            });
+            return { open: open.sort(), locked };
+        };
+        const fits = (x) => [1, 2, 3, 4].every(c => x.open.filter(k => cat[k].cost === c).length >= SEASON_COST_MIN)
+            && CLASS_KEYS.every(C => x.open.filter(k => cat[k].role === C).length >= SEASON_CLASS_MIN);
+        let x = draw();
+        for (let i = 1; i < SEASON_TRIES && !fits(x); i++) x = draw();
+        byCat.set(season, x);
+        return x;
+    }
+    const isLocked = (st, k) => !!(st && st.locked && Object.values(st.locked).includes(k));
+    const inSeason = (st, k) => !(st && st.open) || st.open.includes(k) || isLocked(st, k);
 
     /* ---------------- a match ---------------- */
     const BOT_NAMES = ["Sir Pellam", "Grimvar", "Lady Wren", "Old Haskel", "Morrow", "Talia Fen", "Brother Osk", "Kestrel", "Duskmere", "Ivo the Bold", "Rook", "Sable", "Captain Bryn", "Mother Ash"];
@@ -533,8 +573,9 @@
     function newMatch(cat, seed, opts) {
         opts = opts || {};
         const r = rng("wb:" + seed);
-        const pool = {};
-        Object.values(cat).forEach(u => { pool[u.key] = u.dummy ? 0 : POOL[u.cost]; });
+        const pool = {}, season = typeof opts.season === "string" && /^\d{4}-\d{2}$/.test(opts.season) ? opts.season : null; // (🔄 none: every unit — for tests)
+        const sp = season ? seasonPool(cat, season) : null;
+        Object.values(cat).forEach(u => { pool[u.key] = u.dummy || (sp && !sp.open.includes(u.key)) ? 0 : POOL[u.cost]; });
         const names = shuffle(r, BOT_NAMES);
         const skill = Math.max(0, Math.min(1, Number(opts.skill) || 0));
         const styles = ["Human", "Undead", "Mage", "Human", "Undead", "Mage", "Guardian", "Marksman", "Caster", "Assassin", "Brawler", "Support"];
@@ -555,7 +596,7 @@
         players.forEach(p => { if (p.bot) { const banner = CMD_KEYS.find(c => COMMANDERS[c].trait === p.bot.style), k = rc() < 0.5 && banner ? banner : pick(rc, BOT_POWERS); p.cmd = { k, lv: cmdLevel(opts.botLv) }; } });
         players.forEach(p => { p.hp = p.maxHp = hpOf(p.cmd); }); // ❤️ by commander
         const mode = opts.mode === "none" ? null : MODES[opts.mode] ? opts.mode : pick(r, MODE_KEYS); // ("none": the plain rules — for tests)
-        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: 1 }; // (ch: 🎯 challenges on — a match from before them has none)
+        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: 1, ...(sp ? { season, open: sp.open.slice(), locked: { ...sp.locked } } : {}) }; // (ch: 🎯 challenges on — a match from before them has none)
         startRound(cat, st, opts.roundKey);
         return st;
     }
@@ -659,7 +700,7 @@
     ];
     function makeCamp(cat, st) {
         const r = rng(`camp:${st.seed}:${st.round}`), C = CAMPS[Math.min(CAMPS.length - 1, Math.max(0, Math.floor((st.round - 3) / 4)))];
-        const keys = Object.values(cat).filter(c => !c.dummy && c.cost >= C.lo && c.cost <= C.hi).map(c => c.key).sort();
+        const keys = Object.values(cat).filter(c => !c.dummy && c.cost >= C.lo && c.cost <= C.hi && (!st.open || st.open.includes(c.key))).map(c => c.key).sort();
         const chosen = shuffle(r, keys).slice(0, C.n);
         const front = [3, 2, 4, 1, 5, 0, 6], used = new Set();
         const board = chosen.map((k, i) => {
@@ -690,7 +731,8 @@
         if (o.t === "unit") {
             const slot = p.bench.indexOf(null);
             if (slot < 0) throw new Error("Your bench is full — make room for it first.");
-            if (st.pool[o.k] > 0) { st.pool[o.k]--; p.bench[slot] = { k: o.k, s: 1 }; mergeAll(p); }
+            if (o.lock) { if (!isLocked(st, o.k)) throw new Error("No such reward."); p.bench[slot] = { k: o.k, s: [1, 2, 3].includes(o.s) ? o.s : 1 }; mergeAll(p); } // (🔓 not from the pool; ★ by the step)
+            else if (st.pool[o.k] > 0) { st.pool[o.k]--; p.bench[slot] = { k: o.k, s: 1 }; mergeAll(p); }
             else p.gold += 3; // (none left by now: its worth in gold)
         } else if (o.t === "item") p.items.push(o.it);
         else if (o.t === "slot") { if ((p.extra || 0) >= EXTRA_MAX) throw new Error("You've all the room you can have."); p.extra = (p.extra || 0) + 1; }
@@ -763,7 +805,19 @@
         const unit = keys.length ? { t: "unit", k: pick(r, keys) } : { t: "gold", n: 2 + step * 3 };
         const third = step === 1 ? { t: "next", n: 4 } : step === 2 ? (r() < 0.5 ? { t: "xp", n: 8 } : { t: "next", n: 7 })
             : (p.extra || 0) < EXTRA_MAX && r() < 0.5 ? { t: "slot" } : { t: "next", n: 12 };
-        return { ch: 1, step, list: [item, unit, third] };
+        return { ch: 1, step, list: [item, lockOffer(cat, st, p, step) || unit, third] };
+    }
+    /* 🔓 a random locked troop, in a challenge reward's troop place: LOCK_PCT% of the time, each step on its own (so it
+       can come at all 3, or none) — one of the season's locked units, each as likely (1 in however many are locked), and
+       ★ by the step: ★1 at the 1st, ★2 at the 2nd, ★3 at the 3rd. Its card doesn't say which till it's taken; you can
+       take one of the other two instead. (2026-12-22, the user's pick — it was your banner's faction's, at ★1.) */
+    function lockOffer(cat, st, p, step) {
+        if (!st.locked) return null;
+        const r = rng(`chlock:${st.rk}:${p.id}:${step}`);
+        if (r() * 100 >= LOCK_PCT) return null;
+        const can = Object.values(st.locked).filter(k => cat[k] && !cat[k].dummy).sort();
+        if (!can.length) return null;
+        return { t: "unit", k: pick(r, can), s: Math.max(1, Math.min(3, step)), lock: 1 };
     }
     // what this round's fights added to a challenge (d: { kills, won, s: the fights' stats for your side })
     function chGain(cat, c, d) {
@@ -1390,6 +1444,7 @@
         ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
         newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, HARD_TICKS, OT_RAMP, TICKS,
         isRest, EXTRA_MAX, fieldMax, FREE_DUMMIES, boardUsed, levelCost, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
-        CMD_CH, CH_KEPT, chFits, chOf, chText, chOffer, chGain, chAdvance, give, nextOffer
+        CMD_CH, CH_KEPT, chFits, chOf, chText, chOffer, chGain, chAdvance, give, nextOffer,
+        SEASON_OPEN, LOCK_PCT, SEASON_COST_MIN, SEASON_CLASS_MIN, seasonPool, isLocked, inSeason, lockOffer
     };
 });
