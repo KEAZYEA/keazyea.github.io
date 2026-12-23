@@ -483,6 +483,10 @@
         .cx-tab.on, .cx-f.on { background: linear-gradient(90deg, #ffd24a, #ffb02e); color: #1a1430; border-color: transparent; }
         .cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
         .cx-grid .card { min-height: 0; }
+        /* (📖 the book's pictures stay square on a short phone screen too — the shop's 34 px strips are for the shop — with the top of the
+           picture kept, where the face is (a troop's is taller than wide); the whole name on up to 2 lines) */
+        #cxGrid .card img { aspect-ratio: 1; max-height: none; object-position: 50% 20%; }
+        #cxGrid .card .nm { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; height: auto; min-height: 2.2em; line-height: 1.1; text-overflow: clip; }
         .cx-unit { display: flex; gap: 10px; align-items: center; }
         .cx-model { position: relative; width: min(55%, 240px); min-width: 160px; aspect-ratio: 1 / 0.95; flex-shrink: 0; border-radius: 14px; overflow: hidden; background: #1c1836; border: 1px solid var(--line); }
         .cx-model .u { width: 100%; height: 100%; }
