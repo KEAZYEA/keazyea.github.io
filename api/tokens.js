@@ -36,6 +36,11 @@
  *   claimGift       { giftId }             -> collects an admin gift from the inbox
  *   dailyPuzzle     { day, play }          -> pays 1 for finishing the day's puzzle in
  *                                              Games (checked against the puzzle), once a day
+ *   adminFindUsers  { q }  (admin only)    -> 🔎 players by uid, email (profile, sign-in or PayPal) or name
+ *                                              (or how it starts, any case) — found even with no profile saved
+ *   adminBuyers / adminTopWallets / adminFillPayerEmails (admin only)
+ *                                          -> 💳 everyone who's bought something · 🏦 the most 🪙 ·
+ *                                              📧 the PayPal email of older payments, from PayPal
  *   admin*          (admin only)           -> look up / give / remove / set tokens,
  *                                              send and end gifts, refund alerts, pay a
  *                                              secret giveaway winner the tokens in its prize
@@ -45,7 +50,7 @@
  * same device tapping twice at the same instant, finds it already exists.
  */
 
-const { getFirebaseAdmin, DAY_MS, dayKeyFor, dayStartMs, questsForDay, isBannedNow, toMillis,
+const { getFirebaseAdmin, paypalJson, DAY_MS, dayKeyFor, dayStartMs, questsForDay, isBannedNow, toMillis,
   questReward, questRewardsFor, questExtra, questExtrasFor, weekDayKeys, isSundayKey, sundayLoginReward } = require("./_lib");
 const { FieldValue } = require("firebase-admin/firestore");
 const GamesCore = require("../games-core.js");
@@ -874,11 +879,169 @@ function assertAdmin(uid) {
 async function requireUser(db, uid) {
   if (!isDocId(uid)) throw new HttpError(400, "Missing user.");
   const snap = await db.collection("users").doc(uid).get();
-  if (!snap.exists) throw new HttpError(404, "No account with that user id.");
-  return snap.data();
+  if (snap.exists) return snap.data();
+  // (no profile record — someone who signed in and bought before ever saving a profile, 2026-12-24: their sign-in
+  // account says who they are, or their wallet that they're real — before, they couldn't be looked up or given anything)
+  const a = await authGet(getFirebaseAdmin(), uid);
+  if (a) return { name: a.displayName || "", email: a.email ? a.email.toLowerCase() : "", noProfile: true };
+  if ((await db.collection("tokenWallets").doc(uid).get()).exists) return { name: "", email: "", noProfile: true };
+  throw new HttpError(404, "No account with that user id.");
 }
 
-async function adminUserTokens(db, body) {
+/* ---------------- 🔎 finding a player, 💳 buyers, 🏦 the most tokens (2026-12-24) ----------------
+   A buyer who never saved a profile had no users/{uid} record (no name, no email on it), so the admin's lookups —
+   which read only that record — said "no account" for their email and even their uid; and the email on a PayPal
+   receipt can be another than the one they sign in with. So these look everywhere: the sign-in accounts (Firebase
+   Auth: every account is there), the profile records, the public profiles (a name, or how it starts, any case), the
+   reserved names, and the PayPal email kept with each payment (payerEmail — from 2026-12-24, and filled in for
+   older payments by adminFillPayerEmails). */
+const FIND_MAX = 20;
+const emailOf = (s) => (typeof s === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim()) ? s.trim().toLowerCase() : "");
+async function authGet(admin, uid) { try { return await admin.auth().getUser(uid); } catch (e) { return null; } }
+async function authByEmail(admin, email) { try { return await admin.auth().getUserByEmail(email); } catch (e) { return null; } }
+const msOf = (t) => (t ? Date.parse(t) || 0 : 0);
+// one player, as the admin's lists show them: who (name, emails), their 🪙 and what they've bought
+async function playerSummary(admin, db, uid) {
+  const [u, w, pub, a, caps, sales] = await Promise.all([
+    db.collection("users").doc(uid).get(), db.collection("tokenWallets").doc(uid).get(), db.collection("publicProfiles").doc(uid).get(), authGet(admin, uid),
+    db.collection("processedPaypalCaptures").where("uid", "==", uid).get(), db.collection("processedPaypalSales").where("uid", "==", uid).get()]);
+  const ud = u.exists ? u.data() : {}, wd = w.exists ? w.data() : {}, pd = pub.exists ? pub.data() : {};
+  const payerEmails = [...new Set([...caps.docs, ...sales.docs].map(d => d.data().payerEmail).filter(x => typeof x === "string" && x))];
+  return {
+    uid, name: ud.name || pd.name || (a && a.displayName) || "", email: ud.email || "", signInEmail: a && a.email ? a.email.toLowerCase() : "",
+    hasProfile: u.exists, balance: wd.balance || 0, lifetimePurchased: wd.lifetimePurchased || 0, purchases: caps.size + sales.size, payerEmails,
+    createdAt: a ? msOf(a.metadata && a.metadata.creationTime) : 0, lastSignIn: a ? msOf(a.metadata && a.metadata.lastSignInTime) : 0
+  };
+}
+async function adminFindUsers(admin, db, body) {
+  const q = cleanText(body.q, 200);
+  if (!q) throw new HttpError(400, "Type a name, an email or a uid.");
+  const found = new Map(); // uid → how it matched
+  const add = (uid, why) => { if (!isDocId(uid)) return; if (!found.has(uid)) found.set(uid, new Set()); found.get(uid).add(why); };
+  const email = emailOf(q), key = q.toLowerCase(), tasks = [];
+  if (email) {
+    tasks.push((async () => {
+      const [u1, u2, a, caps, sales] = await Promise.all([
+        db.collection("users").where("email", "==", email).limit(FIND_MAX).get(),
+        q !== email ? db.collection("users").where("email", "==", q).limit(FIND_MAX).get() : null, // (one saved before emails were lower-cased)
+        authByEmail(admin, email),
+        db.collection("processedPaypalCaptures").where("payerEmail", "==", email).limit(FIND_MAX).get(),
+        db.collection("processedPaypalSales").where("payerEmail", "==", email).limit(FIND_MAX).get()]);
+      [u1, u2].forEach(s => { if (s) s.docs.forEach(d => add(d.id, "email")); });
+      if (a) add(a.uid, "sign-in email");
+      [caps, sales].forEach(s => s.docs.forEach(d => add(d.data().uid, "PayPal email")));
+    })());
+  } else {
+    if (/^[A-Za-z0-9_-]{6,128}$/.test(q)) tasks.push((async () => {
+      const [u, w, a] = await Promise.all([db.collection("users").doc(q).get(), db.collection("tokenWallets").doc(q).get(), authGet(admin, q)]);
+      if (u.exists || w.exists || a) add(q, "uid");
+    })());
+    tasks.push((async () => {
+      const [res, exact, pub] = await Promise.all([
+        isDocId(key) ? db.collection("usernames").doc(key).get() : null,
+        db.collection("users").where("name", "==", q).limit(FIND_MAX).get(),
+        db.collection("publicProfiles").where("nameLower", ">=", key).where("nameLower", "<", key + "\uf8ff").limit(FIND_MAX).get()]);
+      if (res && res.exists) add(res.data().uid, "name");
+      exact.docs.forEach(d => add(d.id, "name"));
+      pub.docs.forEach(d => add(d.id, d.data().nameLower === key ? "name" : "name starts so"));
+    })());
+  }
+  await Promise.all(tasks);
+  const uids = [...found.keys()].slice(0, FIND_MAX);
+  const results = await Promise.all(uids.map(async uid => ({ ...(await playerSummary(admin, db, uid)), why: [...found.get(uid)] })));
+  return { ok: true, results };
+}
+// names and emails for many players at once (profile records, then the sign-in accounts for the rest)
+async function whoAre(admin, db, uids) {
+  const out = {};
+  for (let i = 0; i < uids.length; i += 100) {
+    const part = uids.slice(i, i + 100);
+    const [snaps, pubs] = await Promise.all([db.getAll(...part.map(u => db.collection("users").doc(u))), db.getAll(...part.map(u => db.collection("publicProfiles").doc(u)))]);
+    let auth = [];
+    try { auth = (await admin.auth().getUsers(part.map(uid => ({ uid })))).users || []; } catch (e) { auth = []; }
+    part.forEach((uid, j) => {
+      const ud = snaps[j].exists ? snaps[j].data() : {}, pd = pubs[j].exists ? pubs[j].data() : {}, a = auth.find(x => x.uid === uid);
+      out[uid] = { name: ud.name || pd.name || (a && a.displayName) || "", email: ud.email || "", signInEmail: a && a.email ? a.email.toLowerCase() : "", hasProfile: snaps[j].exists };
+    });
+  }
+  return out;
+}
+// 💳 everyone who's paid for something: token packs (processedPaypalCaptures) and plan months (processedPaypalSales)
+async function adminBuyers(admin, db) {
+  const [caps, sales] = await Promise.all([db.collection("processedPaypalCaptures").get(), db.collection("processedPaypalSales").get()]);
+  const by = new Map();
+  const row = (uid) => { if (!by.has(uid)) by.set(uid, { uid, packs: 0, plans: 0, tokens: 0, spent: {}, first: 0, last: 0, payerEmails: new Set(), list: [] }); return by.get(uid); };
+  const seen = (r, at) => { r.last = Math.max(r.last, at); r.first = r.first ? Math.min(r.first, at) : at; };
+  const totals = { buyers: 0, purchases: 0, tokens: 0, spent: {} };
+  caps.docs.forEach(d => {
+    const x = d.data(); if (!isDocId(x.uid)) return;
+    const r = row(x.uid), at = Number(x.processedAt) || 0, cur = x.currency || "", amt = Number(x.amount) || 0;
+    r.packs++; r.tokens += x.tokensGranted || 0; seen(r, at);
+    if (cur) { r.spent[cur] = round2((r.spent[cur] || 0) + amt); totals.spent[cur] = round2((totals.spent[cur] || 0) + amt); }
+    if (x.payerEmail) r.payerEmails.add(x.payerEmail);
+    r.list.push({ kind: "pack", at, pack: x.packId || "", tokens: x.tokensGranted || 0, amount: x.amount || "", currency: cur });
+  });
+  sales.docs.forEach(d => {
+    const x = d.data(); if (!isDocId(x.uid)) return;
+    const r = row(x.uid), at = Number(x.processedAt) || 0;
+    r.plans++; r.tokens += x.tokensGranted || 0; seen(r, at);
+    if (x.payerEmail) r.payerEmails.add(x.payerEmail);
+    r.list.push({ kind: "plan", at, plan: x.planKey || "", tokens: x.tokensGranted || 0 });
+  });
+  const uids = [...by.keys()], who = await whoAre(admin, db, uids);
+  const buyers = uids.map(uid => {
+    const r = by.get(uid);
+    totals.purchases += r.packs + r.plans; totals.tokens += r.tokens;
+    return { ...r, ...who[uid], payerEmails: [...r.payerEmails], list: r.list.sort((a, b) => b.at - a.at).slice(0, 20) };
+  }).sort((a, b) => b.last - a.last);
+  totals.buyers = buyers.length;
+  return { ok: true, buyers, totals };
+}
+// 🏦 the most 🪙 right now
+async function adminTopWallets(admin, db) {
+  const snap = await db.collection("tokenWallets").orderBy("balance", "desc").limit(25).get();
+  const rows = snap.docs.map(d => ({ uid: d.id, balance: d.data().balance || 0, lifetimePurchased: d.data().lifetimePurchased || 0, lifetimeEarned: d.data().lifetimeEarned || 0, lifetimeGifted: d.data().lifetimeGifted || 0 }));
+  const who = await whoAre(admin, db, rows.map(r => r.uid));
+  return { ok: true, top: rows.map(r => ({ ...r, ...who[r.uid] })) };
+}
+/* 📧 the PayPal email of payments made before it was kept (2026-12-24): a pack's from its PayPal order, a plan
+   month's from its subscription — at most FILL_MAX asks to PayPal a press (press again for more). One PayPal says
+   doesn't exist is marked checked, so it isn't asked about again. */
+const FILL_MAX = 15;
+async function adminFillPayerEmails(db) {
+  const [caps, sales] = await Promise.all([db.collection("processedPaypalCaptures").get(), db.collection("processedPaypalSales").get()]);
+  const packs = caps.docs.filter(d => !d.data().payerEmail && !d.data().payerChecked && typeof d.data().orderId === "string" && /^[A-Za-z0-9-]{5,64}$/.test(d.data().orderId));
+  const plans = sales.docs.filter(d => !d.data().payerEmail && !d.data().payerChecked && isDocId(d.data().uid));
+  let asked = 0, filled = 0, failed = 0;
+  const mark = async (refs, email) => { for (const ref of refs) await ref.set({ payerEmail: email, payerChecked: true }, { merge: true }); };
+  for (const d of packs) {
+    if (asked >= FILL_MAX) break;
+    asked++;
+    const { status, data } = await paypalJson(`/v2/checkout/orders/${d.data().orderId}`);
+    if (status < 300) { const e = emailOf(data && data.payer && data.payer.email_address); await mark([d.ref], e); if (e) filled++; }
+    else if (status === 404) await mark([d.ref], "");
+    else failed++;
+  }
+  // a plan's payments: one ask per subscription (the one on their profile for that plan)
+  const groups = new Map();
+  plans.forEach(d => { const k = d.data().uid + "|" + (d.data().planKey || ""); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(d); });
+  for (const [k, docs] of groups) {
+    if (asked >= FILL_MAX) break;
+    const [uid, planKey] = k.split("|");
+    const u = await db.collection("users").doc(uid).get();
+    const subId = u.exists ? u.data()[planKey === "vip" ? "vipSubscriptionId" : "noAdsSubscriptionId"] : null;
+    if (typeof subId !== "string" || !/^[A-Za-z0-9-]{5,64}$/.test(subId)) { await mark(docs.map(d => d.ref), ""); continue; }
+    asked++;
+    const { status, data } = await paypalJson(`/v1/billing/subscriptions/${subId}`);
+    if (status < 300) { const e = emailOf(data && data.subscriber && data.subscriber.email_address); await mark(docs.map(d => d.ref), e); if (e) filled += docs.length; }
+    else if (status === 404) await mark(docs.map(d => d.ref), "");
+    else failed++;
+  }
+  const left = Math.max(0, packs.length + plans.length - asked);
+  return { ok: true, asked, filled, failed, more: asked >= FILL_MAX && left > 0 };
+}
+
+async function adminUserTokens(admin, db, body) {
   const profile = await requireUser(db, body.uid);
   const [walletSnap, adjSnap, invSnap, cardSnap, statsSnap, opensSnap, packsSnap, salesSnap] = await Promise.all([
     db.collection("tokenWallets").doc(body.uid).get(),
@@ -903,11 +1066,14 @@ async function adminUserTokens(db, body) {
     ...salesSnap.docs.map(d => ({ kind: "plan", at: d.data().processedAt || 0, plan: d.data().planKey || "", tokens: d.data().tokensGranted || 0 }))
   ].sort((a, b) => b.at - a.at).slice(0, 40);
   const spending = await spendingOf(db, body.uid, w, adjSnap.docs.map(d => d.data()), opensSnap.docs.map(d => d.data()));
+  const who = await playerSummary(admin, db, body.uid); // (🔎 their emails: the profile's, the sign-in one, PayPal's)
   return {
     spending,
     ok: true,
     uid: body.uid,
     name: profile.name || "",
+    email: who.email || profile.email || "", signInEmail: who.signInEmail, payerEmails: who.payerEmails, hasProfile: who.hasProfile,
+    createdAt: who.createdAt, lastSignIn: who.lastSignIn,
     balance: w.balance || 0,
     lifetimeEarned: w.lifetimeEarned || 0,
     lifetimePurchased: w.lifetimePurchased || 0,
@@ -1394,7 +1560,11 @@ module.exports = async (req, res) => {
       case "reconcile": result = await reconcile(db, uid, body); break;
       case "refundGiveaway": result = await refundGiveaway(db, uid, body, now); break;
       case "claimGift": result = await claimGift(admin, db, uid, body, now); break;
-      case "adminUserTokens": assertAdmin(uid); result = await adminUserTokens(db, body); break;
+      case "adminUserTokens": assertAdmin(uid); result = await adminUserTokens(admin, db, body); break;
+      case "adminFindUsers": assertAdmin(uid); result = await adminFindUsers(admin, db, body); break;
+      case "adminBuyers": assertAdmin(uid); result = await adminBuyers(admin, db); break;
+      case "adminTopWallets": assertAdmin(uid); result = await adminTopWallets(admin, db); break;
+      case "adminFillPayerEmails": assertAdmin(uid); result = await adminFillPayerEmails(db); break;
       case "adminAdjust": assertAdmin(uid); result = await adminAdjust(db, uid, body, now); break;
       case "adminSendGift": assertAdmin(uid); result = await adminSendGift(db, uid, body, now); break;
       case "adminPaySecretPrize": assertAdmin(uid); result = await adminPaySecretPrize(db, uid, body, now); break;

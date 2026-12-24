@@ -22,7 +22,13 @@ Object.assign(process.env, {
     CRON_SECRET: "ci-cron-secret" // secret-scan: fake
 });
 
-const state = { dbUses: [], paypalCalls: [], db: null };
+// state.authUsers: the sign-in accounts a test makes up — { uid: { email, displayName, metadata } } (none: "no such user")
+const state = { dbUses: [], paypalCalls: [], db: null, authUsers: null, paypal: null };
+const authUser = (uid) => {
+    const u = state.authUsers && state.authUsers[uid];
+    if (!u) { const e = new Error("TEST: auth lookup — no such user"); e.code = "auth/user-not-found"; throw e; }
+    return { uid, metadata: {}, ...u };
+};
 const touchyDb = new Proxy({}, {
     get(_, prop) {
         if (prop === "then" || typeof prop === "symbol") return undefined;
@@ -46,7 +52,12 @@ swapModule("firebase-admin/auth", {
             if (token === "admin-token") return { uid: ADMIN_UID };
             const e = new Error("Decoding Firebase ID token failed."); e.code = "auth/argument-error"; throw e;
         },
-        getUser: async () => { throw new Error("TEST: auth lookup"); }
+        getUser: async (uid) => authUser(uid),
+        getUserByEmail: async (email) => {
+            const uid = Object.keys(state.authUsers || {}).find(k => (state.authUsers[k].email || "").toLowerCase() === String(email).toLowerCase());
+            return authUser(uid);
+        },
+        getUsers: async (ids) => ({ users: ids.map(x => { try { return authUser(x.uid); } catch (e) { return null; } }).filter(Boolean), notFound: [] })
     })
 });
 global.fetch = async (url) => {
@@ -58,6 +69,8 @@ global.fetch = async (url) => {
     // PayPal's API hosts only (api-m.paypal.com / api-m.sandbox.paypal.com) — matched on the host, not anywhere in the text
     if (u.protocol === "https:" && /^api-m\.(sandbox\.)?paypal\.com$/.test(u.hostname)) {
         if (u.pathname === "/v1/oauth2/token") return reply(200, { access_token: "ci-paypal-token" });
+        // state.paypal: { "/v2/checkout/orders/X": [status, data] } — what a test says PayPal answers (before the defaults)
+        if (state.paypal && state.paypal[u.pathname]) return reply(...state.paypal[u.pathname]);
         if (u.pathname === "/v1/notifications/verify-webhook-signature") return reply(200, { verification_status: "FAILURE" });
         return reply(404, { name: "RESOURCE_NOT_FOUND" });
     }
@@ -90,7 +103,7 @@ function memoryFirestore() {
             path: c,
             doc: (id) => docRef(c + "/" + (id || "auto" + (++n))),
             add: async (v) => { const r = docRef(c + "/auto" + (++n)); write(r.path, v); return r; },
-            where: (f, op, v) => { if (op !== "==" && op !== ">") throw new Error("TEST: only == and > are faked"); return colRef(c, [...filters, [f, v, op]], order, max); },
+            where: (f, op, v) => { if (!["==", ">", ">=", "<"].includes(op)) throw new Error("TEST: only ==, >, >= and < are faked"); return colRef(c, [...filters, [f, v, op]], order, max); },
             orderBy: (f, dir = "asc") => colRef(c, filters, [f, dir], max),
             limit: (k) => colRef(c, filters, order, k),
             count: () => ({ get: async () => { const r = await colRef(c, filters, order, max).get(); return { data: () => ({ count: r.size }) }; } }),
@@ -98,7 +111,8 @@ function memoryFirestore() {
                 let docs = [...data.keys()].filter(k => k.startsWith(c + "/") && !k.slice(c.length + 1).includes("/")).map(snap);
                 // (a field can be a path into a map: "rank.rp"; ordering by one leaves out documents without it, like Firestore)
                 const field = (d, f) => f.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), d.data());
-                docs = docs.filter(d => filters.every(([f, v, op]) => (op === ">" ? typeof field(d, f) === typeof v && field(d, f) > v : field(d, f) === v)));
+                const cmp = { ">": (a, b) => a > b, ">=": (a, b) => a >= b, "<": (a, b) => a < b };
+                docs = docs.filter(d => filters.every(([f, v, op]) => (cmp[op] ? typeof field(d, f) === typeof v && cmp[op](field(d, f), v) : field(d, f) === v)));
                 if (order) docs = docs.filter(d => field(d, order[0]) !== undefined).sort((a, b) => (field(a, order[0]) > field(b, order[0]) ? 1 : -1) * (order[1] === "desc" ? -1 : 1));
                 return { docs: docs.slice(0, max), size: Math.min(docs.length, max), empty: !docs.length };
             }

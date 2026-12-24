@@ -268,6 +268,18 @@
         .spend-row b.out { color: #ff9b9b; }
         .spend-row.total { font-size: 0.95rem; color: #fff; }
         .spend-sep { border-top: 1px dashed #3a3a66; margin: 6px 0; }
+        .find-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid #2a2a4a; border-radius: 10px; padding: 9px 12px; margin-bottom: 6px; background: rgba(65, 105, 225, 0.08); color: inherit; font: inherit; cursor: pointer; }
+        .find-row:hover, .find-row:focus-visible { border-color: #6c63ff; background: rgba(108, 99, 255, 0.16); }
+        .find-row .fr-main { flex: 1; min-width: 0; }
+        .find-row .fr-main small { display: block; color: #aab; font-size: 0.78rem; overflow-wrap: anywhere; }
+        .find-row .fr-side { text-align: right; font-size: 0.85rem; white-space: nowrap; }
+        .find-tag { display: inline-block; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: #3a3a6a; margin-left: 4px; vertical-align: 1px; }
+        .find-tag.warn { background: #6a4a1a; }
+        .acct-games { margin-top: 12px; padding: 10px; border: 1px solid #2e6e4a; border-radius: 10px; background: rgba(46, 125, 50, 0.08); }
+        .acct-game { margin-top: 10px; padding-top: 8px; border-top: 1px solid #2a2a4a; }
+        .acct-game h5 { margin: 0 0 4px; font-size: 0.95rem; }
+        .acct-game .acct-give-row select { max-width: 100%; }
+        .acct-game .pending-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: 0.85rem; padding: 4px 0; }
         .acct-give { margin-top: 12px; padding: 10px; border: 1px solid #4a4a86; border-radius: 10px; background: rgba(180, 107, 255, 0.08); }
         .acct-give-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
         .acct-give-row label { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
@@ -563,14 +575,28 @@
                 <div id="tokenAlertsList" class="token-scroll"></div>
                 <button class="token-small-btn" onclick="loadTokenAlerts()">↻ Refresh</button>
 
-                <h3 style="margin:28px 0 4px;">👤 Someone's tokens</h3>
-                <p class="promo-sub" style="margin-top:0;">See their balance and history, give, remove or set tokens, or
-                    send them a gift to claim (e.g. a giveaway prize).</p>
+                <h3 style="margin:28px 0 4px;">💳 Buyers &amp; 🏦 most tokens</h3>
+                <p class="promo-sub" style="margin-top:0;">Everyone who's bought something (token packs and plan months),
+                    newest first — or who has the most 🪙 right now. Tap someone to open their account below and give them
+                    anything: 🪙, ✨, 💗, items, or things in 🏯 Gatekeepers, ⚔️ Warband and 🏰 The Keep.</p>
+                <div class="token-actions" style="margin-top:0;">
+                    <button class="give" id="buyersBtn" onclick="loadBuyers()">💳 Buyers</button>
+                    <button class="set" id="topWalletsBtn" onclick="loadTopWallets()">🏦 Most tokens</button>
+                    <button class="gift" id="fillPayerBtn" onclick="fillPayerEmails()">📧 Get PayPal emails of older payments</button>
+                </div>
+                <div id="buyersList" class="token-scroll" style="margin-top:8px;"></div>
+
+                <h3 style="margin:28px 0 4px;">🔎 Find a player</h3>
+                <p class="promo-sub" style="margin-top:0;">By name (or how it starts — any case), email (the one they sign in
+                    with, or the one on their PayPal receipt) or user ID (uid). Finds accounts that never saved a profile too.
+                    Then see their balance and history, give, remove or set tokens, send a gift to claim, or give them
+                    things in the games.</p>
                 <div style="display:flex; gap:8px;">
-                    <input type="text" id="tokenLookupInput" placeholder="In-game name or user ID (uid)" class="token-input"
+                    <input type="text" id="tokenLookupInput" placeholder="Name, email or uid" class="token-input"
                         onkeydown="if (event.key === 'Enter') handleTokenLookup();">
                     <button class="btn-primary" onclick="handleTokenLookup()" style="padding:10px 20px; flex-shrink:0;">Look Up</button>
                 </div>
+                <div id="tokenFindResults" style="margin-top:10px;"></div>
                 <div id="tokenAccountResult" style="margin-top:12px;"></div>
 
                 <h3 style="margin:28px 0 4px;">🎁 A gift for everyone <span class="promo-sub">(tokens, ✨ Stardust, 💗 hearts, chest draws, an item)</span></h3>
@@ -2828,7 +2854,7 @@ const targetBtn = r.targetUid
                         <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
                             <button onclick="handleSendAdminMessage()" style="background:#4169e1; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">✉️ Send Message</button>
                             <button onclick="openSendPromoFor('${escapeHtml(uid)}', lookupCurrentName)" style="background:#2e7d32; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">🎁 Send Promo</button>
-                            <button onclick="openTokenAccount('${escapeHtml(uid)}').then(() => document.getElementById('tokenAccountResult').scrollIntoView({ behavior: 'smooth', block: 'center' }))" style="background:#aa7a1e; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">🪙 Tokens</button>
+                            <button onclick="openTokenAccount('${escapeHtml(uid)}').then(() => document.getElementById('tokenAccountResult').scrollIntoView({ behavior: 'smooth', block: 'center' }))" style="background:#aa7a1e; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">🪙 Tokens &amp; 🎁 give stuff</button>
                             <button onclick="handleGrantVip('${uid}')" style="background:#6c63ff; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">👑 Grant Super Supporter</button>
                             ${vipActive ? `<button onclick="handleRevokeVip('${uid}')" style="background:#aa7a1e; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">Revoke Super Supporter</button>` : ""}
                             <button onclick="handleTimeoutUid('${uid}')" style="background:#aa7a1e; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">Timeout...</button>
@@ -2989,7 +3015,10 @@ const targetBtn = r.targetUid
                 try {
                     const found = await AppState.findUserByEmail(email);
                     if (!found) {
-                        result.innerHTML = "<p class='promo-sub'>No account found with that email.</p>";
+                        // (no profile with it: the sign-in accounts and the PayPal emails — api/tokens.js adminFindUsers)
+                        const { results } = await AppState.adminTokens("adminFindUsers", { q: email });
+                        if (!results.length) { result.innerHTML = "<p class='promo-sub'>No account found with that email (not a profile's, a sign-in's or a PayPal receipt's).</p>"; return; }
+                        await renderLookupProfile(results[0].uid, results[0].name || "Unknown", emailsOf(results[0]).join(" · ") || email);
                         return;
                     }
                     await renderLookupProfile(found.uid, found.name || "Unknown", found.email || email);
@@ -3006,7 +3035,11 @@ async function handleLookupUserByUid() {
                 try {
                     const profile = await AppState.getUserProfileForAdmin(uid);
                     if (!profile) {
-                        result.innerHTML = "<p class='promo-sub'>No account found with that uid.</p>";
+                        // (no profile saved — still a real account if it signs in or has a wallet: api/tokens.js adminFindUsers)
+                        const { results } = await AppState.adminTokens("adminFindUsers", { q: uid });
+                        const hit = results.find(r => r.uid === uid);
+                        if (!hit) { result.innerHTML = "<p class='promo-sub'>No account found with that uid.</p>"; return; }
+                        await renderLookupProfile(uid, hit.name || "Unknown", emailsOf(hit).join(" · ") || null);
                         return;
                     }
                     await renderLookupProfile(uid, profile.name || "Unknown", profile.email || null);
@@ -3196,26 +3229,82 @@ async function handleLookupUserByUid() {
             let tokenAccountUid = null;
             let tokenAccountName = "";
 
+            /* 🔎 one box for anyone (2026-12-24): the server looks in the sign-in accounts, the profiles, the public
+               names (or how they start), and the PayPal emails kept with payments (api/tokens.js adminFindUsers) —
+               before, this read only the profile record, so a buyer who'd never saved one wasn't found by their
+               email, or even their uid. One match opens at once; more are listed to pick from. */
+            const money = (spent) => Object.entries(spent || {}).map(([c, v]) => `${Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(c)}`).join(" + ");
+            const emailsOf = (p) => [...new Set([p.email, p.signInEmail, ...(p.payerEmails || [])].filter(Boolean))];
+            function findRowHtml(p, side) {
+                const em = emailsOf(p);
+                return `<button type="button" class="find-row" data-uid="${escapeHtml(p.uid)}">
+                    <span class="fr-main"><b>${escapeHtml(p.name || "No name yet")}</b>${p.hasProfile === false ? `<span class="find-tag warn">no profile saved</span>` : ""}${(p.why || []).map(w => `<span class="find-tag">${escapeHtml(w)}</span>`).join("")}
+                        <small>${em.length ? em.map(escapeHtml).join(" · ") : "no email on file"} · uid ${escapeHtml(p.uid)}</small></span>
+                    <span class="fr-side">${side}</span></button>`;
+            }
+            function wireFindRows(box) {
+                box.querySelectorAll(".find-row").forEach(b => b.addEventListener("click", async () => {
+                    await openTokenAccount(b.dataset.uid);
+                    document.getElementById("tokenAccountResult").scrollIntoView({ behavior: "smooth", block: "start" });
+                }));
+            }
             async function handleTokenLookup() {
                 const q = document.getElementById("tokenLookupInput").value.trim();
-                if (!q) { showInfoModal("Missing", "Type an in-game name or a uid first."); return; }
+                if (!q) { showInfoModal("Missing", "Type a name, an email or a uid first."); return; }
+                const list = document.getElementById("tokenFindResults");
                 const result = document.getElementById("tokenAccountResult");
-                result.innerHTML = "<p class='promo-sub'>Looking up...</p>";
+                list.innerHTML = "<p class='promo-sub'>Looking up...</p>";
                 try {
-                    // A uid has no spaces and is long; try it as one first, then as a name.
-                    let uid = null;
-                    if (/^[A-Za-z0-9]{20,}$/.test(q) && await AppState.getUserProfileForAdmin(q)) uid = q;
-                    if (!uid) {
-                        const found = await AppState.findUserByName(q);
-                        uid = found ? found.uid : null;
-                    }
-                    if (!uid) { result.innerHTML = "<p class='promo-sub'>No account found with that name or uid.</p>"; return; }
-                    await openTokenAccount(uid);
+                    const { results } = await AppState.adminTokens("adminFindUsers", { q });
+                    if (!results.length) { list.innerHTML = "<p class='promo-sub'>No account found by that name, email or uid. (A PayPal email is only known for payments made from today — or press 📧 Get PayPal emails above for older ones.)</p>"; result.innerHTML = ""; return; }
+                    list.innerHTML = `<p class="promo-sub" style="margin:0 0 6px;">${results.length === 1 ? "1 account:" : results.length + " accounts — tap one:"}</p>`
+                        + results.map(p => findRowHtml(p, `🪙 ${p.balance.toLocaleString("en-US")}${p.purchases ? `<br>💳 ${p.purchases} bought` : ""}`)).join("");
+                    wireFindRows(list);
+                    if (results.length === 1) await openTokenAccount(results[0].uid);
+                    else result.innerHTML = "";
                 } catch (e) {
-                    result.innerHTML = `<p class="promo-sub">Error: ${escapeHtml(e.message)}</p>`;
+                    list.innerHTML = `<p class="promo-sub">Error: ${escapeHtml(e.message)}</p>`;
                 }
             }
             window.handleTokenLookup = handleTokenLookup;
+
+            // 💳 everyone who's bought something · 🏦 the most 🪙 · 📧 PayPal emails for older payments
+            const PLAN_NAMES = { vip: "👑 Super Supporter month", noAds: "🚫 No Ads month" };
+            window.loadBuyers = async function () {
+                const box = document.getElementById("buyersList");
+                box.innerHTML = "<p class='promo-sub'>Loading...</p>";
+                try {
+                    const { buyers, totals } = await AppState.adminTokens("adminBuyers");
+                    if (!buyers.length) { box.innerHTML = "<p class='promo-sub'>Nobody's bought anything yet.</p>"; return; }
+                    box.innerHTML = `<p class="promo-sub" style="margin:0 0 6px;"><b>${totals.buyers}</b> buyer${totals.buyers === 1 ? "" : "s"} · ${totals.purchases} purchase${totals.purchases === 1 ? "" : "s"} · ${totals.tokens.toLocaleString("en-US")} 🪙 · ${money(totals.spent) || "—"} in packs</p>`
+                        + buyers.map(b => {
+                            const last = b.list[0];
+                            const what = last ? (last.kind === "pack" ? `🪙 ${last.tokens} pack${last.amount ? ` (${escapeHtml(last.amount)} ${escapeHtml(last.currency)})` : ""}` : escapeHtml(PLAN_NAMES[last.plan] || last.plan || "plan")) : "";
+                            return findRowHtml(b, `${b.packs ? `${b.packs} pack${b.packs === 1 ? "" : "s"}` : ""}${b.packs && b.plans ? " · " : ""}${b.plans ? `${b.plans} month${b.plans === 1 ? "" : "s"}` : ""}${money(b.spent) ? `<br>${money(b.spent)}` : ""}<br><small>last: ${what}, ${escapeHtml(new Date(b.last).toLocaleDateString())}</small>`);
+                        }).join("");
+                    wireFindRows(box);
+                } catch (e) { box.innerHTML = `<p class="promo-sub">Couldn't load buyers: ${escapeHtml(e.message)}</p>`; }
+            };
+            window.loadTopWallets = async function () {
+                const box = document.getElementById("buyersList");
+                box.innerHTML = "<p class='promo-sub'>Loading...</p>";
+                try {
+                    const { top } = await AppState.adminTokens("adminTopWallets");
+                    box.innerHTML = top.length ? `<p class="promo-sub" style="margin:0 0 6px;">The ${top.length} biggest balances:</p>` + top.map((t, i) => findRowHtml(t,
+                        `#${i + 1} · <b>🪙 ${t.balance.toLocaleString("en-US")}</b><br><small>${t.lifetimePurchased ? `${t.lifetimePurchased} bought · ` : ""}${t.lifetimeEarned} earned · ${t.lifetimeGifted} gifts</small>`)).join("") : "<p class='promo-sub'>No wallets yet.</p>";
+                    wireFindRows(box);
+                } catch (e) { box.innerHTML = `<p class="promo-sub">Couldn't load: ${escapeHtml(e.message)}</p>`; }
+            };
+            window.fillPayerEmails = async function () {
+                if (!await showConfirmModal("Get PayPal emails", "Ask PayPal for the payer's email of payments made before it was kept (up to 15 at a time), so you can find buyers by the email on their receipt?")) return;
+                const btn = document.getElementById("fillPayerBtn");
+                btn.disabled = true;
+                try {
+                    const r = await AppState.adminTokens("adminFillPayerEmails");
+                    showInfoModal("Done", `Asked PayPal about ${r.asked} payment${r.asked === 1 ? "" : "s"} · ${r.filled} email${r.filled === 1 ? "" : "s"} found${r.failed ? ` · ${r.failed} couldn't be reached (try again later)` : ""}.${r.more ? " There are more — press it again." : r.asked ? "" : " Every payment has been checked already."}`);
+                } catch (e) { showInfoModal("Couldn't do that", e.message); }
+                btn.disabled = false;
+            };
 
             async function openTokenAccount(uid) {
                 openTokensSection();
@@ -3234,8 +3323,11 @@ async function handleLookupUserByUid() {
                     const history = a.adjustments.length
                         ? a.adjustments.map(h => `<div class="token-history-row">${escapeHtml(fmtDate(h.at))} · ${h.mode === "grant" ? `🎒 Gave ${escapeHtml(grantText(h))}` : `${modeLabel[h.mode] || h.mode} ${h.amount} · ${h.before} → ${h.after}`}${h.reason ? " · " + escapeHtml(h.reason) : ""}</div>`).join("")
                         : "<p class='promo-sub'>No manual changes yet.</p>";
+                    const em = emailsOf(a);
                     result.innerHTML = `<div class="token-card">
                         <div><strong>${escapeHtml(a.name || "Unknown name")}</strong> <span class="promo-sub">(uid: ${escapeHtml(a.uid)})</span></div>
+                        <p class="promo-sub" style="margin:2px 0 0;">${em.length ? "📧 " + em.map(e => escapeHtml(e) + (e === a.signInEmail ? " <small>(signs in)</small>" : (a.payerEmails || []).includes(e) && e !== a.email ? " <small>(PayPal)</small>" : "")).join(" · ") : "No email on file"}${a.createdAt ? ` · joined ${escapeHtml(new Date(a.createdAt).toLocaleDateString())}` : ""}${a.lastSignIn ? ` · last signed in ${escapeHtml(new Date(a.lastSignIn).toLocaleDateString())}` : ""}</p>
+                        ${a.hasProfile === false ? `<p class="promo-sub" style="margin:2px 0 0; color:#ffc46b;">They've never saved a profile (signed in, never opened Profile) — everything below still works.</p>` : ""}
                         <div class="token-balance-big">🪙 ${a.balance}</div>
                         <p class="promo-sub" style="margin:2px 0 0;">All-time: ${a.lifetimeEarned} earned (quests, achievements, Games) · ${a.lifetimePurchased} bought · ${a.lifetimeGifted} from gifts &amp; prizes</p>
                         <label class="promo-sub" style="display:flex; align-items:center; gap:6px; margin-top:10px; cursor:pointer;">
@@ -3258,16 +3350,150 @@ async function handleLookupUserByUid() {
                             <button type="button" class="give" onclick="handleGrantItems()">🎁 Give</button>
                             <p class="promo-sub" style="margin:4px 0 0; font-size:0.78rem;">Sent straight to their account (the inbox message box above applies). Something they already own turns into its duplicate tokens.</p>
                         </div>
+                        <div class="acct-games" id="acctGames"><b>🎮 In the games</b> <span class="promo-sub">Loading…</span></div>
                         ${spendingHtml(a)}
                         <p class="promo-sub" style="margin:14px 0 4px;">Manual changes (newest first):</p>
                         ${history}
                         ${accountItemsHtml(a)}
                     </div>`;
+                    loadAcctGames(a.uid);
                 } catch (e) {
                     result.innerHTML = `<p class="promo-sub">Error: ${escapeHtml(e.message)}</p>`;
                 }
             }
             window.openTokenAccount = openTokenAccount;
+
+            /* 🎮 what they have in each game, and giving them things there (api/_admin-games.js): 🏯 Gatekeepers and
+               ⚔️ Warband are on the server — it's theirs at once; 🏰 The Keep saves on their device, so it waits for
+               them to open The Keep (and can be taken back till then). Each is logged, under "Given in the games". */
+            let acctGames = null;
+            const RAR_ORDER = ["mythic", "legendary", "epic", "rare", "uncommon", "common"];
+            const optHtml = (list, val, label) => list.map(x => `<option value="${escapeHtml(x[val])}">${label(x)}</option>`).join("");
+            async function loadAcctGames(uid) {
+                const box = document.getElementById("acctGames");
+                if (!box) return;
+                try {
+                    const v = await AppState.adminGames("adminGameView", { uid });
+                    if (tokenAccountUid !== uid) return; // (another account opened meanwhile)
+                    acctGames = v;
+                    renderAcctGames(v);
+                } catch (e) {
+                    box.innerHTML = `<b>🎮 In the games</b> <p class="promo-sub">Couldn't load: ${escapeHtml(e.message)}</p>`;
+                }
+            }
+            function renderAcctGames(v) {
+                const box = document.getElementById("acctGames");
+                if (!box) return;
+                const C = v.catalog, n = (x) => Number(x || 0).toLocaleString("en-US");
+                const gkUnitOpts = ["hero", "troop"].map(t => `<optgroup label="${t === "hero" ? "🧙 Heroes" : "🛡️ Troops"}">${optHtml(C.gkUnits.filter(u => u.type === t), "k", u => `${escapeHtml(u.name)} (${escapeHtml(u.rarity)})`)}</optgroup>`).join("");
+                const gkChestOpts = optHtml(C.gkChests, "t", c => `${c.icon} ${escapeHtml(c.name)}`);
+                const wbCmdOpts = optHtml(C.wbCmds, "k", c => `${c.icon} ${escapeHtml(c.name)}`);
+                const wbChestOpts = optHtml(C.wbChests, "k", c => `${c.icon} ${escapeHtml(c.name)}`);
+                const kinds = [["gear", "⚔️ Gear"], ["potion", "🧪 Potions"], ["mat", "🪨 Materials"], ["bag", "🎒 Bags"]];
+                const keepOpts = kinds.map(([k, l]) => `<optgroup label="${l}">${optHtml(C.keepItems.filter(i => i.kind === k), "id", i => `${i.icon} ${escapeHtml(i.name)}${i.gear ? "" : ` (${escapeHtml(i.rarity)})`}`)}</optgroup>`).join("")
+                    + `<optgroup label="Other">${optHtml(C.keepItems.filter(i => !kinds.some(([k]) => k === i.kind)), "id", i => `${i.icon} ${escapeHtml(i.name)}`)}</optgroup>`;
+                const gk = v.gk, wb = v.wb, kp = v.keep;
+                const gkNow = gk ? `${gk.started ? "" : "<span class='find-tag warn'>hasn't picked a hero yet</span> "}👑 ${n(gk.crowns)} · ✴️ ${n(gk.stones)} · ★ ${n(gk.stars)} · ${gk.units.length} unit${gk.units.length === 1 ? "" : "s"}${Object.keys(gk.chests).length ? " · " + C.gkChests.filter(c => gk.chests[c.t]).map(c => `${c.icon}×${gk.chests[c.t]}`).join(" ") : ""}`
+                    + (gk.units.length ? `<details><summary class="promo-sub">Their units</summary><div class="promo-sub">${gk.units.slice().sort((a, b) => RAR_ORDER.indexOf(a.rarity) - RAR_ORDER.indexOf(b.rarity)).map(u => `${u.type === "hero" ? "🧙" : "🛡️"} ${escapeHtml(u.name)} <small>(${escapeHtml(u.rarity)}) lv ${u.lv}${u.asc ? ` ✴️${u.asc}` : ""}</small>`).join(" · ")}</div></details>` : "")
+                    : "Hasn't played yet — what you give is there when they start.";
+                const wbNow = wb ? `🎖️ ${n(wb.medals)} medals${wb.rank ? ` · 🏆 ${n(wb.rank.rp)} trophies (${escapeHtml(wb.rank.season)})` : ""}<div class="promo-sub">${wb.cmds.map(c => `${c.icon} ${escapeHtml(c.name)} <small>lv ${c.lv}${c.sh ? ` · ${n(c.sh)} shards` : ""}${c.k === wb.pick ? " · playing" : ""}</small>`).join(" · ")}</div>` : "Hasn't played yet — what you give is there when they start.";
+                const kpNow = kp && kp.saved ? `Level ${kp.lv}${kp.cls ? " " + escapeHtml(kp.cls) : ""} · 🔶 ${n(kp.gold)} shards · ${n(kp.kills)} monsters beaten${kp.savedAt ? ` · last kept ${escapeHtml(new Date(kp.savedAt).toLocaleString())}` : ""}` : "Nothing kept on their account yet (never played signed in) — a gift waits till they do.";
+                const pending = kp && kp.pending.length ? `<p class="promo-sub" style="margin:6px 0 2px;">⏳ Waiting for them to open The Keep:</p>` + kp.pending.map(g => `<div class="pending-row"><span>${escapeHtml(g.text)} <small class="promo-sub">· ${escapeHtml(fmtDate(g.at))}</small></span><button type="button" class="token-small-btn" data-keep-cancel="${escapeHtml(g.gid)}">✖ Take back</button></div>`).join("") : "";
+                const log = v.log.length ? `<details style="margin-top:10px;"><summary class="promo-sub">Given in the games (${v.log.length}, newest first)</summary>${v.log.map(l => `<div class="token-history-row">${escapeHtml(fmtDate(l.at))} · ${{ gk: "🏯", wb: "⚔️", keep: "🏰" }[l.game] || ""} ${escapeHtml(l.text)}${l.reason ? " · " + escapeHtml(l.reason) : ""}</div>`).join("")}</details>` : "";
+                box.innerHTML = `<b>🎮 In the games</b> <span class="promo-sub">(the inbox message box above applies)</span>
+                    <div class="acct-game"><h5>🏯 Gatekeepers</h5><div class="promo-sub">${gkNow}</div>
+                        <div class="acct-give-row">
+                            <label>👑 Crowns <input type="number" id="gGkCrowns" min="0" step="1" value="0"></label>
+                            <label>✴️ Gatestones <input type="number" id="gGkStones" min="0" step="1" value="0"></label>
+                        </div>
+                        <div class="acct-give-row">
+                            <select id="gGkUnit"><option value="">— no troop / hero —</option>${gkUnitOpts}</select>
+                            <label>× <input type="number" id="gGkUnitN" min="1" max="10" step="1" value="1" style="width:4em;"></label>
+                        </div>
+                        <div class="acct-give-row">
+                            <select id="gGkChest"><option value="">— no chest —</option>${gkChestOpts}</select>
+                            <label>× <input type="number" id="gGkChestN" min="1" max="10" step="1" value="1" style="width:4em;"></label>
+                            ${gk ? `<span class="promo-sub">(room for ${gk.chestRoom})</span>` : ""}
+                        </div>
+                        <button type="button" class="give token-small-btn" style="background:#2e7d32;" onclick="giveInGame('gk')">🎁 Give in Gatekeepers</button>
+                    </div>
+                    <div class="acct-game"><h5>⚔️ Warband</h5><div class="promo-sub">${wbNow}</div>
+                        <div class="acct-give-row">
+                            <label>🎖️ Medals <input type="number" id="gWbMedals" min="0" step="1" value="0"></label>
+                            <select id="gWbCmd"><option value="">— no commander —</option>${wbCmdOpts}</select>
+                        </div>
+                        <div class="acct-give-row">
+                            <label>Shards <input type="number" id="gWbShards" min="0" step="1" value="0" style="width:6em;"></label>
+                            <select id="gWbShardCmd"><option value="">— for which commander —</option>${wbCmdOpts}</select>
+                        </div>
+                        <div class="acct-give-row">
+                            <select id="gWbChest"><option value="">— no chest —</option>${wbChestOpts}</select>
+                            <span class="promo-sub">(opened at once — medals, shards, maybe a new commander)</span>
+                        </div>
+                        <button type="button" class="give token-small-btn" style="background:#2e7d32;" onclick="giveInGame('wb')">🎁 Give in Warband</button>
+                    </div>
+                    <div class="acct-game"><h5>🏰 The Keep</h5><div class="promo-sub">${kpNow}</div>${pending}
+                        <div class="acct-give-row">
+                            <label>🔶 Shards <input type="number" id="gKpGold" min="0" step="1" value="0"></label>
+                            <label>⭐ XP <input type="number" id="gKpXp" min="0" step="1" value="0"></label>
+                        </div>
+                        <div class="acct-give-row">
+                            <select id="gKpItem"><option value="">— no gear / item —</option>${keepOpts}</select>
+                            <select id="gKpRar" title="The gear's rarity">${C.gearRarities.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("")}</select>
+                            <label>× <input type="number" id="gKpN" min="1" max="999" step="1" value="1" style="width:4.5em;"></label>
+                        </div>
+                        <button type="button" class="give token-small-btn" style="background:#2e7d32;" onclick="giveInGame('keep')">🎁 Give in The Keep</button>
+                        <p class="promo-sub" style="margin:4px 0 0; font-size:0.78rem;">The Keep saves on their device: it's added (with a 🎁 note) the next time they open The Keep signed in.</p>
+                    </div>
+                    ${log}`;
+                // gear: its rarity (the item's own, to start with); anything else has none to pick
+                const item = document.getElementById("gKpItem"), rar = document.getElementById("gKpRar");
+                const syncRar = () => { const it = C.keepItems.find(i => i.id === item.value); rar.disabled = !(it && it.gear); if (it && it.gear && C.gearRarities.includes(it.rarity)) rar.value = it.rarity; };
+                item.addEventListener("change", syncRar); syncRar();
+                box.querySelectorAll("[data-keep-cancel]").forEach(b => b.addEventListener("click", () => cancelKeepGift(b.dataset.keepCancel)));
+            }
+            const numIn = (id) => { const v = Number(document.getElementById(id).value); return Number.isInteger(v) && v > 0 ? v : 0; };
+            const repeat = (k, times) => (k ? Array(Math.max(1, Math.min(10, times || 1))).fill(k) : []);
+            window.giveInGame = async function (game) {
+                if (!tokenAccountUid || !acctGames) return;
+                const C = acctGames.catalog;
+                let payload, what;
+                if (game === "gk") {
+                    const u = document.getElementById("gGkUnit").value, c = document.getElementById("gGkChest").value;
+                    payload = { crowns: numIn("gGkCrowns"), stones: numIn("gGkStones"), units: repeat(u, numIn("gGkUnitN")), chests: repeat(c, numIn("gGkChestN")) };
+                    const U = C.gkUnits.find(x => x.k === u), Ch = C.gkChests.find(x => x.t === c);
+                    what = [payload.crowns ? `👑 ${payload.crowns.toLocaleString("en-US")} crowns` : "", payload.stones ? `✴️ ${payload.stones} gatestones` : "", U ? `${U.name}${payload.units.length > 1 ? " ×" + payload.units.length : ""}` : "", Ch ? `${Ch.icon} ${Ch.name}${payload.chests.length > 1 ? " ×" + payload.chests.length : ""}` : ""];
+                } else if (game === "wb") {
+                    const cmd = document.getElementById("gWbCmd").value, sk = document.getElementById("gWbShardCmd").value, sn = numIn("gWbShards"), ch = document.getElementById("gWbChest").value;
+                    if (sn && !sk) { showInfoModal("Whose shards?", "Pick the commander the shards are for."); return; }
+                    payload = { medals: numIn("gWbMedals"), cmd: cmd || null, shards: sn ? { k: sk, n: sn } : null, chest: ch || null };
+                    const name = (k) => (C.wbCmds.find(x => x.k === k) || {}).name || k, Ch = C.wbChests.find(x => x.k === ch);
+                    what = [payload.medals ? `🎖️ ${payload.medals.toLocaleString("en-US")} medals` : "", cmd ? `👑 ${name(cmd)}` : "", sn ? `${sn} ${name(sk)} shards` : "", Ch ? `${Ch.icon} ${Ch.name}` : ""];
+                } else {
+                    const id = document.getElementById("gKpItem").value, it = C.keepItems.find(x => x.id === id), cnt = Math.max(1, numIn("gKpN"));
+                    payload = { gold: numIn("gKpGold"), xp: numIn("gKpXp"), items: it ? [{ id, n: cnt, ...(it.gear ? { r: document.getElementById("gKpRar").value } : {}) }] : [] };
+                    what = [payload.gold ? `🔶 ${payload.gold.toLocaleString("en-US")} shards` : "", payload.xp ? `⭐ ${payload.xp.toLocaleString("en-US")} XP` : "", it ? `${it.icon} ${it.gear ? payload.items[0].r + " " : ""}${it.name}${cnt > 1 ? " ×" + cnt : ""}` : ""];
+                }
+                what = what.filter(Boolean).join(" + ");
+                if (!what) { showInfoModal("Nothing picked", "Choose something to give."); return; }
+                const gameName = { gk: "🏯 Gatekeepers", wb: "⚔️ Warband", keep: "🏰 The Keep" }[game];
+                if (!await showConfirmModal("Give in " + gameName, `Give ${tokenAccountName} ${what} in ${gameName}?`)) return;
+                const reason = await showPromptModal("Reason (kept in the history; shown to them if you message them)", "A gift from KIH");
+                if (reason === null) return;
+                try {
+                    const r = await AppState.adminGames("adminGameGive", { uid: tokenAccountUid, game, ...payload, reason, notify: !!(document.getElementById("tokenNotifyBox") || {}).checked });
+                    showInfoModal("Done", `${tokenAccountName} got ${r.text} in ${gameName}.${r.waiting ? " It's added the next time they open The Keep." : ""}${r.notStarted ? " (They haven't picked their first hero yet — it's there when they do.)" : ""}`);
+                    await loadAcctGames(tokenAccountUid);
+                } catch (e) { showInfoModal("Couldn't give that", e.message); }
+            };
+            async function cancelKeepGift(gid) {
+                if (!tokenAccountUid) return;
+                if (!await showConfirmModal("Take back", "Take back this Keep gift? They haven't had it yet.")) return;
+                try {
+                    await AppState.adminGames("adminKeepCancel", { uid: tokenAccountUid, gid });
+                    await loadAcctGames(tokenAccountUid);
+                } catch (e) { showInfoModal("Couldn't take it back", e.message); }
+            }
 
             window.handleGrantItems = async function () {
                 if (!tokenAccountUid) return;

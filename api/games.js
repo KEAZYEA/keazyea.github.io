@@ -62,6 +62,11 @@
  *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's): ⚔️ Warband's tier and RP this
  *                                    season, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — and, for your
  *                                    own, The Keep's and Gatekeepers' achievements as they stand (paid in the games)
+ *   adminGameView / adminGameGive / adminKeepCancel
+ *                                 -> 🎮 the admin's tools: what a player has in each game, and giving them 🏯 Gatekeepers
+ *                                    👑 ✴️ units and chests, ⚔️ Warband 🎖️ commanders, shards and chests, 🏰 The Keep's
+ *                                    🔶 ⭐ and things (waiting till they next open it) — see api/_admin-games.js; the
+ *                                    admin only (anyone else: 403, before the database is touched)
  *   leaderboard                   -> this week's top players, your place, the
  *                                    prizes, last week's winners and each game's
  *                                    all-time high score — names (and uids, to
@@ -109,11 +114,12 @@
  */
 
 const crypto = require("crypto");
-const { getFirebaseAdmin, DAY_MS, dayKeyFor, dayStartMs, weekDayKeys, isBannedNow } = require("./_lib");
+const { getFirebaseAdmin, DAY_MS, dayKeyFor, dayStartMs, weekDayKeys, isBannedNow, ADMIN_UID } = require("./_lib");
 const { FieldValue } = require("firebase-admin/firestore");
 const G = require("../games-core.js");
 const W = require("../warband-core.js");
 const { gkAction, GK_ACTIONS } = require("./_gatekeepers");
+const { makeAdminGames, ADMIN_GAME_ACTIONS } = require("./_admin-games");
 const GK = require("../gatekeepers-core.js");
 const D = require("../dungeon-core.js");
 const P = require("../progress-core.js");
@@ -991,6 +997,7 @@ async function gamesProfile(db, uid, body, now) {
   return out;
 }
 
+let adminGames = null; // (🎮 made on first use)
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -1025,6 +1032,13 @@ module.exports = async (req, res) => {
       case "gameBoard": result = await gameBoard(db, await verifyCaller(admin, req, true, body), body); break;
       case "gamesProfile": result = await gamesProfile(db, await verifyCaller(admin, req, true, body), body, now); break;
       default:
+        if (ADMIN_GAME_ACTIONS.includes(body.action)) {
+          const caller = await verifyCaller(admin, req, true, body);
+          if (caller !== ADMIN_UID) throw new HttpError(403, "Not authorized.");
+          const A = adminGames || (adminGames = makeAdminGames(HttpError));
+          result = body.action === "adminGameView" ? await A.view(db, body) : body.action === "adminGameGive" ? await A.give(db, caller, body, now) : await A.cancelKeep(db, body, now);
+          break;
+        }
         if (GK_ACTIONS.includes(body.action)) { result = await gkAction(body.action, db, await verifyCaller(admin, req, true, body), body, now, { HttpError, assertNotBanned }); break; }
         throw new HttpError(400, "Unknown action.");
     }

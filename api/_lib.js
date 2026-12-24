@@ -130,7 +130,13 @@ function amountMatchesPack(amount, pack) {
 // the webhook both land here, and whichever arrives second finds the
 // capture id already recorded — it's a fixed document id written in the
 // same transaction as the balance change.
-async function creditTokenPack(db, { captureId, uid, packId, orderId, amount, source }) {
+// 📧 the email PayPal gives for the payer (lower-cased; "" if none) — kept with each payment so the admin can find a
+// buyer by the email on their receipt, which can be another than the one they sign in with (2026-12-24)
+function payerEmailOf(v) {
+  return typeof v === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? v.trim().toLowerCase().slice(0, 200) : "";
+}
+
+async function creditTokenPack(db, { captureId, uid, packId, orderId, amount, source, payerEmail }) {
   const pack = getPack(packId);
   if (!pack || !uid || !captureId) return { credited: false, reason: "unresolved" };
   if (!amountMatchesPack(amount, pack)) return { credited: false, reason: "amount-mismatch" };
@@ -143,7 +149,8 @@ async function creditTokenPack(db, { captureId, uid, packId, orderId, amount, so
     if (processedSnap.exists) return { credited: false, duplicate: true, tokens: pack.tokens };
     tx.set(processedRef, {
       uid, packId, orderId: orderId || null, tokensGranted: pack.tokens,
-      amount: amount.value, currency: amount.currency_code, source, processedAt: now
+      amount: amount.value, currency: amount.currency_code, source, processedAt: now,
+      ...(payerEmailOf(payerEmail) ? { payerEmail: payerEmailOf(payerEmail) } : {})
     });
     tx.set(walletRef, {
       balance: FieldValue.increment(pack.tokens),
@@ -324,7 +331,7 @@ function toMillis(v) {
 module.exports = {
   getFirebaseAdmin, getPayPalAccessToken, PAYPAL_API, paypalJson, ADMIN_UID, planKeyFromPlanId, TOKENS_PER_PAYMENT,
   TOKEN_PACKS, PACK_CURRENCY, getPack, packPrice, packCustomId, parsePackCustomId, amountMatchesPack,
-  creditTokenPack, notifyPackCredited,
+  creditTokenPack, notifyPackCredited, payerEmailOf,
   DAY_MS, dayKeyFor, dayStartMs, questsForDay, isBannedNow, toMillis,
   VIEW_QUESTS, ACTION_QUESTS, QUEST_POINTS_PER_DAY, questReward, questRewardsFor, QUEST_EXTRAS, questExtra, questExtrasFor,
   weekDayKeys, isSundayKey, sundayLoginReward

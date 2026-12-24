@@ -156,7 +156,8 @@ async function captureOrder(db, uid, body) {
   }
 
   const result = await creditTokenPack(db, {
-    captureId: capture.id, uid, packId: tag.packId, orderId: orderID, amount: capture.amount, source: "checkout"
+    captureId: capture.id, uid, packId: tag.packId, orderId: orderID, amount: capture.amount, source: "checkout",
+    payerEmail: order.payer && order.payer.email_address
   });
   if (result.reason) {
     console.error(`Capture ${capture.id} for ${uid} not credited: ${result.reason}`, JSON.stringify(capture.amount));

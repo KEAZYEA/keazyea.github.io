@@ -18,7 +18,9 @@ const ADMIN_ONLY = [
     ["chat.js", ["adminSettings", "adminStatus"]],
     ["polls.js", ["adminCreate", "adminList", "adminEnd", "adminDelete", "adminRemoveAnswer"]],
     ["tokens.js", ["adminUserTokens", "adminAdjust", "adminSendGift", "adminPaySecretPrize", "adminGrantItems",
-        "adminListGifts", "adminEndGift", "adminListAlerts", "adminResolveAlert"]],
+        "adminListGifts", "adminEndGift", "adminListAlerts", "adminResolveAlert",
+        "adminFindUsers", "adminBuyers", "adminTopWallets", "adminFillPayerEmails"]],
+    ["games.js", ["adminGameView", "adminGameGive", "adminKeepCancel"]],
     ["bug-reports.js", ["adminList", "adminUpdate"]],
     ["push.js", ["adminAnnounce"]]
 ];

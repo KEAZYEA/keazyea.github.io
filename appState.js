@@ -347,6 +347,9 @@ async function signOutUser() {
     }
     // ☁️ The Keep's progress on your account (so your phone and your computer play the same game)
     async function keepLoad() { return callProgressApi("keepLoad", {}); }
+    // 🎁 the admin's gifts for The Keep, waiting (then: these are in the save)
+    async function keepGifts() { return callProgressApi("keepGifts", {}); }
+    async function keepGiftsAck(ids) { return callProgressApi("keepGiftsAck", { ids }); }
     async function keepSave(save) { return callProgressApi("keepSave", { save }); }
     // 🛡️ a story finished in The Keep: its reward, on your account (once)
     async function keepStoryReward(story) { return callProgressApi("keepStoryReward", { story }); }
@@ -611,6 +614,12 @@ async function signOutUser() {
         await waitForAuthReady();
         if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized.");
         return callTokensApi(action, payload);
+    }
+    // 🎮 admin.html's tools for the three games (api/games.js → api/_admin-games.js; the server refuses anyone else)
+    async function adminGames(action, payload = {}) {
+        await waitForAuthReady();
+        if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized.");
+        return callGamesApi(action, payload);
     }
 
     /* ---------------- Polls (api/polls.js) ----------------
@@ -6144,11 +6153,11 @@ async function maybeRefreshAd(containerId) {
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
         getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, getGamesProfile, warbandCmd, warbandUpgrade, warbandRoad, getMyTokenBalance,
-        listenToMyGiftClaims, claimTokenGift, adminTokens,
+        listenToMyGiftClaims, claimTokenGift, adminTokens, adminGames,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items
         trackProgress, getProgressStatus, claimAchievement, setShownBadges, setProfileLike, openItemChest, trickOrTreat, claimEventGift, buyEventItem, sendSpookyGift, openSpookyGift,
-        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, keepLoad, keepSave, keepStoryReward, keepAch, keepAchStatus, keepBonus, keepBonusStatus, buyHeartItem,
+        getPlayerCard, getPlayerCards, getPublicAvatars, listenToMyCard, haveILikedProfile, getMyPerks, getMyFrost, getMyItemIds, getMyEventState, equipStyle, saveOutfit, equipLook, buyLookSlot, buyItem, buySet, buyXmasPremium, openXmasDoor, useFrostDoubler, removeFrostDoubler, renameLook, convertTokens, sendHeart, collectHearts, getHeartStatus, heartSpin, keepFinds, keepLoad, keepGifts, keepGiftsAck, keepSave, keepStoryReward, keepAch, keepAchStatus, keepBonus, keepBonusStatus, buyHeartItem,
         // profile
         getProfile, setProfile, isVipActive, isNoAdsActive, isBannedNow, shouldShowAds, listenToMyProfile,
         // unique names
