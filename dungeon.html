@@ -847,6 +847,42 @@
         const bare = { ...outfit, wear: { ...(outfit.wear || {}), held: undefined, pet: undefined } };
         heroImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(C.svg(bare, { size: 96, noBg: true }));
     }
+    /* 🎁 the admin's gifts for The Keep (api/_admin-games.js; AppState.keepGifts): each added to your save once —
+       save.gifts keeps the ids it's had (on either device: D.mergeSaves) — then the server's told they're in, so
+       one that comes again (the page closed before it heard) isn't added twice. 🔶 shards to your pouch, things to
+       your 🎒 bag (gear at the rarity given, the rest of it rolled as found), ⭐ XP to your hero; a sheet says so. */
+    async function keepGiftsIn(A) {
+        if (!A || !A.keepGifts || !me.signedIn) return;
+        let r = null;
+        try { r = await A.keepGifts(); } catch (e) { return; }
+        const list = r && Array.isArray(r.gifts) ? r.gifts : [];
+        if (!list.length) return;
+        if (!save.gifts || typeof save.gifts !== "object") save.gifts = {};
+        const fresh = list.filter(g => g && typeof g.gid === "string" && !save.gifts[g.gid]), lines = [];
+        let xp = 0;
+        fresh.forEach(g => {
+            if (g.gold > 0) save.gold = gold() + Math.floor(g.gold);
+            (g.items || []).forEach(x => {
+                if (!x || !D.ITEMS[x.id]) return;
+                const n = Math.max(1, Math.floor(Number(x.n) || 1));
+                if (D.isGear(x.id)) { for (let i = 0; i < n; i++) { const e = fixedGear(x.id, D.GEAR_RARITY[x.r] ? x.r : D.ITEMS[x.id].rarity); gainItem(x.id, 1, e); } }
+                else gainItem(x.id, n);
+            });
+            xp += Math.max(0, Math.floor(Number(g.xp) || 0));
+            save.gifts[g.gid] = g.at || Date.now();
+            lines.push(`<li>${esc(g.text || "A gift")}${g.note ? ` — <i>${esc(g.note)}</i>` : ""}</li>`);
+        });
+        writeSave(save);
+        try { await A.keepGiftsAck(list.map(g => g.gid)); } catch (e) { console.warn("Couldn't tell the server your gifts came:", e.message); }
+        if (!fresh.length) return;
+        hudSet("walletGold", "t", gold().toLocaleString("en-US"));
+        const show = () => openSheet(`<div class="sheet-hero"><span class="big">🎁</span><span><small>From KIH</small><b>${fresh.length === 1 ? "A gift" : fresh.length + " gifts"} for you!</b></span></div><ul class="lines">${lines.join("")}</ul><p class="note">${xp ? "⭐ The XP goes to your hero when you tap below; the rest is" : "It's"} in your 🔶 pouch and 🎒 bag now.</p>`,
+            [{ label: "🎉 Thanks!", main: true, id: "giftOk", go: () => { closeSheet(); if (xp) heroGain(xp); } }]);
+        // (something else on the screen first — picking your class, a story's words: the gift's sheet waits for it)
+        let tries = 0;
+        const when = () => { if ($("sheet").hidden) show(); else if (++tries < 120) setTimeout(when, 1000); else if (xp) heroGain(xp); };
+        when();
+    }
     async function loadMe() {
         for (let i = 0; i < 40 && !window.AppState; i++) await new Promise(r => setTimeout(r, 100));
         try {
@@ -858,6 +894,7 @@
                 const st = await A.getProgressStatus();
                 me.signedIn = true;
                 await cloudMerge(A); // ☁️ your account's progress, merged with this device's
+                await keepGiftsIn(A); // 🎁 and anything the admin's given you here
                 me.items = Array.isArray(st && st.items) ? st.items : [];
                 me.stardust = Math.max(0, Number(st && st.stardust) || 0);
                 if (st && st.outfit) outfit = st.outfit;

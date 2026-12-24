@@ -763,7 +763,7 @@
         const newer = tb > ta ? B : A, older = newer === A ? B : A;
         const out = JSON.parse(JSON.stringify(newer));
         const both = (x, y) => ({ ...plainObj(x), ...plainObj(y) });
-        ["seen", "recipes", "coined"].forEach(k => { const m = both(older[k], newer[k]); if (Object.keys(m).length) out[k] = m; });
+        ["seen", "recipes", "coined", "gifts"].forEach(k => { const m = both(older[k], newer[k]); if (Object.keys(m).length) out[k] = m; }); // (🎁 gifts: the admin's, had on either device)
         const so = plainObj(older.story), sn = plainObj(newer.story);
         out.story = { ...sn, cleared: both(so.cleared, sn.cleared), seen: both(so.seen, sn.seen) };
         if (so.rewarded || sn.rewarded) out.story.rewarded = true; // (🛡️ Story 1's reward: given — on either device)

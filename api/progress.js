@@ -59,6 +59,11 @@
  *   keepBonusStatus {}         -> 🌟 which day / week each was last paid for ({ day, week })
  *   keepStoryReward { story }  -> 🏰 a story's reward on your account (Story 1: 🛡️ the Warden's Crest), once —
  *                                  when your kept progress (keepSaves) shows the story done
+ *   keepGifts {}               -> 🎁 what the admin's given you in The Keep that hasn't reached your save yet
+ *                                 (keepGifts/{uid}.pending: [{ gid, gold, xp, items: [{ id, n, r? }], text }]) — the
+ *                                 page adds each to the save (once: the save keeps the gids it's had), then:
+ *   keepGiftsAck { ids }       -> those have arrived: off the list (so nothing's lost if the page closes in between —
+ *                                 it comes again, and the save's gids keep it from being added twice)
  *   keepFinds { ids }          -> 🏰 The Keep: D.FIND_TOKENS 🪙 for each of its rare-or-better
  *                                 things (D.findPays) you've found — once per thing per account, ever
  *
@@ -104,6 +109,7 @@
  *                            the 🪙 for finds are keepFinds); lv / kills / keepScore: 🏆 for The Keep's board (keepRankFields)
  *   keepFinds/{uid}          { ids: {itemId: at}, count, tokens } — The Keep's things already paid for
  *   keepAch/{uid}            { claimed: {achId: tiers paid}, tiers } — The Keep's achievements already paid
+ *   keepGifts/{uid}          { pending: [gifts], delivered, updatedAt } — the admin's gifts for The Keep (api/_admin-games.js)
  *   keepBonus/{uid}          { day: "YYYY-MM-DD", week: "w<n>" } — the day / week The Keep's big rewards were last paid for
  */
 
@@ -1208,6 +1214,31 @@ async function keepSave(db, uid, body, now) {
   await db.collection("keepSaves").doc(uid).set({ json, t, size: json.length, updatedAt: now, ...keepRankFields(save) });
   return { ok: true, t };
 }
+/* 🎁 the admin's gifts for The Keep (api/_admin-games.js puts them here): sent as they are — only things The Keep
+   has (an id it doesn't know is left out) — and taken off the list once the page says they're in the save */
+async function keepGifts(db, uid) {
+  const s = await db.collection("keepGifts").doc(uid).get();
+  const pending = s.exists && Array.isArray(s.data().pending) ? s.data().pending : [];
+  const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  return { ok: true, gifts: pending.filter(g => g && typeof g.gid === "string").map(g => ({
+    gid: g.gid, at: whole(g.at), gold: whole(g.gold), xp: whole(g.xp), text: typeof g.text === "string" ? g.text : "",
+    note: typeof g.note === "string" ? g.note.slice(0, 200) : "",
+    items: (Array.isArray(g.items) ? g.items : []).filter(x => x && Object.prototype.hasOwnProperty.call(D.ITEMS, x.id))
+      .map(x => ({ id: x.id, n: Math.max(1, Math.min(999, whole(x.n) || 1)), ...(D.isGear(x.id) && Object.prototype.hasOwnProperty.call(D.GEAR_RARITY, x.r) ? { r: x.r } : {}) }))
+  })) };
+}
+async function keepGiftsAck(db, uid, body, now) {
+  const ids = Array.isArray(body.ids) ? body.ids.filter(x => typeof x === "string").slice(0, 50) : [];
+  if (!ids.length) throw new HttpError(400, "Which gifts?");
+  const ref = db.collection("keepGifts").doc(uid);
+  return db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const pending = s.exists && Array.isArray(s.data().pending) ? s.data().pending : [];
+    const left = pending.filter(g => !ids.includes(g.gid)), done = pending.length - left.length;
+    if (done) tx.set(ref, { pending: left, delivered: Math.max(0, Math.floor(Number(s.data().delivered) || 0)) + done, updatedAt: now }, { merge: true });
+    return { ok: true, done };
+  });
+}
 /* 🏰 a story finished in The Keep: its reward is yours — on your account (the one thing from The Keep that
    leaves it: everything else you find or buy there stays there). Once per account. The Keep saves on
    your device, so this checks the progress you've kept on your account (keepSaves) shows it done. */
@@ -1356,6 +1387,8 @@ module.exports = async (req, res) => {
       case "openSpookyGift": result = await openSpookyGift(db, uid, body, now); break;
       case "keepFinds": result = await keepFinds(db, uid, body, now); break;
       case "keepLoad": result = await keepLoad(db, uid); break;
+      case "keepGifts": result = await keepGifts(db, uid); break;
+      case "keepGiftsAck": result = await keepGiftsAck(db, uid, body, now); break;
       case "keepSave": result = await keepSave(db, uid, body, now); break;
       case "keepStoryReward": result = await keepStoryReward(db, uid, body, now); break;
       case "keepAch": result = await keepAch(db, uid, body, now); break;

@@ -781,7 +781,7 @@ body {
         @media (prefers-reduced-motion: reduce) { .ch-item.flash { animation: none; box-shadow: 0 0 0 3px rgba(255, 215, 94, 0.8); } }
         .ch-saved { margin-left: auto; color: var(--kih-text-dim); font-size: 0.78rem; font-weight: 700; }
         /* your looks, above the figure */
-        .ch-looks { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px 4px; scrollbar-width: thin; }
+        .ch-looks { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px 4px; scrollbar-width: thin; scrollbar-color: rgba(255, 107, 214, 0.45) transparent; }
         .ch-look { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 6px 6px; border-radius: 12px; border: 1px solid var(--kih-border);
             background: var(--kih-panel); color: var(--kih-text); font: inherit; cursor: pointer; }
         .ch-look svg { display: block; border-radius: 9px; }
@@ -795,13 +795,37 @@ body {
         .ch-wear-look { background: linear-gradient(90deg, #2ecc71, #27ae60); color: #0d2316; }
         .ch-random { background: #34345e; color: #fff; }
         .ch-wearing { color: #7ddc92; font-weight: 800; font-size: 0.85rem; }
-        .ch-cats { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; margin: 6px -2px 6px; scrollbar-width: thin; }
-        .ch-cat { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; padding: 7px 6px; border-radius: 12px;
-            border: 1px solid var(--kih-border); background: var(--kih-panel); color: var(--kih-text); font: inherit; cursor: pointer; }
-        .ch-cat span { font-size: 1.35rem; line-height: 1; }
-        .ch-cat small { font-size: 0.66rem; font-weight: 800; color: var(--kih-text-dim); }
-        .ch-cat.on { border-color: #ff6bd6; box-shadow: 0 0 0 2px rgba(255, 107, 214, 0.45); }
+        /* 🗂️ the categories: every one in sight, wrapped in rows (2026-12-24 — a strip you scrolled sideways, with the
+           browser's own scroll bar under it, looked out of place); the top of one card with the things box under it */
+        .ch-cats { container-type: inline-size; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 12px 0 0; padding: 8px;
+            border: 1px solid var(--kih-border); border-bottom: none; border-radius: 16px 16px 0 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.18)); }
+        .ch-cat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; padding: 7px 2px 6px; border-radius: 12px;
+            border: 1px solid transparent; background: rgba(255, 255, 255, 0.04); color: var(--kih-text); font: inherit; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+        .ch-cat:hover { background: rgba(255, 255, 255, 0.09); }
+        .ch-cat:active { transform: scale(0.95); }
+        .ch-cat:focus-visible { outline: 2px solid #ff6bd6; outline-offset: 1px; }
+        .ch-cat span { display: grid; place-items: center; height: 30px; font-size: 1.3rem; line-height: 1; }
+        .ch-cat small { max-width: 100%; font-size: 0.66rem; font-weight: 800; color: var(--kih-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ch-cat.on { border-color: #ff6bd6; background: linear-gradient(180deg, rgba(255, 107, 214, 0.28), rgba(255, 107, 214, 0.1)); box-shadow: 0 0 0 1px rgba(255, 107, 214, 0.35), 0 4px 12px rgba(255, 107, 214, 0.18); }
+        .ch-cat.on small { color: #fff; }
         .ch-cat.worn small { color: #ffd75e; }
+        .ch-cat.worn.on small { color: #ffe9a8; }
+        /* a narrow card (a phone, or the page's column): 7 across still (two even rows), a long name said short (data-short) */
+        @container (max-width: 600px) {
+            .ch-cat small[data-short] { font-size: 0; }
+            .ch-cat small[data-short]::after { content: attr(data-short); font-size: 0.66rem; }
+        }
+        @media (max-width: 480px) {
+            .ch-cats { gap: 4px; padding: 6px; }
+            .ch-cat { padding: 6px 0 5px; border-radius: 10px; }
+            .ch-cat span { height: 24px; font-size: 1.1rem; }
+            .ch-cat span svg { width: 24px; height: 24px; }
+            .ch-cat small, .ch-cat small[data-short]::after { font-size: 0.58rem; }
+        }
+        /* a very narrow card (a 360 px phone): the names a touch smaller, so "Glasses" and "Bottom" still fit whole */
+        @container (max-width: 330px) {
+            .ch-cat small, .ch-cat small[data-short]::after { font-size: 0.54rem; letter-spacing: -0.01em; }
+        }
         .ch-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
         .ch-opt { padding: 3px; border-radius: 12px; border: 2px solid transparent; background: var(--kih-panel); cursor: pointer; line-height: 0; }
         .ch-opt.on { border-color: #ff6bd6; }
@@ -809,8 +833,16 @@ body {
         .ch-sw { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25); }
         .ch-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
         /* 🧺 the things, in a box you scroll (sizeWardrobeBox: it fits under your character) */
-        .ch-box { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 10px; border-radius: 16px;
-            border: 1px solid var(--kih-border); background: rgba(0, 0, 0, 0.18); scrollbar-width: thin; }
+        .ch-box { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 10px 10px; border-radius: 0 0 16px 16px;
+            border: 1px solid var(--kih-border); border-top: 1px solid rgba(255, 107, 214, 0.35); background: rgba(0, 0, 0, 0.18);
+            scrollbar-width: thin; scrollbar-color: rgba(255, 107, 214, 0.55) transparent; } /* (a slim pink bar, not the browser's grey one) */
+        /* more below: the bottom edge fades (wardrobeFades) — the top has the category's name, kept there */
+        .ch-box.more-below { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent); }
+        /* the category's name and what you have of it, kept at the top while you scroll */
+        .ch-box-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 -10px 10px; padding: 9px 12px 8px;
+            background: rgba(22, 22, 44, 0.94); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+        .ch-box-head b { font-size: 0.92rem; font-weight: 900; }
+        .ch-box-head small { color: var(--kih-text-dim); font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
         .ch-box:focus { outline: none; }
         .ch-box .ach-hint:last-child { margin-bottom: 0; }
         .ch-stage > svg { width: auto; height: min(228px, 30vh); } /* (the character only — not the pictures in the 👁 note) */
@@ -4257,6 +4289,7 @@ window.closeLegalModal = closeLegalModal;
         const charOutfit = () => charDraft || (progressStatus && charLooks()[charLookIndex()]) || CC.cleanOutfit({}, []);
         const CH_BODY = [["body", "Body", "part"], ["skin", "Skin", "color"]];
         const CH_BODY_NAMES = { guy: "Guy", girl: "Girl" };
+        const CH_SHORT = { bg: "Scene" }; // (a category's name on a phone's narrow tab)
         // where something you don't have comes from
         function charWhere(id) {
             const it = CC.thingOf(id);
@@ -4270,7 +4303,7 @@ window.closeLegalModal = closeLegalModal;
             return charPreviewing().length ? { base: o.base, wear: { ...o.wear, ...charPreview } } : o;
         }
         function charBodyHtml(o) {
-            return CH_BODY.map(([k, label, kind]) => `<div class="st-title">${label}</div><div class="ch-opts ${kind}">${CC.BASE[k].map((v, i) => {
+            return `<div class="ch-box-head"><b>🧑 Body</b><small>guy or girl, and skin</small></div>` + CH_BODY.map(([k, label, kind]) => `<div class="st-title">${label}</div><div class="ch-opts ${kind}">${CC.BASE[k].map((v, i) => {
                 const val = kind === "color" ? i : v;
                 const inner = kind === "color" ? `<span class="ch-sw" style="background:${v}"></span>` : CC.svg({ base: { ...o.base, [k]: v }, wear: o.wear }, { size: 56, bust: true });
                 const name = k === "body" ? `<small class="ch-opt-name">${CH_BODY_NAMES[v]}</small>` : "";
@@ -4300,8 +4333,9 @@ window.closeLegalModal = closeLegalModal;
                             : `<span class="ch-earn">${it.heartSpin ? "🎡 Heart Spin" : it.cal ? `🎄 ${it.prem ? "⭐ Calendar" : "Calendar"}` : `🔒 ${it.event ? "Event only" : "Achievement"}`}</span>`}<span class="st-info" data-thing="${id}" aria-label="What is this?">i</span></div>`;
             };
             const none = CC.OPTIONAL.includes(slot) ? `<button type="button" class="ch-item${!cur ? " on" : ""}" data-ch-wear="${slot}" data-ch-id=""><span class="ch-item-ico">🚫</span><small>Nothing</small></button>` : "";
-            if (!mine.length && !locked.length) return `<p class="ach-hint">No ${s.name.toLowerCase()} things yet.</p>`;
-            return `<div class="ch-items">${none}${mine.map(id => card(id, true)).join("")}${locked.map(id => card(id, false)).join("")}</div>`
+            const head = `<div class="ch-box-head"><b>${s.icon} ${escText(s.name)}</b><small>${mine.length} yours${locked.length ? ` · ${locked.length} to collect` : ""}</small></div>`;
+            if (!mine.length && !locked.length) return `${head}<p class="ach-hint">No ${s.name.toLowerCase()} things yet.</p>`;
+            return `${head}<div class="ch-items">${none}${mine.map(id => card(id, true)).join("")}${locked.map(id => card(id, false)).join("")}</div>`
                 + (!mine.length ? `<p class="ach-hint" style="margin-top:10px;">You don't have any ${s.name.toLowerCase()} things yet — tap 👁 Preview to try one on.</p>` : "")
                 + (locked.length ? `<p class="ach-hint" style="margin-top:10px;">👁 Try on as many as you like — one in each slot, all at once. Nothing's saved.</p>` : "");
         }
@@ -4314,7 +4348,7 @@ window.closeLegalModal = closeLegalModal;
             const drops = Object.values(o.wear).filter(id => !CC.isStarter(id)).length;
             const cats = [["body", "🧑", "Body"], ...CC.SLOTS.map(s => [s.id, s.icon, s.name])].map(([id, ic, nm]) => {
                 const w = id !== "body" && o.wear[id] && !CC.isStarter(o.wear[id]) ? o.wear[id] : null;
-                return `<button type="button" class="ch-cat${charCat === id ? " on" : ""}${w ? " worn" : ""}" data-ch-cat="${id}"><span>${w ? CC.thumb(w, 30) : ic}</span><small>${nm}</small></button>`;
+                return `<button type="button" class="ch-cat${charCat === id ? " on" : ""}${w ? " worn" : ""}" data-ch-cat="${id}" aria-label="${escText(nm)}"><span>${w ? CC.thumb(w, 30) : ic}</span><small${CH_SHORT[id] ? ` data-short="${CH_SHORT[id]}"` : ""}>${nm}</small></button>`;
             }).join("");
             const scroll = body.querySelector(".ch-cats") ? body.querySelector(".ch-cats").scrollLeft : 0;
             // where you'd scrolled to in the things box (kept while you tap things in the same category)
@@ -4345,12 +4379,14 @@ window.closeLegalModal = closeLegalModal;
             body.querySelector(".ch-cats").scrollLeft = scroll;
             sizeWardrobeBox();
             body.querySelector(".ch-panel").scrollTop = boxScroll;
+            wardrobeFades();
             // from the Store: you, wearing it, at the top (the thing lights up
             // below for a few seconds — putting it on redraws this)
             if (charFocus && !charFocusSeen && body.querySelector(".ch-item.flash")) {
                 charFocusSeen = true;
                 const box = body.querySelector(".ch-panel"), flash = body.querySelector(".ch-item.flash");
-                box.scrollTop = Math.max(0, flash.offsetTop - box.offsetTop - 12);
+                const head = box.querySelector(".ch-box-head"); // (under the category's name, which stays at the top)
+                box.scrollTop = Math.max(0, flash.offsetTop - box.offsetTop - 12 - (head ? head.offsetHeight : 0));
                 setTimeout(() => alignWardrobe(), 250);
                 setTimeout(() => { charFocus = null; }, 3000);
             }
@@ -4366,7 +4402,15 @@ window.closeLegalModal = closeLegalModal;
             const above = box.getBoundingClientRect().top - stage.getBoundingClientRect().top; // the character + categories
             const fits = Math.min(view.bottom, window.innerHeight) - Math.max(view.top, 0) - 8 - above - 12;
             box.style.maxHeight = Math.max(180, Math.round(fits)) + "px";
+            wardrobeFades();
         }
+        // the box's bottom edge fades while there's more below (so it's plain there's more to scroll)
+        function wardrobeFades() {
+            const box = document.querySelector("#pfCharBody .ch-panel");
+            if (!box) return;
+            box.classList.toggle("more-below", box.scrollTop + box.clientHeight < box.scrollHeight - 4);
+        }
+        document.addEventListener("scroll", (e) => { if (e.target && e.target.classList && e.target.classList.contains("ch-panel")) wardrobeFades(); }, true);
         // the page scrolled so your character's at the top, the box under it
         function alignWardrobe() {
             const stage = document.querySelector("#pfCharBody .ch-stage");

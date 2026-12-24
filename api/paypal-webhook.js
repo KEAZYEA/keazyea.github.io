@@ -23,7 +23,7 @@
 
 const {
   getFirebaseAdmin, getPayPalAccessToken, PAYPAL_API, paypalJson, planKeyFromPlanId, TOKENS_PER_PAYMENT,
-  parsePackCustomId, creditTokenPack, notifyPackCredited, getPack, ADMIN_UID
+  parsePackCustomId, creditTokenPack, notifyPackCredited, getPack, ADMIN_UID, payerEmailOf
 } = require("./_lib");
 const { FieldValue } = require("firebase-admin/firestore");
 
@@ -504,7 +504,8 @@ module.exports = async (req, res) => {
             updatedAt: now
           }, { merge: true });
         }
-        tx.set(processedRef, { uid, planKey, tokensGranted, processedAt: now });
+        const payerEmail = payerEmailOf(sub.subscriber && sub.subscriber.email_address); // (📧 so the admin can find them by it)
+        tx.set(processedRef, { uid, planKey, tokensGranted, processedAt: now, ...(payerEmail ? { payerEmail } : {}) });
         return { duplicate: false, expiresAt: baseTime + ONE_MONTH_MS };
       });
 
