@@ -2685,8 +2685,10 @@ if (user && user.uid === winnerData.winnerUid) {
                 o.asking = true;
                 AppState.getSecretOdds(g.id).then(r => {
                     if (!r) return;
-                    const changed = o.mine !== r.mine || JSON.stringify(o.extra) !== JSON.stringify(r.itemExtra);
-                    Object.assign(o, { mine: r.mine || 0, extra: r.itemExtra, key });
+                    const others = Array.isArray(r.others) ? r.others.map(Number) : null;
+                    const changed = o.mine !== r.mine || JSON.stringify(o.extra) !== JSON.stringify(r.itemExtra) || JSON.stringify(o.others) !== JSON.stringify(others) || o.dataKey !== r.key;
+                    // 🎯 others: everyone else's balls in your draw (numbers only) — for the real chance; dataKey: what they're of
+                    Object.assign(o, { mine: r.mine || 0, extra: r.itemExtra, key, others, dataKey: r.key, group: r.group });
                     if (changed && !stakeSaving.has(g.id)) renderSecretGiveawayList(latestSecretGiveaways);
                 }).catch(e => console.warn("Couldn't load the odds:", e.message)).finally(() => { o.asking = false; o.at = Date.now(); });
             }
@@ -3073,9 +3075,23 @@ if (user && user.uid === winnerData.winnerUid) {
                 }
                 return Math.min(1, 1 - miss);
             }
-            const fmtChance = (p) => (p >= 1 ? "100%" : p < 0.01 ? "<1%" : Math.round(p * 100) + "%");
+            // 🎯 Your real chance of one of the places: from everyone else's balls
+            // (the server's, items and ×2 Doublers in — secretOdds others) and your
+            // live ones, the same sums and draw as the winners are picked with
+            // (ProgressCore.secretWinChance). Only while those balls are of the
+            // giveaway as it is now (dataKey) and of your draw; till then, winChance.
+            function exactOthers(g, platform) {
+                const o = secretOdds[g.id];
+                const group = AppState.isEveryoneSecretGiveaway(g) ? "all" : platform;
+                if (!o || !Array.isArray(o.others) || o.dataKey !== oddsKeyOf(g) || o.group !== group || !window.ProgressCore || !ProgressCore.secretWinChance) return null;
+                return o.others;
+            }
+            function exactChance(others, mine, slots) {
+                return { p: ProgressCore.secretWinChance([mine, ...others], 0, slots), total: mine + others.reduce((a, b) => a + b, 0) };
+            }
+            const fmtChance = (p, exact) => (p >= 1 ? "100%" : p <= 0 ? "0%" : exact ? (p < 0.001 ? "<0.1%" : (Math.round(p * 1000) / 10) + "%") : p < 0.01 ? "<1%" : Math.round(p * 100) + "%");
             const chanceText = (lead, mine, total, fromItems) => `${lead}: <b>${balls(mine)}</b> of ${balls(total)} balls${fromItems >= 0.5 ? ` <small class="share-items">🎒 +${balls(fromItems)} from your items</small>` : ""}`;
-            const chancePct = (p) => `≈${fmtChance(p)}`;
+            const chancePct = (p, exact) => exact ? fmtChance(p, true) : `≈${fmtChance(p)}`;
 
             // Where balls sit in the globe: a honeycomb inside the circle, bottom
             // rows first (middle outwards), so they pile up from the bottom.
@@ -3100,15 +3116,17 @@ if (user && user.uid === winnerData.winnerUid) {
                 const players = Math.max(st.players, 1);
                 // you: 1 + tokens + items; everyone: 1 each + the tokens in + all items
                 const mine = myWeight(staked, g.id);
-                const total = Math.max(st.players + potWithItems(g, platform, staked), mine, 1);
+                const othersList = exactOthers(g, platform);
+                const exact = othersList ? exactChance(othersList, mine, st.slots) : null;
+                const total = exact ? Math.max(exact.total, 1) : Math.max(st.players + potWithItems(g, platform, staked), mine, 1);
                 // One ball per chance; a very full globe shows the same mix of
                 // gold and purple in MAX_BALLS balls (the meter has the numbers).
                 const scale = Math.min(1, MAX_BALLS / total);
                 const myBalls = mine > 0 ? Math.max(1, Math.round(mine * scale)) : 0;
                 const otherBalls = Math.max(0, Math.round(total * scale) - myBalls);
                 const prev = machineShown[g.id];
-                const p = winChance(mine, total, players, st.slots);
-                machineShown[g.id] = { mine: myBalls, others: otherBalls, share: p, scale, total, chances: mine, players, slots: st.slots };
+                const p = exact ? exact.p : winChance(mine, total, players, st.slots);
+                machineShown[g.id] = { mine: myBalls, others: otherBalls, share: p, scale, total, chances: mine, players, slots: st.slots, othersList, exact: !!exact };
                 const fromItems = mine - 1 - staked;
                 const n = myBalls + otherBalls;
                 const size = n <= 20 ? 18 : n <= 45 ? 14 : 11;
@@ -3142,7 +3160,7 @@ if (user && user.uid === winnerData.winnerUid) {
                         <div class="globe-hand"></div>
                     </div>
                     <div class="share-meter">
-                        <div class="share-top"><em class="share-pct">${chancePct(p)}</em><span class="share-label"><span class="now">chance to win</span><span class="if">would be your chance</span></span></div>
+                        <div class="share-top"><em class="share-pct">${chancePct(p, !!exact)}</em><span class="share-label"><span class="now">chance to win</span><span class="if">would be your chance</span></span></div>
                         <div class="share-bar"><div class="share-fill" data-to="${pct(p)}" style="width:${prev ? pct(prev.share) : 0}%"></div></div>
                         <span class="share-text">${chanceText("Your chances", mine, total, fromItems)}</span>
                     </div>`;
@@ -3287,12 +3305,13 @@ if (user && user.uid === winnerData.winnerUid) {
                 if (!meter || !meter.classList.contains("share-meter")) return;
                 const draftTokens = draft === null ? info.staked : draft;
                 const chances = myWeight(draftTokens, giveawayId);
-                const total = Math.max(1, shown.total - shown.chances + chances);
-                const p = winChance(chances, total, shown.players, shown.slots);
+                const ex = shown.othersList ? exactChance(shown.othersList, chances, shown.slots) : null;
+                const total = ex ? Math.max(1, ex.total) : Math.max(1, shown.total - shown.chances + chances);
+                const p = ex ? ex.p : winChance(chances, total, shown.players, shown.slots);
                 meter.classList.toggle("preview", delta !== 0);
                 meter.querySelector(".share-fill").style.width = Math.round(p * 1000) / 10 + "%";
                 meter.querySelector(".share-text").innerHTML = chanceText(delta !== 0 ? "Would be" : "Your chances", chances, total, chances - 1 - draftTokens);
-                meter.querySelector(".share-pct").textContent = chancePct(p);
+                meter.querySelector(".share-pct").textContent = chancePct(p, !!ex);
             }
             // "+1" / "−1" floating up off an element.
             function floatText(el, text, cls) {

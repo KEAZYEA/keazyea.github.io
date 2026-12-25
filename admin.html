@@ -273,6 +273,21 @@
         .find-row .fr-main { flex: 1; min-width: 0; }
         .find-row .fr-main small { display: block; color: #aab; font-size: 0.78rem; overflow-wrap: anywhere; }
         .find-row .fr-side { text-align: right; font-size: 0.85rem; white-space: nowrap; }
+        /* 🎱 a Secret Giveaway's entries: balls in their parts */
+        .sg-pool { margin: 0 0 8px; padding: 8px 10px; border: 1px solid #34345e; border-radius: 10px; background: #1d1d36; font-size: 0.9rem; }
+        .sg-row { padding: 7px 0; border-bottom: 1px solid #2a2a4a; font-size: 0.9rem; }
+        .sg-row.won { background: rgba(255, 215, 94, 0.06); }
+        .sg-pct { margin-left: 6px; font-weight: 800; color: #ffd75e; }
+        .sg-share { margin-left: 4px; font-weight: 700; color: #c9cdea; }
+        .sg-balls { margin: 3px 0 2px; line-height: 1.7; }
+        .sg-part { display: inline-block; padding: 0 6px; border-radius: 6px; background: #26264a; font-size: 0.82rem; white-space: nowrap; }
+        .sg-part.sg-items { background: rgba(76, 175, 80, 0.18); }
+        .sg-part.sg-dbl { background: rgba(100, 181, 246, 0.2); }
+        .sg-itemlist { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+        .sg-item { font-size: 0.78rem; padding: 1px 6px; border-radius: 6px; background: #22223e; }
+        .sg-item em { font-style: normal; color: #9aa0c0; }
+        .sg-note { margin: 0 0 8px; font-size: 0.82rem; }
+        .sg-draw { padding: 6px 8px; margin: 4px 0; border-left: 3px solid #ffd75e; background: #1d1d36; font-size: 0.88rem; }
         .find-tag { display: inline-block; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: #3a3a6a; margin-left: 4px; vertical-align: 1px; }
         .find-tag.warn { background: #6a4a1a; }
         .acct-games { margin-top: 12px; padding: 10px; border: 1px solid #2e6e4a; border-radius: 10px; background: rgba(46, 125, 50, 0.08); }
@@ -1834,7 +1849,7 @@
                         <div style="padding:4px 14px 14px;">
                             ${statusHtml}
                             <div id="secretWinnerPick_${g.id}" style="display:none; margin-top:10px; padding:14px; border:1px solid #4169e1; border-radius:8px;"></div>
-                            <div id="secretEntries_${g.id}" style="display:none; margin-top:10px; padding:14px; border:1px solid #2a2a4a; border-radius:8px; max-height:320px; overflow-y:auto;"></div>
+                            <div id="secretEntries_${g.id}" style="display:none; margin-top:10px; padding:14px; border:1px solid #2a2a4a; border-radius:8px; max-height:560px; overflow-y:auto;"></div>
                             <div style="margin-top:10px;">${actionsHtml}</div>
                         </div>
                     </details>`;
@@ -1905,7 +1920,7 @@
                         ${result.picks.map((p, i) => { const z = prizes[i]; return `<div class="${z.place ? "tier-card place-" + Math.min(z.place, 4) : ""}" style="margin:0 0 10px; padding:10px 12px; border:1px solid ${z.place ? "rgba(var(--pl), 0.7)" : "#34345e"}; border-radius:10px; background:${z.place ? "" : "#20203a"};">
                             ${z.place ? `<p class="tier-place" style="margin:0 0 4px; font-weight:800;">${window.KIHPrize.placeLabel(z.place)}</p>` : ""}
                             <p style="margin:0 0 2px;"><strong>#${i + 1} ${escapeHtml(p.winner.name)}</strong> (${p.platform === "ios" ? "🍎 iOS" : "🤖 Android"})</p>
-                            <p class="promo-sub" style="margin:0 0 8px;">Staked ${p.winner.tokens || 0} 🪙 — chance ${p.winnerWeight} in ${p.totalWeight} (${Math.round((p.winnerWeight / p.totalWeight) * 1000) / 10}%)</p>
+                            <p class="promo-sub" style="margin:0 0 8px;">🎱 ${ballsFmt(p.winnerWeight)} of ${ballsFmt(p.totalWeight)} balls (${pctFmt(p.winnerWeight / p.totalWeight * 100)})${(() => { const q = (result.pool || []).find(x => x.uid === p.winner.uid); return q ? ` = ${ballParts(q.b, true)}` : ""; })()}</p>
                             ${z.place && z.prize ? `<div style="margin:0 0 8px;">${window.KIHPrize.render(z.prize, { compact: true })}</div>` : ""}
                             ${z.place && z.tokens ? `<p class="promo-sub" style="margin:0 0 8px;">🪙 ${z.tokens} tokens go into their wallet automatically.</p>` : ""}
                             ${z.needsCode ? `<label style="display:block; margin-bottom:6px; font-size:0.9rem;">Prize code(s) for ${escapeHtml(p.winner.name)}${z.tokens ? " (for the rest of the prize)" : ""}:</label>
@@ -1938,10 +1953,11 @@
                 const btn = document.getElementById("confirmSecretWinners_" + giveawayId);
                 if (btn) btn.disabled = true;
                 const failed = [];
+                let sent = 0;
                 for (let i = 0; i < result.picks.length; i++) {
                     const p = result.picks[i];
                     if (btn) btn.textContent = `Sending ${i + 1} of ${result.picks.length}…`;
-                    try { await AppState.finalizeSecretGiveawayPrize(giveawayId, p.winner.uid, p.winner.name, p.platform, codesFor[i]); }
+                    try { await AppState.finalizeSecretGiveawayPrize(giveawayId, p.winner.uid, p.winner.name, p.platform, codesFor[i]); sent++; }
                     catch (e) {
                         failed.push(`${p.winner.name}: ${e.message}`);
                         // ranked: places go in order, so stop rather than let the next person take this place
@@ -1949,12 +1965,58 @@
                     }
                 }
                 delete pendingPicks[giveawayId];
+                // 📸 the draw as it was (everyone's balls in parts), for the entries list later
+                if (sent) {
+                    try { await AppState.saveSecretDraw(giveawayId, result); }
+                    catch (e) { failed.push(`(The draw's 🎱 balls weren't kept: ${e.message})`); }
+                }
                 await refreshSecretGiveawaysList();
                 if (failed.length) showInfoModal("Some didn't send", failed.join("\n") + "\n\nAnyone listed as a winner is saved. Use ✉️ Resend next to a winner to try again.");
                 else showInfoModal("Sent", `${result.picks.length === 1 ? "The winner has" : "All " + result.picks.length + " winners have"} their prize.`);
             };
 
-            // Everyone entered, with their device and stake — biggest stakes first.
+            // 🎱 Everyone entered, most balls first: each entry's balls in their parts
+            // (tokens put in, + items' % on them, + a ×2 Doubler, + items' extra
+            // chances, + the free ball), its share of its draw's balls, the tokens
+            // items paid back (so what it really cost) and the items doing it; a
+            // total for each draw; and the draws as they were when winners were sent.
+            const ballsFmt = (n) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString("en-US");
+            const pctFmt = (n) => (Math.round((Number(n) || 0) * 10) / 10).toLocaleString("en-US") + "%";
+            const POOL_NAME = { ios: "🍎 iOS", android: "🤖 Android", all: "🌍 Everyone" };
+            function ballParts(b, tokensAllowed) {
+                if (!tokensAllowed) return `<span class="sg-part">1 chance each (no tokens on this giveaway)</span>`;
+                return [`<span class="sg-part">🪙 ${ballsFmt(b.tokens)} put in</span>`,
+                    b.itemBalls > 0 ? `<span class="sg-part sg-items">+ ${ballsFmt(b.itemBalls)} items (+${ballsFmt(b.itemPct)}%)</span>` : "",
+                    b.doubler ? `<span class="sg-part sg-dbl">+ ${ballsFmt(b.doublerBalls)} ✖️2 Doubler</span>` : "",
+                    b.extra > 0 ? `<span class="sg-part sg-items">+ ${ballsFmt(b.extra)} item chance${b.extra === 1 ? "" : "s"}</span>` : "",
+                    `<span class="sg-part">+ 1 free</span>`].filter(Boolean).join(" ");
+            }
+            function secretOddsHtml(v) {
+                if (!v.rows.length) return "<p class='promo-sub'>No entries yet.</p>";
+                const ios = v.rows.filter(r => r.platform === "ios").length;
+                const pools = Object.keys(v.pools).sort((a, b) => ["all", "ios", "android"].indexOf(a) - ["all", "ios", "android"].indexOf(b)).map(k => {
+                    const p = v.pools[k];
+                    return `<div class="sg-pool" data-pool="${k}"><strong>${POOL_NAME[k]}</strong> — ${p.entries} entr${p.entries === 1 ? "y" : "ies"} · ${p.places ? `🏆 ${p.places} place${p.places === 1 ? "" : "s"} · ` : ""}<strong>🎱 ${ballsFmt(p.balls)} balls</strong>
+                        <div class="promo-sub">🪙 ${ballsFmt(p.tokens)} put in · + ${ballsFmt(p.itemBalls)} from items · + ${ballsFmt(p.doublerBalls)} from ✖️2 Doublers (<strong data-doublers>${p.doublers}</strong> used) · + ${ballsFmt(p.extra)} item chances · + ${p.entries} free${p.back ? ` · 🎅 ${ballsFmt(p.back)} 🪙 paid back by items` : ""}</div></div>`;
+                }).join("");
+                const rows = v.rows.map(r => `<div class="sg-row${r.won ? " won" : ""}" data-uid="${escapeHtml(r.uid)}">
+                        <div class="sg-row-top">${r.won ? `<span title="Won">${r.won.place ? window.KIHPrize.placeMedal(r.won.place) : "🏆"}</span> ` : ""}${r.platform === "ios" ? "🍎" : "🤖"} <strong>${escapeHtml(r.name)}</strong>
+                            ${r.places ? `<span class="sg-pct" data-win>🎯 ${pctFmt(r.win)}</span><span class="promo-sub"> to win ${r.places === 1 ? "the place" : `one of the ${r.places} places`} ·</span>` : ""}
+                            <span class="sg-share" data-pct>${pctFmt(r.pct)}</span><span class="promo-sub"> of ${POOL_NAME[r.group]}'s balls</span></div>
+                        <div class="sg-balls"><strong data-balls>🎱 ${ballsFmt(r.b.total)}</strong> = ${ballParts(r.b, v.tokensAllowed)}</div>
+                        <div class="promo-sub" data-paid>💸 Really cost ${ballsFmt(r.paid)} 🪙${r.back ? ` (${ballsFmt(r.b.tokens)} put in − ${ballsFmt(r.back)} paid back by items)` : ""}${r.enteredAt ? " · entered " + new Date(r.enteredAt).toLocaleString() : ""}</div>
+                        ${r.items.length ? `<div class="sg-itemlist">${r.items.map(it => `<span class="sg-item" title="${escapeHtml(it.perks.join(" · "))}">${it.icon} ${escapeHtml(it.name)} <em>${escapeHtml(it.perks.join(" · "))}</em></span>`).join("")}</div>` : ""}
+                    </div>`).join("");
+                const draws = v.draws.length ? `<div class="sg-draws"><p style="margin:10px 0 4px;"><strong>📸 At the draw</strong> <span class="promo-sub">(kept when the winners were sent)</span></p>` + v.draws.map(d => `<div class="sg-draw">
+                        <div class="promo-sub">${new Date(d.at).toLocaleString()} · ${POOL_NAME[d.group] || escapeHtml(String(d.group))} · ${d.entryCount} in the draw · 🎱 ${ballsFmt((d.pool || []).reduce((s, p) => s + (p.balls || 0), 0))} balls</div>
+                        ${(d.picks || []).map((p, i) => `<div>#${i + 1} <strong>${escapeHtml(p.name)}</strong> — 🎱 ${ballsFmt(p.balls)} of ${ballsFmt(p.of)} (${pctFmt(p.of ? p.balls / p.of * 100 : 0)})${(() => { const q = (d.pool || []).find(x => x.uid === p.uid); return q ? ` <span class="promo-sub">= 🪙 ${ballsFmt(q.tokens)}${q.itemBalls ? " + " + ballsFmt(q.itemBalls) + " items" : ""}${q.doubler ? " + " + ballsFmt(q.doublerBalls) + " ✖️2 Doubler" : ""}${q.extra ? " + " + ballsFmt(q.extra) + " item chances" : ""} + 1 free</span>` : ""; })()}</div>`).join("")}
+                    </div>`).join("") + `</div>` : "";
+                const note = v.rows.some(r => r.won) && !v.draws.length
+                    ? `<p class="promo-sub sg-note">ⓘ Worked out from everyone's items and Doublers now — this draw was before draws were kept, so if someone has got or lost an item since, their balls then were a little different.</p>`
+                    : v.rows.some(r => r.won) ? `<p class="promo-sub sg-note">ⓘ The list is worked out from items now; 📸 At the draw is what they were then.</p>` : "";
+                const how = Object.values(v.pools).some(p => p.places > 0) ? `<p class="promo-sub sg-note">🎯 = the chance to win at least one of the places — winners are drawn one at a time and can't come up twice, so with several places it's more than their share of the balls. The same figure each player sees on their card.</p>` : "";
+                return `<p class="promo-sub" style="margin:0 0 8px;"><strong>${v.rows.length}</strong> entries — 🍎 ${ios} iOS · 🤖 ${v.rows.length - ios} Android</p>${pools}${how}${note}${rows}${draws}`;
+            }
             window.handleViewSecretEntries = async function (giveawayId) {
                 const box = document.getElementById("secretEntries_" + giveawayId);
                 if (!box) return;
@@ -1962,14 +2024,7 @@
                 box.innerHTML = "<p class='promo-sub'>Loading...</p>";
                 box.style.display = "block";
                 try {
-                    const entries = await AppState.getSecretGiveawayEntries(giveawayId);
-                    if (!entries.length) { box.innerHTML = "<p class='promo-sub'>No entries yet.</p>"; return; }
-                    entries.sort((a, b) => (b.tokens || 0) - (a.tokens || 0) || (a.enteredAt || 0) - (b.enteredAt || 0));
-                    const ios = entries.filter(e => e.platform === "ios").length;
-                    box.innerHTML = `<p class="promo-sub" style="margin:0 0 8px;"><strong>${entries.length}</strong> entries — 🍎 ${ios} iOS · 🤖 ${entries.length - ios} Android</p>` +
-                        entries.map(e => `<div style="padding:4px 0; border-bottom:1px solid #2a2a4a; font-size:0.9rem;">
-                            ${e.platform === "ios" ? "🍎" : "🤖"} ${escapeHtml(e.name || "?")}
-                            <span class="promo-sub">· 🪙 ${e.tokens || 0}${e.enteredAt ? " · " + new Date(e.enteredAt).toLocaleString() : ""}</span></div>`).join("");
+                    box.innerHTML = secretOddsHtml(await AppState.getSecretGiveawayOdds(giveawayId));
                 } catch (e) {
                     box.innerHTML = `<p class="promo-sub">Couldn't load entries: ${escapeHtml(e.message)}</p>`;
                 }

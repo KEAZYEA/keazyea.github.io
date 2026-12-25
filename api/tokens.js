@@ -1428,7 +1428,12 @@ async function maxStake(db, body) {
    The cards add them in, so the balls and the % match the real draw.
    Worked out again once entries or stakes have changed (itemExtraKey), at
    most every few seconds, and every 10 minutes anyway (items change). Also
-   returns your own item part (mine), so the page can swap in its live figure. */
+   returns your own item part (mine), so the page can swap in its live figure.
+   🎯 And everyone else's balls in your draw (others: numbers only, biggest
+   first — no names, no uids), so the page works out your real chance of one
+   of its places (ProgressCore.secretWinChance), the same as the draw: each
+   entry's balls (1 + tokens × items × Doubler + item chances) are kept by uid
+   in private/odds (server-only; the rules let no one read it). */
 const oddsKey = (gd) => `${gd.entryCount || 0}|${gd.iosTokensStaked || 0}|${gd.androidTokensStaked || 0}|${gd.frostCount || 0}`;
 const round2 = (n) => Math.round(n * 100) / 100;
 async function secretOdds(db, uid, body, now) {
@@ -1439,7 +1444,18 @@ async function secretOdds(db, uid, body, now) {
   const gd = g.data();
   const key = oddsKey(gd);
   const none = { ios: 0, android: 0, all: 0 };
-  if (gd.tokensAllowed === false) return { ok: true, itemExtra: none, key, mine: 0 }; // one equal chance each
+  const oddsRef = gRef.collection("private").doc("odds");
+  // your draw: your entry's device, or the one you'd enter on (body.platform)
+  const groupFor = (platform) => isEveryone(gd) ? "all" : platform === "android" ? "android" : "ios";
+  const othersIn = (balls, group) => Object.entries((balls || {})[group] || {}).filter(([u]) => u !== uid).map(([, b]) => b).sort((a, b) => b - a);
+  if (gd.tokensAllowed === false) {
+    // one equal chance each: everyone else is 1 ball
+    const entries = await gRef.collection("entries").get();
+    const mineE = entries.docs.find(d => d.id === uid);
+    const group = groupFor(mineE ? mineE.data().platform : body.platform);
+    const others = entries.docs.filter(d => d.id !== uid && groupFor(d.data().platform) === group).map(() => 1);
+    return { ok: true, itemExtra: none, key, mine: 0, others, group };
+  }
   // ✖️2 a ×2 Doubler's extra tokens count here too (they're on top of 1 + tokens)
   const extraOf = (e, perks, frost) => {
     const t = Math.max(0, Math.floor(Number(e.tokens) || 0));
@@ -1448,15 +1464,20 @@ async function secretOdds(db, uid, body, now) {
   const at = gd.itemExtraAt || 0;
   const stale = !gd.itemExtra || (gd.itemExtraKey !== key && now - at > 4000) || now - at > 600000;
   if (!stale) {
-    const [e, inv] = await Promise.all([gRef.collection("entries").doc(uid).get(), db.collection("inventories").doc(uid).get()]);
-    const mine = e.exists ? round2(extraOf(e.data(), inv.exists ? inv.data().perks || {} : {}, frostOn(inv.exists ? inv.data() : {}, body.giveawayId))) : 0;
-    return { ok: true, itemExtra: gd.itemExtra, key: gd.itemExtraKey, mine };
+    const [e, inv, odds] = await Promise.all([gRef.collection("entries").doc(uid).get(), db.collection("inventories").doc(uid).get(), oddsRef.get()]);
+    if (odds.exists && odds.data().key === gd.itemExtraKey) {
+      const mine = e.exists ? round2(extraOf(e.data(), inv.exists ? inv.data().perks || {} : {}, frostOn(inv.exists ? inv.data() : {}, body.giveawayId))) : 0;
+      const group = groupFor(e.exists ? e.data().platform : body.platform);
+      return { ok: true, itemExtra: gd.itemExtra, key: gd.itemExtraKey, mine, others: othersIn(odds.data().balls, group), group };
+    }
+    // (no balls kept for this yet: worked out below)
   }
   const entries = await gRef.collection("entries").get();
   const invs = await Promise.all(entries.docs.map(d => db.collection("inventories").doc(d.id).get()));
   const sum = { ...none };
   const rows = [];
-  let mine = 0;
+  let mine = 0, myPlatform = body.platform;
+  const balls = { ios: {}, android: {}, all: {} };
   entries.docs.forEach((d, i) => {
     const e = d.data();
     const invData = invs[i].exists ? invs[i].data() : {};
@@ -1466,14 +1487,16 @@ async function secretOdds(db, uid, body, now) {
     const group = isEveryone(gd) ? "all" : e.platform === "android" ? "android" : "ios";
     sum[group] += extra;
     rows.push({ platform: e.platform, bid: bidOf(e.tokens, perks, frost) });
-    if (d.id === uid) mine = extra;
+    balls[group][d.id] = round2(P.secretWeight(Math.max(0, Math.floor(Number(e.tokens) || 0)), perks, frost));
+    if (d.id === uid) { mine = extra; myPlatform = e.platform; }
   });
   const itemExtra = { ios: round2(sum.ios), android: round2(sum.android), all: round2(sum.all) };
   // Items change without any stake changing, so the top bid (which counts
   // them) is brought up to date here too.
   const scores = scoreFigures(rows);
-  await gRef.update({ itemExtra, itemExtraKey: key, itemExtraAt: now, ...scores });
-  return { ok: true, itemExtra, key, mine: round2(mine), ...scores };
+  await Promise.all([gRef.update({ itemExtra, itemExtraKey: key, itemExtraAt: now, ...scores }), oddsRef.set({ key, at: now, balls })]);
+  const group = groupFor(myPlatform);
+  return { ok: true, itemExtra, key, mine: round2(mine), ...scores, others: othersIn(balls, group), group };
 }
 
 /* ---------------- Today's puzzle (Games) ----------------
