@@ -6493,6 +6493,9 @@ window.closeInboxItemModal = closeInboxItemModal;
         let questBalanceHoldUntil = 0;
         let hudHoldUntil = 0;       // the header balance waits for flying coins to land
         let questBalance = 0;
+        // 🪙 whose balance that is, and whether it's known yet — till it is, "…", never a made-up 0
+        // (2026-12-25: on a weak connection it showed 0 till a refresh)
+        let questBalanceUid = null, questBalanceKnown = false, questRetryTimer = null;
         let unsubQuestWallet = null;
         let unsubQuestProgress = null;
         let questListenerGeneration = 0;
@@ -6532,25 +6535,33 @@ window.closeInboxItemModal = closeInboxItemModal;
             questLogins = {};
             questReady = [];
             questProgressLoaded = false;
-            questBalance = 0;
+            // the same person again (a retry, the day rolling over): their 🪙 stays up while it's listened to again
+            const uidNow = AppState.getCurrentUser() ? AppState.getCurrentUser().uid : null;
+            if (uidNow !== questBalanceUid) { questBalance = 0; questBalanceKnown = false; questBalanceUid = uidNow; }
             questLoadFailed = false;
             questResetHandled = false;
+            clearTimeout(questRetryTimer);
             renderQuests();
             if (!AppState.getCurrentUser()) return;
+            // 🪙 live first — it doesn't need today's quests, so a quest list that won't load never leaves it at 0
+            unsubQuestWallet = AppState.listenToMyWallet((wallet) => {
+                questBalance = wallet.balance || 0;
+                questBalanceKnown = true;
+                renderQuests();
+            });
             try {
                 questToday = await AppState.getTodaysQuests();
             } catch (e) {
+                if (generation !== questListenerGeneration) return;
                 questToday = null;
                 questLoadFailed = true;
                 renderQuests();
+                // try again by itself: in 20 s, and as soon as the connection is back (window "online", below)
+                questRetryTimer = setTimeout(() => { if (generation === questListenerGeneration && questLoadFailed) startQuestListeners(); }, 20000);
                 return;
             }
             // A newer call (sign-out, day rollover) superseded this one mid-await.
             if (generation !== questListenerGeneration) return;
-            unsubQuestWallet = AppState.listenToMyWallet((wallet) => {
-                questBalance = wallet.balance || 0;
-                renderQuests();
-            });
             unsubQuestProgress = AppState.listenToMyQuestProgress(questToday.dayKey, ({ today, logins, ready }) => {
                 // Only announce rewards that become ready AFTER the first
                 // snapshot — otherwise every page load would re-announce them.
@@ -6635,8 +6646,8 @@ window.closeInboxItemModal = closeInboxItemModal;
             const signedIn = !!AppState.getCurrentUser();
             document.getElementById("questsSignedOut").style.display = signedIn ? "none" : "block";
             document.getElementById("questsSignedIn").style.display = signedIn ? "block" : "none";
-            setQuestBalance(questBalance);
-            renderHud(questBalance, signedIn);
+            setQuestBalance(questBalanceKnown ? questBalance : null);
+            renderHud(questBalanceKnown ? questBalance : null, signedIn);
             renderHomeToday();
             renderHomeGreet();
 
@@ -7003,7 +7014,7 @@ window.closeInboxItemModal = closeInboxItemModal;
                     renderQuests();
                     // The wallet waits until Collect: the coins fly in, then it counts up.
                     const rect = await openChest(chestPop, chestAmount);
-                    if (typeof result.balance === "number") questBalance = result.balance;
+                    if (typeof result.balance === "number") { questBalance = result.balance; questBalanceKnown = true; }
                     flyQuestCoins(rect, result.claimed);
                     showQuestToast((ids.length === 1 && !result.itemBonus ? `🎁 Chest opened: +${result.claimed} 🪙!` : `🎁 +${chestAmount} from the chest — +${result.claimed} 🪙 in all!`) + stardustNote(result) + itemBonusNote(result));
                     await showLoginChestItems(result.chests); // …and Sunday's 🧰: a thing to wear
@@ -7017,7 +7028,7 @@ window.closeInboxItemModal = closeInboxItemModal;
                     if (questToday && day === questToday.dayKey) questProgress[questId] = "claimed";
                     if (questId === "login" && questLogins[day]) questLogins[day] = { ...questLogins[day], status: "claimed" };
                 });
-                if (typeof result.balance === "number") questBalance = result.balance;
+                if (typeof result.balance === "number") { questBalance = result.balance; questBalanceKnown = true; }
                 if (result.claimed > 0) flyQuestCoins(fromRect, result.claimed);
                 if (result.claimed > 0) showQuestToast((openingChest && ids.length === 1
                     ? `🎁 Chest opened: +${result.claimed} 🪙!`
@@ -7093,6 +7104,7 @@ window.closeInboxItemModal = closeInboxItemModal;
         function renderHud(balance, signedIn) {
             ["hudPage", "hudHome"].forEach(id => { const h = document.getElementById(id); if (h) h.style.display = signedIn ? "inline-flex" : "none"; });
             document.querySelectorAll(".hud-amt").forEach(el => {
+                if (balance === null) { el.dataset.value = ""; el.textContent = "…"; return; } // (not known yet)
                 const from = Number(el.dataset.value);
                 el.dataset.value = String(balance);
                 if (!Number.isFinite(from) || from === balance) { el.textContent = String(balance); return; }
@@ -7139,6 +7151,7 @@ window.closeInboxItemModal = closeInboxItemModal;
         function setQuestBalance(n) {
             const el = document.getElementById("questTokenBalance");
             if (!el) return;
+            if (n === null) { el.dataset.value = ""; el.textContent = "…"; return; } // (not known yet)
             const from = Number(el.dataset.value);
             el.dataset.value = String(n);
             if (!Number.isFinite(from) || from === n) { el.textContent = String(n); return; }
@@ -7362,6 +7375,14 @@ window.closeInboxItemModal = closeInboxItemModal;
             // generation check inside startQuestListeners keeps only the newest.
             AppState.waitForAuthReady().then(startQuestListeners);
             AppState.onAuthChange(() => startQuestListeners());
+            // 📡 the connection's back, or you're back on the tab: what didn't load, loaded again (no refresh needed)
+            const loadAgain = () => {
+                if (!AppState.getCurrentUser()) return;
+                if (questLoadFailed) startQuestListeners();
+                if (!progressStatus) { walletAt = 0; refreshWallet(); }
+            };
+            window.addEventListener("online", loadAgain);
+            document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadAgain(); });
             // 🔑 the profile page: a sign-in button while you're signed out
             const showProfileSignIn = () => { const el = document.getElementById("pfSignIn"); if (el) el.hidden = !!AppState.getCurrentUser(); };
             AppState.onAuthChange(showProfileSignIn); AppState.waitForAuthReady().then(showProfileSignIn).catch(() => { }); // (not before: no flash for the signed in)

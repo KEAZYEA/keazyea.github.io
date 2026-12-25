@@ -531,14 +531,33 @@ async function signOutUser() {
         return today;
     }
 
+    // 📡 A doc of yours, live — never a made-up 0 (2026-12-25: "sometimes it shows 0 tokens 0 stardust, when I refresh it
+    // comes back"): on a weak connection Firestore first answers from what this device has saved, and with nothing saved
+    // that's "no such doc" — not known yet, so it waits for the server (includeMetadataChanges: the server's answer
+    // comes even when it's the same); and when the listener fails (sign-in not back yet after the phone wakes, the
+    // connection gone), the last numbers stay and it listens again — in 3 s, then longer, up to a minute.
+    function listenToMyDoc(path, onData, what) {
+        let unsub = null, stopped = false, timer = null, wait = 3000;
+        const start = () => {
+            if (stopped) return;
+            unsub = onSnapshot(doc(db, ...path), { includeMetadataChanges: true }, (snap) => {
+                if (!snap.exists() && snap.metadata.fromCache) return; // nothing saved here yet: not "nothing"
+                wait = 3000;
+                onData(snap.exists() ? snap.data() : null);
+            }, (err) => {
+                console.warn(what + " listener failed — trying again:", err.message);
+                try { if (unsub) unsub(); } catch (e) { }
+                unsub = null;
+                if (!stopped) { timer = setTimeout(start, wait); wait = Math.min(60000, wait * 2); }
+            });
+        };
+        start();
+        return () => { stopped = true; clearTimeout(timer); try { if (unsub) unsub(); } catch (e) { } unsub = null; };
+    }
+
     function listenToMyWallet(callback) {
         if (!currentUser) { callback({ balance: 0 }); return () => {}; }
-        return onSnapshot(doc(db, "tokenWallets", currentUser.uid), (snap) => {
-            callback(snap.exists() ? snap.data() : { balance: 0 });
-        }, (err) => {
-            console.warn("Wallet listener failed:", err.message);
-            callback({ balance: 0 });
-        });
+        return listenToMyDoc(["tokenWallets", currentUser.uid], (d) => callback(d || { balance: 0 }), "Wallet");
     }
 
     // Live quest progress, from any device:
@@ -702,11 +721,11 @@ async function signOutUser() {
     // ✨ 💗 🧰 as they change: your inventory (yours to read), live — { stardust, hearts, freeDraws }
     function listenToMyInventory(callback) {
         if (!currentUser) return () => { };
-        return onSnapshot(doc(db, "inventories", currentUser.uid), (snap) => {
-            const d = snap.exists() ? snap.data() : {};
+        return listenToMyDoc(["inventories", currentUser.uid], (data) => {
+            const d = data || {};
             const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
             callback({ stardust: n(d.stardust), hearts: n(d.hearts), freeDraws: n(d.freeDraws) });
-        }, (err) => console.warn("Inventory listener failed:", err.message));
+        }, "Inventory");
     }
 
     // { polls: [{ id, kind, question, options, ended, expiresAt, counts|null, answers|null, total|null,
