@@ -5585,6 +5585,9 @@ async function sendAdminMessage(uid, title, body) {
         if (!pool.length) throw new Error(`No remaining ${group === "all" ? "" : group + " "}entries to pick from.`);
         const weightOf = await secretWeightFn(giveawaySnap.data(), pool, giveawayId);
         const entryCount = pool.length;
+        // everyone in this draw with their balls in parts (saved with the winners — saveSecretDraw)
+        const parts = weightOf.parts || ((e) => ({ tokens: Math.max(0, Math.floor(Number(e.tokens) || 0)), itemBalls: 0, doubler: false, doublerBalls: 0, extra: 0, total: 1 }));
+        const poolParts = pool.map(e => ({ uid: e.uid, name: e.name, platform: e.platform, b: parts(e) }));
         const picks = [];
         while (picks.length < count && pool.length) {
             const totalWeight = pool.reduce((sum, e) => sum + weightOf(e), 0);
@@ -5597,7 +5600,7 @@ async function sendAdminMessage(uid, title, body) {
             picks.push({ winner, platform: winner.platform, totalWeight, winnerWeight: weightOf(winner) });
             pool = pool.filter(e => e.uid !== winner.uid);
         }
-        return { giveawayId, group, entryCount, wanted: count, wonBefore, picks };
+        return { giveawayId, group, entryCount, wanted: count, wonBefore, picks, pool: poolParts };
     }
 
     // An entry's chances in a draw: 1, + its staked tokens, + the Secret
@@ -5618,14 +5621,63 @@ async function sendAdminMessage(uid, title, body) {
                 invs[uid] = {};
             }
         }));
-        return (e) => {
+        const PCs = typeof window !== "undefined" ? window.ProgressCore : null;
+        const frostOf = (e) => { const inv = invs[e.uid] || {}; return !!(giveawayId && inv.frostOn && Object.prototype.hasOwnProperty.call(inv.frostOn, giveawayId) && inv.frostOn[giveawayId]); };
+        const weightOf = (e) => {
             const inv = invs[e.uid] || {};
-            const frost = !!(giveawayId && inv.frostOn && Object.prototype.hasOwnProperty.call(inv.frostOn, giveawayId) && inv.frostOn[giveawayId]);
-            const PC = typeof window !== "undefined" ? window.ProgressCore : null;
+            const frost = frostOf(e);
+            const PC = PCs;
             if (PC && PC.secretWeight) return PC.secretWeight(e.tokens, inv.perks || {}, frost);
             const p = inv.perks || {};
             return 1 + Math.max(0, Math.floor(Number(e.tokens) || 0)) * (1 + Math.max(0, Number(p.stakeMult) || 0) / 100) * (frost ? 2 : 1) + Math.max(0, Math.floor(Number(p.secretChance) || 0));
         };
+        // the same balls in their parts (kept with the draw — saveSecretDraw)
+        weightOf.parts = (e) => PCs && PCs.secretBreakdown ? PCs.secretBreakdown(e.tokens, (invs[e.uid] || {}).perks || {}, frostOf(e)) : { tokens: Math.max(0, Math.floor(Number(e.tokens) || 0)), itemBalls: 0, doubler: frostOf(e), doublerBalls: 0, extra: 0, total: weightOf(e) };
+        return weightOf;
+    }
+
+    // 🎱 Admin: every entry's balls in their parts — the tokens put in, what
+    // items add to them (Lucky Beads…, stakeMult %), what a ×2 Doubler adds,
+    // items' extra chances (Four-Leaf Clover…), the free ball — its share of
+    // its draw's balls, and the tokens items paid back (🎅 tokenBack), so
+    // what it really cost. Read from the inventories now (the draw reads them
+    // the same way, at the draw); the draws saved when winners were sent
+    // (private/secret.draws) say what they were then.
+    async function getSecretGiveawayOdds(giveawayId) {
+        await waitForAuthReady();
+        if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized.");
+        const PC = window.ProgressCore;
+        const [gSnap, entries, secretSnap] = await Promise.all([
+            getDoc(doc(db, "secretGiveaways", giveawayId)),
+            getSecretGiveawayEntries(giveawayId),
+            getDoc(doc(db, "secretGiveaways", giveawayId, "private", "secret")).catch(() => null)
+        ]);
+        if (!gSnap.exists()) throw new Error("Giveaway not found.");
+        const invs = {};
+        await Promise.all([...new Set(entries.map(e => e.uid || e.id).filter(Boolean))].map(async (uid) => {
+            try { const s = await getDoc(doc(db, "inventories", uid)); invs[uid] = s.exists() ? s.data() : {}; } catch (e) { invs[uid] = {}; }
+        }));
+        const v = PC.secretOdds(gSnap.data(), entries, invs, giveawayId);
+        const draws = secretSnap && secretSnap.exists() && Array.isArray(secretSnap.data().draws) ? secretSnap.data().draws : [];
+        return { giveawayId, ...v, draws };
+    }
+
+    // 🎱 What a draw was, kept when its winners are sent (admin only — the
+    // giveaway's private/secret doc): who was in it with their balls in parts,
+    // and who came up with what share. Items can change after a draw, so this
+    // is how it's known afterwards.
+    async function saveSecretDraw(giveawayId, result) {
+        await waitForAuthReady();
+        if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized.");
+        const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+        const record = {
+            at: Date.now(), group: result.group, entryCount: result.entryCount,
+            pool: (result.pool || []).slice(0, 200).map(p => ({ uid: p.uid, name: String(p.name || "?").slice(0, 40), tokens: p.b.tokens, itemBalls: r2(p.b.itemBalls),
+                doubler: !!p.b.doubler, doublerBalls: r2(p.b.doublerBalls), extra: p.b.extra, balls: r2(p.b.total) })),
+            picks: (result.picks || []).map(p => ({ uid: p.winner.uid, name: String(p.winner.name || "?").slice(0, 40), balls: r2(p.winnerWeight), of: r2(p.totalWeight) }))
+        };
+        await setDoc(doc(db, "secretGiveaways", giveawayId, "private", "secret"), { draws: arrayUnion(record) }, { merge: true });
+        return record;
     }
 
     // Uniform in [0, 1). Uses the browser's cryptographic source rather than
@@ -6175,7 +6227,7 @@ async function maybeRefreshAd(containerId) {
         // secret giveaways (admin-created, optionally password-gated, multi-winner)
         createSecretGiveaway, getSecretGiveawayPrizeInfo, getWeeklyPrize, setWeeklyPrize, uploadPrizeImage, deleteSecretGiveaway, listenToSecretGiveaways, getSecretGiveaway,
         getSecretGiveawayPassword, hasEnteredSecretGiveaway, getMySecretGiveawayEntry, switchSecretGiveawayPlatform,
-        leaveSecretGiveaway, enterSecretGiveaway, getSecretGiveawayEntries, getPublicSecretGiveawayEntries,
+        leaveSecretGiveaway, enterSecretGiveaway, getSecretGiveawayEntries, getPublicSecretGiveawayEntries, getSecretGiveawayOdds, saveSecretDraw,
         secretGiveawayEligibilityText, isEveryoneSecretGiveaway, secretGiveawaySlotsFor, secretDrawGroup, secretWinnerGroup, secretPlaceForSlot, secretPlaceText,
         pickSecretGiveawayWinner, pickSecretGiveawayWinners, finalizeSecretGiveawayPrize, getSecretGiveawayPrize, getSecretGiveawayRewardDescription,
         // promo codes

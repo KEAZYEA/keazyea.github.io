@@ -891,6 +891,105 @@
         const t = Math.max(0, Math.floor(Number(tokens) || 0));
         return 1 + t * (1 + Math.max(0, Number(p.stakeMult) || 0) / 100) * (frost === true ? XMAS.doubler : 1) + Math.max(0, Math.floor(Number(p.secretChance) || 0));
     }
+    // The same balls, in their parts (admin's entries list): the free ball, the
+    // tokens put in, what items add to those tokens (stakeMult %), what a ×2
+    // Doubler adds on top, and items' extra chances — they add up to secretWeight.
+    function secretBreakdown(tokens, perks, frost) {
+        const p = perks || {};
+        const t = Math.max(0, Math.floor(Number(tokens) || 0));
+        const pct = Math.max(0, Number(p.stakeMult) || 0);
+        const withItems = t * (1 + pct / 100);
+        const doubler = frost === true;
+        const extra = Math.max(0, Math.floor(Number(p.secretChance) || 0));
+        return { free: 1, tokens: t, itemPct: pct, itemBalls: withItems - t, doubler, doublerBalls: doubler ? withItems * (XMAS.doubler - 1) : 0, extra,
+            total: secretWeight(t, p, frost) };
+    }
+    // 🎯 The chance that entry `i` (of `weights`, its balls) wins at least one of
+    // `places`, drawn one at a time with no repeats (as the draw does) — exact,
+    // not an estimate: a draw like this is the same as each entry's turn coming
+    // at a random time, sooner the more balls it has (exponential, rate = its
+    // balls), so P(i is in the first `places`) = ∫₀^∞ e^(−s) · P(fewer than
+    // `places` others came before i) ds, s = wᵢ·t: the others' counts added up
+    // one by one; the integral by adaptive Simpson on log-spaced pieces (every
+    // size of entry, a ball to thousands, has its own) to ~1e-12.
+    function secretWinChance(weights, i, places) {
+        const w = (weights || []).map(v => Math.max(0, Number(v) || 0));
+        const wi = w[i] || 0, k = Math.max(0, Math.floor(Number(places) || 0));
+        if (!(wi > 0) || k < 1) return 0;
+        const others = w.filter((v, j) => j !== i && v > 0).map(v => v / wi);
+        if (others.length < k) return 1;
+        const q = new Array(k);
+        // e^(−s) × P(at most k − 1 of the others came before i, by s)
+        const f = (s) => {
+            q.fill(0); q[0] = 1;
+            for (const r of others) {
+                const stay = Math.exp(-r * s), p = 1 - stay; // p: this one came before i
+                for (let c = k - 1; c > 0; c--) q[c] = q[c] * stay + q[c - 1] * p;
+                q[0] *= stay;
+            }
+            let sum = 0;
+            for (let c = 0; c < k; c++) sum += q[c];
+            return Math.exp(-s) * sum;
+        };
+        const simpson = (a, b, fa, fm, fb) => (b - a) / 6 * (fa + 4 * fm + fb);
+        const adapt = (a, b, fa, fm, fb, whole, eps, depth) => {
+            const m = (a + b) / 2, flm = f((a + m) / 2), frm = f((m + b) / 2);
+            const left = simpson(a, m, fa, flm, fm), right = simpson(m, b, fm, frm, fb);
+            if (depth <= 0 || Math.abs(left + right - whole) <= 15 * eps) return left + right + (left + right - whole) / 15;
+            return adapt(a, m, fa, flm, fm, left, eps / 2, depth - 1) + adapt(m, b, fm, frm, fb, right, eps / 2, depth - 1);
+        };
+        // pieces: 0, then 1e-9 … 100 in steps of ×√10 (past 100, e^(−s) < 4e-44)
+        const cuts = [0];
+        for (let e = -9; e <= 2; e += 0.5) cuts.push(Math.pow(10, e));
+        let sum = 0;
+        for (let c = 0; c + 1 < cuts.length; c++) {
+            const a = cuts[c], b = cuts[c + 1], fa = f(a), fb = f(b), fm = f((a + b) / 2);
+            sum += adapt(a, b, fa, fm, fb, simpson(a, b, fa, fm, fb), 1e-13, 30);
+        }
+        return Math.min(1, Math.max(0, sum));
+    }
+    // 🎱 Admin's entries list for a Secret Giveaway: every entry's balls in parts
+    // (secretBreakdown, from its owner's inventory — perks, frostOn, tokenBackGot,
+    // items), its share of its draw's balls, the tokens items paid back and so what
+    // it really cost, the items doing it, whether it won; and each draw's totals.
+    // giveaway: the doc; entries: [{uid, name, platform, tokens, enteredAt}];
+    // invs: { uid: inventory }. The same sums the draw makes (appState secretWeightFn).
+    const SECRET_PERKS = ["stakeMult", "secretChance", "tokenBack"];
+    function secretOdds(giveaway, entries, invs, giveawayId) {
+        const g = giveaway || {};
+        const everyone = (g.allWinnerCount || 0) > 0;
+        const tokensAllowed = g.tokensAllowed !== false;
+        const winners = Array.isArray(g.winners) ? g.winners : [];
+        const rows = (entries || []).map(e => {
+            const uid = e.uid || e.id, inv = (invs || {})[uid] || {};
+            const frost = !!(inv.frostOn && Object.prototype.hasOwnProperty.call(inv.frostOn, giveawayId) && inv.frostOn[giveawayId]);
+            const t = Math.max(0, Math.floor(Number(e.tokens) || 0));
+            const b = tokensAllowed ? secretBreakdown(t, inv.perks || {}, frost)
+                : { free: 1, tokens: t, itemPct: 0, itemBalls: 0, doubler: false, doublerBalls: 0, extra: 0, total: 1 };
+            const back = Math.min(t, Math.max(0, Math.floor(Number((inv.tokenBackGot || {})[giveawayId]) || 0)));
+            const items = Object.keys(inv.items || {}).map(id => ITEM_BY_ID[id]).filter(it => it && (it.perks || []).some(q => SECRET_PERKS.includes(q.kind)))
+                .map(it => ({ id: it.id, name: it.name, icon: it.icon || "", perks: it.perks.filter(q => SECRET_PERKS.includes(q.kind)).map(perkText) }));
+            const won = winners.find(w => w.uid === uid);
+            return { uid, name: e.name || "?", platform: e.platform, enteredAt: e.enteredAt || 0, group: everyone ? "all" : e.platform === "android" ? "android" : "ios",
+                b, back, paid: t - back, items, won: won ? { place: won.place || 0, pool: won.pool || won.platform } : null };
+        });
+        const pools = {};
+        rows.forEach(r => {
+            const p = pools[r.group] || (pools[r.group] = { entries: 0, balls: 0, tokens: 0, itemBalls: 0, doublerBalls: 0, extra: 0, doublers: 0, back: 0 });
+            p.entries++; p.balls += r.b.total; p.tokens += r.b.tokens; p.itemBalls += r.b.itemBalls; p.doublerBalls += r.b.doublerBalls; p.extra += r.b.extra;
+            p.doublers += r.b.doubler ? 1 : 0; p.back += r.back;
+        });
+        rows.forEach(r => { const p = pools[r.group]; r.pct = p.balls > 0 ? r.b.total / p.balls * 100 : 0; });
+        // 🎯 how many places each draw has, and each entry's chance of one of them
+        const placesOf = (group) => Math.max(0, Math.floor(Number(group === "all" ? g.allWinnerCount : group === "android" ? g.androidWinnerCount : g.iosWinnerCount) || 0));
+        Object.keys(pools).forEach(k => {
+            const p = pools[k], inPool = rows.filter(r => r.group === k), ws = inPool.map(r => r.b.total);
+            p.places = placesOf(k);
+            inPool.forEach((r, j) => { r.places = p.places; r.win = p.places > 0 ? secretWinChance(ws, j, p.places) * 100 : 0; });
+        });
+        rows.sort((a, z) => z.b.total - a.b.total || z.b.tokens - a.b.tokens || a.enteredAt - z.enteredAt);
+        return { everyone, tokensAllowed, doubler: XMAS.doubler, pools, rows };
+    }
     const badgeLimit = (perks) => MAX_BADGES + Math.min(3, Math.max(0, Math.floor(Number((perks || {}).badgeSlots) || 0)));
     // Every perk an owned set adds up to, as lines of text (for the pages).
     const perkLines = (perks) => PERK_KINDS.filter(k => (perks || {})[k] > 0).map(k => ({ kind: k, value: perks[k], text: PERK_TEXT[k](perks[k]) }));
@@ -928,6 +1027,6 @@
         CUSTOM_EMOJI, isCustomEmoji, emojiHtml, emojify,
         HEARTS, heartsPerDay, perkStardust, heartChance, HEART_SPIN, HEART_SPIN_FALLBACK, heartPrice, HEART_SHOP, HEART_SPIN_ONLY, rollHeartSpin,
         EVENTS, TRICKS, eventThings, eventAvatars, activeEvent, eventPrice, knock, SPOOKY_REWARDS, rollSpooky, pickMissingTreat,
-        perksOf, gamePerkBonus, runPerks, questBonus, secretWeight, badgeLimit, badgeHtml, styleClass, withBorder
+        perksOf, gamePerkBonus, runPerks, questBonus, secretWeight, secretBreakdown, secretOdds, secretWinChance, badgeLimit, badgeHtml, styleClass, withBorder
     };
 });
