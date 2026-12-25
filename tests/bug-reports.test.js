@@ -251,7 +251,8 @@ describe("the browser side (appState.js)", () => {
     test("✨ 💗 🧰 live: your own inventory document, listened to — stardust, hearts, freeDraws", () => {
         const f = fn("listenToMyInventory");
         assert.match(f, /if \(!currentUser\) return \(\) => \{ \};/);
-        assert.match(f, /onSnapshot\(doc\(db, "inventories", currentUser\.uid\)/);
+        // (through listenToMyDoc: never a made-up 0 on a weak connection — tests/live-doc.test.js)
+        assert.match(f, /listenToMyDoc\(\["inventories", currentUser\.uid\]/);
         assert.match(f, /callback\(\{ stardust: n\(d\.stardust\), hearts: n\(d\.hearts\), freeDraws: n\(d\.freeDraws\) \}\)/);
         assert.match(src, /submitBugReport, myBugReports, adminBugReports, uploadBugReplyImages, listenToMyInventory,/, "both on AppState");
     });
