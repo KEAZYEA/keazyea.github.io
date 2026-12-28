@@ -386,8 +386,8 @@ describe("in the app", () => {
     });
     test("shown on profiles (Home and Social) and on the Games leaderboard", () => {
         assert.match(index, /id="viewProfileCharHome"/);
-        assert.match(index, /CC\.svg\(card\.outfit \|\| CC\.cleanOutfit\(\{\}, \[\]\), \{ size: 150/, "everyone: the starter look until they dress up");
-        assert.match(read("social.html"), /CharacterCore\.svg\(card\.outfit \|\| CharacterCore\.cleanOutfit\(\{\}, \[\]\), \{ size: 150/);
+        assert.match(index, /CC\.svg\(CC\.wornOf\(card\), \{ size: 150/, "everyone: the look their ✓ tile shows (the starter look until they dress up)");
+        assert.match(read("social.html"), /CharacterCore\.svg\(CharacterCore\.wornOf\(card\), \{ size: 150/);
         assert.match(read("games.html"), /CharacterCore\.svg\(r\.outfit \|\| CharacterCore\.cleanOutfit\(\{\}, \[\]\), \{ size: 48 \}\)/, "full body on the leaderboard");
         assert.match(index, /function applyTopbarChar\(card\)/, "your character top-left");
         assert.match(read("api/games.js"), /looks\.outfit = card\.exists && card\.data\(\)\.outfit/);
@@ -711,7 +711,7 @@ describe("in the app: hearts, named looks, friends' name effects, popups", () =>
         // tapping picks it (big on your card), nothing saved yet
         assert.match(index, /data-pf-look="\$\{i\}"/);
         assert.match(index, /pfLook = Number\(t\.dataset\.pfLook\);\s*renderProfileHero\(null\);/);
-        assert.match(index, /const out = !st \? null : shownLook === \(st\.equipped \|\| 0\) \? charWorn\(\) : charLooks\(\)\[shownLook\];/);
+        assert.match(index, /const out = mine \? mine\.looks\[shownLook\] \|\| CC\.cleanOutfit\(\{\}, \[\]\) : null;/);
         // a picked look counts as an unsaved change; opening the page starts from the one you wear
         assert.match(index, /return pfLookPending\(\) \|\| Object\.keys\(current\)\.some/);
         assert.match(index, /async function loadProfileIntoPage\(\) \{\s*pfLook = null;/);
@@ -1094,7 +1094,7 @@ describe("⚡ Social stays quick: players' characters as pictures", () => {
         assert.match(social, /data-char-uid="\$\{escapeHtml\(uid\)\}" data-k="[^"]*">\$\{CharacterCore\.pic\(o, \{ size: 64 \}\)\}<\/span>`;/);
         assert.match(social, /if \(o && el\.dataset\.k !== k\) \{ el\.innerHTML = CharacterCore\.pic\(o, \{ size: 64 \}\); el\.dataset\.k = k; \}/);
         assert.doesNotMatch(social, /CharacterCore\.svg\([^)]*\{ size: 64 \}\)/, "no list draws the character into the page");
-        assert.match(social, /av\.innerHTML = CharacterCore\.svg\(card\.outfit \|\| CharacterCore\.cleanOutfit\(\{\}, \[\]\), \{ size: 150, title: "Their character", animate: true \}\);/, "an opened profile: live and animated");
+        assert.match(social, /av\.innerHTML = CharacterCore\.svg\(CharacterCore\.wornOf\(card\), \{ size: 150, title: "Their character", animate: true \}\);/, "an opened profile: live and animated");
         assert.match(social, /\.kc-av svg, \.kc-av img \{ display: block; width: 100%; height: 100%; \}/);
     });
     test("the popup lock watches the popups, not every change on the page", () => {
