@@ -3745,10 +3745,22 @@
             el.style.height = "auto";
             el.style.height = Math.min(el.scrollHeight, 140) + "px";
         }
-        // These two behave like a chat box, so Enter sends and Shift+Enter
-        // makes a new line. The long description fields in the compose
-        // modals deliberately keep the normal Enter-is-a-newline behaviour —
-        // they're prose, not messages.
+        // ⏎ One rule for every box you write in — a post, a comment, a reply,
+        // World Chat, a DM — on a phone and a computer: Enter is a new line;
+        // the Send button sends (and on a keyboard Ctrl+Enter / ⌘+Enter, too).
+        // (2026-12-28, the user: "every enter … for replies, normal post is a
+        // newline" — a comment's reply used to go on Enter.)
+        function sendOnCtrlEnter(el, send) {
+            el.addEventListener("keydown", (e) => {
+                if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+                // While an IME is open (Chinese/Japanese/Korean and friends)
+                // Enter confirms the candidate word — sending on that would
+                // fire off a half-typed message.
+                if (e.isComposing || e.keyCode === 229) return;
+                e.preventDefault();
+                send();
+            });
+        }
         [
             { id: "formationCommentTextInput", send: () => submitFormationComment() },
             { id: "tierListCommentTextInput", send: () => submitTierListComment() },
@@ -3757,17 +3769,7 @@
             const el = document.getElementById(id);
             if (!el) return;
             el.addEventListener("input", () => autoGrowCommentTextarea(el));
-            el.addEventListener("keydown", (e) => {
-                if (e.key !== "Enter" || e.shiftKey) return;
-                // While an IME is open (Chinese/Japanese/Korean and friends)
-                // Enter confirms the candidate word — sending on that would
-                // fire off a half-typed message.
-                if (e.isComposing || e.keyCode === 229) return;
-                // Without this the newline is inserted before the send runs,
-                // so a failed/empty send would leave a blank line behind.
-                e.preventDefault();
-                send();
-            });
+            sendOnCtrlEnter(el, send);
             // Also run once immediately — otherwise the box sits at
             // whatever height the browser guessed for rows="1" (see the
             // .comment-textarea CSS comment) until the very first
@@ -8525,13 +8527,7 @@ window.removeClanIconPreview = function () {
             input.style.height = Math.min(input.scrollHeight + 2, 120) + "px";
         }
         document.getElementById("wcInput").addEventListener("input", (e) => { autosizeWorldInput(); paintWorldCompose(); keepDraftText("world:" + worldFilter, e.target.value); });
-        document.getElementById("wcInput").addEventListener("keydown", (e) => {
-            // Enter sends on a keyboard; on phones it's a new line (tap Send)
-            if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !window.matchMedia("(pointer: coarse)").matches) {
-                e.preventDefault();
-                sendWorldChat();
-            }
-        });
+        sendOnCtrlEnter(document.getElementById("wcInput"), () => sendWorldChat()); // ⏎ a new line; Send (or Ctrl+Enter) sends
         window.sendWorldChat = async function () {
             const input = document.getElementById("wcInput");
             const text = input.value.trim();
@@ -9781,9 +9777,7 @@ function dmPendingAction(kind, id) {
             if (h > (el._oneLine || 0) + 2) { el.style.height = h + "px"; el.dataset.grown = "1"; }
             else { el.style.height = ""; delete el.dataset.grown; }
         }
-        dmInputEl.addEventListener("keydown", (e) => {
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); window.sendDmFromInput(); }
-        });
+        sendOnCtrlEnter(dmInputEl, () => window.sendDmFromInput()); // ⏎ a new line; Send (or Ctrl+Enter) sends
         dmInputEl.addEventListener("input", fitDmInput);
         let dmDraftTimer = null;
         dmInputEl.addEventListener("input", () => {
