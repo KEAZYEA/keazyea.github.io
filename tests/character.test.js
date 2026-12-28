@@ -386,8 +386,8 @@ describe("in the app", () => {
     });
     test("shown on profiles (Home and Social) and on the Games leaderboard", () => {
         assert.match(index, /id="viewProfileCharHome"/);
-        assert.match(index, /CC\.svg\(card\.outfit \|\| CC\.cleanOutfit\(\{\}, \[\]\), \{ size: 150/, "everyone: the starter look until they dress up");
-        assert.match(read("social.html"), /CharacterCore\.svg\(card\.outfit \|\| CharacterCore\.cleanOutfit\(\{\}, \[\]\), \{ size: 150/);
+        assert.match(index, /CC\.svg\(CC\.wornOf\(card\), \{ size: 150/, "everyone: the look their ✓ tile shows (the starter look until they dress up)");
+        assert.match(read("social.html"), /CharacterCore\.svg\(CharacterCore\.wornOf\(card\), \{ size: 150/);
         assert.match(read("games.html"), /CharacterCore\.svg\(r\.outfit \|\| CharacterCore\.cleanOutfit\(\{\}, \[\]\), \{ size: 48 \}\)/, "full body on the leaderboard");
         assert.match(index, /function applyTopbarChar\(card\)/, "your character top-left");
         assert.match(read("api/games.js"), /looks\.outfit = card\.exists && card\.data\(\)\.outfit/);
@@ -706,6 +706,22 @@ describe("in the app: hearts, named looks, friends' name effects, popups", () =>
             assert.match(page, /CC\.lookName\(card\.lookNames, i\)/);
             assert.match(page, /wireLooks\(row, (charEl|av), card\);/);
         }
+    });
+    test("👆 your profile: tap one of your looks, 💾 Save profile wears it; ✏️ Edit opens the Wardrobe on it", () => {
+        // tapping picks it (big on your card), nothing saved yet
+        assert.match(index, /data-pf-look="\$\{i\}"/);
+        assert.match(index, /pfLook = Number\(t\.dataset\.pfLook\);\s*renderProfileHero\(null\);/);
+        assert.match(index, /const out = mine \? mine\.looks\[shownLook\] \|\| CC\.cleanOutfit\(\{\}, \[\]\) : null;/);
+        // a picked look counts as an unsaved change; opening the page starts from the one you wear
+        assert.match(index, /return pfLookPending\(\) \|\| Object\.keys\(current\)\.some/);
+        assert.match(index, /async function loadProfileIntoPage\(\) \{\s*pfLook = null;/);
+        // Save profile (or 💾 Save right under your looks — once, however fast you tap): wear it
+        assert.match(index, /<button type="button" id="pfLookSave" onclick="saveProfile\(\)">💾 Save<\/button>/);
+        assert.match(index, /if \(btn && btn\.disabled\) return; \/\/ already saving/);
+        assert.match(index, /if \(user && pfLookPending\(\)\) \{\s*const i = pfShownLook\(\);\s*if \(charDraft\) await charSave\(\);\s*charTookLooks\(await AppState\.equipLook\(i\)\);/);
+        // ✏️ Edit: the Wardrobe, dressing the look you see
+        assert.match(index, /id="pfCharEdit"/);
+        assert.match(index, /if \(t\.id === "pfCharEdit"\) \{[\s\S]{0,200}charLook = i;[\s\S]{0,200}window\.switchProfileTab\("char"\);/);
     });
     test("✏️ name a look in the Wardrobe; its name shows everywhere you see the look", () => {
         assert.match(index, /data-ch-rename="\$\{li\}" aria-label="Name this look">✏️ Name<\/button>/);
@@ -1078,7 +1094,7 @@ describe("⚡ Social stays quick: players' characters as pictures", () => {
         assert.match(social, /data-char-uid="\$\{escapeHtml\(uid\)\}" data-k="[^"]*">\$\{CharacterCore\.pic\(o, \{ size: 64 \}\)\}<\/span>`;/);
         assert.match(social, /if \(o && el\.dataset\.k !== k\) \{ el\.innerHTML = CharacterCore\.pic\(o, \{ size: 64 \}\); el\.dataset\.k = k; \}/);
         assert.doesNotMatch(social, /CharacterCore\.svg\([^)]*\{ size: 64 \}\)/, "no list draws the character into the page");
-        assert.match(social, /av\.innerHTML = CharacterCore\.svg\(card\.outfit \|\| CharacterCore\.cleanOutfit\(\{\}, \[\]\), \{ size: 150, title: "Their character", animate: true \}\);/, "an opened profile: live and animated");
+        assert.match(social, /av\.innerHTML = CharacterCore\.svg\(CharacterCore\.wornOf\(card\), \{ size: 150, title: "Their character", animate: true \}\);/, "an opened profile: live and animated");
         assert.match(social, /\.kc-av svg, \.kc-av img \{ display: block; width: 100%; height: 100%; \}/);
     });
     test("the popup lock watches the popups, not every change on the page", () => {

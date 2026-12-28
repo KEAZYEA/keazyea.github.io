@@ -181,6 +181,22 @@
         const src = Array.isArray(list) ? list : [];
         return Array.from({ length: looksOf(slots) }, (_, i) => cleanOutfit(src[i], owned));
     }
+    // The look someone wears, from their card: the one of their looks it marks ✓
+    // (outfits[equipped]) — the card's outfit is a copy of it, kept for the small
+    // pictures, which can be out of step (2026-12-28: a Profile drew the copy, with
+    // glasses and a held thing, beside a ✓ tile without them).
+    function wornOf(card) {
+        const c = card || {};
+        const list = Array.isArray(c.outfits) && c.outfits.length ? c.outfits : null;
+        if (!list) return c.outfit || cleanOutfit({}, []);
+        const eq = Number.isInteger(c.equipped) && c.equipped >= 0 && c.equipped < Math.max(LOOKS_FREE, list.length) ? c.equipped : 0;
+        return list[eq] || cleanOutfit({}, []);
+    }
+    // The same outfit? (key order aside)
+    function sameOutfit(a, b) {
+        const k = (o) => JSON.stringify(o && typeof o === "object" ? Object.keys(o).sort().map(x => [x, k(o[x])]) : o === undefined ? null : o);
+        return k(a) === k(b);
+    }
     // ✏️ A look's name: yours to pick (shown on your profile), short and
     // plain — no tags, no invisible characters, spaces tidied. "" means the
     // default ("Look 2").
@@ -1049,5 +1065,5 @@
         return svg({ base: baseFor(body), wear: { [w.slot]: id } }, { size: size || 48, box, only, noBg: true });
     }
 
-    return { SLOTS, SLOT_IDS, OPTIONAL, STARTER, WEAR, WEARABLE, wearOf, thingOf, isStarter, forSlot, BASE, DEFAULT_BASE, DEFAULT_WEAR, cleanOutfit, svg, pic, picUrl, thumb, itemPic, LOOKS_FREE, LOOK_PRICES, LOOKS_MAX, looksOf, lookPrice, cleanLooks, randomOutfit, LOOK_NAME_MAX, cleanLookName, lookName };
+    return { SLOTS, SLOT_IDS, OPTIONAL, STARTER, WEAR, WEARABLE, wearOf, thingOf, isStarter, forSlot, BASE, DEFAULT_BASE, DEFAULT_WEAR, cleanOutfit, wornOf, sameOutfit, svg, pic, picUrl, thumb, itemPic, LOOKS_FREE, LOOK_PRICES, LOOKS_MAX, looksOf, lookPrice, cleanLooks, randomOutfit, LOOK_NAME_MAX, cleanLookName, lookName };
 });

@@ -7232,7 +7232,7 @@ window.removeClanIconPreview = function () {
             const av = document.getElementById("friendProfileAvatar");
             if (window.CharacterCore) {
                 // their 🧍 character (the starter look until they dress up), in place of a picture
-                av.innerHTML = CharacterCore.svg(card.outfit || CharacterCore.cleanOutfit({}, []), { size: 150, title: "Their character", animate: true });
+                av.innerHTML = CharacterCore.svg(CharacterCore.wornOf(card), { size: 150, title: "Their character", animate: true }); // the look its ✓ tile shows
                 av.style.width = av.style.height = "auto";
                 av.classList.add("vp-char");
                 // their border, round the character (as on their own Profile page)

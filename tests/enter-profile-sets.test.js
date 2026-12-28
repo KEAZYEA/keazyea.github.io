@@ -67,8 +67,11 @@ describe("👀 your Profile: your saved card, as everyone sees it", () => {
   });
   test("drawn from the card first — the page's own copy only till it's read; never your old photo when signed in", () => {
     const hero = fn(index, "        function renderProfileHero(profile) {");
-    assert.match(hero, /const out = live \? live\.outfit \|\| CC\.cleanOutfit\(\{\}, \[\]\) : st \? charLooks\(\)\[st\.equipped \|\| 0\] \|\| CC\.cleanOutfit\(\{\}, \[\]\) : null;/);
-    assert.match(hero, /const mine = live \? \{ outfits: live\.outfits, outfit: live\.outfit, equipped: live\.equipped, lookNames: live\.lookNames \}/, "your looks row: the card's too");
+    assert.match(index, /function myLooksNow\(\) \{\s*const live = myCardNow\(\), st = progressStatus;\s*if \(live\) return \{ looks: cardLooks\(live\), equipped: cardEquipped\(live\), lookNames: live\.lookNames \|\| \[\] \};\s*return st \? \{ looks: charLooks\(\), equipped: st\.equipped \|\| 0, lookNames: st\.lookNames \|\| \[\] \} : null;/);
+    assert.match(hero, /const mine = myLooksNow\(\);/, "the big one and your looks row: the same looks");
+    assert.match(hero, /const out = mine \? mine\.looks\[shownLook\] \|\| CC\.cleanOutfit\(\{\}, \[\]\) : null;/, "big: the very look its tile shows");
+    assert.match(hero, /\$\{mine\.looks\.map\(\(o, i\) =>/, "the tiles: from the same looks");
+    assert.match(index, /function pfShownLook\(\) \{\s*const m = myLooksNow\(\);/);
     assert.match(hero, /document\.getElementById\("pfHeroAvatar"\)\.style\.display = signedIn \? "none" : "";/);
     assert.doesNotMatch(hero, /charWorn\(\)/, "not what you're changing in the Wardrobe before it's saved");
     assert.match(hero, /: `<span class="pf-hero-wait" aria-label="Loading your character">…<\/span>`/, "nothing known yet: …, not a stand-in");
@@ -112,10 +115,36 @@ describe("👘 Your sets: one tap puts a whole set on", () => {
   });
   test("on your Profile (the look you wear, from your saved card) and in the Wardrobe (the look you're dressing)", () => {
     assert.match(index, /<div id="pfSets" class="pf-sets" hidden><\/div>\s*<!-- where you dress up/);
-    assert.match(index, /setsEl\.innerHTML = st && out \? setsRowHtml\(out, st\.items \|\| \[\], "pf"\) : "";/);
-    assert.match(index, /const worn = CC\.cleanOutfit\(\(live && live\.outfit\) \|\| charLooks\(\)\[eq\] \|\| \{\}, owned\);/);
+    assert.match(index, /const worn = mine \? mine\.looks\[mine\.equipped\] : null;\s*setsEl\.hidden = !\(st && worn\);\s*setsEl\.innerHTML = st && worn \? setsRowHtml\(worn, st\.items \|\| \[\], "pf"\) : "";/, "the look you wear, not one you've picked");
+    assert.match(index, /const m = myLooksNow\(\), eq = m \? m\.equipped : progressStatus\.equipped \|\| 0;\s*const worn = CC\.cleanOutfit\(\(m && m\.looks\[eq\]\) \|\| \{\}, owned\);/);
     assert.match(index, /\$\{lookActs\}\s*\$\{setsRowHtml\(o, owned, "ch"\)\}/);
     assert.match(index, /#pfCharBody \[data-ch-wearset\]/);
     assert.match(index, /pfSetSaving = null;\s*renderCharacter\(\);/, "Saving… ends when the save does (or fails)");
+  });
+});
+
+describe("👀 the look you wear is the one its ✓ marks — never a stale copy (2026-12-28 screenshot)", () => {
+  const base = { body: "girl", skin: 1 };
+  const L3 = { base, wear: { hair: "cs_hair" } }, copy = { base, wear: { hair: "cs_hair", glasses: "ny_glasses", held: "candle" } };
+  test("CharacterCore.wornOf: outfits[equipped], not the card's copy", () => {
+    assert.deepEqual(C.wornOf({ outfit: copy, outfits: [{ base }, { base }, L3], equipped: 2 }), L3);
+    assert.deepEqual(C.wornOf({ outfit: copy }), copy, "an old card with one outfit: that one");
+    assert.deepEqual(C.wornOf({ outfit: copy, outfits: [L3], equipped: 9 }), L3, "out of range: the first");
+    assert.deepEqual(C.wornOf({ outfits: [L3], equipped: 2 }), C.cleanOutfit({}, []), "a look not dressed yet: the starter look");
+    assert.deepEqual(C.wornOf(null), C.cleanOutfit({}, []));
+  });
+  test("CharacterCore.sameOutfit: key order aside", () => {
+    assert.ok(C.sameOutfit({ base: { skin: 1, body: "girl" }, wear: { hair: "cs_hair" } }, L3));
+    assert.ok(!C.sameOutfit(copy, L3));
+  });
+  test("everywhere it's drawn big: your Profile, your top-left, someone's profile (Home and Social)", () => {
+    assert.match(index, /ch\.innerHTML = CharacterCore\.svg\(CharacterCore\.wornOf\(card\), \{ size: 38, title: "Your profile" \}\);/);
+    assert.match(index, /charEl\.innerHTML = CC\.svg\(CC\.wornOf\(card\), \{ size: 150/);
+    assert.match(social, /av\.innerHTML = CharacterCore\.svg\(CharacterCore\.wornOf\(card\), \{ size: 150/);
+    assert.match(index, /function cardEquipped\(card\) \{\s*return Number\.isInteger\(card\.equipped\) && card\.equipped >= 0 && card\.equipped < cardLooks\(card\)\.length \? card\.equipped : 0;/);
+  });
+  test("your card's copy out of step: put right once a visit (wear that look again — the server writes the copy)", () => {
+    assert.match(index, /&& myCardMended !== uid && !CC\.sameOutfit\(card\.outfit, CC\.wornOf\(card\)\) && AppState\.equipLook\) \{\s*myCardMended = uid;\s*AppState\.equipLook\(cardEquipped\(card\)\)\.then\(/);
+    assert.match(read("api/progress.js"), /const out = \{ outfits: cur\.looks, equipped: look, outfit: cur\.looks\[look\] \};/, "equipLook writes the copy from the look");
   });
 });
