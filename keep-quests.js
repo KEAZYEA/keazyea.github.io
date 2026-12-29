@@ -413,6 +413,11 @@
        on your account (✨ stardust, 💗 hearts, 🪙 tokens), paid by the server (api/progress.js keepBonus) once a day / once a week,
        when the progress kept on your account shows it all done (bonusReady — the same check on the page and the server) */
     const BONUS = { day: { tokens: 0, stardust: 150, hearts: 2 }, week: { tokens: 2, stardust: 500, hearts: 5 } };
+    // 🍀 and maybe (2026-12-29 — the user: "include the weekly giveaway ticket as random prizes with a small drop rate from the
+    // other games"): [what, how many, % chance] — 🎟️ a weekly giveaway ticket, kept on your account till used
+    // (2026-12-30, the user: "the weekly quest is just 1 quest … 25% chance … isnt that alot, and the daily quest seems relatively
+    // simple too, can u drop the rates, to similar to the rest" — was 5% / 25%: now a day's as a 📦 Supply Crate, a week's as a 🗃️ War Chest)
+    const BONUS_LUCK = { day: [["tickets", 1, 1]], week: [["tickets", 1, 2]] };
     const sgtDayOf = (ms) => new Date(ms + 8 * 3600000).toISOString().slice(0, 10);
     // which day / week a big reward is for (the key it's paid against)
     const bonusKey = (which, ms) => (which === "day" ? sgtDayOf(ms) : which === "week" ? "w" + weekNo(ms) : null);
@@ -580,6 +585,6 @@
         return out;
     }
 
-    return { DAILY, DAILY_N, dailies, QUESTS, BY_ID, MAGE, KNIGHT, ASSASSIN, CROWN, STORY2, STORY3, SIDES, SIDE_GIVERS, HIDDEN, WEEKLY, WEEKLY_PAY, weekNo, weekly, BONUS, sgtDayOf, bonusKey, bonusReady, CODEX, codexKinds, codexTiers, codexPay, PETS, LINES,
+    return { DAILY, DAILY_N, dailies, QUESTS, BY_ID, MAGE, KNIGHT, ASSASSIN, CROWN, STORY2, STORY3, SIDES, SIDE_GIVERS, HIDDEN, WEEKLY, WEEKLY_PAY, weekNo, weekly, BONUS, BONUS_LUCK, sgtDayOf, bonusKey, bonusReady, CODEX, codexKinds, codexTiers, codexPay, PETS, LINES,
         storyOf, isStory, act1Last, clean, blockedBy, nextStory, roadHomeOpen, sideOf, start, event, tick, stepText, rewardOf, placeOf, popcount };
 });

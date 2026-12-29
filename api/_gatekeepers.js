@@ -43,7 +43,7 @@ const { FieldValue } = require("firebase-admin/firestore");
 const GK = require("../gatekeepers-core.js");
 const W = require("../warband-core.js");
 const { loadUnits } = require("./_units");
-const { ADMIN_UID } = require("./_lib");
+const { ADMIN_UID, gwTicketsPlus } = require("./_lib");
 
 const GK_OPEN = true;
 
@@ -59,13 +59,15 @@ function rankFields(p) {
   return { stars, cleared, gkScore: stars * 100 + cleared };
 }
 
-// 🪙 ✨ 💗 🧰 the site's currencies, added to the wallet and the inventory (site: { tokens, stardust, hearts, draws })
+// 🪙 ✨ 💗 🧰 🎟️ the site's currencies, added to the wallet and the inventory (site: { tokens, stardust, hearts, draws,
+// tickets — 🎟️ weekly giveaway tickets, kept till used })
 function payWrites(tx, now, refs, snaps, site) {
   const tokens = site.tokens | 0, inv = snaps.inv.exists ? snaps.inv.data() : {}, add = {};
   if (tokens > 0) tx.set(refs.wallet, { balance: (snaps.wallet.exists ? snaps.wallet.data().balance || 0 : 0) + tokens, lifetimeEarned: FieldValue.increment(tokens), updatedAt: now }, { merge: true });
   if (site.stardust > 0) add.stardust = Math.max(0, inv.stardust || 0) + site.stardust;
   if (site.hearts > 0) add.hearts = Math.max(0, inv.hearts || 0) + site.hearts;
   if (site.draws > 0) add.freeDraws = Math.max(0, inv.freeDraws || 0) + site.draws;
+  if (site.tickets > 0) add.gwTickets = gwTicketsPlus(inv, site.tickets);
   if (Object.keys(add).length) tx.set(refs.inv, { ...add, updatedAt: now }, { merge: true });
 }
 const siteSum = (list) => { const t = {}; list.forEach(s => GK.SITE.forEach(k => { if (s && s[k] > 0) t[k] = (t[k] || 0) + s[k]; })); return t; };

@@ -128,8 +128,8 @@ float rim=pow(1.-max(dot(N,V),0.),3.)*.22;
 vec3 c=mix(lit+rim*vec3(.7,.75,1.),col.rgb*1.15,em);c=mix(c,fl.rgb,fl.a);
 float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85),col.a);}`;
     function Engine(canvas, o) {
-        const keep = !!(o && o.keep);
-        const gl = canvas.getContext("webgl", { antialias: true, alpha: keep, premultipliedAlpha: false, preserveDrawingBuffer: keep });
+        const keep = !!(o && o.keep), clear = keep || !!(o && o.alpha); // (alpha: a see-through background, drawn live — 🏠 the home's hero)
+        const gl = canvas.getContext("webgl", { antialias: true, alpha: clear, premultipliedAlpha: false, preserveDrawingBuffer: keep });
         if (!gl) throw new Error("no WebGL");
         this.gl = gl; this.canvas = canvas;
         const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
@@ -418,7 +418,34 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             L: { fierce: 1, hr: ["ponytail", "#2a1a14"], bd: ["short", "#2a1a14"], top: "#f0e6d0", coat: "#8a1a2a", arm: "#8a1a2a", leg: "#1c1c24", boot: DARK, sh: "ruff", pad: "#f0e6d0", cape: "#5a0a14", belt: GOLD, wc: "#e8eef8", scale: 1.1 } }
     };
     Object.keys(CMD_LOOKS).forEach(k => { LOOKS["cmd_" + k] = { face: 1, ...CMD_LOOKS[k].L }; WEAPON_OF["cmd_" + k] = CMD_LOOKS[k].w; });
-    const cmdDef = (k) => { const x = CMD_LOOKS[k]; return x ? { key: "cmd_" + k, name: x.name, faction: x.faction, attack: x.attack, ability: { kind: x.kind } } : null; };
+    /* 🎨 a commander in a skin (warband-core.js SKINS — 2026-12-29): its own look, every colour but its skin, hair and
+       lips pulled toward the skin's tint (as light or dark as it was), its glows (magic, aura, gem, eyes) the skin's glow,
+       and an aura of it round them. Made once, kept under its own key ("cmd_rowan~ember"). */
+    const SKIN_TINT = { ember: ["#ff5a1f", "#ffb02e"], frost: ["#4aa8ff", "#bff0ff"], verdant: ["#3fbf5a", "#a8ff8a"], gilded: ["#e8b030", "#fff0a8"], shadow: ["#6a3ab8", "#c08aff"] };
+    const SKIN_KEEP = new Set(["sk", "lip", "brow"]), SKIN_GLOW = new Set(["magic", "aura", "gem", "eye"]);
+    const rgbOf = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const hexOf = (c) => "#" + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+    function skinLook(L, sk) {
+        const T = SKIN_TINT[sk]; if (!T) return L;
+        const t = rgbOf(T[0]), out = {};
+        Object.keys(L).forEach(key => {
+            const v = L[key];
+            if (SKIN_KEEP.has(key) || typeof v !== "string" || !/^#[0-9a-f]{6}$/i.test(v)) { out[key] = v; return; } // (hair: ["short", "#…"] — kept)
+            if (SKIN_GLOW.has(key)) { out[key] = T[1]; return; }
+            const c = rgbOf(v), lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255, k = 0.35 + lum * 1.05;
+            out[key] = hexOf(c.map((x, i) => x * 0.35 + t[i] * k * 0.65));
+        });
+        out.aura = T[1];
+        return out;
+    }
+    const SKIN_KEYS3 = Object.keys(SKIN_TINT);
+    // a commander as a unit-like definition (sk: 🎨 its skin, or none)
+    const cmdDef = (k, sk) => {
+        const x = CMD_LOOKS[k]; if (!x) return null;
+        const key = "cmd_" + k + (SKIN_TINT[sk] ? "~" + sk : "");
+        if (!LOOKS[key]) { LOOKS[key] = skinLook(LOOKS["cmd_" + k], sk); WEAPON_OF[key] = x.w; }
+        return { key, name: x.name, faction: x.faction, attack: x.attack, ability: { kind: x.kind } };
+    };
     // a bent cone: n pieces from m, each turned a little further (cx forward/back, cz to the side), thinner and thinner
     function chain(g, m, len, r, n, cx, cz) {
         for (let i = 0; i < n; i++) {
@@ -2103,12 +2130,19 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     }
     // 🖼️ a still picture of a monster (or a unit): a PNG, made once, in its idle pose, turned three-quarters to you
     let snapEng = null, snapCanvas = null;
+    // the engine pictures are drawn with — made again if the browser took its context away (it drops the oldest when a
+    // page has too many open: after that every new picture came out blank, a 🎨 skin's face too)
+    function snapReady() {
+        if (snapEng && snapEng.gl && snapEng.gl.isContextLost && snapEng.gl.isContextLost()) snapEng = null;
+        if (!snapEng) { snapCanvas = document.createElement("canvas"); snapEng = new Engine(snapCanvas, { keep: true }); snapEng.models = {}; }
+    }
+    const snapLost = () => !!(snapEng && snapEng.gl && snapEng.gl.isContextLost && snapEng.gl.isContextLost());
     const snapCache = {};
     function snapshot(def, w, h, isMonster) {
         const key = (isMonster ? "m:" : "u:") + (def && def.key) + ":" + w + "x" + h;
         if (snapCache[key]) return snapCache[key];
         try {
-            if (!snapEng) { snapCanvas = document.createElement("canvas"); snapEng = new Engine(snapCanvas, { keep: true }); snapEng.models = {}; }
+            snapReady();
             snapCanvas.width = w; snapCanvas.height = h;
             const mk = (isMonster ? "m:" : "u:") + def.key;
             const M = snapEng.models[mk] || (snapEng.models[mk] = isMonster ? buildMonster(snapEng, def) : buildModel(snapEng, def));
@@ -2118,6 +2152,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             snapEng.bg = hex("#000000"); snapEng.clearA = 0;
             previewMats(M, s, poseOf(u, 0.4)).forEach(mats => M.groups.forEach(g => snapEng.draw(g.mesh, mats[g.bone], g.col, g.em, g.alpha, g.blend)));
             snapEng.frame(vp, eye);
+            if (snapLost()) return null; // (lost while drawing: no blank picture kept)
             return (snapCache[key] = snapCanvas.toDataURL("image/png"));
         } catch (e) { return null; }
     }
@@ -2128,7 +2163,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         const key = "p:" + (def && def.key) + ":" + w + "x" + h;
         if (snapCache[key]) return snapCache[key];
         try {
-            if (!snapEng) { snapCanvas = document.createElement("canvas"); snapEng = new Engine(snapCanvas, { keep: true }); snapEng.models = {}; }
+            snapReady();
             snapCanvas.width = w; snapCanvas.height = h;
             const mk = "u:" + def.key, M = snapEng.models[mk] || (snapEng.models[mk] = buildModel(snapEng, def));
             const s = M.scale || 1, u = { model: M, walk: 0, walkAmt: 0, seed: 1, atkAt: -9, castAt: -9, hitAt: -9, stunned: false, feared: false };
@@ -2144,12 +2179,13 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             snapEng.bg = hex("#000000"); snapEng.clearA = 0;
             M.groups.forEach(g => snapEng.draw(g.mesh, mats[g.bone], g.col, g.em, g.alpha, g.blend));
             snapEng.frame(vp, eye);
+            if (snapLost()) return null; // (lost while drawing: no blank picture kept)
             return (snapCache[key] = snapCanvas.toDataURL("image/png"));
         } catch (e) { return null; }
     }
     // 👑 a commander: their face (a picture), or turning on a stand (the 👑 sheet)
-    const cmdPortrait = (k, w, h) => { const d = cmdDef(k); return d ? portrait(d, w, h || w) : null; };
-    const previewCmd = (host, k) => { const d = cmdDef(k); return d ? preview(host, d, 1) : null; };
+    const cmdPortrait = (k, w, h, sk) => { const d = cmdDef(k, sk); return d ? portrait(d, w, h || w) : null; };
+    const previewCmd = (host, k, sk) => { const d = cmdDef(k, sk); return d ? preview(host, d, 1) : null; };
     // a turning monster on its stand (📖 the codex): like the troop book's, with its own model
     function previewMonster(host, m) { return preview(host, m, 1, true); }
     /* ---------------- one unit, turning on a stand (📖 the troop book) ---------------- */
@@ -2256,11 +2292,44 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             raf = requestAnimationFrame(frame);
         }
         raf = requestAnimationFrame(frame);
-        return { model: { body: M.body, weapon: M.weapon, squad: M.squad }, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); eng.free(); host.innerHTML = ""; } };
+        return { model: { key: c.key, body: M.body, weapon: M.weapon, squad: M.squad }, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("pointerup", up); eng.free(); host.innerHTML = ""; } };
     }
 
-    // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's; warband.html needs 7: 👑 faces, 🎯 dummies and the modes, ⚔️ commanders' powers and 🐺 wolves)
-    const api = { BUILD: 7, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    /* 🏠 a commander on Warband's home: on a see-through canvas (the page's picture behind), a little turned to you and
+       swaying, attacking over and over — a swing, a shot or a spell — and its ability now and then. Framed so all of it
+       (its weapon at the top of a swing too) stays inside. */
+    function hero(host, k, opts) {
+        const o = opts || {}, every = o.every || 1.5;
+        const c = cmdDef(k, o.sk); if (!c) return null; // (🎨 o.sk: its skin)
+        host.innerHTML = "";
+        const canvas = document.createElement("canvas"); canvas.className = "w3-canvas w3-hero"; host.appendChild(canvas);
+        const eng = new Engine(canvas, { alpha: true }), M = buildModel(eng, c);
+        let alive = true, raf = 0, fit = null, rings = null, n = -1;
+        const t0 = performance.now(), u = { model: M, walk: 0, walkAmt: 0, seed: 1, atkAt: -9, castAt: -9, hitAt: -9, stunned: false, feared: false };
+        function frame(ms) {
+            if (!alive) return;
+            const now = (ms - t0) / 1000;
+            const box = canvas.parentElement; // (the page can move the canvas to a new box when it redraws)
+            const r = box ? box.getBoundingClientRect() : { width: 0, height: 0 }, dpr = Math.min(window.devicePixelRatio || 1, 2);
+            if (r.width < 2 || r.height < 2) { raf = requestAnimationFrame(frame); return; }
+            if (canvas.width !== Math.round(r.width * dpr) || canvas.height !== Math.round(r.height * dpr)) { canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr); canvas.style.width = r.width + "px"; canvas.style.height = r.height + "px"; }
+            const m = Math.floor(now / every);
+            if (m !== n) { n = m; if (m % 4 === 3) u.castAt = now; else u.atkAt = now; } // (every 4th: its ability)
+            const s = M.scale || 1, asp = r.width / Math.max(1, r.height);
+            if (!fit || fit.asp !== asp) { rings = rings || previewRings(M, s); fit = { asp, ...previewFit(M, s, asp, rings) }; }
+            const yaw = 0.5 + Math.sin(now * 0.6) * 0.18;
+            const P = persp(PV_FOV, asp, 0.1, 80), eye = previewCam(fit.d, fit.ty, yaw), vp = mul(P, lookAt(eye, [0, fit.ty, 0], [0, 1, 0]));
+            eng.bg = hex("#000000"); eng.clearA = 0;
+            previewMats(M, s, poseOf(u, now)).forEach(mats => M.groups.forEach(g => eng.draw(g.mesh, mats[g.bone], g.col, g.em, g.alpha, g.blend)));
+            eng.frame(vp, eye);
+            raf = requestAnimationFrame(frame);
+        }
+        raf = requestAnimationFrame(frame);
+        return { canvas, attacks: () => n + 1, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); eng.free(); host.innerHTML = ""; } };
+    }
+
+    // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's; warband.html needs 9: 👑 faces, 🎯 dummies and the modes, ⚔️ commanders' powers and 🐺 wolves, 🏠 the home's live hero, 🎨 skins)
+    const api = { BUILD: 9, SKIN_TINT, SKIN_KEYS: SKIN_KEYS3, skinLook, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, hero, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);

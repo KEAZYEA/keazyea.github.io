@@ -80,18 +80,29 @@ describe("👀 your Profile: your saved card, as everyone sees it", () => {
 
 describe("👘 Your sets: one tap puts a whole set on", () => {
   const make = new Function("PC", "CC", "escText",
-    fn(index, "        function setsOwned(owned) {") + "\n" + fn(index, "        function setIsOn(got, o) {").replace(/\n        }\n$/, "\n") + "\n"
+    fn(index, "        function setsOwned(owned) {") + "\n" + fn(index, "        function setFigure(s, size) {") + "\n" + fn(index, "        function setIsOn(got, o) {").replace(/\n        }\n$/, "\n") + "\n"
     + fn(index, "        function setsRowHtml(o, owned, where) {") + "\n" + fn(index, "        function withSet(o, set, owned) {")
     + "\nvar pfSetSaving = null; return { setsOwned, setIsOn, setsRowHtml, withSet, saving: (id) => { pfSetSaving = id; } };");
   const S = make(P, C, (s) => String(s));
   const santa = P.SET_BY_ID.santa.pieces, cel3 = ["cs_hair", "cs_eyes", "cs_top"];
   const me = { base: { body: "girl", skin: 3 }, wear: { hat: "xs_hat" } }; // (the Santa hat: the Celestial Set has no hat)
-  test("only the sets you've got, in the Store's order — some of one says how many", () => {
-    assert.deepEqual(S.setsOwned([...santa, ...cel3, "zz_nope"]).map(x => [x.s.id, x.got.length]), [["celestial", 3], ["santa", santa.length]]);
-    const html = S.setsRowHtml(me, [...santa, ...cel3], "ch");
-    assert.match(html, /data-ch-wearset="celestial"[^]*Put on · 3\/7/);
+  test("only the sets you've got ALL of, in the Store's order, one tile each — some of one isn't yours yet (2026-12-30)", () => {
+    const cel = P.SET_BY_ID.celestial.pieces;
+    assert.deepEqual(S.setsOwned([...santa, ...cel3, "zz_nope"]).map(x => [x.s.id, x.got.length]), [["santa", santa.length]]);
+    assert.deepEqual(S.setsOwned([...santa, ...cel]).map(x => x.s.id), ["celestial", "santa"]);
+    const html = S.setsRowHtml(me, [...santa, ...cel3, "ny_crown"], "ch");
     assert.match(html, /data-ch-wearset="santa" aria-pressed="false"[^]*🎅 Santa Set<\/b><small>👘 Put on<\/small>/);
-    assert.doesNotMatch(html, /countdown/);
+    assert.doesNotMatch(html, /celestial|countdown/, "3 of 7, 1 of 9: not on the row");
+    assert.equal((html.match(/data-ch-wearset=/g) || []).length, 1);
+  });
+  test("each drawn as the whole set on the plain starter character — the Store's figure, never your own look", () => {
+    const cel = P.SET_BY_ID.celestial.pieces, wear = { ...C.DEFAULT_WEAR };
+    cel.forEach(p => { const w = C.wearOf(p); if (w) wear[w.slot] = p; });
+    const norm = (h) => String(h).replace(/kc[0-9a-z]+-/g, "kc-");
+    const want = norm(C.svg({ base: { ...C.DEFAULT_BASE }, wear }, { size: 56, bust: true }));
+    const tile = (o) => norm(S.setsRowHtml(o, cel, "ch").match(/data-ch-wearset="celestial"[^>]*>([^]*?)<b>/)[1]);
+    assert.equal(tile(me), want);
+    assert.equal(tile({ base: { body: "guy", skin: 5 }, wear: { hat: "xs_hat", glasses: "ny_glasses" } }), want, "whoever you are, whatever you wear");
   });
   test("none yet: a way to them in the Store", () => {
     const html = S.setsRowHtml(me, [], "pf");
@@ -105,7 +116,8 @@ describe("👘 Your sets: one tap puts a whole set on", () => {
     for (const p of cel3) assert.equal(w.outfit.wear[C.wearOf(p).slot], p);
     assert.equal(w.outfit.wear.hat, "xs_hat", "what the set has nothing for stays on");
     assert.ok(S.setIsOn(w.got, w.outfit) && !S.setIsOn(w.got, me));
-    assert.match(S.setsRowHtml(w.outfit, cel3, "ch"), /aria-pressed="true"[^]*✓ Wearing · 3\/7/);
+    const cel = P.SET_BY_ID.celestial.pieces, all = S.withSet(me, P.SET_BY_ID.celestial, cel);
+    assert.match(S.setsRowHtml(all.outfit, cel, "ch"), /aria-pressed="true"[^]*✓ Wearing<\/small>/);
   });
   test("tapped on your Profile: Saving… till it's saved", () => {
     S.saving("santa");

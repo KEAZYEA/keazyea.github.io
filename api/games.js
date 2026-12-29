@@ -50,7 +50,15 @@
  *   wbGet                         -> the match you're in (or none)
  *   gk…  (gkGet, gkPick, gkStart, gkFinish, gkQuit, gkLevel, gkAscend, gkMerge)
  *                                 -> 🏯 Gatekeepers on your account: see api/_gatekeepers.js
- *   wbBoard                       -> 🏆 this season's Warband trophies: the top 50
+ *   wbBoard { which? }            -> 🥇 Warband's leaders, the top 50 and your place: "season" (default) 🏆 this season's
+ *                                    trophies, "last" ⏮ last season's as it ended, "ach" 🏅 achievement tiers claimed
+ *   wbQuest { kind, i }           -> 📜 claim a Warband daily ("d") / weekly ("w") quest (i 0–4, or "all": its chest)
+ *   wbShop { deal } | { shards: k } | { cmd: k } | { skin: k, s }
+ *                                 -> 🏪 a buy in Warband's shop (today's deal; ⚜️ Crests for a commander's shards,
+ *                                    the commander, a 🎨 skin)
+ *   wbWear { k, s }               -> 🎨 a skin you have on a commander (s: null — its own look)
+ *   wbAch { id }                  -> 🏅 a Warband achievement's next tier ("all": every one that's ready) — pays
+ *                                    🪙, 🎟️ weekly giveaway tickets, ✨ 💗 🧰, the site's items, ⚜️
  *                                    (name, trophies, trophy matches) and your place
  *   wbCmd { k }                   -> 👑 the commander you play Warband with (one of yours)
  *   wbUpgrade { k }               -> 👑 a commander a level up (its shards + 🎖️ medals)
@@ -59,7 +67,7 @@
  *   gameBoard   { game }          -> 🏆 the top 50 of 🏯 Gatekeepers (game "gk": ★ earned, then stages cleared) or
  *                                    🏰 The Keep ("keep": hero level, then monsters beaten), and your place — equal
  *                                    scores share a place (gkPlayers.gkScore / keepSaves.keepScore, kept as they're saved)
- *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's): ⚔️ Warband's tier and RP this
+ *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's; wbAch: their 🏅 Warband achievements): ⚔️ Warband's tier and RP this
  *                                    season, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — and, for your
  *                                    own, The Keep's and Gatekeepers' achievements as they stand (paid in the games)
  *   adminGameView / adminGameGive / adminKeepCancel
@@ -114,7 +122,7 @@
  */
 
 const crypto = require("crypto");
-const { getFirebaseAdmin, DAY_MS, dayKeyFor, dayStartMs, weekDayKeys, isBannedNow, ADMIN_UID } = require("./_lib");
+const { getFirebaseAdmin, DAY_MS, dayKeyFor, dayStartMs, weekDayKeys, gwTicketsPlus, isBannedNow, ADMIN_UID } = require("./_lib");
 const { FieldValue } = require("firebase-admin/firestore");
 const G = require("../games-core.js");
 const W = require("../warband-core.js");
@@ -123,6 +131,7 @@ const { makeAdminGames, ADMIN_GAME_ACTIONS } = require("./_admin-games");
 const GK = require("../gatekeepers-core.js");
 const D = require("../dungeon-core.js");
 const P = require("../progress-core.js");
+const C = require("../character-core.js");
 const { loadUnits } = require("./_units");
 const jpeg = require("../vendor/jpeg-js");
 
@@ -598,7 +607,10 @@ async function playerLooks(db, uids, now) {
       const style = card.exists ? card.data().style || {} : {};
       looks.fx = P.styleClass(style, "name");
       looks.border = style.border || null;
-      looks.outfit = card.exists && card.data().outfit ? card.data().outfit : null; // their 🧍 character (saved cleaned)
+      // their 🧍 character — the look they wear (its ✓, outfits[equipped]), as their profile draws it (2026-12-30: was the
+      // copy, outfit, which could be out of step); saved cleaned
+      const cd = card.exists ? card.data() : null;
+      looks.outfit = cd && (cd.outfit || (Array.isArray(cd.outfits) && cd.outfits.length)) ? C.wornOf(cd) : null;
       looks.avatar = prof.exists && typeof prof.data().avatar === "string" ? prof.data().avatar.slice(0, 500) : "";
     } catch (e) { /* shown plain */ }
     looksCache.set(u, { at: now, looks });
@@ -704,22 +716,35 @@ function wbRankStep(pData, now, place, pay) {
     pay.push(got);
   }
   const next = place ? W.rankAfter(rank, place) : rank;
+  meta.st.top = Math.max(meta.st.top, W.rpOf(next.top), W.rpOf(next.rp), ended ? W.rpOf(ended.top) : 0); // (🏅 🏔️ Summit: your most trophies ever)
   return { rank: next, ended, meta, got, changed: !!ended || !!place || !(pData && pData.rank) };
 }
 // 🎖️👑 what to save of your collection
-const wbMetaFields = (meta) => ({ medals: meta.medals, cmds: meta.cmds, pick: meta.pick, road: meta.road });
-// what to add to the wallet and the inventory, for these rewards (🪙 as earned; ✨, 💗, 🧰 draws)
+const wbMetaFields = (meta) => ({ medals: meta.medals, crests: meta.crests, cmds: meta.cmds, pick: meta.pick, road: meta.road, skins: meta.skins, wear: meta.wear, st: meta.st, ach: meta.ach, achN: W.achScore(meta), shop: meta.shop }); // (achN: 🏅 tiers claimed — the 🥇 Leaders' 🏅 board)
+/* what to add to the wallet and the inventory, for these rewards (🪙 as earned; ✨, 💗, 🧰 draws; 🎟️ weekly giveaway
+   tickets — kept, inventories gwTickets.have, till used on a week's entry (api/progress.js useTicket); 🎒 the site's items — one you
+   have already: its ✨ Stardust instead, like a chest's duplicate: the reward is told (dups, dupStardust)) */
 function wbPayWrites(tx, now, refs, snaps, rewards) {
-  if (!rewards.some(r => r && (r.tokens || r.stardust || r.hearts || r.draws))) return;
+  if (!rewards.some(r => r && (r.tokens || r.stardust || r.hearts || r.draws || r.tickets || (r.items && r.items.length)))) return;
   const sum = (k) => rewards.reduce((t, r) => t + (r && r[k] ? r[k] : 0), 0);
-  const tokens = sum("tokens"), stardust = sum("stardust"), hearts = sum("hearts"), draws = sum("draws");
+  const tokens = sum("tokens"), hearts = sum("hearts"), draws = sum("draws"), tickets = sum("tickets");
+  let stardust = sum("stardust");
   if (tokens) tx.set(refs.wallet, { balance: (snaps.wallet.exists ? snaps.wallet.data().balance || 0 : 0) + tokens, lifetimeEarned: FieldValue.increment(tokens), updatedAt: now }, { merge: true });
   const inv = snaps.inv.exists ? snaps.inv.data() : {}, add = {};
+  const items = { ...(inv.items || {}) }; let newItems = 0;
+  rewards.forEach(r => (r && r.items ? r.items : []).forEach(id => {
+    if (!P.BY_ID[id]) return;
+    if (id in items) { const back = P.refundFor(id, P.perksOf(Object.keys(items))); stardust += back; (r.dups = r.dups || []).push(id); r.dupStardust = (r.dupStardust || 0) + back; }
+    else { items[id] = { at: now, from: "warband" }; newItems++; }
+  }));
+  if (newItems) { const ids = Object.keys(items); Object.assign(add, { items, perks: P.perksOf(ids), count: ids.length }); if (refs.card) tx.set(refs.card, { itemCount: ids.length, updatedAt: now }, { merge: true }); }
   if (stardust) add.stardust = Math.max(0, inv.stardust || 0) + stardust;
   if (hearts) add.hearts = Math.max(0, inv.hearts || 0) + hearts;
   if (draws) add.freeDraws = Math.max(0, inv.freeDraws || 0) + draws;
+  if (tickets) add.gwTickets = gwTicketsPlus(inv, tickets);
   if (Object.keys(add).length) tx.set(refs.inv, { ...add, updatedAt: now }, { merge: true });
 }
+const wbRefs = (db, uid) => ({ wallet: db.collection("tokenWallets").doc(uid), inv: db.collection("inventories").doc(uid), card: db.collection("playerCards").doc(uid) });
 // 🏆 the best tier you've ever reached (0 Bronze … 5 Champion), kept as seasons move on — for the ⚔️ Climber
 // achievement (api/progress.js wbBestTier); a season only counts once you've played a ranked match in it
 function wbBestEver(pData, step) {
@@ -728,7 +753,7 @@ function wbBestEver(pData, step) {
 }
 // 🏆 the rank made current (wbGet / wbStart) — and, given a place, a ranked match given up there
 async function wbRankNow(db, uid, now, place) {
-  const pRef = db.collection("warbandPlayers").doc(uid), refs = { wallet: db.collection("tokenWallets").doc(uid), inv: db.collection("inventories").doc(uid) };
+  const pRef = db.collection("warbandPlayers").doc(uid), refs = wbRefs(db, uid);
   return db.runTransaction(async (tx) => {
     const [pSnap, wallet, inv] = await tx.getAll(pRef, refs.wallet, refs.inv);
     const pData = pSnap.exists ? pSnap.data() : {}, pay = [];
@@ -770,9 +795,11 @@ async function wbStart(db, uid, body, now) {
   const ranked = body.ranked === true, r = await wbRankNow(db, uid, now);
   // 👑 your commander: the one you picked (body.cmd — one of yours), at its level; the bots' as strong as your
   // trophies (a practice match: as yours)
-  const meta = r.meta, pick = typeof body.cmd === "string" && meta.cmds[body.cmd] ? body.cmd : meta.pick, cmd = { k: pick, lv: meta.cmds[pick].lv };
+  const meta = r.meta, pick = typeof body.cmd === "string" && meta.cmds[body.cmd] ? body.cmd : meta.pick, cmd = W.myCmdFor(meta, pick); // (🎨 in the skin it wears)
   const runId = crypto.randomBytes(12).toString("hex");
-  const st = W.newMatch(wbCatalog(), crypto.randomBytes(8).toString("hex"), { name, skill: ranked ? W.rankSkill(r.rank.rp) : WB_SKILL, roundKey: wbRoundKey(runId), season: W.seasonOf(dayKeyFor(now)), cmd, botLv: ranked ? W.botCmdLevel(r.rank.rp) : cmd.lv });
+  // 🎲 the mode: 🏆 one of those your best this season has (2 more every W.MODE_STEP); ⚔️ practice: the one you picked (body.mode), or any
+  const modeOpts = ranked ? { modes: W.modesFor(Math.max(Number(r.rank.rp) || 0, Number(r.rank.top) || 0)) } : (typeof body.mode === "string" && W.MODES[body.mode] ? { mode: body.mode } : {});
+  const st = W.newMatch(wbCatalog(), crypto.randomBytes(8).toString("hex"), { ...modeOpts, name, skill: ranked ? W.rankSkill(r.rank.rp) : WB_SKILL, roundKey: wbRoundKey(runId), season: W.seasonOf(dayKeyFor(now)), cmd, botLv: ranked ? W.botCmdLevel(r.rank.rp) : cmd.lv });
   const batch = db.batch();
   batch.set(db.collection("warbandRuns").doc(runId), { uid, state: JSON.stringify(st), round: st.round, over: false, ranked, createdAt: now, updatedAt: now });
   batch.set(pRef, { active: runId, name, pick, updatedAt: now }, { merge: true }); // (your name: for 🏆 the season's board)
@@ -787,7 +814,7 @@ async function wbForfeit(db, uid, body, now) {
   const { runId } = body;
   if (!isRunId(runId)) throw new HttpError(400, "Missing match.");
   const runRef = db.collection("warbandRuns").doc(runId), pRef = db.collection("warbandPlayers").doc(uid);
-  const dayRef = wbDayRef(db, uid, now), refs = { wallet: db.collection("tokenWallets").doc(uid), inv: db.collection("inventories").doc(uid) };
+  const dayRef = wbDayRef(db, uid, now), refs = wbRefs(db, uid);
   return db.runTransaction(async (tx) => {
     const [snap, daySnap, wallet, inv, pSnap] = await tx.getAll(runRef, dayRef, refs.wallet, refs.inv, pRef);
     if (!snap.exists || snap.data().uid !== uid) throw new HttpError(404, "That match doesn't exist.");
@@ -827,11 +854,11 @@ async function wbRound(db, uid, body, now) {
     const res = W.endRound(cat, st, wbRoundKey(runId));
     const me = st.players[0];
     // 🎁 the match is over: its reward — less after today's first W.FULL_PAY, times your trophies' (read first: a transaction
-    // reads before it writes); 🎖️ medals by your place, and a chest for 1st or 2nd (the day's first W.CHESTS_A_DAY), opened now
-    let reward = null, today = null, pay = null, rankOut = null, got = null, meta = null, chestsNow = null;
+    // reads before it writes); 🎖️ medals by your place, and a chest (🗃️ 1st, 📦 the rest — the day's first W.CHESTS_A_DAY), opened now
+    let reward = null, today = null, pay = null, rankOut = null, got = null, meta = null, chestsNow = null, quests = null, questsDone = null;
     const ranked = snap.data().ranked === true;
     if (st.over) {
-      const dayRef = wbDayRef(db, uid, now), refs = { wallet: db.collection("tokenWallets").doc(uid), inv: db.collection("inventories").doc(uid) };
+      const dayRef = wbDayRef(db, uid, now), refs = wbRefs(db, uid);
       const [daySnap, wallet, inv, pSnap] = await tx.getAll(dayRef, refs.wallet, refs.inv, pRef);
       const used = Math.max(0, daySnap.exists ? daySnap.data().count || 0 : 0), pays = [];
       // 🏆 your tier as the match ended (before a ranked one moves it) sets the multiplier
@@ -843,23 +870,26 @@ async function wbRound(db, uid, body, now) {
       meta = step ? step.meta : W.metaOf(pData);
       const chests = Math.max(0, daySnap.exists ? daySnap.data().chests || 0 : 0), chest = W.chestFor(me.place, chests);
       got = W.grant(meta, { medals: W.medalsFor(me.place, used), chest }, wbRandom());
+      pays.push(got); // (🍀 the chest's luck — 🎟️ 🪙 💗 🧰 — paid with the rest)
+      W.statsAfter(meta, st, step ? step.rank.rp : null); // 🏅 (the chest's counted as it opens)
+      quests = W.questsOf(pData.q, dayKeyFor(now)); questsDone = W.bumpQuests(quests, W.questCounts(st, { ranked, chest })); // 📜 (a match played to its end)
       wbPayWrites(tx, now, refs, { wallet, inv }, pays);
       tx.set(dayRef, { uid, count: used + 1, ...(chest ? { chests: chests + 1 } : {}), updatedAt: now }, { merge: true });
       chestsNow = chests + (chest ? 1 : 0);
       today = used + 1;
       if (step) rankOut = { before: before.rp, rank: step.rank, change: step.rank.rp - before.rp, ...(step.ended ? { ended: step.ended } : {}) };
       tx.set(pRef, { active: null, last: { runId, place: me.place, at: now, reward, ranked, got: W.gotText(got), ...(step ? { rp: step.rank.rp } : {}) },
-        ...(step ? { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}), ...wbBestEver(pData, step) } : {}), ...wbMetaFields(meta), updatedAt: now }, { merge: true });
+        ...(step ? { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}), ...wbBestEver(pData, step) } : {}), ...wbMetaFields(meta), q: quests, updatedAt: now }, { merge: true });
     }
     tx.update(runRef, { state: JSON.stringify(st), round: st.round, over: st.over, ...(st.over ? { place: me.place, reward } : {}), updatedAt: now });
-    return wbView(runId, st, { results: res.results, over: st.over, ranked, place: st.over ? me.place : null, ...(st.over ? { reward, today, pay, got, meta, chests: chestsNow, ...(rankOut ? { rankResult: rankOut } : {}) } : {}) });
+    return wbView(runId, st, { results: res.results, over: st.over, ranked, place: st.over ? me.place : null, ...(st.over ? { reward, today, pay, got, meta, chests: chestsNow, quests, questsDone, ...(rankOut ? { rankResult: rankOut } : {}) } : {}) });
   });
 }
 
 async function wbGet(db, uid, now) {
   const rk = await wbRankNow(db, uid, now); // 🏆 (a new month: a new season — and the old one's prize, paid once)
   const [pSnap, today, chests] = await Promise.all([db.collection("warbandPlayers").doc(uid).get(), wbToday(db, uid, now), wbChestsToday(db, uid, now)]);
-  const ranks = { rank: rk.rank, lastSeason: rk.lastSeason, meta: rk.meta, chests, ...(rk.ended ? { seasonEnded: rk.ended } : {}) };
+  const ranks = { rank: rk.rank, lastSeason: rk.lastSeason, meta: rk.meta, chests, quests: W.questsOf(pSnap.exists ? pSnap.data().q : null, dayKeyFor(now)), ...(rk.ended ? { seasonEnded: rk.ended } : {}) };
   const active = pSnap.exists ? pSnap.data().active : null;
   // (the units, even with no match: for 📖 the troop book)
   if (!isRunId(active)) return { ok: true, runId: null, match: null, today, ...ranks, cat: wbCatalog(), last: pSnap.exists ? pSnap.data().last || null : null };
@@ -872,19 +902,21 @@ async function wbGet(db, uid, now) {
 
 /* 👑 your commanders (wbCmd: the one you play with · wbUpgrade: one a level up, for its shards and 🎖️ medals) and
    🛣️ the Glory Road (wbRoad: claim one reward, by its trophy count — or all you can). Each in one transaction with
-   your trophies made current (a new season first gives the old road's leftovers), so nothing pays twice. */
+   your trophies made current (a new season first gives the old road's leftovers), so nothing pays twice. 📜 Your quests
+   come too (change(meta, rank, quests)) — 👑 a level up counts; wbQuest claims one. */
 const isCmdKey = (k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(W.COMMANDERS, k);
 async function wbMetaAction(db, uid, body, now, change) {
-  const pRef = db.collection("warbandPlayers").doc(uid), refs = { wallet: db.collection("tokenWallets").doc(uid), inv: db.collection("inventories").doc(uid) };
+  const pRef = db.collection("warbandPlayers").doc(uid), refs = wbRefs(db, uid);
   return db.runTransaction(async (tx) => {
     const [pSnap, wallet, inv] = await tx.getAll(pRef, refs.wallet, refs.inv);
     const pData = pSnap.exists ? pSnap.data() : {}, pay = [];
-    const step = wbRankStep(pData, now, null, pay);
-    const out = change(step.meta, step.rank) || {};
+    const step = wbRankStep(pData, now, null, pay), quests = W.questsOf(pData.q, dayKeyFor(now));
+    const out = change(step.meta, step.rank, quests) || {};
     if (out.got) pay.push(out.got);
     wbPayWrites(tx, now, refs, { wallet, inv }, pay);
-    tx.set(pRef, { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}), ...wbBestEver(pData, step), ...wbMetaFields(step.meta), updatedAt: now }, { merge: true });
-    return { ok: true, rank: step.rank, meta: step.meta, ...(step.ended ? { seasonEnded: step.ended } : {}), ...out };
+    const achN = W.achScore(step.meta); // (achAt: when your 🏅 count last went up — the board's "who got there first")
+    tx.set(pRef, { rank: step.rank, ...(step.ended ? { lastSeason: { ...step.ended, at: now } } : {}), ...wbBestEver(pData, step), ...wbMetaFields(step.meta), ...(achN !== pData.achN ? { achAt: now } : {}), q: quests, updatedAt: now }, { merge: true });
+    return { ok: true, rank: step.rank, meta: step.meta, quests, ...(step.ended ? { seasonEnded: step.ended } : {}), ...out };
   });
 }
 function wbCmd(db, uid, body, now) {
@@ -896,14 +928,14 @@ function wbCmd(db, uid, body, now) {
 }
 function wbUpgrade(db, uid, body, now) {
   if (!isCmdKey(body.k)) throw new HttpError(400, "Which commander?");
-  return wbMetaAction(db, uid, body, now, (meta) => {
+  return wbMetaAction(db, uid, body, now, (meta, rank, quests) => {
     try { W.upgradeCmd(meta, body.k); } catch (e) { throw new HttpError(400, e.message); }
-    return { level: meta.cmds[body.k].lv };
+    return { level: meta.cmds[body.k].lv, questsDone: W.bumpQuests(quests, { cmdup: 1 }) };
   });
 }
 function wbRoad(db, uid, body, now) {
   const all = body.all === true, at = Number.isInteger(body.at) ? body.at : null;
-  if (!all && !W.ROAD.some(x => x.at === at)) throw new HttpError(400, "Which reward?");
+  if (!all && !W.roadFor(W.seasonOf(dayKeyFor(now))).some(x => x.at === at)) throw new HttpError(400, "Which reward?"); // (📅 this season's road)
   return wbMetaAction(db, uid, body, now, (meta, rank) => {
     const ready = W.roadReady(meta, rank), ats = all ? ready : ready.filter(a => a === at);
     if (!ats.length) throw new HttpError(409, all ? "Nothing to claim yet." : "That one isn't yours to claim (not reached yet, or claimed already).");
@@ -912,29 +944,104 @@ function wbRoad(db, uid, body, now) {
   });
 }
 
-/* 🏆 this season's board: everyone who's played a ranked match this month, by RP (then fewer matches
-   played, then who got there first). Read from the top WB_BOARD_SCAN by RP (those from an older season
-   are left out: their RP is from then); names saved with each match, or their profile's. No uids sent. */
-const WB_BOARD_SIZE = 50, WB_BOARD_SCAN = 400;
-async function wbBoard(db, uid, now) {
-  const season = W.seasonOf(dayKeyFor(now));
-  const snap = await db.collection("warbandPlayers").orderBy("rank.rp", "desc").limit(WB_BOARD_SCAN).get();
-  const rows = [];
-  snap.docs.forEach(d => {
-    const x = d.data(), r = x.rank;
-    if (!r || r.season !== season || !(r.played > 0)) return;
-    const rp = Math.max(0, Math.floor(Number(r.rp) || 0));
-    rows.push({ uid: d.id, name: typeof x.name === "string" ? x.name : "", rp, tier: W.tierOf(rp), played: Math.floor(Number(r.played) || 0), at: Number(x.updatedAt) || 0 });
+// 📜 a quest's reward (kind "d" daily / "w" weekly; i 0–4, or "all": the chest for all 5)
+function wbQuest(db, uid, body, now) {
+  const kind = body.kind === "d" || body.kind === "w" ? body.kind : null, i = body.i === "all" ? "all" : Number.isInteger(body.i) ? body.i : null;
+  if (!kind || i === null) throw new HttpError(400, "Which quest?");
+  return wbMetaAction(db, uid, body, now, (meta, rank, quests) => {
+    let got;
+    try { got = W.claimQuest(meta, quests, kind, i, wbRandom()); } catch (e) { throw new HttpError(409, e.message); }
+    return { got };
   });
-  rows.sort((a, b) => b.rp - a.rp || a.played - b.played || a.at - b.at || (a.uid < b.uid ? -1 : 1));
+}
+
+/* 🏪 a buy in the shop (W.shopBuy: today's deal, or ⚜️ Crests for a commander's shards, the commander, a 🎨 skin) ·
+   🎨 a skin on (or off) · 🏅 an achievement's next tier (or "all") — each in the transaction the rest of your collection
+   is in, so nothing's bought or paid twice */
+function wbShop(db, uid, body, now) {
+  const req = {};
+  if (typeof body.deal === "string") req.deal = body.deal;
+  else if (isCmdKey(body.shards)) req.shards = body.shards;
+  else if (isCmdKey(body.cmd)) req.cmd = body.cmd;
+  else if (isCmdKey(body.skin) && typeof body.s === "string") { req.skin = body.skin; req.s = body.s; }
+  else throw new HttpError(400, "What would you like?");
+  return wbMetaAction(db, uid, body, now, (meta) => {
+    let got;
+    try { got = W.shopBuy(meta, req, dayKeyFor(now), wbRandom()); } catch (e) { throw new HttpError(409, e.message); }
+    return { got };
+  });
+}
+function wbWear(db, uid, body, now) {
+  if (!isCmdKey(body.k)) throw new HttpError(400, "Which commander?");
+  const s = body.s == null || body.s === "" ? null : body.s;
+  if (s !== null && (typeof s !== "string" || !Object.prototype.hasOwnProperty.call(W.SKINS, s))) throw new HttpError(400, "Which skin?");
+  return wbMetaAction(db, uid, body, now, (meta) => {
+    try { return { wearing: W.wearSkin(meta, body.k, s) }; } catch (e) { throw new HttpError(409, e.message); }
+  });
+}
+function wbAch(db, uid, body, now) {
+  const id = body.id === "all" ? "all" : W.achDef(body.id) ? body.id : null;
+  if (!id) throw new HttpError(400, "Which achievement?");
+  return wbMetaAction(db, uid, body, now, (meta) => {
+    let got;
+    try { got = W.claimAch(meta, id, wbRandom()); } catch (e) { throw new HttpError(409, e.message); }
+    return { got };
+  });
+}
+
+/* 🥇 Warband's leaders (wbBoard { which }) — signed-in callers only, so each row has its uid (a tap opens their profile, like
+   the other boards), how they look (their 🧍 character, name effect, border, picture — playerLooks) and the 👑 commander they
+   play with:
+   - "season" (the default): 🏆 this season — everyone who's played a trophy match this month, by trophies (then fewer matches
+     played, then who got there first). Read from the top WB_BOARD_SCAN by trophies (those from an older season are left out:
+     their trophies are from then).
+   - "last": ⏮ last season, as it ended (2026-12-30, the user: "show the previous seasons one also") — from what each player
+     keeps: their rank still in it (not played since), or lastSeason (it rolled over when they came back); the top
+     WB_BOARD_SCAN of each, by trophies. No older seasons (nothing keeps them).
+   - "ach": 🏅 achievements — the most tiers claimed (achN, then who got there first: achAt); equal counts share a place.
+   Names saved with each match, or their profile's. */
+const WB_BOARD_SIZE = 50, WB_BOARD_SCAN = 400, WB_BOARDS = ["season", "last", "ach"];
+const prevSeason = (season) => { const [y, m] = season.split("-").map(Number), t = y * 12 + m - 2; return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; };
+const wbCmdOfDoc = (x) => {
+  const pick = isCmdKey(x.pick) ? x.pick : null, lv = pick && x.cmds && x.cmds[pick] ? Math.max(1, Math.floor(Number(x.cmds[pick].lv) || 1)) : 1;
+  return pick ? { k: pick, lv, ...(x.wear && typeof x.wear[pick] === "string" && Object.prototype.hasOwnProperty.call(W.SKINS, x.wear[pick]) ? { sk: x.wear[pick] } : {}) } : null; // (🎨 the skin it wears)
+};
+async function wbBoard(db, uid, body, now) {
+  const which = body && WB_BOARDS.includes(body.which) ? body.which : "season";
+  const current = W.seasonOf(dayKeyFor(now)), season = which === "last" ? prevSeason(current) : current;
+  const col = db.collection("warbandPlayers"), rows = [];
+  const row = (d, extra) => { const x = d.data(); return { uid: d.id, name: typeof x.name === "string" ? x.name : "", at: Number(x.updatedAt) || 0, cmd: wbCmdOfDoc(x), ...extra }; };
+  const ofRank = (r) => { const rp = Math.max(0, Math.floor(Number(r.rp) || 0)); return { rp, tier: W.tierOf(rp), played: Math.floor(Number(r.played) || 0) }; };
+  if (which === "ach") {
+    const snap = await col.orderBy("achN", "desc").limit(WB_BOARD_SCAN).get();
+    snap.docs.forEach(d => { const n = Math.floor(Number(d.data().achN) || 0); if (n > 0) rows.push(row(d, { ach: n, at: Number(d.data().achAt) || Number(d.data().updatedAt) || 0 })); });
+    rows.sort((a, b) => b.ach - a.ach || a.at - b.at || (a.uid < b.uid ? -1 : 1));
+    rows.forEach((r, i) => { r.place = i && rows[i - 1].ach === r.ach ? rows[i - 1].place : i + 1; });
+  } else {
+    const [byRank, byLast] = await Promise.all([
+      col.orderBy("rank.rp", "desc").limit(WB_BOARD_SCAN).get(),
+      which === "last" ? col.orderBy("lastSeason.rp", "desc").limit(WB_BOARD_SCAN).get() : null
+    ]);
+    const seen = new Set();
+    byRank.docs.forEach(d => { const r = d.data().rank; if (!r || r.season !== season || !(r.played > 0)) return; seen.add(d.id); rows.push(row(d, ofRank(r))); });
+    if (byLast) byLast.docs.forEach(d => { const r = d.data().lastSeason; if (seen.has(d.id) || !r || r.season !== season || !(r.played > 0)) return; seen.add(d.id); rows.push(row(d, { ...ofRank(r), at: Number(r.at) || 0 })); });
+    rows.sort((a, b) => b.rp - a.rp || a.played - b.played || a.at - b.at || (a.uid < b.uid ? -1 : 1));
+    rows.forEach((r, i) => { r.place = i + 1; });
+  }
   const top = rows.slice(0, WB_BOARD_SIZE);
   await Promise.all(top.filter(r => !r.name).map(async r => { r.name = await playerName(db, r.uid); }));
-  const mine = rows.findIndex(r => r.uid === uid);
-  const rk = await wbRankNow(db, uid, now);
+  const mine = rows.find(r => r.uid === uid);
+  const [rk, looks] = await Promise.all([wbRankNow(db, uid, now), playerLooks(db, top.map(r => r.uid), now)]);
+  const you = { place: mine ? mine.place : null, rank: rk.rank };
+  if (which === "last") { const L = rk.lastSeason && rk.lastSeason.season === season ? rk.lastSeason : null; you.last = L ? { rp: Math.max(0, Math.floor(Number(L.rp) || 0)), top: Math.max(0, Math.floor(Number(L.top) || 0)), played: Math.floor(Number(L.played) || 0) } : null; }
+  if (which === "ach") { you.ach = W.achScore(rk.meta); if (!you.place && you.ach > 0) you.place = (await col.where("achN", ">", you.ach).count().get()).data().count + 1; }
   return {
-    ok: true, season, size: rows.length,
-    top: top.map((r, i) => ({ place: i + 1, name: r.name.slice(0, 40), rp: r.rp, tier: r.tier, played: r.played, ...(r.uid === uid ? { me: true } : {}) })),
-    you: { place: mine >= 0 ? mine + 1 : null, rank: rk.rank }
+    ok: true, which, season, size: rows.length, ...(which === "ach" ? { of: W.ACH_MAX } : {}),
+    top: top.map(r => {
+      const L = looks[r.uid] || {};
+      return { place: r.place, uid: r.uid, name: r.name.slice(0, 40), ...(which === "ach" ? { ach: r.ach } : { rp: r.rp, tier: r.tier, played: r.played }), cmd: r.cmd, nameFx: L.fx || "", avatar: L.avatar || "", border: L.border || null, outfit: L.outfit || null, ...(r.uid === uid ? { me: true } : {}) };
+    }),
+    you
   };
 }
 
@@ -979,9 +1086,20 @@ async function gamesProfile(db, uid, body, now) {
     const r = W.rankFor(wb.data().rank, W.seasonOf(dayKeyFor(now))).rank;
     if (r.played > 0 || r.rp > 0) ranks.wb = { rp: r.rp, top: r.top, played: r.played, season: r.season }; // (🏆 trophies this season)
   }
+  // 🏅 their Warband achievements (2026-12-30, the user: "add an achievement tab … in the home page" — anyone's profile, yours
+  // too): the 7 and each 👑 mastery they've begun, as they stand (claimed in Warband — shown here, never paid here)
+  let wbAch = null;
+  if (wb.exists) {
+    const m = W.metaOf(wb.data()), list = W.achList(m).filter(x => !x.A.k || x.n > 0 || x.got > 0);
+    if (list.some(x => x.n > 0 || x.got > 0)) {
+      wbAch = list.map(x => { const T = x.A.tiers, top = T[T.length - 1][0];
+        return { id: x.id, icon: x.A.icon, name: x.A.name, desc: x.A.text(x.next ? x.next[0] : top), have: x.n, claimed: x.got, of: T.length, next: x.next ? x.next[0] : null, ready: x.ready }; });
+      ranks.wbAch = { got: W.achScore(m), of: W.ACH_MAX };
+    }
+  }
   if (gk.exists) { const row = GAME_BOARDS.gk.row(gk.data()); if (GAME_BOARDS.gk.counts(row)) ranks.gk = { ...row, of: GK.STAGES.length * 3, stages: GK.STAGES.length, place: await boardPlace(db, GAME_BOARDS.gk, gk.data()) }; }
   if (keep.exists) { const row = GAME_BOARDS.keep.row(keep.data()); if (GAME_BOARDS.keep.counts(row)) ranks.keep = { ...row, cap: D.HERO.cap, place: await boardPlace(db, GAME_BOARDS.keep, keep.data()) }; }
-  const out = { ok: true, ranks };
+  const out = { ok: true, ranks, wbAch };
   if (own) {
     // 🏆 the games' own achievements, as they stand (claimed in the games — shown here, never paid here)
     let gkAcct = null, save = null;
@@ -1026,10 +1144,14 @@ module.exports = async (req, res) => {
       case "wbRound": result = await wbRound(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbForfeit": result = await wbForfeit(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbGet": result = await wbGet(db, await verifyCaller(admin, req, true, body), now); break;
-      case "wbBoard": result = await wbBoard(db, await verifyCaller(admin, req, true, body), now); break;
+      case "wbBoard": result = await wbBoard(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbCmd": result = await wbCmd(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbUpgrade": result = await wbUpgrade(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "wbRoad": result = await wbRoad(db, await verifyCaller(admin, req, true, body), body, now); break;
+      case "wbQuest": result = await wbQuest(db, await verifyCaller(admin, req, true, body), body, now); break;
+      case "wbShop": result = await wbShop(db, await verifyCaller(admin, req, true, body), body, now); break;
+      case "wbWear": result = await wbWear(db, await verifyCaller(admin, req, true, body), body, now); break;
+      case "wbAch": result = await wbAch(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "gameBoard": result = await gameBoard(db, await verifyCaller(admin, req, true, body), body); break;
       case "gamesProfile": result = await gamesProfile(db, await verifyCaller(admin, req, true, body), body, now); break;
       default:

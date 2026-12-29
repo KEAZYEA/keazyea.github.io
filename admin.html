@@ -273,6 +273,7 @@
         .find-row .fr-main { flex: 1; min-width: 0; }
         .find-row .fr-main small { display: block; color: #aab; font-size: 0.78rem; overflow-wrap: anywhere; }
         .find-row .fr-side { text-align: right; font-size: 0.85rem; white-space: nowrap; }
+        #itemOwnersHead .fr-main small { display: block; color: #aab; font-size: 0.78rem; overflow-wrap: anywhere; } /* (🎒 who owns an item: the item) */
         /* 🎱 a Secret Giveaway's entries: balls in their parts */
         .sg-pool { margin: 0 0 8px; padding: 8px 10px; border: 1px solid #34345e; border-radius: 10px; background: #1d1d36; font-size: 0.9rem; }
         .sg-row { padding: 7px 0; border-bottom: 1px solid #2a2a4a; font-size: 0.9rem; }
@@ -396,6 +397,15 @@
                 <p class="promo-sub" id="entryCountText"></p>
                 <p class="promo-sub" id="alreadyDrawnText" style="display:none; color:gold;"></p>
                 <p class="promo-sub" id="nextDrawText" style="display:none;"></p>
+                <!-- 🎟️ who has how many tickets (2026-12-29): 1 free each, + items' (Golden Ticket…), + the tickets they used on that week -->
+                <details id="ticketBreakdown" style="margin:10px 0 6px; padding:10px 14px; border:1px solid #4169e1; border-radius:12px; text-align:left;" ontoggle="if (this.open && !this.dataset.loaded) { this.dataset.loaded = '1'; showTicketBreakdown('draw'); }">
+                    <summary style="cursor:pointer; font-weight:700;">🎟️ Tickets — who has extra, and their chances</summary>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;">
+                        <button type="button" class="btn-primary" id="tbDrawBtn" style="padding:6px 12px; font-size:.85rem;" onclick="showTicketBreakdown('draw')">The week to draw</button>
+                        <button type="button" class="btn-primary" id="tbOpenBtn" style="padding:6px 12px; font-size:.85rem; background:#2a3a6a; border-color:#2a3a6a;" onclick="showTicketBreakdown('open')">This week (still open)</button>
+                    </div>
+                    <div id="ticketTable" style="overflow-x:auto;"></div>
+                </details>
                 <div id="earlyDrawWarning" style="display:none; margin:12px 0; padding:12px; border:1px solid #e05555; border-radius:10px; background:rgba(224, 85, 85, 0.12); color:#ffb3b3; text-align:left;">
                     <b>⚠️ <span id="earlyDrawText"></span></b>
                     <p style="margin:6px 0 10px; font-size:0.85rem;">That week is still open for entries, so its draw should happen on Sunday. Undo removes this draw and its prize record so you can draw it properly then. The winner's inbox message with the code can't be taken back.</p>
@@ -492,6 +502,7 @@
                         <button type="button" class="prize-add-btn" onclick="secretPrize.add('draws')">+ 🧰 Chest draws</button>
                         <button type="button" class="prize-add-btn" onclick="secretPrize.add('stardust')">+ ✨ Stardust</button>
                         <button type="button" class="prize-add-btn" onclick="secretPrize.add('hearts')">+ 💗 Hearts</button>
+                        <button type="button" class="prize-add-btn" onclick="secretPrize.add('tickets')">+ 🎟️ Giveaway tickets</button>
                         <button type="button" class="prize-add-btn" onclick="secretPrize.add('item')">+ 🎒 Item / style</button>
                     </div>
                     <input type="text" id="secretGiveawayPrizeNote" maxlength="200" placeholder="Note (optional) — e.g. I'll send you 2 promo codes" oninput="secretPrize.preview()"
@@ -613,6 +624,15 @@
                 </div>
                 <div id="tokenFindResults" style="margin-top:10px;"></div>
                 <div id="tokenAccountResult" style="margin-top:12px;"></div>
+
+                <h3 style="margin:28px 0 4px;">🎒 Who owns an item?</h3>
+                <p class="promo-sub" style="margin-top:0;">Type part of an item or style's name (or pick it from the list) and
+                    tap it: everyone who owns it, newest first — when they got it and how. Tap someone to open their account.</p>
+                <input type="text" id="itemFindInput" placeholder="Item or style — e.g. Golden Ticket" class="token-input" autocomplete="off"
+                    oninput="findItems()" onkeydown="if (event.key === 'Enter') findItems(true);">
+                <select id="itemFindPick" class="token-input" style="margin-top:6px; width:100%;" onchange="if (this.value) loadItemOwners(this.value)"><option value="">— or pick one from the list —</option></select>
+                <div id="itemFindMatches" style="margin-top:8px;"></div>
+                <div id="itemOwnersList" class="token-scroll" style="margin-top:8px;"></div>
 
                 <h3 style="margin:28px 0 4px;">🎁 A gift for everyone <span class="promo-sub">(tokens, ✨ Stardust, 💗 hearts, chest draws, an item)</span></h3>
                 <p class="promo-sub" style="margin-top:0;">Lands in everyone's inbox with a Claim button, once per
@@ -1165,6 +1185,28 @@
                 }
             }
             window.handlePick = handlePick;
+
+            /* 🎟️ the weekly draw ticket by ticket (2026-12-29, the user: "a place where i can see the break down of the weekly
+               draws e.g. who has the extra ticket"): every entry — 1 free ticket, + its items' (which ones), + the 🎟️ tickets
+               its player used on that week (from Warband's achievements, 🍀 luck in the games' chests, or given by an admin) — its total, and its chance: tickets ÷ all the tickets (the same count Pick the winner draws by) */
+            window.showTicketBreakdown = async function (which) {
+                const box = document.getElementById("ticketTable"), draw = AppState.getDrawWeek(), weekId = which === "open" ? draw.openWeekId : draw.weekId;
+                document.getElementById("tbDrawBtn").style.opacity = which === "open" ? ".6" : "1";
+                document.getElementById("tbOpenBtn").style.opacity = which === "open" ? "1" : ".6";
+                if (!weekId) { box.innerHTML = `<p class="promo-sub">It's Sunday — no week is taking entries now.</p>`; return; }
+                box.innerHTML = `<p class="promo-sub">Loading the week ending ${escapeHtml(weekId)}…</p>`;
+                try {
+                    const b = await AppState.getWeeklyTicketBreakdown(weekId);
+                    if (!b.rows.length) { box.innerHTML = `<p class="promo-sub">No entries for the week ending ${escapeHtml(weekId)}${which === "open" ? " yet" : ""}.</p>`; return; }
+                    const extra = b.rows.filter(r => r.total > 1).length, pct = (n) => `${(Math.round(n / b.total * 10000) / 100).toFixed(2)}%`;
+                    const head = `<p class="promo-sub" id="ticketSum">Week ending <b>${escapeHtml(weekId)}</b>${which === "open" ? " (still open)" : ""}: <b>${b.rows.length}</b> entr${b.rows.length === 1 ? "y" : "ies"}, <b>${b.total}</b> ticket${b.total === 1 ? "" : "s"} in all · <b>${extra}</b> with extra.</p>`;
+                    const rows = b.rows.map((r, i) => `<tr data-uid="${escapeHtml(r.uid)}"${r.total > 1 ? ' style="background:rgba(255,210,74,0.08);"' : ""}><td>${i + 1}</td><td>${escapeHtml(r.name || "(no name)")}</td><td>${escapeHtml(r.device || "")}</td><td style="text-align:center;">1</td>`
+                        + `<td>${r.itemTickets ? `+${r.itemTickets}${r.items.length ? ` <small>(${r.items.map(x => `${escapeHtml(x.icon)} ${escapeHtml(x.name)} +${x.n}`).join(", ")})</small>` : ""}` : "—"}</td>`
+                        + `<td style="text-align:center;">${r.used ? `+${r.used}` : "—"}</td><td style="text-align:center;"><b>${r.total}</b></td><td>${r.total}/${b.total} = ${pct(r.total)}</td></tr>`).join("");
+                    box.innerHTML = head + `<table class="tb-table" id="ticketRows" style="width:100%; border-collapse:collapse; font-size:.85rem;"><thead><tr><th>#</th><th>Player</th><th>Device</th><th>🎟️ Free</th><th>🎒 Items</th><th>🎟️ Used</th><th>Total</th><th>Chance</th></tr></thead><tbody>${rows}</tbody></table>`
+                        + `<p class="promo-sub" style="font-size:.78rem;">🎒 Items: what their items give now (🎩 Showman's Top Hat +1, 🎟️ Golden Ticket +2…). 🎟️ Used: tickets they used on this week (Weekly Giveaway → 🎟️ Add extra tickets — from ⚔️ Warband's achievements, 🍀 luck in Warband, 🏯 Gatekeepers and 🏰 The Keep's chests, or given here). Read now — a player who gets an item before the draw has it counted then.</p>`;
+                } catch (e) { box.innerHTML = `<p class="promo-sub" style="color:#ffb3b3;">Couldn't load it: ${escapeHtml(e.message || String(e))}</p>`; }
+            };
             let drawWeekId = null;
 
             window.handleUndoEarlyDraw = async function () {
@@ -1462,7 +1504,7 @@
             window.addPrizeTier = function () {
                 if (prizeTiers.length >= 5) { showInfoModal("That's plenty", "A ranked giveaway can have up to 5 places."); return; }
                 const id = ++prizeTierSeq, name = "tierPrize_" + id;
-                const kinds = [["tokens", "🪙 Tokens"], ["gold", "💰 Gold"], ["diamonds", "💎 Diamonds"], ["unit", "🦸 Hero / troop"], ["custom", "✨ Something else"], ["draws", "🧰 Chest draws"], ["stardust", "✨ Stardust"], ["hearts", "💗 Hearts"], ["item", "🎒 Item / style"]]; // every reward the 🎁 Same prize has
+                const kinds = [["tokens", "🪙 Tokens"], ["gold", "💰 Gold"], ["diamonds", "💎 Diamonds"], ["unit", "🦸 Hero / troop"], ["custom", "✨ Something else"], ["draws", "🧰 Chest draws"], ["stardust", "✨ Stardust"], ["hearts", "💗 Hearts"], ["tickets", "🎟️ Giveaway tickets"], ["item", "🎒 Item / style"]]; // every reward the 🎁 Same prize has
                 const card = document.createElement("div");
                 card.className = "tier-card";
                 card.id = "tierCard_" + id;
@@ -1522,16 +1564,28 @@
                 unitChoices = [...list(heroes, "hero"), ...list(troops, "troop")].sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
                 return unitChoices;
             }
-            const PRIZE_ROW_TITLES = { tokens: "🪙 Tokens", gold: "💰 Gold", diamonds: "💎 Diamonds", unit: "🦸 Hero / troop", custom: "✨ Something else", draws: "🧰 Free chest draws (sent automatically)", stardust: "✨ Stardust (sent automatically)", hearts: "💗 Hearts (sent automatically)", item: "🎒 Item / style (sent automatically)" };
-            // Every item and style, grouped, for a <select>.
+            const PRIZE_ROW_TITLES = { tokens: "🪙 Tokens", gold: "💰 Gold", diamonds: "💎 Diamonds", unit: "🦸 Hero / troop", custom: "✨ Something else", draws: "🧰 Free chest draws (sent automatically)", stardust: "✨ Stardust (sent automatically)", hearts: "💗 Hearts (sent automatically)", tickets: "🎟️ Weekly giveaway tickets (sent automatically — kept till they use them)", item: "🎒 Item / style (sent automatically)" };
+            /* Every item and style for a <select>, grouped by where it comes from (2026-12-30, the user: "sort the items and
+               styles nicely next time so i know whats what easily" — PC.sourceOf): 🧰 the chest first, one group a kind (🎒 perk
+               items, then each style: borders, name effects…), rarest first; then 👘 the sets, 📅 the calendars, 🎃 events,
+               💗 the Heart Spin and Heart Shop, 🏰 The Keep, 🏅 achievement rewards, 👑 Super Supporter — each one saying which
+               (the set, the calendar…) and, for a style, its kind. (Before: "Achievement-only items" held sets, calendars,
+               events and Heart Shop things too.) */
+            const THING_KINDS = () => [["item", "🎒 Perk items"], ...Object.keys(window.ProgressCore.STYLE_TYPES).map(t => [t, window.ProgressCore.STYLE_TYPES[t] + "s"])];
+            const kindOfThing = (x) => x.type || "item";
             function itemOptionsHtml(selected) {
                 const PC = window.ProgressCore;
-                if (!PC) return "";
-                const opt = (x) => `<option value="${x.id}"${x.id === selected ? " selected" : ""}>${x.icon} ${escapeHtml(x.name)} · ${PC.RARITIES[x.rarity].label}${x.perks ? " — " + escapeHtml(x.perks.map(PC.perkText).join(", ")) : ""}</option>`;
-                const byRarity = (list) => PC.RARITY_ORDER.slice().reverse().flatMap(r => list.filter(x => x.rarity === r));
-                return `<optgroup label="Perk items">${byRarity(PC.ITEMS.filter(i => i.chest)).map(opt).join("")}</optgroup>
-                    <optgroup label="Achievement-only items">${PC.ITEMS.filter(i => !i.chest).map(opt).join("")}</optgroup>
-                    ${Object.keys(PC.STYLE_TYPES).map(t => `<optgroup label="${PC.STYLE_TYPES[t]}s">${byRarity(PC.STYLES.filter(x => x.type === t)).map(opt).join("")}</optgroup>`).join("")}`;
+                if (!PC || !PC.sourceOf) return "";
+                const kinds = THING_KINDS(), kindAt = (x) => kinds.findIndex(z => z[0] === kindOfThing(x)), rank = (x) => PC.RARITY_ORDER.indexOf(x.rarity);
+                const opt = (x, more) => { const src = PC.sourceOf(x.id); return `<option value="${x.id}"${x.id === selected ? " selected" : ""}>${x.icon} ${escapeHtml(x.name)} · ${PC.RARITIES[x.rarity].label}${more && x.type ? " · " + escapeHtml(PC.STYLE_TYPES[x.type]) : ""}${more && src.detail ? " · " + escapeHtml(src.detail) : ""}${x.perks ? " — " + escapeHtml(x.perks.map(PC.perkText).join(", ")) : ""}</option>`; };
+                const all = [...PC.ITEMS, ...PC.STYLES];
+                return PC.SOURCES.map(([k, name]) => {
+                    const here = all.filter(x => PC.sourceOf(x.id).k === k);
+                    if (!here.length) return "";
+                    if (k === "chest") return kinds.map(([t, tn]) => { const l = here.filter(x => kindOfThing(x) === t).sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name)); return l.length ? `<optgroup label="${escapeHtml(name)} · ${escapeHtml(tn)}">${l.map(x => opt(x, false)).join("")}</optgroup>` : ""; }).join("");
+                    const l = here.sort((a, b) => PC.sourceOf(a.id).detail.localeCompare(PC.sourceOf(b.id).detail) || kindAt(a) - kindAt(b) || rank(b) - rank(a) || a.name.localeCompare(b.name));
+                    return `<optgroup label="${escapeHtml(name)}">${l.map(x => opt(x, true)).join("")}</optgroup>`;
+                }).join("");
             }
             function itemFields(id) {
                 const x = window.ProgressCore && window.ProgressCore.BY_ID[id];
@@ -1607,7 +1661,7 @@
                             } else if (r.kind === "item") {
                                 inputs = `<select onchange="${name}.set(${i}, 'itemId', this.value)" style="width:100%; padding:10px; font-size:1rem; border-radius:6px; border:1px solid gray; background:#2a2a4a; color:white; box-sizing:border-box;">${itemOptionsHtml(r.itemId)}</select>`;
                             } else {
-                                inputs = field(i, "amount", r.amount, r.kind === "tokens" ? "How many tokens" : r.kind === "draws" ? "How many free draws (1–100)" : r.kind === "stardust" ? "How much ✨ Stardust (up to 100,000)" : r.kind === "hearts" ? "How many 💗 hearts (up to 1,000)" : "How much — e.g. 1000000", "number");
+                                inputs = field(i, "amount", r.amount, r.kind === "tokens" ? "How many tokens" : r.kind === "draws" ? "How many free draws (1–100)" : r.kind === "stardust" ? "How much ✨ Stardust (up to 100,000)" : r.kind === "hearts" ? "How many 💗 hearts (up to 1,000)" : r.kind === "tickets" ? "How many 🎟️ tickets (1–100)" : "How much — e.g. 1000000", "number");
                             }
                             // the reward's name and ✕ on top, its boxes full width below (room on a phone)
                             return `<div style="display:flex; flex-direction:column; gap:8px; padding:8px 10px 10px; border:1px solid #34345e; border-radius:10px; background:#20203a;">
@@ -3323,6 +3377,57 @@ async function handleLookupUserByUid() {
             }
             window.handleTokenLookup = handleTokenLookup;
 
+            /* 🎒 who owns an item (2026-12-30, the user: "in admin allow me to search based on items, e.g. i search items and then
+               the people who own the items pop up"): type part of a name → the items and styles it matches (where each comes
+               from) → tap one → everyone who owns it (api/tokens.js adminItemOwners), newest first, with how they got it */
+            function thingLine(x) {
+                const PC = window.ProgressCore, src = PC.sourceOf(x.id);
+                return `<b>${x.icon} ${escapeHtml(x.name)}</b> <span class="find-tag">${escapeHtml(PC.RARITIES[x.rarity].label)}</span><span class="find-tag">${escapeHtml(x.type ? PC.STYLE_TYPES[x.type] : "🎒 Perk item")}</span>
+                    <small>${escapeHtml(src.name)}${src.detail ? " — " + escapeHtml(src.detail) : ""}${x.perks ? " · " + escapeHtml(x.perks.map(PC.perkText).join(", ")) : ""}</small>`;
+            }
+            function ownerFromText(from) {
+                const PC = window.ProgressCore;
+                if (!from) return "🧰 the chest";
+                const fixed = { admin: "🎁 given by an admin", warband: "⚔️ Warband", loginChest: "📅 the Sunday login chest", heartSpin: "💗 the Heart Spin", hearts: "💗 the Heart Shop", deal: "🛒 a Daily Deal", buy: "🛒 bought in the Store", set: "👘 bought with its set" };
+                if (Object.prototype.hasOwnProperty.call(fixed, from)) return fixed[from];
+                if (from.startsWith("keep:")) return "🏰 The Keep";
+                const ach = PC.ACHIEVEMENT_BY_ID[from]; if (ach) return `🏅 ${ach.icon} ${ach.name}`;
+                const cal = PC.CALS.find(c => c.id === from); if (cal) return `${cal.icon} ${cal.name}`;
+                const ev = from.replace(/_(gift|shop|spooky)$/, "");
+                if (PC.EVENT_NAMES[ev]) return PC.EVENT_NAMES[ev] + (from.endsWith("_gift") ? " · a gift" : from.endsWith("_shop") ? " · its shop" : "");
+                return from;
+            }
+            window.findItems = function (go) {
+                const PC = window.ProgressCore, box = document.getElementById("itemFindMatches");
+                const q = document.getElementById("itemFindInput").value.trim().toLowerCase();
+                if (!PC || !q) { box.innerHTML = ""; return; }
+                const starts = (x) => x.name.toLowerCase().startsWith(q) ? 1 : 0;
+                const hits = [...PC.ITEMS, ...PC.STYLES].filter(x => x.name.toLowerCase().includes(q) || x.id.toLowerCase() === q)
+                    .sort((a, b) => starts(b) - starts(a) || a.name.localeCompare(b.name));
+                box.innerHTML = hits.length ? `<p class="promo-sub" style="margin:0 0 6px;">${hits.length > 12 ? `The first 12 of ${hits.length} — type more to narrow it:` : hits.length === 1 ? "1 match — tap it:" : hits.length + " matches — tap one:"}</p>`
+                    + hits.slice(0, 12).map(x => `<button type="button" class="find-row" data-item="${x.id}"><span class="fr-main">${thingLine(x)}</span></button>`).join("")
+                    : "<p class='promo-sub'>No item or style by that name.</p>";
+                box.querySelectorAll("[data-item]").forEach(b => b.addEventListener("click", () => loadItemOwners(b.dataset.item)));
+                if (go && hits.length === 1) loadItemOwners(hits[0].id);
+            };
+            let ownersAsk = 0;
+            window.loadItemOwners = async function (id) {
+                const PC = window.ProgressCore, x = PC && PC.BY_ID[id], box = document.getElementById("itemOwnersList");
+                if (!x) return;
+                const ask = ++ownersAsk;
+                box.innerHTML = `<p class="promo-sub">Looking for who owns ${x.icon} ${escapeHtml(x.name)}…</p>`;
+                try {
+                    const r = await AppState.adminTokens("adminItemOwners", { id });
+                    if (ask !== ownersAsk) return; // (another one picked meanwhile)
+                    const n = r.owners.length;
+                    box.innerHTML = `<div class="token-card" id="itemOwnersHead"><span class="fr-main">${thingLine(x)}</span>
+                        <p class="promo-sub" style="margin:6px 0 0;">${n ? `<b>${n}${r.more ? "+" : ""}</b> ${n === 1 && !r.more ? "person owns" : "people own"} it${r.more ? ` — the newest ${n} shown` : ""}.` : "Nobody owns it yet."}</p></div>`
+                        + r.owners.map(o => findRowHtml(o, `${escapeHtml(ownerFromText(o.from))}${o.at ? `<br><small>${escapeHtml(fmtDate(o.at))}</small>` : ""}`)).join("");
+                    wireFindRows(box);
+                } catch (e) { if (ask === ownersAsk) box.innerHTML = `<p class="promo-sub">Couldn't look that up: ${escapeHtml(e.message)}</p>`; }
+            };
+            setTimeout(() => { const sel = document.getElementById("itemFindPick"); if (sel && sel.options.length <= 1) sel.insertAdjacentHTML("beforeend", itemOptionsHtml("")); }, 0);
+
             // 💳 everyone who's bought something · 🏦 the most 🪙 · 📧 PayPal emails for older payments
             const PLAN_NAMES = { vip: "👑 Super Supporter month", noAds: "🚫 No Ads month" };
             window.loadBuyers = async function () {
@@ -3395,10 +3500,12 @@ async function handleLookupUserByUid() {
                             <button class="gift" onclick="handleGiftToAccount()">🎁 Send a gift to claim</button>
                         </div>
                         <div class="acct-give">
-                            <b>🎒 Give ✨ Stardust, 💗 hearts, chest draws or an item / style</b>
+                            <b>🎒 Give ✨ Stardust, 💗 hearts, 🎟️ giveaway tickets, chest draws or an item / style</b>
+                            <p class="promo-sub" id="acctTickets" style="margin:2px 0 4px;">🎟️ ${(a.gwTickets || {}).have || 0} weekly giveaway ticket${((a.gwTickets || {}).have || 0) === 1 ? "" : "s"} to use${Object.keys((a.gwTickets || {}).used || {}).length ? " · used: " + Object.entries(a.gwTickets.used).sort((x, y) => (x[0] < y[0] ? 1 : -1)).slice(0, 4).map(([w, n]) => `${n} on the week ending ${escapeHtml(w)}`).join(", ") : ""}</p>
                             <div class="acct-give-row">
                                 <label>✨ Stardust <input type="number" id="grantStardust" min="0" step="1" value="0"></label>
                                 <label>💗 Hearts <input type="number" id="grantHearts" min="0" step="1" value="0"></label>
+                                <label>🎟️ Tickets <input type="number" id="grantTickets" min="0" max="100" step="1" value="0" title="Weekly giveaway tickets — kept till they use them (Promo → Weekly Giveaway → 🎟️ Add extra tickets)"></label>
                                 <label>Free draws <input type="number" id="grantDraws" min="0" max="100" step="1" value="0"></label>
                                 <select id="grantItem"><option value="">— no item —</option>${itemOptionsHtml("")}</select>
                             </div>
@@ -3555,14 +3662,15 @@ async function handleLookupUserByUid() {
                 const draws = parseInt(document.getElementById("grantDraws").value, 10) || 0;
                 const itemId = document.getElementById("grantItem").value;
                 const stardust = parseInt(document.getElementById("grantStardust").value, 10) || 0, hearts = parseInt(document.getElementById("grantHearts").value, 10) || 0;
-                if (!draws && !itemId && !stardust && !hearts) { showInfoModal("Nothing picked", "Choose some ✨ Stardust, 💗 hearts, free draws or an item."); return; }
+                const tickets = parseInt((document.getElementById("grantTickets") || {}).value, 10) || 0;
+                if (!draws && !itemId && !stardust && !hearts && !tickets) { showInfoModal("Nothing picked", "Choose some ✨ Stardust, 💗 hearts, 🎟️ tickets, free draws or an item."); return; }
                 const x = itemId && window.ProgressCore.BY_ID[itemId];
-                const what = [stardust ? `${stardust.toLocaleString("en-US")} ✨ Stardust` : "", hearts ? `${hearts} 💗 hearts` : "", draws ? `${draws} free chest draw${draws === 1 ? "" : "s"}` : "", x ? `${x.icon} ${x.name}` : ""].filter(Boolean).join(" + ");
+                const what = [stardust ? `${stardust.toLocaleString("en-US")} ✨ Stardust` : "", hearts ? `${hearts} 💗 hearts` : "", tickets ? `🎟️ ${tickets} weekly giveaway ticket${tickets === 1 ? "" : "s"}` : "", draws ? `${draws} free chest draw${draws === 1 ? "" : "s"}` : "", x ? `${x.icon} ${x.name}` : ""].filter(Boolean).join(" + ");
                 if (!await showConfirmModal("Give", `Give ${tokenAccountName} ${what}?`)) return;
                 const reason = await showPromptModal("Reason (kept in the history; shown to them if you message them)", "Giveaway prize");
                 if (reason === null) return;
                 try {
-                    const r = await AppState.adminTokens("adminGrantItems", { uid: tokenAccountUid, draws, stardust, hearts, itemIds: itemId ? [itemId] : [], reason, notify: !!(document.getElementById("tokenNotifyBox") || {}).checked });
+                    const r = await AppState.adminTokens("adminGrantItems", { uid: tokenAccountUid, draws, stardust, hearts, ...(tickets ? { tickets } : {}), itemIds: itemId ? [itemId] : [], reason, notify: !!(document.getElementById("tokenNotifyBox") || {}).checked });
                     showInfoModal("Done", `Gave ${tokenAccountName} ${what}.${r.dups && r.dups.length ? ` They already had ${r.dups.map(id => window.ProgressCore.BY_ID[id].name).join(", ")}, so they got ${r.dupStardust || 0} ✨ Stardust instead.` : ""}`);
                     await openTokenAccount(tokenAccountUid);
                 } catch (e) {

@@ -43,6 +43,7 @@
         .td-prev .td-bg { width: 100%; height: 86px; border-radius: 12px; display: flex; align-items: flex-start; padding: 10px; box-sizing: border-box; font-weight: 800; font-size: 0.8rem; background: #22223a; }
         .td-prev .td-emojis { font-size: 1.5rem; letter-spacing: 3px; line-height: 1.5; }
         .td-meta { margin-top: 12px; font-size: 0.8rem; color: #c8c0e8; line-height: 1.5; }
+        .td-meta .td-goset { color: #fff; font-weight: 800; text-decoration: underline; }
         .td-own { display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; background: #22c55e; color: #052e14; }
         .td-own.no { background: rgba(255, 255, 255, 0.1); color: #d8d0f0; }`;
 
@@ -59,7 +60,7 @@
             return `🎄 ${esc(PC.XMAS.name)} (Store) — ${x.prem ? "a ⭐ Premium door" : "a 🎁 free door"}, ${d} December · limited`;
         }
         const set = PC.setOf && PC.setOf(x.id);
-        if (set) return `👘 Only in the ${esc(set.name)} (Store → Outfit Sets) — all ${set.pieces.length} pieces for ${set.price.toLocaleString("en-US")} ✨${set.until ? ` · only ${esc(set.from)} to ${esc(set.until)}` : ""}`;
+        if (set) return `👘 Only in the <a class="td-goset" href="store.html#set-${set.id}" data-goset="${set.id}">${esc(set.name)}</a> (Store → Outfit Sets) — all ${set.pieces.length} pieces for ${set.price.toLocaleString("en-US")} ✨${set.until ? ` · only ${esc(set.from)} to ${esc(set.until)}` : ""}`;
         if (x.chest) {
             if (x.season && !PC.inSeason(x, sgtDay())) return "🧰 Adventurer's Chest — seasonal, not in it right now";
             const rate = PC.dropRates(sgtDay())[x.id];
@@ -131,6 +132,8 @@
             overlay.id = "thingOverlay";
             overlay.innerHTML = `<div class="td-box" id="thingBox" role="dialog" aria-label="Item details"></div>`;
             document.body.appendChild(overlay);
+            // the set's name: to its card in the Store (on the Store, store.html scrolls there itself)
+            overlay.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-goset]")) close(); });
         }
         overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
         return overlay;

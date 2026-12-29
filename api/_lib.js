@@ -239,6 +239,27 @@ function isSundayKey(dayKey) {
   return new Date(dayKey + "T00:00:00Z").getUTCDay() === 0;
 }
 
+// 🎟️ weekly giveaway tickets on an inventory (inventories/{uid}.gwTickets { have, used: { week: n } }): what's there,
+// cleaned; and the field with n more to use — won in a game, given by the admin (used: api/progress.js useTicket)
+function gwTicketsOf(inv) {
+  const t = inv && inv.gwTickets && typeof inv.gwTickets === "object" ? inv.gwTickets : {};
+  const used = {};
+  Object.entries(t.used && typeof t.used === "object" ? t.used : {}).forEach(([w, n]) => { if (/^\d{4}-\d{2}-\d{2}$/.test(w) && Number.isInteger(n) && n > 0) used[w] = n; });
+  return { have: Number.isInteger(t.have) && t.have > 0 ? t.have : 0, used };
+}
+function gwTicketsPlus(inv, n) {
+  const t = gwTicketsOf(inv);
+  return { have: t.have + Math.max(0, Math.floor(Number(n) || 0)), used: t.used };
+}
+
+// 🎡 the weekly giveaway's id on this day: the Sunday it's drawn (a Sunday: that day — entries closed), as
+// appState.js getWeekId (the giveawayEntries/{uid}_{id} docs)
+function giveawayWeekFor(ms) {
+  const d = new Date(dayKeyFor(ms) + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + (7 - d.getUTCDay()) % 7);
+  return d.toISOString().slice(0, 10);
+}
+
 // Sunday's login is a chest: 3–5 tokens after logging in every day Monday to
 // Saturday, otherwise the usual 1. `loggedInDays` is a Set of day keys.
 function sundayLoginReward(dayKey, loggedInDays, random = Math.random) {
@@ -334,5 +355,5 @@ module.exports = {
   creditTokenPack, notifyPackCredited, payerEmailOf,
   DAY_MS, dayKeyFor, dayStartMs, questsForDay, isBannedNow, toMillis,
   VIEW_QUESTS, ACTION_QUESTS, QUEST_POINTS_PER_DAY, questReward, questRewardsFor, QUEST_EXTRAS, questExtra, questExtrasFor,
-  weekDayKeys, isSundayKey, sundayLoginReward
+  weekDayKeys, isSundayKey, giveawayWeekFor, gwTicketsOf, gwTicketsPlus, sundayLoginReward
 };

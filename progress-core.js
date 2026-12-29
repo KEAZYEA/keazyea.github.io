@@ -540,6 +540,25 @@
        `dealOff`% off. Every achievement tier you claim adds `tierBonus`.
        api/progress.js and api/tokens.js keep the balances. */
     const STARDUST = { perToken: 10, dealCount: 4, dealOff: 30, tierBonus: 100 };
+    /* 🎟️ where to win weekly giveaway tickets (2026-12-30, the user: "just a button at the weekly giveaway tab … add
+       additional tickets, then tickets can be won from where and where and where and how to win them"): what the
+       Weekly Giveaway's 🎟️ Add extra tickets shows. The numbers are the games' own (warband-core ACHS / MASTERY /
+       CHEST_LUCK, gatekeepers-core CHEST_LUCK, keep-quests BONUS_LUCK — tests/weekly-tickets.test.js checks they match).
+       Each game: { icon, game, go, parts: [{ how, list: [[what, how many or "x%"]] }] } (one card a game — the user: "for
+       warband u can merge the 2 tabs into 1"). */
+    const TICKET_WAYS = [
+        { icon: "⚔️", game: "Warband", go: "warband", parts: [{ how: "🏅 Achievements — claim the tier and they're yours", list: [
+            ["⚔️ Veteran: play 50 matches to the end", 1], ["⚔️ Veteran: play 1,000 matches to the end", 2],
+            ["🏆 Conqueror: win 75 matches (1st)", 2], ["📦 Treasure Hunter: open 50 chests", 1], ["👑 Collector: have 20 commanders", 2],
+            ["🏔️ Summit: reach 🏆 300 trophies", 1], ["🏔️ Summit: reach 🏆 2,000 trophies", 2],
+            ["👑 Every commander's mastery: 50 matches with it", 1]] },
+            { how: "🍀 Luck in a chest — a chest every match (🗃️ for 1st, 📦 for the rest, 4 a day); 💎 and 👑 in the 🏪 shop", list: [
+                ["📦 Supply Crate", "1%"], ["🗃️ War Chest", "2%"], ["💎 Royal Chest", "5%"], ["👑 Legend Chest", "8%"]] }] },
+        { icon: "🏯", game: "Gatekeepers", go: "gatekeepers", parts: [{ how: "🍀 Luck in a chest — from stages, missions and the shop", list: [
+            ["🪵 Wooden chest", "0.5%"], ["🥈 Silver chest", "1%"], ["🥇 Golden chest", "2%"], ["👑 Royal chest", "5%"]] }] },
+        { icon: "🏰", game: "The Keep", go: "keep", parts: [{ how: "🍀 Luck in the big quest rewards", list: [
+            ["☀️ All of a day's daily quests done", "1%"], ["📜 The week's contract done", "2%"]] }] }
+    ];
     /* 🗓️ The daily login, Monday → Sunday (Singapore): 🪙 some days, ✨ others,
        and on Sunday a chest of `chest` rarity or better — on top of Sunday's
        coins (3–5 🪙 after logging in Monday to Saturday, 1 otherwise; the
@@ -646,13 +665,15 @@
         { stardust: 50 }, { tokens: 1 }, { tokens: 3 }, { draws: 1, stardust: 100 }, { hearts: 5 }, { stardust: 50 }, { tokens: 1 },
         { hearts: 5 }, { stardust: 100 }, { item: "nb_sparkler" }
     ];
+    // (2026-12-29: 70 🪙 back, was 120 — less than its 100 🪙, so ⭐ Premium never pays for itself in 🪙; still the whole
+    // 🥳 Countdown Set's ✨, 2 draws, 30 💗, a ×2 Doubler and three looks — it's New Year's)
     const NY_PREM = [
         null,
         { doubler: 1, tokens: 10 }, { stardust: 300 }, { stardust: 150 }, { tokens: 5 }, { item: "nc_confetti" }, { hearts: 10 }, { tokens: 5 },
-        { stardust: 300 }, { stardust: 150 }, { tokens: 10 }, { stardust: 300 }, { stardust: 150 }, { tokens: 5 }, { draws: 1 },
-        { item: "nb_firework" }, { tokens: 10 }, { stardust: 500 }, { hearts: 10 }, { tokens: 5 }, { stardust: 300 }, { item: "nn_gold" },
-        { tokens: 10 }, { stardust: 300 }, { draws: 1 }, { tokens: 10 }, { stardust: 500 }, { hearts: 10 }, { tokens: 10 },
-        { stardust: 300 }, { stardust: 500 }, { tokens: 40, stardust: 0 }
+        { stardust: 300 }, { stardust: 150 }, { tokens: 5 }, { stardust: 300 }, { stardust: 150 }, { tokens: 5 }, { draws: 1 },
+        { item: "nb_firework" }, { tokens: 5 }, { stardust: 500 }, { hearts: 10 }, { tokens: 5 }, { stardust: 300 }, { item: "nn_gold" },
+        { tokens: 5 }, { stardust: 300 }, { draws: 1 }, { tokens: 5 }, { stardust: 500 }, { hearts: 10 }, { tokens: 5 },
+        { stardust: 300 }, { stardust: 500 }, { tokens: 15, stardust: 0 }
     ];
     NY_PREM[31].stardust = SET_BY_ID.countdown.price - NY_PREM.reduce((n, p) => n + ((p && p !== NY_PREM[31] && p.stardust) || 0), 0);
 
@@ -686,7 +707,7 @@
         if (C) for (let d = 1; d <= C.days; d++) n += (calCanOpen(C, state, "free", d, dayKey) ? 1 : 0) + (calCanOpen(C, state, "prem", d, dayKey) ? 1 : 0);
         return n;
     }
-    // a track's whole worth (for the page: "⭐ Premium: 120 🪙 back…")
+    // a track's whole worth (for the page: "⭐ Premium: 70 🪙 back…")
     function calTotals(C, track) {
         const t = { tokens: 0, stardust: 0, hearts: 0, draws: 0, doubler: 0, items: [] };
         (track === "prem" ? C.prem : C.free).forEach(p => { if (!p) return; ["tokens", "stardust", "hearts", "draws", "doubler"].forEach(k => { t[k] += p[k] || 0; }); if (p.item) t.items.push(p.item); });
@@ -1016,12 +1037,38 @@
         return s && s.type === type && s.css ? `fx-${CLASS_PREFIX[type] || type}-${s.css}` : "";
     }
 
+    /* 🗂️ where a thing (an item or a style) comes from (2026-12-30, the user: "sort the items and styles nicely … so i know
+       whats what easily") — the admin's lists are grouped by it, and its 🔎 who-owns-it search says it. Each thing has one:
+       an 🎃 event's, a 👘 set piece, a 📅 calendar prize, the 💗 Heart Spin / Heart Shop, 🏰 The Keep, 👑 Super Supporter,
+       an 🏅 achievement's reward, or 🧰 the chest (which the Store sells outright too). */
+    const SOURCES = [
+        ["chest", "🧰 Chest (and the Store)"], ["set", "👘 Outfit sets"], ["cal", "📅 Calendars"], ["event", "🎃 Events (limited)"],
+        ["heartSpin", "💗 Heart Spin"], ["heart", "💗 Heart Shop"], ["keep", "🏰 The Keep"], ["ach", "🏅 Achievement rewards"],
+        ["vip", "👑 Super Supporter"], ["other", "Other"]];
+    const EVENT_NAMES = { halloween2026: "🎃 Halloween 2026 (Trick or Treat, 31 Oct)" };
+    const ACH_REWARD_OF = {};
+    Object.keys(ACHIEVEMENT_REWARDS).forEach(a => ACHIEVEMENT_REWARDS[a].forEach(id => { ACH_REWARD_OF[id] = a; }));
+    function sourceOf(id) {
+        const x = Object.prototype.hasOwnProperty.call(BY_ID, id) ? BY_ID[id] : null;
+        if (!x) return null;
+        const k = x.event ? "event" : x.set ? "set" : x.cal ? "cal" : x.heartSpin ? "heartSpin" : x.heart ? "heart" : x.keep ? "keep" : x.vip ? "vip" : ACH_REWARD_OF[id] ? "ach" : x.chest ? "chest" : "other";
+        const cal = k === "cal" ? CALS.find(c => c.id === x.cal) : null, ach = k === "ach" ? ACHIEVEMENT_BY_ID[ACH_REWARD_OF[id]] : null;
+        const detail = k === "event" ? EVENT_NAMES[x.event] || x.event
+            : k === "set" ? (SET_BY_ID[x.set] ? SET_BY_ID[x.set].name : x.set)
+            : k === "cal" ? `${cal ? `${cal.icon} ${cal.name}` : x.cal}${x.prem ? " · ⭐ Premium" : " · free"}`
+            : k === "heart" ? `💗 ${x.heart}`
+            : k === "ach" ? (ach ? `${ach.icon} ${ach.name} — its last tier` : ACH_REWARD_OF[id])
+            : k === "chest" ? (buyPrice(id) ? `buy ✨ ${buyPrice(id).toLocaleString("en-US")}` : "")
+            : "";
+        return { k, name: SOURCES.find(s => s[0] === k)[1], detail };
+    }
+
     return {
         TIERS, TIER_REWARDS, FREE_DRAW_TIER, MAX_BADGES, ACHIEVEMENTS, ACHIEVEMENT_BY_ID, tiersReached, rewardBetween, achievementStates,
         RARITIES, RARITY_ORDER, PERK_KINDS, perkText, perkLines, ITEMS, ITEM_BY_ID, STYLES, STYLE_BY_ID, STYLE_TYPES, BY_ID,
         EMOTE_PACKS, BASE_REACTIONS, ALL_REACTIONS, emotesOf, ACHIEVEMENT_REWARDS,
         CHEST, PITY, inSeason, chestPool, dropRates, rollChest, drawChest, pityLeft, chestPrice, refundFor, BUY_PRICES, buyPrice,
-        STARDUST, LOGIN_WEEK, loginGift, isSunday, dailyDeals, dealPrice, SET_OFF, SETS, SET_BY_ID, setOf, setOnSale,
+        STARDUST, TICKET_WAYS, SOURCES, EVENT_NAMES, sourceOf, LOGIN_WEEK, loginGift, isSunday, dailyDeals, dealPrice, SET_OFF, SETS, SET_BY_ID, setOf, setOnSale,
         TOKEN_BACK_MAX, tokenBackOf, XMAS, XMAS_FREE, XMAS_PREM, XMAS_DAYS, xmasDay, xmasOn, xmasPrize, xmasCanOpen, xmasTotals, xmasPrizeText,
         NY, NY_FREE, NY_PREM, CALS, calOf, calDay, calOn, calsOn, calPrize, calCanOpen, calReady, calTotals, DOUBLER, doublerText,
         CUSTOM_EMOJI, isCustomEmoji, emojiHtml, emojify,

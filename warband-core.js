@@ -24,14 +24,14 @@
      only + − × ÷ and rounding, so the browser and the server always agree.
      It can record what happens (moves, hits, abilities, heals, stuns…) for
      the page to play back.
-   - A match is about 8 rounds (rest stages included): you start at level 3 with 💰 10. The shop
+   - A match is about 8 rounds: you start at level 3 with 💰 10. The shop
      changes with every buy; it and the bench grow with your level (shopSize, benchSize).
    - 🎲 Every match has a mode (MODES, picked at random): 🪙 Fair Trade, ✨ Merge Bounty, 🎒 Armory,
-     🎯 Training Dummies, ☠️ Toxic Mist, 🔥 Last Stand, 🌀 Blink.
+     🎯 Training Dummies, ☠️ Toxic Mist, 🔥 Last Stand, 🌀 Blink, 🏕️ Rest Camps.
    - The bots (botPlan) play by the same rules; their skill (0–1) comes from
      your rank: low ones buy at random, high ones save, chase pairs and a
      faction, level on time and place tanks in front.
-   - 🏕️ Rest stages (REST: rounds 3, 7, 11…): no rival that round — everyone fights a camp of wild
+   - 🏕️ Rest stages (only in 🏕️ Rest Camps, BUILD 12 — restOn; rounds 3, 7, 11…): no rival that round — everyone fights a camp of wild
      ones (makeCamp, the same for all). Losing costs no ❤️; after it, a reward to pick (makeOffer:
      win — 1 of 3, lose — 1 of 2): 🎒 equipment (ITEMS, worn by a unit: one each), a troop or hero,
      👥 room for one more unit on the board (EXTRA_MAX), 💰 gold or ⬆️ XP.
@@ -67,7 +67,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 11; // (11: 🔄 the season's troops — the rest not in the game that month, and each big faction's 6th 🔒 only from 🎯 challenges; 2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds; 10: ⬆️ Level up (was ⬆️ XP) — straight to the next level, cheaper every round)
+    const BUILD = 14; // (14: 💎 commander rarities and a chest every match, ⚜️ Crests, 🏪 the shop, 🎨 skins, 🏅 achievements; 13: 📅 a season's own rules — January 2027: 3 factions, 4 classes, 💰5 legends, its own Glory Road; 12: 🎯 one training dummy a match; 🏕️ rest stages only in the 🏕️ Rest Camps mode; 11: 🔄 the season's troops — the rest not in the game that month, and each big faction's 6th 🔒 only from 🎯 challenges; 2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds; 10: ⬆️ Level up (was ⬆️ XP) — straight to the next level, cheaper every round)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
@@ -99,16 +99,24 @@
         fair: { icon: "🎁", name: "Free Pick", desc: "the first unit you buy every round is free" },
         bounty: { icon: "✨", name: "Merge Bounty", desc: "every merge pays: +1 💰 for a ★2, +3 💰 for a ★3" },
         armory: { icon: "🎒", name: "Armory", desc: "a piece of equipment in your bag every round — up to one for each unit you can field" },
-        dummies: { icon: "🎯", name: "Training Dummies", desc: "in rounds 2, 4, 6, 8 and 10, a free training dummy on your bench — a tough defender with 2 random team bonuses, a faction and a class (like 🧑 Human + 🥷 Assassin): on the board it counts as one more of each, and one dummy takes no spot (at 4/4: 4 units and a dummy). It sells for nothing" },
+        dummies: { icon: "🎯", name: "Training Dummies", desc: "in round 2, a free training dummy on your bench (one a match) — a tough defender with 2 random team bonuses, a faction and a class (like 🧑 Human + 🥷 Assassin): on the board it counts as one more of each, and one dummy takes no spot (at 4/4: 4 units and a dummy). It sells for nothing" },
         mist: { icon: "☠️", name: "Toxic Mist", desc: "after 15 seconds a fight's mist hurts every unit, more and more" },
         stand: { icon: "🔥", name: "Last Stand", desc: "the last unit standing on a side gets +60% attack, attacks faster and heals 30%" },
-        blink: { icon: "🌀", name: "Blink", desc: "every 5 seconds a unit on each side teleports next to an enemy at the back" }
+        blink: { icon: "🌀", name: "Blink", desc: "every 5 seconds a unit on each side teleports next to an enemy at the back" },
+        camps: { icon: "🏕️", name: "Rest Camps", desc: "round 3, then every 4th (7, 11…): no rival — everyone fights a bot camp, no ❤️ lost. Then 🎁 pick a reward: 🎒 equipment, a troop or hero, 👥 room for one more on the board, 💰 or ⬆️ XP" }
     };
     const MODE_KEYS = Object.keys(MODES);
+    /* 🏆 trophy matches: 2 more modes every MODE_STEP trophies (your best this season) — 0–299: the first 2, 300–599: 4…
+       (2026-12-29, the user: "typically 2 modes every 300 trophies"); ⚔️ practice: any mode you pick, or 🎲 any at random */
+    const MODE_STEP = 300, MODE_ORDER = ["fair", "bounty", "armory", "dummies", "stand", "camps", "mist", "blink"];
+    const modesFor = (top) => MODE_ORDER.slice(0, Math.min(MODE_ORDER.length, 2 * (1 + Math.floor(Math.max(0, Number(top) || 0) / MODE_STEP))));
+    const modesNextAt = (top) => (modesFor(top).length >= MODE_ORDER.length ? null : (1 + Math.floor(Math.max(0, Number(top) || 0) / MODE_STEP)) * MODE_STEP);
     const modeOf = (st) => (st && MODES[st.mode] ? st.mode : null);
-    const MIST_AT = 150, STAND_ATK = 60, BLINK_EVERY = 50, ARMORY_BAG = 10, DUMMY_ROUNDS = [2, 4, 6, 8, 10];
-    /* 🏕️ rest stages: round 3, then every 4th (7, 11, 15…) */
+    const MIST_AT = 150, STAND_ATK = 60, BLINK_EVERY = 50, ARMORY_BAG = 10, DUMMY_ROUNDS = [2]; // (🎯 one a match — BUILD 12; was rounds 2, 4, 6, 8 and 10)
+    /* 🏕️ rest stages: round 3, then every 4th (7, 11, 15…) — only in 🏕️ Rest Camps (BUILD 12: st.rs). A match from before
+       that (no rs) keeps them in every mode, as it started */
     const isRest = (round) => round >= 3 && (round - 3) % 4 === 0;
+    const restOn = (st) => (st && st.rs ? st.mode === "camps" : true);
     const EXTRA_MAX = 2; // 👥 at most 2 more units on the board than your level, from rest-stage rewards
     const fieldMax = (p) => p.level + (p.extra || 0) + (p.cmd && COMMANDERS[p.cmd.k] && COMMANDERS[p.cmd.k].perk === "tile" ? 1 : 0); // (🏰 Gerrit: one more)
     // 🎒 your equipment: in your bag and worn (on the board or the bench)
@@ -179,16 +187,17 @@
     }
     // which tier of each bonus a board has: { Human: { n: 3, tier: 1, val: 20 } }. `plus`: 👑 a commander's
     // faction or class — one more of it (once you have at least one there: `cmd: true` marks it)
-    function traitsOf(units, plus) {
-        const seen = {}, out = {};
+    // (season: 📅 a season with its own rules counts only its team bonuses, at its steps — traitMap)
+    function traitsOf(units, plus, season) {
+        const seen = {}, out = {}, TT = traitMap(season);
         units.forEach(u => {
             if (!u) return;
-            [u.faction, u.role || classOf(u)].forEach(t => { if (TRAITS[t]) (seen[t] = seen[t] || new Set()).add(u.key); });
+            [u.faction, u.role || classOf(u)].forEach(t => { if (TT[t]) (seen[t] = seen[t] || new Set()).add(u.key); });
         });
         Object.keys(seen).forEach(t => {
-            const n = seen[t].size + (t === plus ? 1 : 0), steps = TRAITS[t].steps;
+            const n = seen[t].size + (t === plus ? 1 : 0), steps = TT[t].steps;
             let tier = 0; steps.forEach((s, i) => { if (n >= s) tier = i + 1; });
-            out[t] = { n, tier, val: tier ? TRAITS[t].vals[tier - 1] : 0, next: steps.find(s => s > n) || null, ...(t === plus ? { cmd: true } : {}) };
+            out[t] = { n, tier, val: tier ? TT[t].vals[tier - 1] : 0, next: steps.find(s => s > n) || null, ...(t === plus ? { cmd: true } : {}) };
         });
         return out;
     }
@@ -243,7 +252,19 @@
     const CMD_DUPE = 20, SHARD_MEDALS = 5; // a commander you have already, as a reward: 20 of its shards; a shard nobody can use: 🎖️ 5
     const cmdLevel = (lv) => Math.max(1, Math.min(CMD_MAX, Math.floor(Number(lv) || 1)));
     // a match player's commander, cleaned: { k, lv } or null
-    const cmdOf = (c) => (c && typeof c === "object" && Object.prototype.hasOwnProperty.call(COMMANDERS, c.k) ? { k: c.k, lv: cmdLevel(c.lv) } : null);
+    const cmdOf = (c) => (c && typeof c === "object" && Object.prototype.hasOwnProperty.call(COMMANDERS, c.k) ? { k: c.k, lv: cmdLevel(c.lv), ...(typeof c.sk === "string" && Object.prototype.hasOwnProperty.call(SKINS, c.sk) ? { sk: c.sk } : {}) } : null); // (🎨 sk: the skin it wears)
+    /* 🎨 skins (2026-12-29, the user: "skins for heroes, that gives some additional buffs that are mini also"): a new look
+       for one of your commanders (its colours, a glow), bought with ⚜️ Crests in the 🏪 shop, and a small buff while it
+       wears it — the same five for every commander */
+    const SKINS = {
+        ember: { icon: "🔥", name: "Ember", buff: "atk", v: 2, cost: 150, tint: "#ff5a1f", glow: "#ffb02e", text: "your units +2% attack" },
+        frost: { icon: "❄️", name: "Frost", buff: "hp", v: 2, cost: 150, tint: "#4aa8ff", glow: "#bff0ff", text: "your units +2% HP" },
+        verdant: { icon: "🌿", name: "Verdant", buff: "heart", v: 1, cost: 150, tint: "#3fbf5a", glow: "#a8ff8a", text: "+1 ❤️ in every match" },
+        gilded: { icon: "👑", name: "Gilded", buff: "gold", v: 1, cost: 200, tint: "#e8b030", glow: "#fff0a8", text: "+1 💰 to start every match" },
+        shadow: { icon: "🌑", name: "Shadow", buff: "xp", v: 2, cost: 200, tint: "#6a3ab8", glow: "#c08aff", text: "+2 XP to start every match" }
+    };
+    const SKIN_KEYS = Object.keys(SKINS);
+    const skinBuff = (c, buff) => { const s = c && typeof c === "object" && Object.prototype.hasOwnProperty.call(SKINS, c.sk) ? SKINS[c.sk] : null; return s && s.buff === buff ? s.v : 0; };
     // what a commander does at its level: { trait, perk, v } (or null)
     const cmdPerk = (c) => { const x = cmdOf(c); if (!x) return null; const C = COMMANDERS[x.k]; return { trait: C.trait, perk: C.perk, v: C.vals[x.lv - 1] }; };
     const perkOf = (c, perk) => { const x = cmdPerk(c); return x && x.perk === perk ? x.v : 0; }; // (its value, if that's its perk; else 0)
@@ -258,7 +279,7 @@
        till level 9), ❤️ +1. cmdHp: its ❤️ at a level; cmdGain: what going from lv to lv + 1 gives — { v: [was, now] } or { hp: 1 } */
     const cmdHp = (k, lv) => { const C = COMMANDERS[k], L = cmdLevel(lv); let h = C.hp; for (let l = 2; l <= L; l++) if (C.vals[l - 1] === C.vals[l - 2]) h++; return h; };
     const cmdGain = (k, lv) => { const C = COMMANDERS[k], L = cmdLevel(lv); if (L >= CMD_MAX) return null; const a = C.vals[L - 1], b = C.vals[L]; return a === b ? { hp: 1 } : { v: [a, b] }; };
-    const hpOf = (c) => { const x = cmdOf(c); return x ? cmdHp(x.k, x.lv) : START_HP; };
+    const hpOf = (c, season) => { const x = cmdOf(c); return x ? cmdHp(x.k, x.lv) + (cmdOff(x.k, season) ? CMD_OFF_HP : 0) + skinBuff(x, "heart") : START_HP; }; // (🎨 🌿 Verdant: +1) // (📅 a banner out this season: ❤️ +CMD_OFF_HP)
     // the bots' commanders: as strong as your trophies (1 + one level for every 150, up to 10)
     const botCmdLevel = (trophies) => cmdLevel(1 + Math.floor(Math.max(0, Number(trophies) || 0) / 150));
 
@@ -353,8 +374,11 @@
        no limit a day (2026-12-12) — but less as the day goes on: your first FULL_PAY matches a day (Singapore
        time) pay all of it, then each one PAY_STEP% less, down to PAY_FLOOR%. And your tier multiplies it
        (TIER_PAY: Bronze ×1 … Champion ×2), Casual or Ranked. Starting again mid-match counts as a match
-       (it pays nothing). ✨ and 💗 are rounded; 🪙 and 🧰 rounded down. */
-    const REWARDS = { 1: { tokens: 1, stardust: 250, draws: 1 }, 2: { tokens: 1, stardust: 150 }, 3: { stardust: 80, hearts: 2 }, 4: { stardust: 40 } }; // (4 players, 2026-12-19)
+       (it pays nothing). ✨ and 💗 are rounded; 🪙 and 🧰 rounded down.
+       2026-12-30 (the user: "1 chest draw costs 500 stardust … are we really gonna make it so easy to get a chest draw … so
+       just scale it well"): was 1st 🪙1 ✨250 🧰1, 2nd 🪙1 ✨150, 3rd ✨80 💗2, 4th ✨40 — some ✨1,000–5,000 and 3–11 🧰
+       (✨500 each) a day; now about ✨150–600 a day, like 🏯 Gatekeepers', and no 🧰 for a match. */
+    const REWARDS = { 1: { tokens: 1, stardust: 60 }, 2: { stardust: 40 }, 3: { stardust: 25, hearts: 1 }, 4: { stardust: 15 } }; // (4 players, 2026-12-19)
     const FULL_PAY = 3, PAY_STEP = 10, PAY_FLOOR = 20;
     const TIER_PAY = [100, 120, 140, 160, 180, 200]; // % — Bronze … Champion
     // the % a match pays, when `before` matches have been played today already (0: your first)
@@ -366,7 +390,7 @@
         return { tokens: Math.floor(base.tokens * k / 10000), stardust: Math.round(base.stardust * k / 10000), hearts: Math.round(base.hearts * k / 10000), draws: Math.floor(base.draws * k / 10000) };
     }
     // "🪙 2 · ✨ 250 · 🧰 1 chest draw"
-    const rewardText = (r) => [r.tokens ? `🪙 ${r.tokens}` : "", r.stardust ? `✨ ${r.stardust}` : "", r.hearts ? `💗 ${r.hearts}` : "", r.draws ? `🧰 ${r.draws} chest draw${r.draws === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+    const rewardText = (r) => [r.tokens ? `🪙 ${r.tokens}` : "", r.stardust ? `✨ ${r.stardust}` : "", r.hearts ? `💗 ${r.hearts}` : "", r.draws ? `🧰 ${r.draws} chest draw${r.draws === 1 ? "" : "s"}` : "", r.tickets ? `🎟️ ${r.tickets} weekly giveaway ticket${r.tickets === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
     /* 🏆 trophies (2026-12-19 — were ranks with tiers and stars, 2026-12-11): a 🏆 trophy match moves your trophies
        by where you finish; a ⚔️ practice (Casual) one doesn't. The more you have, the sharper the bots (TIERS: their
        skill, and what a match pays — kept by trophy count, not shown as ranks). A season is a calendar month
@@ -422,21 +446,74 @@
         { at: 1400, r: { stardust: 500 } }, { at: 1500, r: { cmd: "ilun" } }, { at: 1650, r: { chest: "royal" } }, { at: 1800, r: { tokens: 3 } }, { at: 1900, r: { cmd: "twins" } },
         { at: 2000, r: { chest: "royal", medals: 1000 } }
     ];
-    /* 📦 chests (opened at once): 🎖️ medals (lo–hi), shards for `picks` of your commanders (split between them — a
-       commander at the top level gets none: SHARD_MEDALS each instead), and newPct% a commander you don't have yet */
-    const CHESTS = {
-        crate: { icon: "📦", name: "Supply Crate", lo: 40, hi: 80, shards: 6, picks: 1, newPct: 3 },
-        war: { icon: "🗃️", name: "War Chest", lo: 100, hi: 180, shards: 15, picks: 2, newPct: 10 },
-        royal: { icon: "💎", name: "Royal Chest", lo: 250, hi: 400, shards: 40, picks: 3, newPct: 30 }
+    /* 💎 rarities (2026-12-29): what a chest can drop — a 📦 crate Common and Rare commanders, a 🗃️ war chest up to Epic, a
+       💎 royal chest any. (A commander's power doesn't come from its rarity: it's how often chests drop it.) */
+    const RARITIES = {
+        common: { icon: "⚪", name: "Common", col: "#c8d0e0" },
+        rare: { icon: "🔵", name: "Rare", col: "#4aa8ff" },
+        epic: { icon: "🟣", name: "Epic", col: "#b46bff" },
+        legendary: { icon: "🟡", name: "Legendary", col: "#ffc83a" }
     };
+    const RARITY_KEYS = Object.keys(RARITIES);
+    const CMD_RARITY = {
+        rowan: "common", elowen: "common", tobb: "common", wick: "common", bess: "common", amsel: "common",
+        veyla: "rare", brannoc: "rare", hild: "rare", durra: "rare", oswin: "rare", nyx: "rare", sefa: "rare", brakka: "rare",
+        kazrek: "epic", abbess: "epic", pyra: "epic", orin: "epic", maelis: "epic", morth: "epic", zeph: "epic", thessaly: "epic", cass: "epic",
+        ilun: "legendary", isra: "legendary", pell: "legendary", twins: "legendary", gerrit: "legendary", vane: "legendary"
+    };
+    const rarityOf = (k) => (Object.prototype.hasOwnProperty.call(CMD_RARITY, k) ? CMD_RARITY[k] : "common");
+    /* 📦 chests (opened at once): 🎖️ medals (lo–hi), ⚜️ Crests (cr: lo–hi), shards for `picks` of your commanders (split
+       between them — a commander at the top level gets none: SHARD_CRESTS ⚜️ each instead), and newPct% a 👑 commander:
+       its rarity from `odds` (% of that newPct), then one of that rarity you don't have — you've got them all: CMD_DUPE of
+       one's shards. (The 📊 drop rates in the 🏪 shop are these numbers.) */
+    const CHESTS = {
+        crate: { icon: "📦", name: "Supply Crate", lo: 40, hi: 80, cr: [1, 3], shards: 6, picks: 1, newPct: 3, odds: { common: 68, rare: 27, epic: 4, legendary: 1 } },
+        war: { icon: "🗃️", name: "War Chest", lo: 100, hi: 180, cr: [3, 6], shards: 15, picks: 2, newPct: 10, odds: { common: 42, rare: 34, epic: 20, legendary: 4 } },
+        royal: { icon: "💎", name: "Royal Chest", lo: 250, hi: 400, cr: [8, 14], shards: 40, picks: 3, newPct: 30, odds: { common: 20, rare: 35, epic: 30, legendary: 15 } },
+        legend: { icon: "👑", name: "Legend Chest", lo: 500, hi: 800, cr: [15, 25], shards: 70, picks: 3, newPct: 60, odds: { rare: 15, epic: 45, legendary: 40 } }
+    };
+    /* (2026-12-30, the user: "how do they get legendary heroes? can u add a small drop rate for those also … u can consider adding
+       more chests that give higher rarity stuff for higher cost"): a 🟡 Legendary in every chest now (📦 1%, 🗃️ 4% of a new
+       commander — was none), and 👑 the Legend Chest: no Commons, 40% Legendary, a new commander 60% of the time — only from
+       the 🏪 shop (⚜️, once a day), with 💎 the Royal Chest beside it */
+    /* 🍀 a little luck in every chest (2026-12-29, the user: "include the weekly giveaway ticket as random prizes with a
+       small drop rate … where we have a small random chance of getting this thing as well as tokens, chest, hearts"):
+       each its own roll — [what, how many, % chance]: 🎟️ a weekly giveaway ticket, 🪙 tokens, 💗 hearts, 🧰 a free draw
+       of the site's chest — paid to your account like the rest. 🧰 a tenth as often as it was (2026-12-30): a draw is ✨500,
+       50 🪙' worth, so it's much rarer than 🪙 */
+    const CHEST_LUCK = { // (✨ Stardust too, 2026-12-30 — rolled last, so the rest rolls as it did)
+        crate: [["tickets", 1, 1], ["tokens", 1, 3], ["hearts", 1, 3], ["draws", 1, 0.1], ["stardust", 50, 10]],
+        war: [["tickets", 1, 2], ["tokens", 2, 4], ["hearts", 2, 4], ["draws", 1, 0.2], ["stardust", 120, 12]],
+        royal: [["tickets", 1, 5], ["tokens", 3, 6], ["hearts", 3, 6], ["draws", 1, 0.4], ["stardust", 300, 15]],
+        legend: [["tickets", 1, 8], ["tokens", 5, 8], ["hearts", 5, 8], ["draws", 1, 1], ["stardust", 600, 20]]
+    };
+    const LUCK_ICON = { tickets: "🎟️", tokens: "🪙", hearts: "💗", draws: "🧰", stardust: "✨" };
+    function chestLuck(kind, r, got) {
+        (CHEST_LUCK[kind] || []).forEach(([k, n, pct]) => { if (r() * 100 < pct) { got[k] = (got[k] || 0) + n; (got.luck = got.luck || []).push({ k, n, chest: kind }); } });
+    }
+    // a rarity from a chest's odds (x: 0–1)
+    const rollRarity = (odds, x) => { let w = x * 100; for (const k of RARITY_KEYS) { if (!odds[k]) continue; if (w < odds[k]) return k; w -= odds[k]; } return RARITY_KEYS.filter(k => odds[k]).pop(); };
     /* 🎖️ medals a match pays, by your place (less after the day's first FULL_PAY, like the rest: payPct); and a chest
-       for 1st or 2nd (🗃️ for 1st, 📦 for 2nd) — the day's first CHESTS_A_DAY of them */
+       for every match played to its end (2026-12-29, was 1st or 2nd only): 🗃️ for 1st, 📦 for the rest — the day's first
+       CHESTS_A_DAY of them (after those, the medals and trophies still come) */
     const MEDALS = { 1: 60, 2: 40, 3: 20, 4: 10 };
     const CHESTS_A_DAY = 4;
     const medalsFor = (place, before) => Math.round((MEDALS[place] || 0) * payPct(before) / 100);
-    const chestFor = (place, chestsToday) => (Math.max(0, Math.floor(Number(chestsToday) || 0)) >= CHESTS_A_DAY ? null : place === 1 ? "war" : place === 2 ? "crate" : null);
-    const MEDALS_MAX = 9999999;
-    /* your Warband collection, as saved (warbandPlayers): { medals, cmds: { k: { lv, sh } }, pick, road: { season, got: [at…] } },
+    const chestFor = (place, chestsToday) => (Math.max(0, Math.floor(Number(chestsToday) || 0)) >= CHESTS_A_DAY || !(place >= 1 && place <= PLAYERS) ? null : place === 1 ? "war" : "crate");
+    const MEDALS_MAX = 9999999, CRESTS_MAX = 999999, SHARD_CRESTS = 1;
+    const int0 = (v, max) => Math.max(0, Math.min(max || 999999999, Math.floor(Number(v) || 0)));
+    /* 🏅 what your matches have added up to (for the achievements): pl matches played to the end, wn won (1st), mg merges,
+       s3 ★3s made, ch chests opened (any: from matches, quests, the road, the shop), top your most 🏆 trophies ever, cp: { k:
+       matches played to the end with that 👑 commander } */
+    const STAT_KEYS = ["pl", "wn", "mg", "s3", "ch", "top"];
+    function statsOf(s) {
+        const x = s && typeof s === "object" ? s : {}, cp = {}, raw = x.cp && typeof x.cp === "object" ? x.cp : {};
+        CMD_KEYS.forEach(k => { const n = int0(raw[k]); if (n) cp[k] = n; });
+        const out = { cp }; STAT_KEYS.forEach(k => { out[k] = int0(x[k]); });
+        return out;
+    }
+    /* your Warband collection, as saved (warbandPlayers): { medals, crests, cmds: { k: { lv, sh } }, pick, road: { season,
+       got: [at…] }, skins: { k: [skin…] }, wear: { k: skin }, st (statsOf), ach: { id: tiers claimed }, shop: { day, b: [deal…] } },
        made sure of — you always have CMD_START; the commander you picked, if it's yours (or the first you have) */
     function metaOf(saved) {
         const s = saved && typeof saved === "object" ? saved : {}, cmds = {};
@@ -447,19 +524,28 @@
             else if (CMD_START.includes(k)) cmds[k] = { lv: 1, sh: 0 };
         });
         const pick = typeof s.pick === "string" && cmds[s.pick] ? s.pick : CMD_KEYS.find(k => cmds[k]);
-        const road = s.road && typeof s.road === "object" && typeof s.road.season === "string" && Array.isArray(s.road.got) ? { season: s.road.season, got: s.road.got.filter(a => ROAD.some(x => x.at === a)) } : { season: "", got: [] };
-        return { medals: Math.max(0, Math.min(MEDALS_MAX, Math.floor(Number(s.medals) || 0))), cmds, pick, road };
+        const road = s.road && typeof s.road === "object" && typeof s.road.season === "string" && Array.isArray(s.road.got) ? { season: s.road.season, got: s.road.got.filter(a => roadFor(s.road.season).some(x => x.at === a)) } : { season: "", got: [] };
+        // 🎨 the skins you have (each once, for a commander that's yours) and the one each wears
+        const skins = {}, wear = {}, rs = s.skins && typeof s.skins === "object" ? s.skins : {}, rw = s.wear && typeof s.wear === "object" ? s.wear : {};
+        Object.keys(cmds).forEach(k => { const L = Array.isArray(rs[k]) ? [...new Set(rs[k].filter(x => typeof x === "string" && Object.prototype.hasOwnProperty.call(SKINS, x)))] : []; if (L.length) { skins[k] = L; if (L.includes(rw[k])) wear[k] = rw[k]; } });
+        const ach = {}, ra = s.ach && typeof s.ach === "object" ? s.ach : {};
+        Object.keys(ra).forEach(id => { const A = achDef(id), n = int0(ra[id]); if (A && n) ach[id] = Math.min(n, A.tiers.length); });
+        const shop = s.shop && typeof s.shop === "object" && typeof s.shop.day === "string" && Array.isArray(s.shop.b) ? { day: s.shop.day.slice(0, 10), b: [...new Set(s.shop.b.filter(x => typeof x === "string" && DEAL_IDS.includes(x)))] } : { day: "", b: [] };
+        return { medals: Math.max(0, Math.min(MEDALS_MAX, Math.floor(Number(s.medals) || 0))), crests: int0(s.crests, CRESTS_MAX), cmds, pick, road, skins, wear, st: statsOf(s.st), ach, shop };
     }
-    // the road this season: what's reached (by the most trophies you've had in it) and claimed
+    // the road this season: what's reached and claimed — reached by the trophies you have NOW (2026-12-29, the user: a
+    // stop below your best but above where you are isn't yours to claim — win the trophies back; was: your best this season)
     function roadOf(meta, rank) {
-        const got = meta.road.season === rank.season ? meta.road.got : [], top = Math.max(rpOf(rank.rp), rpOf(rank.top));
-        return ROAD.map(x => ({ at: x.at, r: x.r, reached: top >= x.at, got: got.includes(x.at) }));
+        const got = meta.road.season === rank.season ? meta.road.got : [], now = rpOf(rank.rp);
+        return roadFor(rank.season).map(x => ({ at: x.at, r: x.r, reached: now >= x.at, got: got.includes(x.at) })); // (📅 the season's road)
     }
     const roadReady = (meta, rank) => roadOf(meta, rank).filter(x => x.reached && !x.got).map(x => x.at);
-    // shards for a commander you have (at the top level: medals instead)
+    // ⚜️ Crests in
+    function addCrests(meta, n, got) { meta.crests = Math.min(CRESTS_MAX, (meta.crests || 0) + n); got.crests = (got.crests || 0) + n; }
+    // shards for a commander you have (at the top level: ⚜️ SHARD_CRESTS each instead — 2026-12-29, were 🎖️ 5)
     function addShards(meta, k, n, got) {
         const c = meta.cmds[k];
-        if (!c || c.lv >= CMD_MAX) { meta.medals = Math.min(MEDALS_MAX, meta.medals + n * SHARD_MEDALS); got.medals += n * SHARD_MEDALS; return; }
+        if (!c || c.lv >= CMD_MAX) { addCrests(meta, n * SHARD_CRESTS, got); return; }
         c.sh += n; got.shards[k] = (got.shards[k] || 0) + n;
     }
     // a commander as a reward: yours now — or, already yours, CMD_DUPE of its shards
@@ -468,26 +554,35 @@
         meta.cmds[k] = { lv: 1, sh: 0 }; got.cmds.push(k);
     }
     // a chest opened (r: random 0–1, from the server's secret)
-    function openChest(meta, kind, r, got) {
+    function openChest(meta, kind, r, got, noLuck) {
         const C = CHESTS[kind]; if (!C) return;
         const m = C.lo + Math.floor(r() * (C.hi - C.lo + 1));
         meta.medals = Math.min(MEDALS_MAX, meta.medals + m); got.medals += m;
-        const locked = CMD_KEYS.filter(k => !meta.cmds[k]);
-        if (locked.length && r() * 100 < C.newPct) addCmd(meta, pick(r, locked), got);
+        // 👑 newPct%: its rarity from the chest's odds, then one of that rarity you don't have (all of them yours: one's shards)
+        if (r() * 100 < C.newPct) { const ra = rollRarity(C.odds, r()), of = CMD_KEYS.filter(k => rarityOf(k) === ra), locked = of.filter(k => !meta.cmds[k]); addCmd(meta, pick(r, locked.length ? locked : of), got); }
         const mine = CMD_KEYS.filter(k => meta.cmds[k] && meta.cmds[k].lv < CMD_MAX), n = Math.min(C.picks, mine.length);
-        if (!n) { addShards(meta, null, C.shards, got); got.chests.push(kind); return; }
-        const chosen = shuffle(r, mine).slice(0, n), each = Math.floor(C.shards / n);
-        chosen.forEach((k, i) => addShards(meta, k, each + (i < C.shards - each * n ? 1 : 0), got));
+        if (!n) addShards(meta, null, C.shards, got);
+        else {
+            const chosen = shuffle(r, mine).slice(0, n), each = Math.floor(C.shards / n);
+            chosen.forEach((k, i) => addShards(meta, k, each + (i < C.shards - each * n ? 1 : 0), got));
+        }
+        addCrests(meta, C.cr[0] + Math.floor(r() * (C.cr[1] - C.cr[0] + 1)), got);
+        if (meta.st) meta.st.ch++; // (🏅 Treasure Hunter)
         got.chests.push(kind);
+        if (!noLuck) chestLuck(kind, r, got); // 🍀 (last, so the rest of the chest rolls as it always did)
     }
-    // a reward given: into your collection (🎖️, 👑, chests) — and what goes to the site's wallet: { tokens, stardust, hearts, draws }
-    const newGot = () => ({ medals: 0, shards: {}, cmds: [], chests: [], tokens: 0, stardust: 0, hearts: 0, draws: 0 });
+    /* a reward given: into your collection (🎖️, ⚜️, 👑, chests) — and what goes to the site: { tokens, stardust, hearts,
+       draws, tickets (🎟️ in the weekly giveaway), items (🎒 the site's items, by id) } */
+    const newGot = () => ({ medals: 0, crests: 0, shards: {}, cmds: [], chests: [], tokens: 0, stardust: 0, hearts: 0, draws: 0, tickets: 0, items: [] });
     function grant(meta, reward, r, got) {
         got = got || newGot();
         const x = reward || {};
         if (x.medals) { meta.medals = Math.min(MEDALS_MAX, meta.medals + x.medals); got.medals += x.medals; }
-        ["tokens", "stardust", "hearts", "draws"].forEach(k => { if (x[k]) got[k] += x[k]; });
+        if (x.crests) addCrests(meta, x.crests, got);
+        ["tokens", "stardust", "hearts", "draws", "tickets"].forEach(k => { if (x[k]) got[k] = (got[k] || 0) + x[k]; });
+        if (x.item && SITE_ITEMS[x.item]) (got.items = got.items || []).push(x.item);
         if (x.cmd && COMMANDERS[x.cmd]) addCmd(meta, x.cmd, got);
+        if (x.shards && meta.cmds[x.shards.k]) addShards(meta, x.shards.k, x.shards.n, got);
         if (x.chest) openChest(meta, x.chest, r, got);
         return got;
     }
@@ -496,9 +591,240 @@
         got = got || newGot();
         if (meta.road.season !== rank.season) meta.road = { season: rank.season, got: [] };
         const ready = new Set(roadReady(meta, rank));
-        ROAD.forEach(x => { if (ats.includes(x.at) && ready.has(x.at)) { grant(meta, x.r, r, got); meta.road.got.push(x.at); } });
+        roadFor(rank.season).forEach(x => { if (ats.includes(x.at) && ready.has(x.at)) { grant(meta, x.r, r, got); meta.road.got.push(x.at); } });
         return got;
     }
+    /* ---------------- 📜 daily and weekly quests (2026-12-29, like Gatekeepers' missions) ----------------
+       5 a day (the first always ⚔️ play 3) and 5 a week, the same for everyone (from the day's / week's key), counted
+       as each match is played to its end (⚔️ practice too — a forfeit doesn't count) and as a commander levels up. Each
+       pays when it's claimed; all 5 claimed: a chest more. Kept on the player as q: { d: { key, p, c, all }, w: … } */
+    const QUESTS = {
+        play: { icon: "⚔️", text: (n) => (n === 1 ? "Play a match to the end" : `Play ${n} matches to the end`) },
+        top2: { icon: "🥈", text: (n) => (n === 1 ? "Finish 1st or 2nd" : `Finish 1st or 2nd ${n} times`) },
+        win: { icon: "🏆", text: (n) => (n === 1 ? "Win a match (1st)" : `Win ${n} matches (1st)`) },
+        fights: { icon: "🗡️", text: (n) => `Win ${n} fights` },
+        merge: { icon: "⭐", text: (n) => `Merge units ${n} times` },
+        star3: { icon: "🌟", text: (n) => (n === 1 ? "Make a ★3 unit" : `Make ${n} ★3 units`) },
+        sell: { icon: "💰", text: (n) => `Sell ${n} units` },
+        level: { icon: "⬆️", text: (n) => `Level up ${n} times in matches` },
+        ranked: { icon: "🏆", text: (n) => (n === 1 ? "Play a trophy match" : `Play ${n} trophy matches`) },
+        chest: { icon: "📦", text: (n) => (n === 1 ? "Win a chest in a match" : `Win ${n} chests in matches`) },
+        cmdup: { icon: "👑", text: (n) => (n === 1 ? "Level up a commander" : `Level up commanders ${n} times`) }
+    };
+    const QUEST_COUNT = 5;
+    const QUEST_DAILY_FIRST = ["play", 3];
+    const QUEST_DAILY = [["top2", 2], ["win", 1], ["fights", 8], ["merge", 6], ["star3", 1], ["sell", 5], ["level", 12], ["ranked", 2], ["chest", 1]];
+    const QUEST_WEEKLY = [["play", 15], ["top2", 8], ["win", 4], ["fights", 45], ["merge", 35], ["star3", 4], ["sell", 30], ["level", 70], ["ranked", 10], ["chest", 6], ["cmdup", 2]];
+    // 🎁 what they pay: Warband's own (🎖️, chests — opened as they're claimed) and the site's (🪙 ✨ 💗)
+    const QUEST_PAY = { d: { medals: 40, stardust: 20 }, w: { medals: 150, chest: "crate" } };
+    const QUEST_ALL = { d: { chest: "war", tokens: 1, stardust: 50, crests: 5 }, w: { chest: "royal", tokens: 4, stardust: 200, hearts: 3, crests: 25 } }; // (⚜️ 2026-12-29)
+    // the week a day's in, from its Monday: "2026-12-29" → "2026-12-28"
+    function weekOf(dayKey) { const d = new Date(String(dayKey).slice(0, 10) + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
+    // the day's (or the week's) quests: [{ k, n }] × 5
+    function questsFor(kind, key) {
+        const r = rng("wbq:" + kind + ":" + key), pool = (kind === "w" ? QUEST_WEEKLY : QUEST_DAILY).slice(), out = kind === "w" ? [] : [QUEST_DAILY_FIRST];
+        while (out.length < QUEST_COUNT && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+        return out.map(([k, n]) => ({ k, n }));
+    }
+    const blankQuest = (key) => ({ key, p: [0, 0, 0, 0, 0], c: [false, false, false, false, false], all: false });
+    function cleanQuest(q) {
+        if (!q || typeof q !== "object" || typeof q.key !== "string") return null;
+        const five = (a, f) => [0, 1, 2, 3, 4].map(i => f(Array.isArray(a) ? a[i] : null));
+        return { key: q.key.slice(0, 10), p: five(q.p, x => Math.max(0, Math.floor(Number(x) || 0))), c: five(q.c, x => x === true), all: q.all === true };
+    }
+    // your quests as of this day: a new day (or week) starts its own, from nothing
+    function questsOf(q, dayKey) {
+        const d = String(dayKey).slice(0, 10), w = weekOf(d), src = q && typeof q === "object" ? q : {};
+        const D = cleanQuest(src.d), Wk = cleanQuest(src.w);
+        return { d: D && D.key === d ? D : blankQuest(d), w: Wk && Wk.key === w ? Wk : blankQuest(w) };
+    }
+    // done `n` more times: progress on every quest that counts it (the ones it finished: listed)
+    function bumpQuests(q, counts) {
+        const done = [];
+        ["d", "w"].forEach(kind => {
+            const Q = q[kind];
+            questsFor(kind, Q.key).forEach((m, i) => {
+                const n = Math.max(0, Math.floor(Number(counts[m.k]) || 0));
+                if (!n || Q.p[i] >= m.n) return;
+                Q.p[i] = Math.min(m.n, Q.p[i] + n);
+                if (Q.p[i] >= m.n) done.push({ kind, i, k: m.k, n: m.n });
+            });
+        });
+        return done;
+    }
+    // what a match played to its end counts, for you (player 0): its place, fights won, merges, ★3s, sales, levels…
+    function questCounts(st, extra) {
+        const me = st.players[0], x = extra || {};
+        const fights = (st.log || []).reduce((t, L) => t + L.results.filter(f => !f.camp && ((f.a === 0 && f.winner === 0) || (f.b === 0 && f.winner === 1))).length, 0);
+        return { play: 1, top2: me.place <= 2 ? 1 : 0, win: me.place === 1 ? 1 : 0, fights, merge: me.mg || 0, star3: me.m3 || 0, sell: me.sd || 0, level: Math.max(0, me.level - START_LEVEL), ranked: x.ranked ? 1 : 0, chest: x.chest ? 1 : 0 };
+    }
+    // 🎁 claim one (i: 0–4), or "all": the chest for all 5 — each once; adds to meta (🎖️, chests opened) and lists the site's
+    function claimQuest(meta, q, kind, i, r, got) {
+        if (kind !== "d" && kind !== "w") throw new Error("No such quest.");
+        const Q = q[kind], list = questsFor(kind, Q.key);
+        if (i === "all") {
+            if (Q.all) throw new Error("You've opened it already.");
+            if (!Q.c.every(Boolean)) throw new Error(`Claim all ${QUEST_COUNT} quests first.`);
+            Q.all = true;
+            return grant(meta, QUEST_ALL[kind], r, got);
+        }
+        if (!(Number.isInteger(i) && i >= 0 && i < list.length)) throw new Error("No such quest.");
+        if (Q.c[i]) throw new Error("You've claimed it already.");
+        if (Q.p[i] < list[i].n) throw new Error("Not done yet.");
+        Q.c[i] = true;
+        return grant(meta, QUEST_PAY[kind], r, got);
+    }
+    // how many are ready to claim (the 🔴 on 📜)
+    const questsReady = (q) => ["d", "w"].reduce((t, kind) => { const Q = q[kind], list = questsFor(kind, Q.key); return t + list.filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (!Q.all && Q.c.every(Boolean) ? 1 : 0); }, 0);
+
+    /* ---------------- 🏅 achievements (2026-12-29, the user: "play with X X times"… paying "outside of game stuff like
+       tokens, or extra chances in draws, or equipments/items") ----------------
+       Counted from your matches played to the end (⚔️ practice too) — each has tiers, each tier claimed once, paying the
+       site's: 🪙 tokens, 🎟️ tickets in the weekly giveaway, ✨ 💗 🧰, or one of the site's 🎒 items (one you have already:
+       its ✨ Stardust instead, as a chest's duplicate) — and ⚜️ Crests. 👑 A mastery for every commander: matches with it. */
+    // (2026-12-30, the user: "remove those 200, 300 etc from warband … i dont think that many people has played that many games,
+    // so i think u can scrap those items" — the 🎩 Top Hat (400 matches), 🎟️ Golden Ticket (200 wins) and 🪙 Jackpot Medallion
+    // (every commander) tiers are gone: no weekly giveaway ticket items from Warband (never live, so nobody had them))
+    const SITE_ITEMS = { clover: { icon: "🍀", name: "Clover Hairpin" } }; // (progress-core.js ITEMS)
+    const ACHS = [
+        { id: "play", icon: "⚔️", name: "Veteran", stat: "pl", text: (n) => `Play ${n} matches to the end`, tiers: [[10, { tokens: 1 }], [50, { tickets: 1 }], [150, { tokens: 3 }], [1000, { tokens: 5, tickets: 2 }]] },
+        { id: "win", icon: "🏆", name: "Conqueror", stat: "wn", text: (n) => `Win ${n} matches (1st)`, tiers: [[5, { stardust: 100 }], [25, { tokens: 2 }], [75, { tickets: 2 }]] },
+        { id: "merge", icon: "⭐", name: "Merger", stat: "mg", text: (n) => `Merge units ${n} times`, tiers: [[50, { stardust: 150 }], [250, { draws: 1 }], [1000, { item: "clover" }]] },
+        { id: "star3", icon: "🌟", name: "Star Maker", stat: "s3", text: (n) => `Make ${n} ★3 units`, tiers: [[3, { hearts: 3 }], [15, { draws: 1 }], [50, { tokens: 3 }]] },
+        { id: "chests", icon: "📦", name: "Treasure Hunter", stat: "ch", text: (n) => `Open ${n} chests`, tiers: [[10, { crests: 20 }], [50, { tickets: 1 }], [200, { tokens: 5 }]] },
+        { id: "collect", icon: "👑", name: "Collector", stat: "own", text: (n) => (n >= CMD_KEYS.length ? `Have every commander (${n})` : `Have ${n} commanders`), tiers: [[5, { crests: 30 }], [10, { tokens: 2 }], [20, { tickets: 2 }]] },
+        { id: "summit", icon: "🏔️", name: "Summit", stat: "top", text: (n) => `Reach 🏆 ${n} trophies`, tiers: [[300, { tickets: 1 }], [1000, { tokens: 3 }], [2000, { tokens: 5, tickets: 2 }]] }
+    ];
+    const MASTERY = [[5, { crests: 10 }], [20, { crests: 25, stardust: 100 }], [50, { tokens: 1, tickets: 1 }]];
+    const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    // an achievement by its id ("play"… or "m:rowan": 👑 a commander's mastery)
+    function achDef(id) {
+        if (typeof id !== "string") return null;
+        if (id.startsWith("m:")) { const k = id.slice(2); return hasOwn(COMMANDERS, k) ? { id, k, icon: COMMANDERS[k].icon, name: `${COMMANDERS[k].name}'s mastery`, stat: "cp", text: (n) => `Play ${n} matches to the end with ${COMMANDERS[k].name}`, tiers: MASTERY } : null; }
+        return ACHS.find(a => a.id === id) || null;
+    }
+    const ACH_IDS = [...ACHS.map(a => a.id), ...CMD_KEYS.map(k => "m:" + k)];
+    const achCount = (meta, A) => (A.stat === "cp" ? meta.st.cp[A.k] || 0 : A.stat === "own" ? Object.keys(meta.cmds).length : meta.st[A.stat] || 0);
+    // every achievement: how far you are (n), tiers claimed (got), the next tier ([at, reward]) and whether it's ready
+    const achList = (meta) => ACH_IDS.map(id => { const A = achDef(id), got = meta.ach[id] || 0, next = A.tiers[got] || null, n = achCount(meta, A); return { id, A, n, got, next, ready: !!next && n >= next[0] }; });
+    const achReady = (meta) => achList(meta).filter(x => x.ready).length;
+    // 🏅 how many tiers you've claimed, all told (the 🥇 Leaders' 🏅 board) — and how many there are
+    const achScore = (meta) => ACH_IDS.reduce((t, id) => t + Math.max(0, Math.min(achDef(id).tiers.length, Math.floor(Number(meta && meta.ach && meta.ach[id]) || 0))), 0);
+    const ACH_MAX = ACH_IDS.reduce((t, id) => t + achDef(id).tiers.length, 0);
+    // 🎁 claim an achievement's next tier ("all": every one that's ready, each as far as it's reached)
+    function claimAch(meta, id, r, got) {
+        got = got || newGot();
+        if (id === "all") {
+            let n = 0;
+            for (let guard = 0; guard < 400; guard++) { const x = achList(meta).find(y => y.ready); if (!x) break; meta.ach[x.id] = x.got + 1; grant(meta, x.next[1], r, got); n++; }
+            if (!n) throw new Error("Nothing to claim yet.");
+            return got;
+        }
+        const A = achDef(id); if (!A) throw new Error("No such achievement.");
+        const have = meta.ach[id] || 0, T = A.tiers[have];
+        if (!T) throw new Error("You've claimed all of it.");
+        if (achCount(meta, A) < T[0]) throw new Error("Not reached yet.");
+        meta.ach[id] = have + 1;
+        return grant(meta, T[1], r, got);
+    }
+    // 🏅 a match played to its end, added up (place, merges, ★3s, its commander; rp: 🏆 your trophies after it, a trophy match)
+    function statsAfter(meta, st, rp) {
+        const S = meta.st, me = st.players[0], cap = (v) => Math.min(999999999, v);
+        S.pl = cap(S.pl + 1); if (me.place === 1) S.wn = cap(S.wn + 1);
+        S.mg = cap(S.mg + (me.mg || 0)); S.s3 = cap(S.s3 + (me.m3 || 0));
+        if (me.cmd && hasOwn(COMMANDERS, me.cmd.k)) S.cp[me.cmd.k] = cap((S.cp[me.cmd.k] || 0) + 1);
+        if (rp != null) S.top = Math.max(S.top, rpOf(rp));
+        return S;
+    }
+
+    /* ---------------- 🏪 the shop (2026-12-29): ⚜️ Crests for what you pick, and 🗓️ today's deals ----------------
+       ⚜️ for the commander YOU want: SHOP_SHARDS of its shards, or the commander itself, by its rarity; a 🎨 skin. Today's
+       deals (the same for everyone each day — the shards and the skin from your own commanders): a free 🎁 gift, shards
+       for 🎖️ medals, a 📦 crate for 🎖️, a 🗃️ war chest for ⚜️, a skin of the day SKIN_OFF% off — each once a day. */
+    const SHOP_SHARDS = 10;
+    const SHOP_PRICE = { common: { sh: 25, cmd: 200 }, rare: { sh: 40, cmd: 350 }, epic: { sh: 60, cmd: 500 }, legendary: { sh: 90, cmd: 800 } }; // (⚜️)
+    const SKIN_OFF = 30;
+    const DEALS = [
+        { id: "gift", icon: "🎁", name: "Daily gift", cost: null, r: { medals: 30, crests: 2 } },
+        { id: "shards", icon: "🧩", name: "Commander shards", cost: { medals: 150 }, n: SHOP_SHARDS },
+        { id: "crate", icon: "📦", name: "Supply Crate", cost: { medals: 300 }, r: { chest: "crate" } },
+        { id: "war", icon: "🗃️", name: "War Chest", cost: { crests: 30 }, r: { chest: "war" } },
+        { id: "royal", icon: "💎", name: "Royal Chest", cost: { crests: 90 }, r: { chest: "royal" } },
+        { id: "legend", icon: "👑", name: "Legend Chest", cost: { crests: 300 }, r: { chest: "legend" } },
+        { id: "skin", icon: "🎨", name: "Skin of the day", off: SKIN_OFF }
+    ];
+    const DEAL_IDS = DEALS.map(d => d.id);
+    const skinPrice = (s, off) => Math.round(SKINS[s].cost * (100 - (off || 0)) / 100);
+    const hasSkin = (meta, k, s) => !!(meta.skins[k] && meta.skins[k].includes(s));
+    // today's deals, for you: [{ id, icon, name, cost, r, k (the commander), s (the skin), bought, gone (nothing to sell you) }]
+    function shopDeals(meta, dayKey) {
+        const r = rng("wbshop:" + String(dayKey).slice(0, 10)), r1 = r(), r2 = r(), r3 = r();
+        const bought = meta.shop.day === String(dayKey).slice(0, 10) ? meta.shop.b : [];
+        const mine = CMD_KEYS.filter(k => meta.cmds[k]), below = mine.filter(k => meta.cmds[k].lv < CMD_MAX);
+        return DEALS.map(D => {
+            const x = { id: D.id, icon: D.icon, name: D.name, cost: D.cost ? { ...D.cost } : null, r: D.r ? { ...D.r } : null, bought: bought.includes(D.id), gone: false };
+            if (D.id === "shards") { const k = below[Math.floor(r1 * below.length)]; if (k) { x.k = k; x.r = { shards: { k, n: D.n } }; } else x.gone = true; }
+            if (D.id === "skin") {
+                const k = mine[Math.floor(r2 * mine.length)], start = Math.floor(r3 * SKIN_KEYS.length);
+                const s = k ? [0, 1, 2, 3, 4].map(i => SKIN_KEYS[(start + i) % SKIN_KEYS.length]).find(y => !hasSkin(meta, k, y)) : null;
+                if (k && s) { x.k = k; x.s = s; x.cost = { crests: skinPrice(s, D.off) }; x.was = SKINS[s].cost; } else x.gone = true;
+            }
+            return x;
+        });
+    }
+    const shopGiftReady = (meta, dayKey) => !(meta.shop.day === String(dayKey).slice(0, 10) && meta.shop.b.includes("gift"));
+    // pay for it (throws if you can't): { medals } or { crests }
+    function payShop(meta, cost) {
+        if (!cost) return;
+        if (cost.medals && meta.medals < cost.medals) throw new Error(`It costs 🎖️ ${cost.medals} medals (you have ${meta.medals}).`);
+        if (cost.crests && meta.crests < cost.crests) throw new Error(`It costs ⚜️ ${cost.crests} Crests (you have ${meta.crests}).`);
+        if (cost.medals) meta.medals -= cost.medals;
+        if (cost.crests) meta.crests -= cost.crests;
+    }
+    const giveSkin = (meta, k, s) => { (meta.skins[k] = meta.skins[k] || []).push(s); meta.wear[k] = s; }; // (it's worn straight away)
+    /* 🛒 a buy: { deal: id } (today's), { shards: k } / { cmd: k } (⚜️, by its rarity), { skin: k, s } (⚜️) — what you got
+       (got.skin: [k, s] for a skin) */
+    function shopBuy(meta, req, dayKey, r, got) {
+        got = got || newGot();
+        const q = req || {}, day = String(dayKey).slice(0, 10);
+        if (typeof q.deal === "string") {
+            const D = shopDeals(meta, day).find(x => x.id === q.deal);
+            if (!D) throw new Error("No such deal.");
+            if (D.bought) throw new Error("You've had that one today — new deals tomorrow.");
+            if (D.gone) throw new Error("Nothing to sell you there today.");
+            payShop(meta, D.cost);
+            if (meta.shop.day !== day) meta.shop = { day, b: [] };
+            meta.shop.b.push(D.id);
+            if (D.id === "skin") { giveSkin(meta, D.k, D.s); got.skin = [D.k, D.s]; return got; }
+            return grant(meta, D.r, r, got);
+        }
+        const k = q.shards || q.cmd || q.skin;
+        if (typeof k !== "string" || !hasOwn(COMMANDERS, k)) throw new Error("Which commander?");
+        const P = SHOP_PRICE[rarityOf(k)];
+        if (q.shards) {
+            if (!meta.cmds[k]) throw new Error("Get the commander first — then its shards.");
+            if (meta.cmds[k].lv >= CMD_MAX) throw new Error("It's at the top level.");
+            payShop(meta, { crests: P.sh }); addShards(meta, k, SHOP_SHARDS, got); return got;
+        }
+        if (q.cmd) {
+            if (meta.cmds[k]) throw new Error("It's yours already.");
+            payShop(meta, { crests: P.cmd }); addCmd(meta, k, got); return got;
+        }
+        if (typeof q.s !== "string" || !hasOwn(SKINS, q.s)) throw new Error("Which skin?");
+        if (!meta.cmds[k]) throw new Error("Get the commander first — then its skins.");
+        if (hasSkin(meta, k, q.s)) throw new Error("You have that skin already.");
+        payShop(meta, { crests: SKINS[q.s].cost }); giveSkin(meta, k, q.s); got.skin = [k, q.s]; return got;
+    }
+    // 🎨 put a skin on (s: one you have) — or take it off (s: null): the commander's own look
+    function wearSkin(meta, k, s) {
+        if (typeof k !== "string" || !meta.cmds[k]) throw new Error("You don't have that commander yet.");
+        if (s == null || s === "") { delete meta.wear[k]; return null; }
+        if (!hasSkin(meta, k, s)) throw new Error("You don't have that skin.");
+        meta.wear[k] = s; return s;
+    }
+    // 👑 your commander for a match, as you lead with it: { k, lv, sk } (its skin, if it wears one)
+    const myCmdFor = (meta, k) => (meta.cmds[k] ? { k, lv: meta.cmds[k].lv, ...(meta.wear[k] ? { sk: meta.wear[k] } : {}) } : null);
+
     // ⬆️ a commander a level up: its shards and 🎖️ medals (throws if it can't)
     function upgradeCmd(meta, k) {
         const c = meta.cmds[k];
@@ -508,16 +834,18 @@
         if (c.sh < need.sh) throw new Error(`It needs ${need.sh} shards (you have ${c.sh}).`);
         if (meta.medals < need.md) throw new Error(`It needs 🎖️ ${need.md} medals (you have ${meta.medals}).`);
         c.sh -= need.sh; meta.medals -= need.md; c.lv++;
+        // at the top level its spare shards are no use: ⚜️ SHARD_CRESTS each, like any shard it gets from now on
+        if (c.lv >= CMD_MAX && c.sh > 0) { meta.crests = Math.min(CRESTS_MAX, (meta.crests || 0) + c.sh * SHARD_CRESTS); c.sh = 0; }
         return c;
     }
     // "🎖️ 60 · 📦 Supply Crate · 👑 Archmage Veyla · 6 Captain Rowan shards · ✨ 150"
     function gotText(got) {
         if (!got) return "";
-        return [got.medals ? `🎖️ ${got.medals}` : "", ...got.chests.map(k => `${CHESTS[k].icon} ${CHESTS[k].name}`), ...got.cmds.map(k => `👑 ${COMMANDERS[k].name}`),
+        return [got.medals ? `🎖️ ${got.medals}` : "", got.crests ? `⚜️ ${got.crests}` : "", ...(got.items || []).map(id => SITE_ITEMS[id] ? `${SITE_ITEMS[id].icon} ${SITE_ITEMS[id].name}` : ""), ...got.chests.map(k => `${CHESTS[k].icon} ${CHESTS[k].name}`), ...got.cmds.map(k => `👑 ${COMMANDERS[k].name}`),
             ...Object.keys(got.shards).map(k => `${got.shards[k]} ${COMMANDERS[k].name} shard${got.shards[k] === 1 ? "" : "s"}`), rewardText(got)].filter(Boolean).join(" · ");
     }
     // what a road reward is, in words: "👑 Archmage Veyla", "📦 Supply Crate", "🎖️ 100"
-    const roadText = (x) => [x.cmd ? `👑 ${COMMANDERS[x.cmd].name}` : "", x.chest ? `${CHESTS[x.chest].icon} ${CHESTS[x.chest].name}` : "", x.medals ? `🎖️ ${x.medals}` : "", rewardText({ tokens: 0, stardust: 0, hearts: 0, draws: 0, ...x })].filter(Boolean).join(" + ");
+    const roadText = (x) => [x.cmd ? `👑 ${COMMANDERS[x.cmd].name}` : "", x.chest ? `${CHESTS[x.chest].icon} ${CHESTS[x.chest].name}` : "", x.medals ? `🎖️ ${x.medals}` : "", x.crests ? `⚜️ ${x.crests}` : "", x.item && SITE_ITEMS[x.item] ? `${SITE_ITEMS[x.item].icon} ${SITE_ITEMS[x.item].name}` : "", rewardText({ tokens: 0, stardust: 0, hearts: 0, draws: 0, ...x })].filter(Boolean).join(" + ");
     // 💰 what a unit sells for: 1 less than it cost you (at least 1) — 🪙 Fair Trade: all of it; a 🎯 dummy: nothing
     const paidFor = (cat, unit, need) => priceOf(cat[unit.k]) * Math.pow(need || 3, Math.max(1, unit.s) - 1); // (👯 need: 2 copies a merge)
     // (`full`: ✨ Sefa's / 🎲 Wick's sale that gives back all of it)
@@ -525,6 +853,123 @@
     const copiesOf = (s, need) => Math.pow(need || 3, s - 1);
     // back to the shared pool (a 🎯 dummy isn't from it, nor a 🔒 locked unit — that player's only)
     const toPool = (cat, st, u, need) => { if (cat[u.k] && !cat[u.k].dummy && !isLocked(st, u.k)) st.pool[u.k] += copiesOf(u.s, need); };
+
+    /* ---------------- 📅 a season's own rules (BUILD 13: January 2027 on) ----------------
+       A season with an entry here has its own: 3 factions (🧑 💀 🧙 — 6 troops each: 5 in the shop and 🔒 a 6th only from
+       🎯 challenges, bonus at 2/4/6), 4 of the 6 classes (each its own steps — never past 6: three at 2/4/6, one with 3
+       troops at 1/2/3; the other two sit the month out), 💰5 legends (😈 Demon and 🌟 Elevate aren't bonuses then: a
+       legend counts for its class only), and its own 🛣️ Glory Road — a reward every 75 🏆 and just one 👑 commander
+       (the rest come from chests) — 👑 Pyra at 🏆 1,400 (the user, 2026-12-30: "fall back is 1400. jans one will also be 1400";
+       she was at 975 — the ✨ 400 and ✨ 500 moved down to 975 / 1,050 for it, the same in all). A 🚩 banner commander whose bonus is out that month: ❤️ +CMD_OFF_HP instead, and a
+       kill challenge of its kind becomes "defeat enemy units" (cmdOff, chOf). A season without an entry: the rules as before. */
+    const ROAD_2027_01 = [
+        { at: 75, r: { medals: 100 } }, { at: 150, r: { chest: "crate" } }, { at: 225, r: { stardust: 150 } }, { at: 300, r: { hearts: 5 } },
+        { at: 375, r: { medals: 200 } }, { at: 450, r: { tokens: 1 } }, { at: 525, r: { chest: "war" } }, { at: 600, r: { stardust: 250 } },
+        { at: 675, r: { hearts: 10 } }, { at: 750, r: { medals: 300 } }, { at: 825, r: { tokens: 1 } }, { at: 900, r: { chest: "war" } },
+        { at: 975, r: { stardust: 400 } }, { at: 1050, r: { stardust: 500 } }, { at: 1125, r: { tokens: 2 } }, { at: 1200, r: { chest: "royal" } },
+        { at: 1275, r: { medals: 500 } }, { at: 1350, r: { hearts: 15 } }, { at: 1400, r: { cmd: "pyra" } }, { at: 1500, r: { tokens: 2 } },
+        { at: 1575, r: { chest: "royal" } }, { at: 1650, r: { medals: 700 } }, { at: 1725, r: { hearts: 20 } }, { at: 1800, r: { stardust: 750 } },
+        { at: 1875, r: { tokens: 3 } }, { at: 1950, r: { chest: "royal" } }, { at: 2025, r: { chest: "royal", medals: 1000 } }
+    ];
+    /* 🛣️ February–April 2027's own Glory Roads (2026-12-29, the user: "build the glory road for feb to april … switch up some
+       different spots … typical hero should be 1000+ trophies, around 1400"): each pays what January's does — the same 🎖️ ✨ 💗 🪙
+       and chests, in all — in its own order and at its own trophy counts, and one 👑 commander, at 🏆 1,370–1,410. These
+       months keep the usual rules (no SEASONS entry): just their road. From May: January's road with another commander (roadFor). */
+    const ROAD_2027_02 = [
+        { at: 60, r: { chest: "crate" } }, { at: 135, r: { medals: 100 } }, { at: 210, r: { hearts: 5 } }, { at: 285, r: { stardust: 150 } },
+        { at: 360, r: { tokens: 1 } }, { at: 435, r: { medals: 200 } }, { at: 510, r: { hearts: 10 } }, { at: 585, r: { chest: "war" } },
+        { at: 660, r: { stardust: 250 } }, { at: 735, r: { tokens: 1 } }, { at: 810, r: { medals: 300 } }, { at: 885, r: { chest: "war" } },
+        { at: 960, r: { hearts: 15 } }, { at: 1035, r: { stardust: 400 } }, { at: 1110, r: { tokens: 2 } }, { at: 1185, r: { medals: 500 } },
+        { at: 1260, r: { chest: "royal" } }, { at: 1335, r: { stardust: 500 } }, { at: 1410, r: { cmd: "maelis" } }, { at: 1485, r: { tokens: 2 } },
+        { at: 1560, r: { hearts: 20 } }, { at: 1635, r: { chest: "royal" } }, { at: 1710, r: { medals: 700 } }, { at: 1785, r: { tokens: 3 } },
+        { at: 1860, r: { stardust: 750 } }, { at: 1935, r: { chest: "royal" } }, { at: 2010, r: { chest: "royal", medals: 1000 } }
+    ];
+    const ROAD_2027_03 = [
+        { at: 110, r: { hearts: 5 } }, { at: 180, r: { chest: "crate" } }, { at: 250, r: { stardust: 150 } }, { at: 320, r: { medals: 100 } },
+        { at: 390, r: { tokens: 1 } }, { at: 460, r: { chest: "war" } }, { at: 530, r: { medals: 200 } }, { at: 600, r: { stardust: 250 } },
+        { at: 670, r: { hearts: 10 } }, { at: 740, r: { tokens: 1 } }, { at: 810, r: { chest: "war" } }, { at: 880, r: { medals: 300 } },
+        { at: 950, r: { stardust: 400 } }, { at: 1020, r: { hearts: 15 } }, { at: 1090, r: { tokens: 2 } }, { at: 1160, r: { chest: "royal" } },
+        { at: 1230, r: { medals: 500 } }, { at: 1300, r: { stardust: 500 } }, { at: 1370, r: { cmd: "morth" } }, { at: 1440, r: { hearts: 20 } },
+        { at: 1510, r: { tokens: 2 } }, { at: 1580, r: { chest: "royal" } }, { at: 1650, r: { stardust: 750 } }, { at: 1720, r: { medals: 700 } },
+        { at: 1790, r: { chest: "royal" } }, { at: 1860, r: { tokens: 3 } }, { at: 1930, r: { chest: "royal", medals: 1000 } }
+    ];
+    const ROAD_2027_04 = [
+        { at: 40, r: { stardust: 150 } }, { at: 120, r: { medals: 100 } }, { at: 200, r: { chest: "crate" } }, { at: 280, r: { hearts: 5 } },
+        { at: 360, r: { medals: 200 } }, { at: 440, r: { tokens: 1 } }, { at: 520, r: { stardust: 250 } }, { at: 600, r: { chest: "war" } },
+        { at: 680, r: { hearts: 10 } }, { at: 760, r: { medals: 300 } }, { at: 840, r: { tokens: 1 } }, { at: 920, r: { stardust: 400 } },
+        { at: 1000, r: { chest: "war" } }, { at: 1080, r: { hearts: 15 } }, { at: 1160, r: { tokens: 2 } }, { at: 1240, r: { medals: 500 } },
+        { at: 1320, r: { stardust: 500 } }, { at: 1400, r: { cmd: "zeph" } }, { at: 1480, r: { chest: "royal" } }, { at: 1560, r: { tokens: 2 } },
+        { at: 1640, r: { hearts: 20 } }, { at: 1720, r: { medals: 700 } }, { at: 1800, r: { chest: "royal" } }, { at: 1880, r: { stardust: 750 } },
+        { at: 1960, r: { tokens: 3 } }, { at: 2040, r: { chest: "royal" } }, { at: 2120, r: { chest: "royal", medals: 1000 } }
+    ];
+    const ROADS = { "2027-02": ROAD_2027_02, "2027-03": ROAD_2027_03, "2027-04": ROAD_2027_04 };
+    const SEASONS = {
+        "2027-01": {
+            factions: ["Human", "Undead", "Mage"],
+            classes: { Guardian: { steps: [2, 4, 6], vals: [20, 45, 80] }, Marksman: { steps: [2, 4, 6], vals: [35, 65, 100] }, Caster: { steps: [2, 4, 6], vals: [25, 35, 50] }, Assassin: { steps: [1, 2, 3], vals: [15, 30, 45] } },
+            troops: {
+                Human: { open: ["Archers", "Butcher", "Assassins", "Merida", "Inquisitor Durand"], locked: "Dragon Rider" },
+                Undead: { open: ["Bone Spearthrower", "Explosive Spider", "Vengar, Grim Arbalister", "Necromancer", "Steel Revenant"], locked: "Night Hunter" },
+                Mage: { open: ["Sorcerer's Apprentice", "Magic Archer", "Storm Mistresses", "Zeirath the Lord of Lightning", "Ophelia the Spellcaster"], locked: "Stone Golem" }
+            },
+            legends: ["Brutallus the Terrorbringer", "Fire Fury Xana", "Atreya, Hand of Vengeance"],
+            road: ROAD_2027_01
+        }
+    };
+    const CMD_OFF_HP = 2;
+    const rulesOf = (season) => (typeof season === "string" && Object.prototype.hasOwnProperty.call(SEASONS, season) ? SEASONS[season] : null);
+    // the team bonuses in play in a season: { trait: its TRAITS entry, with the season's steps and values } (cached)
+    const traitMaps = new Map();
+    function traitMap(season) {
+        const R = rulesOf(season), key = R ? season : "";
+        if (traitMaps.has(key)) return traitMaps.get(key);
+        const m = {};
+        Object.keys(TRAITS).forEach(t => {
+            const T = TRAITS[t];
+            if (!R) m[t] = T;
+            else if (T.of === "faction") { if (R.factions.includes(t)) m[t] = T; }
+            else if (R.classes[t]) m[t] = { ...T, steps: R.classes[t].steps.slice(), vals: R.classes[t].vals.slice() };
+        });
+        traitMaps.set(key, m);
+        return m;
+    }
+    const traitOf = (t, season) => traitMap(season)[t] || null;
+    // 🚩 a banner commander whose bonus isn't in the season (its +1 would do nothing): true
+    const cmdOff = (k, season) => { const C = COMMANDERS[k]; return !!(C && C.trait && rulesOf(season) && !traitOf(C.trait, season)); };
+    /* 🛣️ a month from 2027 with no road of its own (the user, 2026-12-29: "don't fall back to the December one — December gives
+       lots of heroes … can be exactly the same as Jan but a different hero"): January's road, its 👑 commander swapped for
+       the month's — an 🟣 Epic one in turn (never January's), so each month's is different from the last — at 🏆 1,400, as January's. December 2026 and
+       before (and a season that isn't a month): December's road, as it was. */
+    const ROAD_CMDS = ["orin", "thessaly", "cass", "kazrek", "abbess", "maelis", "morth", "zeph"];
+    const roadCmdFor = (season) => { const [y, m] = season.split("-").map(Number); return ROAD_CMDS[(y * 12 + m - 1) % ROAD_CMDS.length]; };
+    const fallRoads = new Map();
+    function roadFor(season) {
+        const R = rulesOf(season); if (R && R.road) return R.road;
+        if (typeof season !== "string") return ROAD;
+        if (Object.prototype.hasOwnProperty.call(ROADS, season)) return ROADS[season];
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(season) || season < "2027-01") return ROAD;
+        if (!fallRoads.has(season)) { const k = roadCmdFor(season); fallRoads.set(season, ROAD_2027_01.map(x => (x.r.cmd ? { at: x.at, r: { cmd: k } } : x))); }
+        return fallRoads.get(season);
+    }
+    /* 🏷️ a season's name (the user, 2026-12-30: "name the season based on the main hero we are giving e.g. icy wrath season 1"):
+       from 2027 the 👑 commander its Glory Road gives, and a number — January 2027 is Season 1 (🔥 Blazing Fury), each month
+       one more. December 2026 (and before): 🏁 the Founders' Season (its road gave lots of commanders), no number. */
+    const SEASON_TITLES = {
+        pyra: ["🔥", "Blazing Fury"], maelis: ["💖", "Sacred Mercy"], morth: ["💀", "Grave Rising"], zeph: ["⚡", "Storm's Wrath"],
+        orin: ["🐺", "Call of the Pack"], thessaly: ["💚", "Mother's Mending"], cass: ["🎺", "War Cry"], kazrek: ["😈", "Bloodlust"], abbess: ["🕯️", "Pale Vigil"]
+    };
+    const FOUNDERS = { icon: "🏁", name: "Founders' Season", n: 0, cmd: null };
+    const seasonNames = new Map();
+    function seasonName(season) {
+        if (typeof season !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(season) || season < "2027-01") return { ...FOUNDERS, label: FOUNDERS.icon + " " + FOUNDERS.name };
+        if (!seasonNames.has(season)) {
+            const [y, m] = season.split("-").map(Number), n = y * 12 + m - (2027 * 12 + 1) + 1;
+            const give = roadFor(season).find(x => x.r.cmd), k = give ? give.r.cmd : null, C = k && COMMANDERS[k];
+            const T = k && Object.prototype.hasOwnProperty.call(SEASON_TITLES, k) ? SEASON_TITLES[k] : C ? [C.icon, C.name.split(" ")[0] + "'s Season"] : ["🏆", "Season"];
+            seasonNames.set(season, { icon: T[0], name: T[1], n, cmd: k, label: `${T[0]} ${T[1]} · Season ${n}` });
+        }
+        return { ...seasonNames.get(season) };
+    }
 
     /* ---------------- 🔄 the season's troops (BUILD 11, 2026-12-22) ----------------
        A season (a month) has only some of the troops and heroes in it. Each big faction (🧑 💀 🧙): SEASON_OPEN of its
@@ -542,6 +987,16 @@
         let byCat = seasonCache.get(cat);
         if (!byCat) seasonCache.set(cat, (byCat = new Map()));
         if (byCat.has(season)) return byCat.get(season);
+        const R = rulesOf(season);
+        if (R) { // 📅 its own: by name
+            const byName = (n) => { const u = Object.values(cat).find(c => !c.dummy && c.name === n); if (!u) throw new Error(`Season ${season}: no unit "${n}"`); return u.key; };
+            const open = [], locked = {};
+            R.factions.forEach(F => { open.push(...R.troops[F].open.map(byName)); locked[F] = byName(R.troops[F].locked); });
+            open.push(...R.legends.map(byName));
+            const x = { open: open.sort(), locked };
+            byCat.set(season, x);
+            return x;
+        }
         const r = rng("wbseason:" + season), real = Object.values(cat).filter(u => !u.dummy);
         const draw = () => {
             const open = [], locked = {};
@@ -578,7 +1033,7 @@
         Object.values(cat).forEach(u => { pool[u.key] = u.dummy || (sp && !sp.open.includes(u.key)) ? 0 : POOL[u.cost]; });
         const names = shuffle(r, BOT_NAMES);
         const skill = Math.max(0, Math.min(1, Number(opts.skill) || 0));
-        const styles = ["Human", "Undead", "Mage", "Human", "Undead", "Mage", "Guardian", "Marksman", "Caster", "Assassin", "Brawler", "Support"];
+        const styles = ["Human", "Undead", "Mage", "Human", "Undead", "Mage", "Guardian", "Marksman", "Caster", "Assassin", "Brawler", "Support"].filter(t => !sp || traitOf(t, season)); // (📅 only the season's bonuses)
         const players = [];
         for (let i = 0; i < PLAYERS; i++) {
             players.push({
@@ -594,9 +1049,10 @@
         players[0].cmd = cmdOf(opts.cmd);
         const rc = rng("wbcmd:" + seed); // (its own: the rest of the match doesn't move)
         players.forEach(p => { if (p.bot) { const banner = CMD_KEYS.find(c => COMMANDERS[c].trait === p.bot.style), k = rc() < 0.5 && banner ? banner : pick(rc, BOT_POWERS); p.cmd = { k, lv: cmdLevel(opts.botLv) }; } });
-        players.forEach(p => { p.hp = p.maxHp = hpOf(p.cmd); }); // ❤️ by commander
-        const mode = opts.mode === "none" ? null : MODES[opts.mode] ? opts.mode : pick(r, MODE_KEYS); // ("none": the plain rules — for tests)
-        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: 1, ...(sp ? { season, open: sp.open.slice(), locked: { ...sp.locked } } : {}) }; // (ch: 🎯 challenges on — a match from before them has none)
+        players.forEach(p => { p.hp = p.maxHp = hpOf(p.cmd, season); }); // ❤️ by commander
+        const pool0 = Array.isArray(opts.modes) ? opts.modes.filter(k => MODES[k]) : [];
+        const mode = opts.mode === "none" ? null : MODES[opts.mode] ? opts.mode : pick(r, pool0.length ? pool0 : MODE_KEYS); // ("none": the plain rules — for tests; opts.modes: 🏆 the ones your trophies have)
+        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: 1, rs: 1, ...(sp ? { season, open: sp.open.slice(), locked: { ...sp.locked } } : {}) }; // (ch: 🎯 challenges on — a match from before them has none)
         startRound(cat, st, opts.roundKey);
         return st;
     }
@@ -647,7 +1103,8 @@
             const x = cmdPerk(p.cmd);
             const cp = (perk) => (x && x.perk === perk ? x.v : 0);
             const ig = st.round === 1 ? 0 : interestFor(p.gold, p.cmd); p.ig = (p.ig || 0) + ig; // (🏦 for 🎯 Oswin's challenge)
-            const pay = st.round === 1 ? START_GOLD + cp("gold") : ECON.base + ig + (cp("interest") ? 1 : 0) + streakGold(p.streak) + (p.streak >= 2 ? cp("spoils") : 0);
+            if (st.round === 1 && skinBuff(p.cmd, "xp")) addXp(p, skinBuff(p.cmd, "xp")); // (🎨 🌑 Shadow)
+            const pay = st.round === 1 ? START_GOLD + cp("gold") + skinBuff(p.cmd, "gold") : ECON.base + ig + (cp("interest") ? 1 : 0) + streakGold(p.streak) + (p.streak >= 2 ? cp("spoils") : 0);
             p.gold += pay + (p.next || 0); p.next = 0; // (🎯 a challenge's "💰 next round")
             p.fp = st.mode === "fair" ? 1 : 0; // (🎁 Free Pick: your first buy this round is free)
             if (st.mode === "armory" && st.round > 1 && gearCount(p) < Math.min(ARMORY_BAG, fieldMax(p))) (p.items = p.items || []).push(pick(rng(`armory:${st.rk}:${p.id}`), ITEM_KEYS)); // 🎒 (no more than you can field)
@@ -665,7 +1122,7 @@
             p.shop = fresh.map((k, i) => (had[i] && st.pool[had[i]] > 0 ? had[i] : k)); delete p.locked;
         });
         // 🏕️ a rest stage: everyone against the same camp; otherwise the pairs
-        st.rest = isRest(st.round);
+        st.rest = restOn(st) && isRest(st.round);
         st.camp = st.rest ? makeCamp(cat, st) : null;
         // the bots plan now, and the pairs are made — so you can see who you'll fight, and their board
         st.players.forEach(p => { if (p.alive && p.bot) botPlan(cat, st, p.id); });
@@ -683,7 +1140,7 @@
     }
     // 🎯 a training dummy onto the bench: a random faction and a random class (one more of each, on the board)
     function giveDummy(cat, st, p) {
-        const r = rng(`dummy:${st.rk}:${p.id}`), F = pick(r, DUMMY_F), C = pick(r, DUMMY_C);
+        const R = rulesOf(st.season), r = rng(`dummy:${st.rk}:${p.id}`), F = pick(r, R ? R.factions : DUMMY_F), C = pick(r, R ? Object.keys(R.classes) : DUMMY_C); // (📅 the season's bonuses)
         const slot = p.bench.slice(0, benchSize(p.level)).indexOf(null);
         if (slot >= 0 && cat[`dummy${F}${C}`]) p.bench[slot] = { k: `dummy${F}${C}`, s: 1 };
     }
@@ -788,16 +1245,18 @@
     const CH_MANY = { Undead: "Undead", Marksman: "Marksmen", Support: "Support units" };
     const chFits = (c, u) => !!u && (u.faction === c.tr || (u.role || classOf(u)) === c.tr);
     // a commander's challenge: { k, m, tr?, icon, text, short (for a small tile), steps } (or null)
-    function chOf(k) {
+    const CH_OFF = { m: "all", icon: "⚔️", text: "Defeat enemy units", short: "Kills", steps: [3, 40, 58] }; // (📅 a kill challenge whose kind is out this season)
+    function chOf(k, season) {
         const C = Object.prototype.hasOwnProperty.call(CMD_CH, k) && COMMANDERS[k], x = C && CMD_CH[k];
         if (!x) return null;
+        if (x.m === "kill" && cmdOff(k, season)) return { k, ...CH_OFF, steps: CH_OFF.steps.slice() };
         if (x.m !== "kill") return { k, ...x };
         const T = TRAITS[C.trait];
         return { k, m: "kill", tr: C.trait, icon: T.icon, text: `${CH_MANY[C.trait] || T.name + "s"} defeat enemy units`, short: `${T.name} kills`, steps: x.steps };
     }
     const chText = (c) => `${c.icon} ${c.text}`;
     function chOffer(cat, st, p, step) {
-        const c = chOf(p.cmd && p.cmd.k), r = rng(`choffer:${st.rk}:${p.id}:${step}`);
+        const c = chOf(p.cmd && p.cmd.k, st.season), r = rng(`choffer:${st.rk}:${p.id}:${step}`);
         const item = { t: "item", it: pick(r, ITEM_KEYS) };
         const costs = [[1, 2], [3], [4, 5]][step - 1] || [4, 5], left = (u) => !u.dummy && costs.includes(u.cost) && st.pool[u.key] > 0;
         let keys = Object.values(cat).filter(u => left(u) && (!c || c.m !== "kill" || chFits(c, u))).map(u => u.key).sort();
@@ -830,13 +1289,14 @@
     // after a round's fights: counted — every step reached, a reward to pick
     function chAdvance(cat, st, p, d) {
         if (!st.ch) return; // (a match from before them — one from the three-challenge update (st.ch a list) goes on with this)
-        const c = chOf(p.cmd && p.cmd.k);
+        const c = chOf(p.cmd && p.cmd.k, st.season);
         if (!c) return;
         p.cq = CH_KEPT[c.m] ? (c.m === "level" ? p.level : p[c.m] || 0) : (p.cq || 0) + chGain(cat, c, d);
         p.cs = p.cs || 0;
         while (p.cs < c.steps.length && p.cq >= c.steps[p.cs]) { p.cs++; give(p, chOffer(cat, st, p, p.cs)); }
     }
     // this round's fights: [a, b, ghost] — not the same as last round when it can be helped; one left over fights a copy of someone
+    // already knocked out (2026-12-29: never a copy of someone still in — they have their own fight; their team as they went out, `copy`)
     function makePairs(st) {
         const live = st.players.filter(p => p.alive);
         const r = rng(`pair:${st.seed}:${st.round}`);
@@ -848,9 +1308,15 @@
             if (j < 0) j = 0;
             pairs.push([a, order.splice(j, 1)[0], false]);
         }
-        if (order.length) { const a = order[0], ghost = pick(r, live.filter(p => p.id !== a)).id; pairs.push([a, ghost, true]); }
+        if (order.length) {
+            const a = order[0], out = st.players.filter(p => !p.alive && Array.isArray(p.copy) && p.copy.length);
+            const ghost = pick(r, out.length ? out : live.filter(p => p.id !== a)).id; // (nobody out with a team kept — a match from before copies were kept: someone still in, as it was)
+            pairs.push([a, ghost, true]);
+        }
         return pairs;
     }
+    // the team a player fights with: theirs — or, a copy of someone knocked out, the team they went out with
+    const fightBoard = (st, id, ghost) => { const P = st.players[id]; return ghost && P && !P.alive && Array.isArray(P.copy) ? P.copy : (P ? P.board : []); };
     // who a player fights this round: { vs, ghost, side } (side 0: they're "a")
     function opponentOf(st, pid) {
         const p = (st.pairs || []).find(x => x[0] === pid || x[1] === pid);
@@ -1031,7 +1497,7 @@
             // 🎒 what it's wearing
             let thorns = tal && tal.kind === "thorns" ? tal.val : 0, dodge = tal && tal.kind === "dodge" ? tal.val : 0;
             const it = u.it;
-            atk *= 1 + cp("atk") / 100; hp *= 1 + cp("hp") / 100 + cp("tile") / 100; aspd *= 1 + cp("haste") / 100;
+            atk *= 1 + (cp("atk") + skinBuff(cmd, "atk")) / 100; hp *= 1 + (cp("hp") + skinBuff(cmd, "hp")) / 100 + cp("tile") / 100; aspd *= 1 + cp("haste") / 100; // (🎨 🔥 Ember, ❄️ Frost: +2%)
             if (cp("twins") && u.s >= 2) { atk *= cp("twins") / 100; hp *= cp("twins") / 100; } // 👯 merged from 2: weaker
             if (ui === marked) { atk *= 1 + cp("mark") / 100; hp *= 1 + cp("mark") / 100; } // 🤺
             if (it === "blade") atk *= 1.25;
@@ -1064,9 +1530,9 @@
     // [t, "shield", id, amount] · [t, "stun", id, untilTick] · [t, "fear", id, untilTick] · [t, "rally", id, untilTick] ·
     // [t, "summon", id, k, x, y, hp, side, fromId] · [t, "overtime"] · [t, "mist"] (☠️ it starts) · [t, "poison", id, dmg, hpLeft] ·
     // [t, "stand", id] (🔥 the last of its side) · [t, "blink", id] (🌀 then a "move" with leap)
-    function fight(cat, boardA, boardB, seed, record, cmds, mode) {
+    function fight(cat, boardA, boardB, seed, record, cmds, mode, season) { // (season: 📅 its team bonuses)
         const ca = (cmds && cmds[0]) || null, cb = (cmds && cmds[1]) || null;
-        const ta = traitsOf(boardA.map(u => cat[u.k]), cmdTrait(ca)), tb = traitsOf(boardB.map(u => cat[u.k]), cmdTrait(cb));
+        const ta = traitsOf(boardA.map(u => cat[u.k]), cmdTrait(ca), season), tb = traitsOf(boardB.map(u => cat[u.k]), cmdTrait(cb), season);
         const all = [...fighters(cat, boardA, 0, ta, ca), ...fighters(cat, boardB, 1, tb, cb)];
         all.forEach((f, i) => { f.id = i; });
         const start = record ? all.map(f => ({ id: f.id, k: f.k, s: f.s, side: f.side, x: f.x, y: f.y, hp: f.max, ab: f.ab, abName: f.abName, cdMax: f.cdMax, cdLeft: f.cdLeft, talent: f.talent, it: f.it })) : null;
@@ -1294,8 +1760,8 @@
         return out;
     }
     // where the units stand when a fight starts, with their stats (you at the bottom)
-    const fightStart = (cat, boardA, boardB, cmds) => { const ca = (cmds && cmds[0]) || null, cb = (cmds && cmds[1]) || null;
-        return [...fighters(cat, boardA, 0, traitsOf(boardA.map(u => cat[u.k]), cmdTrait(ca)), ca), ...fighters(cat, boardB, 1, traitsOf(boardB.map(u => cat[u.k]), cmdTrait(cb)), cb)]; };
+    const fightStart = (cat, boardA, boardB, cmds, season) => { const ca = (cmds && cmds[0]) || null, cb = (cmds && cmds[1]) || null;
+        return [...fighters(cat, boardA, 0, traitsOf(boardA.map(u => cat[u.k]), cmdTrait(ca), season), ca), ...fighters(cat, boardB, 1, traitsOf(boardB.map(u => cat[u.k]), cmdTrait(cb), season), cb)]; };
 
     /* ---------------- the bots ---------------- */
     const unitValue = (cat, u) => cat[u.k].cost * copiesOf(u.s);
@@ -1386,15 +1852,15 @@
         live.forEach(p => { before[p.id] = p.hp; });
         // 🏕️ a rest stage: each against the camp — no ❤️ lost, no streak; then a reward to pick (next round)
         if (st.rest && st.camp) live.forEach(P => {
-            const seed = `${st.rk}:c${P.id}`, cmds = [P.cmd || null, null], res = fight(cat, P.board, st.camp.board, seed, false, cmds, st.mode);
+            const seed = `${st.rk}:c${P.id}`, cmds = [P.cmd || null, null], res = fight(cat, P.board, st.camp.board, seed, false, cmds, st.mode, st.season);
             give(P, makeOffer(cat, st, P, res.winner === 0));
             tally(P.id, res, 0);
             results.push({ a: P.id, b: -1, camp: true, ghost: false, seed, winner: res.winner, dmg: [0, 0], boards: [P.board.map(u => ({ ...u })), st.camp.board.map(u => ({ ...u }))], cmds });
         });
         pairs.forEach(([a, b, ghost], n) => {
-            const A = st.players[a], B = st.players[b];
+            const A = st.players[a], B = st.players[b], Bb = fightBoard(st, b, ghost);
             const seed = `${st.rk}:f${n}`; // (from the round's key, never the match's seed: the page replays it)
-            const cmds = [A.cmd || null, B.cmd || null], res = fight(cat, A.board, B.board, seed, false, cmds, st.mode);
+            const cmds = [A.cmd || null, B.cmd || null], res = fight(cat, A.board, Bb, seed, false, cmds, st.mode, st.season);
             const loseA = res.winner !== 0, loseB = res.winner !== 1 && !ghost;
             const dmgA = loseA ? lossFor(res.standing[1], A.cmd) : 0, dmgB = loseB ? lossFor(res.standing[0], B.cmd) : 0; // ❤️ 1 for each enemy still up
             A.hp -= dmgA; if (!ghost) B.hp -= dmgB;
@@ -1403,13 +1869,14 @@
             if (!ghost) mark(B, res.winner === 1, a, dmgB);
             tally(a, res, 0);
             if (!ghost) tally(b, res, 1); // (a copy of someone fights for nobody)
-            results.push({ a, b, ghost, seed, winner: res.winner, dmg: [dmgA, ghost ? 0 : dmgB], boards: [A.board.map(u => ({ ...u })), B.board.map(u => ({ ...u }))], cmds });
+            results.push({ a, b, ghost, seed, winner: res.winner, dmg: [dmgA, ghost ? 0 : dmgB], boards: [A.board.map(u => ({ ...u })), Bb.map(u => ({ ...u }))], cmds });
         });
         // who's out: worst first (the most below 0, then the least ❤️ before)
         const out = live.filter(p => p.hp <= 0).sort((x, y) => x.hp - y.hp || before[x.id] - before[y.id] || y.id - x.id);
         let placeNext = live.length;
         out.forEach(p => {
             p.alive = false; p.place = placeNext--;
+            p.copy = p.board.map(u => ({ ...u })); // (their team as they went out: a copy of it fights whoever's left over)
             units(p).forEach(u => toPool(cat, st, u, mergeNeed(p.cmd)));
             p.board = []; p.bench = Array(BENCH).fill(null); p.shop = []; p.items = []; p.offer = null; p.later = [];
         });
@@ -1438,13 +1905,15 @@
     }
 
     return {
-        hashString, rng, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, cmdHp, cmdGain, MODES, MODE_KEYS, modeOf, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, gearCount, OWN_LEAN, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
-        REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, tierOf, seasonOf, rankPoints, rankFor, rankAfter, rankSkill, TRAITS,
-        CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_MEDALS, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
-        ROAD, CHESTS, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
+        hashString, rng, fightBoard, QUESTS, QUEST_COUNT, QUEST_DAILY_FIRST, QUEST_DAILY, QUEST_WEEKLY, QUEST_PAY, QUEST_ALL, weekOf, questsFor, questsOf, bumpQuests, questCounts, claimQuest, questsReady, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, cmdHp, cmdGain, MODES, MODE_KEYS, modeOf, MODE_STEP, MODE_ORDER, modesFor, modesNextAt, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, gearCount, OWN_LEAN, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
+        REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, tierOf, rpOf, seasonOf, rankPoints, rankFor, rankAfter, rankSkill, TRAITS,
+        CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_CRESTS, CRESTS_MAX, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
+        ROAD, ROAD_2027_01, ROAD_2027_02, ROAD_2027_03, ROAD_2027_04, ROADS, ROAD_CMDS, roadCmdFor, SEASON_TITLES, seasonName, SEASONS, CMD_OFF_HP, rulesOf, traitMap, traitOf, cmdOff, roadFor, CH_OFF, CHESTS, CHEST_LUCK, LUCK_ICON, chestLuck, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,
         newMatch, rollShop, startRound, planAction, mergeAll, units, fight, fightStart, botPlan, endRound, summary, forPlayer, MAX_TICKS, HARD_TICKS, OT_RAMP, TICKS,
-        isRest, EXTRA_MAX, fieldMax, FREE_DUMMIES, boardUsed, levelCost, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
+        isRest, restOn, EXTRA_MAX, fieldMax, FREE_DUMMIES, boardUsed, levelCost, ITEMS, ITEM_KEYS, CAMPS, makeCamp, makeOffer, takeOffer, CAMP_NAMES,
         CMD_CH, CH_KEPT, chFits, chOf, chText, chOffer, chGain, chAdvance, give, nextOffer,
-        SEASON_OPEN, LOCK_PCT, SEASON_COST_MIN, SEASON_CLASS_MIN, seasonPool, isLocked, inSeason, lockOffer
+        SEASON_OPEN, LOCK_PCT, SEASON_COST_MIN, SEASON_CLASS_MIN, seasonPool, isLocked, inSeason, lockOffer,
+        RARITIES, RARITY_KEYS, CMD_RARITY, rarityOf, rollRarity, SKINS, SKIN_KEYS, skinBuff, statsOf, STAT_KEYS, addCrests, SITE_ITEMS, ACHS, MASTERY, ACH_IDS, achDef, achCount, achList, achReady, achScore, ACH_MAX, claimAch, statsAfter,
+        SHOP_SHARDS, SHOP_PRICE, SKIN_OFF, DEALS, DEAL_IDS, skinPrice, hasSkin, shopDeals, shopGiftReady, shopBuy, wearSkin, myCmdFor
     };
 });

@@ -29,12 +29,12 @@ describe("🎆 the New Year Calendar's rules (progress-core.js)", () => {
         const rest = P.NY_FREE.slice(2);
         assert.ok(rest.every(p => !p.tokens || p.tokens < 5), "no other free door gives as many 🪙");
     });
-    test("what each track adds up to: free 15 🪙, 750 ✨, 45 💗, a draw, four things; ⭐ Premium more 🪙 than it costs and ✨ just enough for the 🥳 Countdown Set", () => {
+    test("what each track adds up to: free 15 🪙, 750 ✨, 45 💗, a draw, four things; ⭐ Premium 70 🪙 back — less than it costs (2026-12-29: was 120, more than its 100) — and ✨ just enough for the 🥳 Countdown Set", () => {
         const free = P.calTotals(NY, "free"), prem = P.calTotals(NY, "prem");
         assert.deepEqual([free.tokens, free.stardust, free.hearts, free.draws, free.doubler], [15, 750, 45, 1, 0]);
         assert.deepEqual(free.items.sort(), ["nb_sparkler", "nc_popper", "ne_party", "ng_rooftop"]);
-        assert.deepEqual([prem.tokens, prem.stardust, prem.hearts, prem.draws, prem.doubler], [120, 6000, 30, 2, 1]);
-        assert.ok(prem.tokens > NY.price, "more 🪙 back than it costs");
+        assert.deepEqual([prem.tokens, prem.stardust, prem.hearts, prem.draws, prem.doubler], [70, 6000, 30, 2, 1]);
+        assert.ok(prem.tokens < NY.price, "never more 🪙 back than it costs");
         assert.equal(prem.stardust, SET.price, "⭐ Premium's ✨ add up to just the 🥳 Countdown Set");
         assert.deepEqual(prem.items.sort(), ["nb_firework", "nc_confetti", "nn_gold"]);
         assert.ok(P.NY_PREM.slice(1).every(p => !p.stardust || p.stardust <= 2500), "spread over the month");
@@ -284,14 +284,14 @@ describe("🎆 the New Year Calendar on the server (api/progress.js, { cal: \"ny
             const r = await act({ action: "status" });
             assert.equal(r.status, 200, JSON.stringify(r.body));
             assert.equal(r.body.sweptCal, "ny2027");
-            assert.equal(r.body.xmasSwept.tokens, 120);
+            assert.equal(r.body.xmasSwept.tokens, 70);
             assert.equal(Object.keys(inv().ny2027.prem).length, 31);
             assert.equal(inv().ny2027.swept, true);
             assert.equal(inv().stardust, 6000, "just the Countdown Set's price");
-            assert.equal(wallet().balance, 900 + 120);
+            assert.equal(wallet().balance, 900 + 70);
             const again = await act({ action: "status" });
             assert.ok(!again.body.xmasSwept);
-            assert.equal(wallet().balance, 1020, "not twice");
+            assert.equal(wallet().balance, 900 + 70, "not twice");
         } finally { Date.now = realNow; }
     });
     test("🥳 the Countdown Set: in the Store from 1 January, 6,000 ✨ for all nine; gone after 5 February", async () => {

@@ -721,6 +721,45 @@
         .wk-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
         .wk-actions .switch-device-btn { width: auto; margin: 0; padding: 10px 16px; border-radius: 999px; font-size: 0.88rem; }
         #historyBtn { border-color: #45aa38; }
+        /* 🎟️ extra tickets (2026-12-29; 2026-12-30, the user: "i dont think we need a use tickets tab, just a button at the
+           weekly giveaway tab that tells, add additional tickets, then tickets can be won from where and where and where and
+           how to win them"): one 🎟️ Add extra tickets button on the giveaway → its own page: where to win them (PC.TICKET_WAYS),
+           the ones you have, and putting them in this week's draw as extra chances; ← back to the giveaway */
+        .wk-msg-extra { display: block; margin-top: 4px; font-size: 0.8rem; font-weight: 700; color: #ffd25e; }
+        #vipWheelState [hidden] { display: none !important; } /* (the hidden ones stay hidden — over their display: flex) */
+        .wk-add-tix { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 12px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 210, 94, 0.65); background: linear-gradient(135deg, rgba(255, 210, 94, 0.2), rgba(240, 165, 0, 0.08)); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+        .wk-add-tix > span { font-size: 1.9rem; line-height: 1; flex-shrink: 0; }
+        .wk-add-tix div { flex: 1; min-width: 0; } .wk-add-tix b { display: block; font-size: 1rem; font-weight: 900; color: #ffd25e; }
+        .wk-add-tix small { display: block; margin-top: 2px; color: #d0d0e4; font-size: 0.8rem; }
+        .wk-add-tix i { font-style: normal; flex-shrink: 0; min-width: 22px; padding: 2px 7px; border-radius: 999px; background: #e0457b; color: #fff; font-size: 0.78rem; font-weight: 800; text-align: center; }
+        .wk-add-tix::after { content: "›"; font-size: 1.5rem; color: #ffd25e; flex-shrink: 0; }
+        .wk-back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(160, 120, 255, 0.4); background: rgba(0, 0, 0, 0.28); color: #e8e8f6; font: inherit; font-size: 0.88rem; font-weight: 800; cursor: pointer; }
+        .wk-tix-title { margin: 0 0 10px; font-size: 1.25rem; }
+        .wk-ways { display: grid; gap: 8px; margin: 0 0 12px; text-align: left; }
+        .wk-way { padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(160, 120, 255, 0.28); }
+        .wk-way-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .wk-way-h b { font-size: 0.95rem; }
+        .wk-way-h button { margin-left: auto; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(255, 210, 94, 0.6); background: transparent; color: #ffd25e; font: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer; }
+        .wk-way > small { display: block; margin: 3px 0 6px; color: #c8c8e0; font-size: 0.8rem; } .wk-way ul + small { margin-top: 10px; }
+        .wk-way ul { margin: 0; padding: 0; list-style: none; } .wk-way li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 0.84rem; }
+        .wk-way li span { min-width: 0; } .wk-way li b { flex-shrink: 0; color: #ffd25e; font-variant-numeric: tabular-nums; }
+        .wk-tix-have { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 18px 14px; margin: 0 0 12px; border-radius: 18px;
+            background: radial-gradient(circle at 50% 0%, rgba(255, 215, 94, 0.22), transparent 60%), linear-gradient(160deg, #2e1f63, #1d1b3d); border: 1px solid rgba(255, 215, 94, 0.45); }
+        .wk-tix-have span { font-size: 2.4rem; }
+        .wk-tix-have b { font-size: 2.2rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #ffd25e; }
+        .wk-tix-have small { display: block; color: #d0d0e4; font-size: 0.85rem; text-align: left; }
+        .wk-tix-ch { margin: 0 0 12px; padding: 12px; border-radius: 14px; background: rgba(46, 204, 113, 0.12); border: 1px solid rgba(110, 220, 150, 0.45); font-size: 0.92rem; }
+        .wk-tix-ch b { color: #5df28a; font-size: 1.1rem; }
+        .wk-tix-use { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 0 0 12px; }
+        .wk-tix-step { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(160, 120, 255, 0.35); }
+        .wk-tix-step button { width: 38px; height: 38px; border: 0; border-radius: 50%; background: #3a2f78; color: #fff; font-size: 1.2rem; font-weight: 900; cursor: pointer; }
+        .wk-tix-step button:disabled { opacity: 0.4; cursor: default; }
+        .wk-tix-step b { min-width: 34px; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+        .wk-tix-use .btn-primary { width: auto; margin: 0; padding: 12px 20px; border-radius: 999px; font-weight: 800; }
+        .wk-tix-use .btn-primary:disabled { opacity: 0.5; cursor: default; }
+        .wk-tix-all { padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255, 215, 94, 0.6); background: transparent; color: #ffd25e; font: inherit; font-weight: 800; cursor: pointer; }
+        .wk-tix-how { font-size: 0.82rem; text-align: left; }
+        .wk-tix-how li { margin: 3px 0; }
+        .wk-chances { display: inline-block; margin-left: 6px; font-size: 0.8rem; padding: 2px 9px; border-radius: 999px; background: rgba(255, 210, 94, 0.2); color: #ffd25e; font-weight: 800; }
         @media (prefers-reduced-motion: reduce) { .wk-hero::before, .wk-trophy span, .cd-now { animation: none; } }
 
         /* ---- 🔮 The lucky globe on each giveaway you're in: a glass ball of
@@ -1087,6 +1126,31 @@
 
                     <!-- STATE 3: JOIN / COUNTDOWN / REVEAL -->
                     <div id="vipWheelState" class="lock-screen weekly" style="display:none;">
+                        <!-- 🎟️ extra tickets: where to win them, the ones you have, and using them as extra chances this week -->
+                        <div id="wkTixPane" hidden>
+                            <button type="button" class="wk-back" id="wkTixBack" onclick="showWeeklyPane('main')">← Back to the giveaway</button>
+                            <h2 class="wk-tix-title">🎟️ Extra tickets</h2>
+                            <div class="wk-tix-have" id="wkTixHaveBox"><span>🎟️</span><div><b id="wkTixHave">…</b><small id="wkTixHaveLbl">tickets to use</small></div></div>
+                            <div class="wk-tix-ch" id="wkTixChances" hidden></div>
+                            <div class="wk-tix-use" id="wkTixUse" hidden>
+                                <div class="wk-tix-step"><button type="button" id="wkTixMinus" aria-label="One fewer" onclick="stepTickets(-1)">−</button><b id="wkTixN">1</b><button type="button" id="wkTixPlus" aria-label="One more" onclick="stepTickets(1)">+</button></div>
+                                <button type="button" class="wk-tix-all" id="wkTixAll" onclick="stepTickets(Infinity)">All</button>
+                                <button type="button" class="btn-primary" id="wkTixUseBtn" onclick="useTickets()">🎟️ Use 1 ticket</button>
+                            </div>
+                            <p class="wk-note" id="wkTixMsg" hidden></p>
+                            <h3 class="wk-prize-head" style="margin:14px 0 8px;">🏆 Where to win them</h3>
+                            <div class="wk-ways" id="wkTixWays"></div>
+                            <div class="wk-note wk-tix-how">
+                                <b>How they work</b>
+                                <ul style="margin:6px 0 0; padding-left:18px;">
+                                    <li>Tickets you win are kept for you till you use them.</li>
+                                    <li>Each one you use is <b>one more chance</b> in this week's draw, on top of your free ticket (and your items' extra ones).</li>
+                                    <li>Use them any day but Sunday, once you've entered this week. Used ones stay on this week — leave and come back, they're still in — but they don't come back to use again.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div id="wkMainPane">
                         <div class="wk-hero">
                             <div class="wk-trophy"><span>🏆</span></div>
                             <h2 class="wk-title">Weekly Giveaway</h2>
@@ -1115,10 +1179,11 @@
                             <div class="wk-ticket-main">
                                 <small>🎟️ Your ticket this week</small>
                                 <b id="enteringAsLine"><span id="giveawayPlayerName"></span></b>
-                                <span id="deviceConfirmText" class="wk-device"></span>
+                                <span id="deviceConfirmText" class="wk-device"></span><span id="wkMyChances" class="wk-chances" hidden></span>
                             </div>
                             <div class="wk-ticket-stub"><span class="wk-stamp">IN</span></div>
                         </div></div>
+                        <button type="button" class="wk-add-tix" id="wkAddTix" onclick="showWeeklyPane('tix')"><span>🎟️</span><div><b>Add extra tickets</b><small>More chances in this week's draw — where to win them, and how</small></div><i id="wkAddTixN" hidden></i></button>
                         <p id="entriesClosedNotice" class="wk-note" style="display:none;">🔒 Entries are closed today while the
                             winner is drawn. Next week's opens Monday.</p>
 
@@ -1145,6 +1210,7 @@
                             <button class="switch-device-btn" id="switchDeviceBtn" onclick="backToDeviceSelect()">🔄 Switch Device</button>
                             <button class="switch-device-btn leave" id="leaveWeeklyBtn" onclick="handleLeaveWeekly()">🚪 Leave giveaway</button>
                             <button class="switch-device-btn" id="historyBtn" onclick="openGiveawayHistory()">🕘 Past Winners</button>
+                        </div>
                         </div>
                     </div>
                 </div>
@@ -2215,7 +2281,7 @@ document.getElementById("prizeRevealCloseBtn").addEventListener("click", () => {
                 // day after Sunday's draw still sees the reveal immediately.
                 await tryShowWheel();
                 showState("wheel");
-                if (freshJoin) dropTicket(profile.name || "Commander");
+                if (freshJoin) dropTicket(profile.name || "Commander", AppState.getMyGiveawayTickets().catch(() => null));
             }
 
             // This week's prize as cards (prize.js) — admin sets it; the reveal
@@ -2231,7 +2297,11 @@ document.getElementById("prizeRevealCloseBtn").addEventListener("click", () => {
 
             // Joining: your ticket, with your name, drops through the box's
             // slot; the box gulps it down, sparkles, and says you're in.
-            function dropTicket(name) {
+            // (2026-12-29, the user: "if someone has a +1 weekly giveaway ticket from the equipment tell them too each
+            // time when they put it in") — and the 🎟️ tickets they can use, and where.
+            const itemTixText = (t) => !t || !t.items ? "" : `🎒 +${t.items} extra ticket${t.items === 1 ? "" : "s"} from your items${t.itemList && t.itemList.length ? ` (${t.itemList.map(x => `${x.icon} ${x.name} +${x.n}`).join(", ")})` : ""} — ${1 + t.items} chances this week.`;
+            const haveTixText = (t) => !t || !t.have ? "" : `🎟️ You have ${t.have} ticket${t.have === 1 ? "" : "s"} to use — tap 🎟️ Add extra tickets, below.`;
+            function dropTicket(name, tixP) {
                 const fly = document.getElementById("wkFlyTicket"), box = document.getElementById("wkBox"), msg = document.getElementById("wkBallotMsg");
                 const ticket = document.getElementById("joinedNotice");
                 if (!fly || !box) return;
@@ -2245,6 +2315,14 @@ document.getElementById("prizeRevealCloseBtn").addEventListener("click", () => {
                     burst(box, ["🎟️", "✨", "⭐", "🎉"]);
                     msg.textContent = "✅ You're in! Good luck on Sunday 🍀";
                     msg.classList.add("show");
+                    if (tixP) tixP.then(t => {
+                        const lines = [itemTixText(t), haveTixText(t)].filter(Boolean);
+                        if (!lines.length) return;
+                        msg.textContent = "";
+                        [["✅ You're in! Good luck on Sunday 🍀", ""], ...lines.map(l => [l, "wk-msg-extra"])].forEach(([text, cls], i) => {
+                            const el = document.createElement(i ? "small" : "span"); el.textContent = text; if (cls) el.className = cls; el.id = i ? "wkBallotExtra" + i : ""; msg.appendChild(el);
+                        });
+                    });
                     if (ticket) { ticket.style.visibility = ""; ticket.animate && ticket.animate([{ opacity: 0, transform: "scale(0.9)" }, { opacity: 1, transform: "none" }], { duration: 400, easing: "ease-out" }); }
                 }, 1150);
             }
@@ -2297,7 +2375,113 @@ function showDrawDayModal() {
     AppState.getPublicGiveawayEntries(currentWeekId).then(entries => {
         countTo(document.getElementById("giveawayParticipantCount"), entries.length);
     }).catch(() => {});
+    refreshTickets();
 }
+
+            /* ---------------- 🎟️ USE TICKETS ----------------
+               (2026-12-29, the user: "they can use the ticket as an extra one for the giveaway. e.g. on the giveaway
+               tab, there will be a use ticket tab") Tickets won in ⚔️ Warband's 🏅 achievements are kept
+               (inventories gwTickets.have); here you put them in this week's draw — each one more chance, on top of
+               your free ticket and your items' (the server checks: entered, not Sunday, enough — api/progress.js
+               useTicket; the admin's draw counts them). */
+            let myTix = null, tixN = 1, tixBusy = false;
+            function showWeeklyPane(which) {
+                const tix = which === "tix";
+                document.getElementById("wkTixPane").hidden = !tix;
+                document.getElementById("wkMainPane").hidden = tix;
+                if (tix) { renderWays(); refreshTickets(); }
+                // its top in sight — under the sticky .tabs strip, never behind it (← Back and the title shown)
+                const top = document.getElementById("vipWheelState"), bar = document.querySelector(".tabs");
+                if (top) { const y = top.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().height + 12 : 12); if (y < window.scrollY) window.scrollTo(0, Math.max(0, y)); }
+            }
+            window.showWeeklyPane = showWeeklyPane;
+            // 🏆 where to win them (PC.TICKET_WAYS — the games' own numbers): each game, how, what gives how many / what chance
+            function renderWays() {
+                const box = document.getElementById("wkTixWays"), PCx = window.ProgressCore;
+                if (!box || box.dataset.done || !PCx || !PCx.TICKET_WAYS) return;
+                const GO = { warband: "⚔️ Play Warband", gatekeepers: "🏯 Play Gatekeepers", keep: "🏰 Play The Keep" };
+                box.innerHTML = PCx.TICKET_WAYS.map((w, i) => `<div class="wk-way" id="wkWay${i}"><div class="wk-way-h"><b>${esc(w.icon)} ${esc(w.game)}</b>${GO[w.go] ? `<button type="button" data-go="${esc(w.go)}" onclick="openGameFromPromo(this.dataset.go)">${GO[w.go]}</button>` : ""}</div>`
+                    + w.parts.map(pt => `<small>${esc(pt.how)}</small><ul>${pt.list.map(([what, n]) => `<li><span>${esc(what)}</span><b>${typeof n === "number" ? `🎟️ ${n}` : `${esc(n)} for 🎟️ 1`}</b></li>`).join("")}</ul>`).join("") + `</div>`).join("");
+                box.dataset.done = "1";
+            }
+            let tixAsk = 0;
+            async function refreshTickets() {
+                const ask = ++tixAsk;
+                let t = null;
+                try {
+                    const [mine, joined] = await Promise.all([AppState.getMyGiveawayTickets(), AppState.hasJoinedGiveaway(AppState.getWeekId())]);
+                    t = { ...mine, joined, open: AppState.isGiveawayOpen() };
+                } catch (e) { t = null; }
+                if (ask !== tixAsk) return; // (a newer look is on its way)
+                myTix = t;
+                renderTickets();
+            }
+            function tixMsg(text, good) {
+                const m = document.getElementById("wkTixMsg");
+                m.hidden = !text; m.textContent = text || "";
+                m.style.borderColor = good ? "rgba(110, 220, 150, 0.6)" : "";
+            }
+            const esc = (x) => escapeHtml(x == null ? "" : x);
+            const tixWord = (n) => `${n} ticket${n === 1 ? "" : "s"}`;
+            function renderTickets() {
+                const $ = (id) => document.getElementById(id), t = myTix, badge = $("wkAddTixN");
+                badge.hidden = !(t && t.have > 0);
+                badge.textContent = t ? String(t.have) : "";
+                if (!t) {
+                    $("wkTixHave").textContent = "?"; $("wkTixUse").hidden = true; $("wkTixChances").hidden = true; $("wkMyChances").hidden = true;
+                    tixMsg("⚠️ Couldn't load your tickets — check your connection, then go back and tap 🎟️ Add extra tickets again.");
+                    return;
+                }
+                $("wkTixHave").textContent = String(t.have);
+                $("wkTixHaveLbl").textContent = t.have === 1 ? "ticket to use" : "tickets to use";
+                const total = 1 + t.items + t.used;
+                $("wkTixChances").hidden = !t.joined;
+                $("wkTixChances").innerHTML = `Your chances in this week's draw: 🎟️ 1 free${t.items ? ` + 🎒 ${t.items} from your items${t.itemList && t.itemList.length ? ` (${t.itemList.map(x => `${esc(x.icon)} ${esc(x.name)} +${x.n}`).join(", ")})` : ""}` : ""}${t.used ? ` + 🎟️ ${t.used} used` : ""} = <b>${total}</b>`;
+                $("wkMyChances").hidden = !(t.joined && total > 1);
+                $("wkMyChances").textContent = `🎟️ ${total} chances`;
+                tixN = Math.max(1, Math.min(tixN, t.have || 1));
+                $("wkTixUse").hidden = !(t.have > 0 && t.joined && t.open);
+                $("wkTixN").textContent = String(tixN);
+                $("wkTixMinus").disabled = tixN <= 1;
+                $("wkTixPlus").disabled = tixN >= t.have;
+                $("wkTixAll").hidden = t.have <= 1;
+                $("wkTixUseBtn").textContent = `🎟️ Use ${tixWord(tixN)}`;
+                if (!t.open) tixMsg(t.have ? "🔒 Entries are closed today — it's the draw. Use your tickets from Monday, on next week's giveaway." : "🔒 Entries are closed today — it's the draw.");
+                else if (!t.joined) tixMsg(t.have ? "Enter this week's giveaway first (← back to the giveaway, pick your device) — then your tickets can go in with you." : "Enter this week's giveaway first (← back to the giveaway, pick your device).");
+                else if (!t.have) tixMsg(t.used ? "✅ All your tickets are in this week. Win more — where, just below." : "No tickets yet — where to win them, just below.", !!t.used);
+                else tixMsg("");
+            }
+            window.stepTickets = function (d) {
+                if (!myTix) return;
+                tixN = d === Infinity ? myTix.have : tixN + d;
+                renderTickets();
+            };
+            window.useTickets = async function () {
+                if (tixBusy || !myTix || !(myTix.have > 0)) return;
+                const n = Math.max(1, Math.min(tixN, myTix.have));
+                if (!await showConfirmModal(`Use ${tixWord(n)}?`, `${n === 1 ? "It goes" : "They go"} into this week's draw as ${n === 1 ? "one more chance" : n + " more chances"}. Used tickets stay on this week — they don't come back to use again.`, "Use")) return;
+                const btn = document.getElementById("wkTixUseBtn");
+                tixBusy = true; btn.disabled = true;
+                try {
+                    const r = await AppState.useGiveawayTickets(n);
+                    myTix.have = r.have; myTix.used = r.used; tixN = 1;
+                    renderTickets();
+                    tixMsg(`✅ ${tixWord(n)} in — ${1 + myTix.items + myTix.used} chances in this week's draw.${myTix.have ? "" : " That's all of them."} Good luck 🍀`, true);
+                    burst(document.getElementById("wkTixHaveBox"), ["🎟️", "✨", "🍀", "⭐"]);
+                } catch (e) {
+                    await refreshTickets();
+                    tixMsg("⚠️ " + (e.unknownAction || /Unknown action/.test(e.message || "") ? "Tickets can't be used just yet — try again a little later." : (e.message || "Couldn't use them — try again.")));
+                } finally {
+                    tixBusy = false; btn.disabled = false;
+                }
+            };
+            // ▶ a game, from here: over the site, as Home opens it (⚔️ Warband, 🏯 Gatekeepers, 🏰 The Keep) — or the page itself
+            window.openGameFromPromo = function (go) {
+                const page = go === "warband" || go === "gatekeepers" ? go : undefined;
+                try { if (window.top !== window && typeof window.top.openKeepHome === "function") { window.top.openKeepHome(page); return; } } catch (e) { }
+                location.href = page ? page + ".html" : "dungeon.html";
+            };
+            window.openWarbandFromPromo = () => window.openGameFromPromo("warband");
 
             /* ---------------- WEEKLY COUNTDOWN ---------------- */
             let countdownInterval = null;
@@ -2317,7 +2501,8 @@ function showDrawDayModal() {
 
             // Leave this week's giveaway (you can enter again any time before Sunday).
             window.handleLeaveWeekly = async function () {
-                if (!await showConfirmModal("Leave this week's giveaway?", "You won't be in Sunday's draw. You can enter again any time before then.", "Leave")) return;
+                const usedTix = myTix && myTix.used ? myTix.used : 0;
+                if (!await showConfirmModal("Leave this week's giveaway?", "You won't be in Sunday's draw. You can enter again any time before then." + (usedTix ? ` Your ${tixWord(usedTix)} used this week stay on it — enter again and they're back in.` : ""), "Leave")) return;
                 const btn = document.getElementById("leaveWeeklyBtn");
                 btn.disabled = true;
                 try {

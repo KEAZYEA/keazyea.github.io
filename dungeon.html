@@ -662,7 +662,7 @@
             }
         } catch (e) {
             // (a server from before achievements doesn't know the claim yet: say so plainly — your progress is kept)
-            const old = /unknown action/i.test(String(e && e.message));
+            const old = !!(e && (e.unknownAction || /unknown action/i.test(String(e.message)))); // (AppState says it plainly now: e.unknownAction)
             openSheet(`<h2>${old ? "🛠️ Not open yet" : "Couldn't claim it yet"}</h2><p class="sub">${old ? "Claiming achievements opens with the next update of the site — your progress is kept, so everything you've reached will be here to claim then." : esc(e.message)}</p>`, [{ label: "OK", main: true, go: () => closeSheet() }]);
         }
         achBusy = false;
@@ -1245,7 +1245,7 @@
             const ds = Q.dailies(S0.day), dDone = ds.filter(q => (S0.n[q.id] || 0) >= q.n).length;
             const bigCard = (which, title, have, of) => { const R = Q.BONUS[which], paidB = bonusPaid[which] === Q.bonusKey(which, Date.now()), due = bonusDue(which);
                 return `<div class="qcard big-reward${due ? " due" : ""}" id="${which}Bonus"><small>🌟 ${title}</small><b>${[R.tokens ? `🪙 ${R.tokens}` : "", `✨ ${R.stardust}`, `💗 ${R.hearts}`].filter(Boolean).join(" · ")} <span class="sub">on your account</span></b><div class="xpbar"><i style="width:${Math.round(Math.min(have, of) / of * 100)}%"></i></div>
-                    <p class="qstep">${paidB ? "✅ Claimed" : `${Math.min(have, of)} / ${of} done`}</p>${due ? `<button type="button" class="big-btn" data-qbonus="${which}" id="${which}BonusGo">🌟 Claim the big reward</button>` : ""}</div>`; };
+                    <p class="qstep">${paidB ? "✅ Claimed" : `${Math.min(have, of)} / ${of} done`}</p>${(Q.BONUS_LUCK && Q.BONUS_LUCK[which] || []).map(([, , pct]) => `<p class="sub luck-line" id="${which}Luck">🍀 and a ${pct}% chance of a 🎟️ weekly giveaway ticket</p>`).join("")}${due ? `<button type="button" class="big-btn" data-qbonus="${which}" id="${which}BonusGo">🌟 Claim the big reward</button>` : ""}</div>`; };
             const daily = allBtn + bigCard("day", `Finish all ${ds.length} of today's daily quests`, dDone, ds.length) + `<h2 class="qact">☀️ Today's daily quests <small>new in ${hrs}h</small></h2>${ds.map(q => { const n = Math.min(q.n, S0.n[q.id] || 0), paid = !!S0.paid[q.id];
                 return `<div class="qcard"><b>${q.icon} ${esc(q.name)}</b><p class="qstep">${n} / ${q.n}</p><div class="xpbar"><i style="width:${Math.round(n / q.n * 100)}%"></i></div><p>Pays 🔶 ${q.pay.gold} · ⭐ ${q.pay.xp} XP</p>${paid ? `<p class="sub">✅ Claimed</p>` : n >= q.n ? `<button type="button" class="big-btn" data-qdaily="${q.id}">🎁 Claim</button>` : ""}</div>`; }).join("")}<h2 class="qact">📅 This week</h2>`;
             const w = Q.weekly(Date.now()), st = Qs.week && Qs.week.wk === w.wk ? Qs.week : { n: 0, paid: false }, left = 7 - (((Math.floor(Date.now() / 86400000) + 3) % 7 + 7) % 7);
@@ -1311,7 +1311,7 @@
             const r = await window.AppState.keepBonus(which);
             bonusPaid[which] = r.key || Q.bonusKey(which, Date.now());
             const R = r.prize || Q.BONUS[which];
-            if (!r.already) { sfx("win", 0); openSheet(`<div class="sheet-hero"><span class="big">🌟</span><span><small>${which === "day" ? "☀️ All of today's daily quests" : "📅 The week's contract"}</small><b>The big reward — yours!</b></span></div><p class="sub">${[R.tokens ? `🪙 ${R.tokens}` : "", `✨ ${R.stardust}`, `💗 ${R.hearts}`].filter(Boolean).join(" · ")} — on your account</p>`, [{ label: "👍 Great", main: true, id: "bonusOk", go: () => closeSheet() }]); }
+            if (!r.already) { sfx("win", 0); openSheet(`<div class="sheet-hero"><span class="big">🌟</span><span><small>${which === "day" ? "☀️ All of today's daily quests" : "📅 The week's contract"}</small><b>The big reward — yours!</b></span></div><p class="sub">${[R.tokens ? `🪙 ${R.tokens}` : "", `✨ ${R.stardust}`, `💗 ${R.hearts}`].filter(Boolean).join(" · ")} — on your account</p>${(r.luck || []).some(x => x.k === "tickets") ? `<p class="sub" id="bonusLuck"><b>🍀 Lucky!</b> And a 🎟️ weekly giveaway ticket — use it on Promo → 🎡 Weekly Giveaway → 🎟️ Add extra tickets.</p>` : ""}`, [{ label: "👍 Great", main: true, id: "bonusOk", go: () => closeSheet() }]); }
             else toast("🌟 Already claimed", 1400);
         } catch (e) { toast(`🌟 ${esc((e && e.message) || "Couldn't claim it — try again")}`, 2200); }
         bonusBusy = false; paintQuestDot(); if (panel === "quests") renderQuests();

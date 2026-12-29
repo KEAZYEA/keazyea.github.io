@@ -149,7 +149,7 @@ function makeAdminGames(HttpError) {
         if (c.lv >= W.CMD_MAX) throw new HttpError(400, `${W.COMMANDERS[shardK].name} is at the top level — shards would do nothing.`);
         c.sh = Math.min(999999, c.sh + shardN); got.shards[shardK] = (got.shards[shardK] || 0) + shardN;
       }
-      if (chest) W.openChest(meta, chest, r, got);
+      if (chest) W.openChest(meta, chest, r, got, true); // (no 🍀 luck: the site's things would need paying here too)
       tx.set(ref, { medals: meta.medals, cmds: meta.cmds, updatedAt: now }, { merge: true });
       return { give: { medals, cmd, shards: shardN ? { k: shardK, n: shardN } : null, chest }, text: W.gotText(got) };
     });

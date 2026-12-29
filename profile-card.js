@@ -11,7 +11,9 @@
      ProfileCard.ranks(r)         🎮 their ranks in the site's games (api/games.js gamesProfile): ⚔️ Warband's
                                   tier, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — only the
                                   ones they play (2026-12-18)
-     ProfileCard.fillRanks(el, uid)  fetches that player's into el (.pf-ranks) — signed in only; no uid: none
+     ProfileCard.fillRanks(el, uid)  fetches that player's into el (.pf-ranks) — signed in only; no uid: none — and,
+                                  under it, their 🏅 Warband achievements (ProfileCard.wbAch), a list that opens
+     ProfileCard.wbAch(list, sum)   that list: "🏅 Warband achievements · N of M tiers", each one's tiers claimed (2026-12-30)
 
    Markup (in this order): character, looks, .pf-hero-name, .pf-hero-stats
    (a 💗 pill — a button on someone else's — and a 🎒 pill), .pf-badges,
@@ -44,7 +46,21 @@
 .pf-ranks:empty { display: none; }
 .pf-ranks { display: flex; }
 .pf-ranks .pf-fact { flex: 1 1 0; background: linear-gradient(160deg, rgba(108, 99, 255, 0.22), rgba(0, 0, 0, 0.24)); }
-.pf-ranks .pf-fact b { white-space: normal; overflow-wrap: anywhere; font-size: 0.86rem; line-height: 1.2; }`;
+.pf-ranks .pf-fact b { white-space: normal; overflow-wrap: anywhere; font-size: 0.86rem; line-height: 1.2; }
+.pf-wbach { width: 100%; text-align: left; }
+.pf-wbach:empty { display: none; }
+.pf-wbach details { border-radius: 12px; background: linear-gradient(160deg, rgba(255, 196, 64, 0.16), rgba(0, 0, 0, 0.24)); }
+.pf-wbach summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-weight: 800; font-size: 0.86rem; }
+.pf-wbach summary::-webkit-details-marker { display: none; }
+.pf-wbach summary small { margin-left: auto; font-weight: 700; opacity: 0.75; font-size: 0.72rem; white-space: nowrap; }
+.pf-wbach summary::after { content: "▾"; opacity: 0.7; } .pf-wbach details[open] summary::after { content: "▴"; }
+.pf-wb-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; padding: 0 8px 9px; }
+.pf-wb-a { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.24); }
+.pf-wb-a.none { opacity: 0.55; }
+.pf-wb-a > span { font-size: 1.15rem; line-height: 1; flex-shrink: 0; }
+.pf-wb-a div { min-width: 0; } .pf-wb-a b { display: block; font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-wb-a small { display: block; font-size: 0.64rem; opacity: 0.75; }
+.pf-wb-pips { display: flex; gap: 2px; margin-top: 2px; } .pf-wb-pips i { width: 9px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); } .pf-wb-pips i.got { background: #ffc440; }`;
 
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
@@ -71,9 +87,31 @@
             x.keep ? [`Lv ${n(x.keep.lv)} / ${n(x.keep.cap)}`, `🏰 The Keep${place(x.keep.place)}`, `The Keep: level ${n(x.keep.lv)} of ${n(x.keep.cap)}, ${n(x.keep.kills)} monsters beaten${n(x.keep.place) ? ", #" + n(x.keep.place) : ""}`] : null
         ].filter(Boolean).map(([big, small, title]) => `<div class="pf-fact" title="${esc(title)}"><b>${big}</b><small>${small}</small></div>`).join("");
     }
+    // 🏅 their Warband achievements: the ones with a tier claimed first, then the most done
+    function wbAch(list, sum) {
+        if (!Array.isArray(list) || !list.length) return "";
+        const done = (a) => (a.next == null ? 1 : Math.min(1, n(a.have) / Math.max(1, n(a.next))));
+        const rows = list.slice().sort((a, b) => n(b.claimed) - n(a.claimed) || done(b) - done(a)).map(a => {
+            const pips = Array.from({ length: n(a.of) }, (_, i) => `<i class="${i < n(a.claimed) ? "got" : ""}"></i>`).join("");
+            return `<div class="pf-wb-a${n(a.claimed) ? "" : " none"}" title="${esc(a.desc)}"><span>${esc(a.icon)}</span><div><b>${esc(a.name)}</b><small>${n(a.claimed)} of ${n(a.of)}${a.next == null ? " · all done" : ` · ${n(a.have).toLocaleString("en-US")} / ${n(a.next).toLocaleString("en-US")}`}</small><div class="pf-wb-pips">${pips}</div></div></div>`;
+        }).join("");
+        const s = sum || { got: list.reduce((t, a) => t + n(a.claimed), 0), of: list.reduce((t, a) => t + n(a.of), 0) };
+        return `<details class="pf-wb"><summary>🏅 Warband achievements<small>${n(s.got).toLocaleString("en-US")} of ${n(s.of).toLocaleString("en-US")} tiers</small></summary><div class="pf-wb-list">${rows}</div></details>`;
+    }
+    // the box for it, just under the ranks (made the first time)
+    function wbBox(el) {
+        const next = el.nextElementSibling;
+        if (next && next.classList.contains("pf-wbach")) return next;
+        if (typeof document === "undefined" || !el.parentNode) return null;
+        const box = document.createElement("div");
+        box.className = "pf-wbach";
+        el.insertAdjacentElement("afterend", box);
+        return box;
+    }
     async function fillRanks(el, uid) {
         if (!el) return null;
         el.innerHTML = "";
+        const box = wbBox(el); if (box) box.innerHTML = "";
         const A = typeof window !== "undefined" ? window.AppState : null;
         if (!uid || typeof uid !== "string" || !A || !A.getGamesProfile || !A.getCurrentUser || !A.getCurrentUser()) return null;
         const ask = el.dataset.ranksFor = uid + ":" + Date.now() + Math.random();
@@ -81,6 +119,7 @@
             const r = await A.getGamesProfile(uid);
             if (el.dataset.ranksFor !== ask) return null; // (another profile opened meanwhile)
             el.innerHTML = ranks(r && r.ranks);
+            if (box) box.innerHTML = wbAch(r && r.wbAch, r && r.ranks && r.ranks.wbAch);
             return r;
         } catch (e) { return null; }
     }
@@ -94,7 +133,7 @@
         style.textContent = CSS;
         document.head.appendChild(style);
     }
-    const api = { facts, itemsText, heartsText, ranks, fillRanks, SERVER_NAMES };
+    const api = { facts, itemsText, heartsText, ranks, fillRanks, wbAch, SERVER_NAMES };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     if (typeof window !== "undefined") window.ProfileCard = api;
 })();
