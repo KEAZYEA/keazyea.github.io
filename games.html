@@ -637,7 +637,7 @@
             const play = s.play && C.dailyResult(UNITS, day, s.play) ? s.play : null;
             // 🎲 how today's run went: { score, points (on the board), paid (🪙) }
             const n = (x) => Math.max(0, Math.floor(Number(x) || 0));
-            const result = s.result && typeof s.result === "object" ? { score: n(s.result.score), points: n(s.result.points), paid: n(s.result.paid), ranked: !!s.result.ranked, why: s.result.why === "server" ? "server" : "signin" } : null;
+            const result = s.result && typeof s.result === "object" ? { score: n(s.result.score), points: n(s.result.points), paid: n(s.result.paid), ranked: !!s.result.ranked, why: s.result.why === "server" ? "server" : "signin", closed: !!s.result.closed } : null;
             return { day, sig, puzzle, game: puzzle.game, spun: !!s.spun, play, reward: s.reward || null, balance: s.balance, result };
         }
         function saveDailyState() {
@@ -957,7 +957,7 @@
             markTabs();
             if (!daily.spun) { renderRoulette(); return; }
             if (dailyRun && dailyRun.daily === day && !(dailyRun.over && dailyRun.seenOver)) { showRun(dailyRun); return; } // going (or just over, not seen yet)
-            if (daily.result) { renderDailyDone(); return; }
+            if (daily.result) { renderDailyDone(); closeLeftDaily(); return; }
             renderDailyReady();
         }
         /* 🎲 Today's Puzzle (2026-12): ONE endless run a day of the day's game —
@@ -990,7 +990,7 @@
         function noteDailyResult(ui, resp) {
             if (!ui.daily || !daily || daily.day !== ui.daily) return;
             const pts = resp && typeof resp.pts === "number" ? resp.pts : C.dailyRunPoints(ui.game, ui.score);
-            daily.result = { score: ui.score, points: ui.ranked ? pts : 0, paid: (resp && resp.dailyPaid) || 0, ranked: !!ui.ranked, why: ui.note === "signin" ? "signin" : "server" }; // (not ranked: signed out, or the leaderboard couldn't be reached)
+            daily.result = { score: ui.score, points: ui.ranked ? pts : 0, paid: (resp && resp.dailyPaid) || 0, ranked: !!ui.ranked, why: ui.note === "signin" ? "signin" : "server", closed: !!(resp && resp.over) }; // (not ranked: signed out, or the leaderboard couldn't be reached)
             saveDailyState();
             markTabs();
         }
@@ -1803,8 +1803,8 @@
             // 🎲 Today's Puzzle opened but not played yet (or still starting up): just put away — the
             // day isn't used up, and the server keeps its run for ▶ to carry on (its own clock still counts)
             const putAway = !!ui.daily && !ui.moved;
-            // The server ends it too (a move of "nothing" is time up).
-            if (ui.ranked && ui.runId && window.AppState && !putAway) window.AppState.gamesRunAnswer(ui.runId, null).catch(() => { });
+            // The server ends it too — { end: true }, not time up (which an extra life would take, leaving it open)
+            if (ui.ranked && ui.runId && window.AppState && !putAway) endOnServer(ui, 0);
             ui.over = true;
             ui.abandoned = true;
             if (!putAway) noteDailyResult(ui, null);
@@ -1813,6 +1813,39 @@
             if (runUi === ui) hideRun();
             if (ui.ranked) lbLoadedAt = 0;
             markRunTabs();
+        }
+        // 🎲 a run left part-way: over on the server too (it pays the day's +1 🪙 then); tried again if the
+        // connection drops (2026-12-29: a puzzle left part-way, with an extra life, stayed open — no 🪙)
+        function endOnServer(ui, tries) {
+            window.AppState.gamesRunAnswer(ui.runId, { end: true }).then((resp) => dailyClosed(ui.daily, resp), (e) => {
+                if (e && e.status === 409) dailyClosed(ui.daily, null); // already over
+                else if (tries < 3) setTimeout(() => endOnServer(ui, tries + 1), 2000 * (tries + 1));
+            });
+        }
+        // the day's run is over on the server: what it paid, kept with the day
+        function dailyClosed(day, resp) {
+            if (!day || !daily || daily.day !== day || !daily.result) return;
+            const paid = (resp && resp.dailyPaid) || 0;
+            daily.result.closed = true;
+            if (paid) daily.result.paid = paid;
+            saveDailyState();
+            if (paid) showRunToast(`🎲 Today's puzzle done: +${paid} 🪙`);
+            if (tab === "today" && !dailyRun) startToday();
+        }
+        // A puzzle left part-way before this fix (or its end never got through): still open on the
+        // server. Opening it carries it on — so end it there and then, once a visit.
+        let dailyCloseTried = false;
+        async function closeLeftDaily() {
+            if (dailyCloseTried || !daily || !daily.result || !daily.result.ranked || daily.result.closed || daily.result.paid) return;
+            dailyCloseTried = true;
+            const day = daily.day, AS = await signedInAppState();
+            if (!AS) { dailyCloseTried = false; return; }
+            try {
+                const resp = await AS.gamesRunStart(daily.game, { daily: true });
+                if (!daily || daily.day !== day || dailyRun) return;
+                if (resp && resp.done) { dailyClosed(day, null); return; }
+                if (resp && resp.runId) dailyClosed(day, await AS.gamesRunAnswer(resp.runId, { end: true }));
+            } catch (e) { /* next visit */ }
         }
         function askLeaveRun(ui) {
             const what = runScoreLabel(ui.game, ui.score);

@@ -898,11 +898,14 @@
     // blur { guess: unit key } or { hint: true }, memory { start: true } or
     // { cards: [the level's unit keys, card by card] } when every pair is found;
     // null (or arriving after the deadline + grace) means time
-    // ran out. Returns the next state and what happened; throws on a move
+    // ran out; { end: true }: you've left it — it ends there, whatever extra
+    // lives are left (time up would spend one and carry on, leaving the run
+    // open: 2026-12-29, a player's 🎲 puzzle left part-way never paid its +1 🪙). Returns the next state and what happened; throws on a move
     // that isn't allowed (a guess that isn't a unit, the same guess twice).
     // opts.deck(run): Memory's deck for the run's current deal (the server's own).
     function runStep(units, run, input, now, grace = 0, opts) {
         if (run.over) throw new Error("This run has ended.");
+        if (input && input.end === true) return { run: { ...run, over: true }, feedback: { ended: true, left: true } };
         if (run.game === "memory") return memStep(units, run, input, now, grace, (opts && opts.deck) || ((r) => memRunDeck(units, r)));
         const r = { ...run, guesses: run.guesses.slice(), letters: (run.letters || []).slice() };
         const late = now > run.deadline + grace;
