@@ -38,6 +38,7 @@
  *                                              Games (checked against the puzzle), once a day
  *   adminFindUsers  { q }  (admin only)    -> 🔎 players by uid, email (profile, sign-in or PayPal) or name
  *                                              (or how it starts, any case) — found even with no profile saved
+ *   adminItemOwners { id }  (admin only)   -> 🎒 who owns an item or style (inventories), newest first
  *   adminBuyers / adminTopWallets / adminFillPayerEmails (admin only)
  *                                          -> 💳 everyone who's bought something · 🏦 the most 🪙 ·
  *                                              📧 the PayPal email of older payments, from PayPal
@@ -51,7 +52,7 @@
  */
 
 const { getFirebaseAdmin, paypalJson, DAY_MS, dayKeyFor, dayStartMs, questsForDay, isBannedNow, toMillis,
-  questReward, questRewardsFor, questExtra, questExtrasFor, weekDayKeys, isSundayKey, sundayLoginReward } = require("./_lib");
+  questReward, questRewardsFor, questExtra, questExtrasFor, weekDayKeys, isSundayKey, sundayLoginReward, gwTicketsOf, gwTicketsPlus } = require("./_lib");
 const { FieldValue } = require("firebase-admin/firestore");
 const GamesCore = require("../games-core.js");
 const crypto = require("crypto");
@@ -997,6 +998,23 @@ async function adminBuyers(admin, db) {
   totals.buyers = buyers.length;
   return { ok: true, buyers, totals };
 }
+/* 🎒 who owns an item or a style (2026-12-30, the user: "in admin allow me to search based on items, e.g. i search items and
+   then the people who own the items pop up"): every inventories/{uid} with items[id] (ordering by that field leaves out
+   the ones without it — every id is a plain field name, tests/admin-players.test.js checks), newest first — when they got it and how (its `from`), with their name and emails. */
+const OWNERS_MAX = 500;
+async function adminItemOwners(admin, db, body) {
+  const id = typeof body.id === "string" ? body.id : "";
+  if (!Object.prototype.hasOwnProperty.call(P.BY_ID, id)) throw new HttpError(400, "Pick an item or style from the list.");
+  const snap = await db.collection("inventories").orderBy(`items.${id}`).limit(OWNERS_MAX + 1).get();
+  const rows = snap.docs.slice(0, OWNERS_MAX).filter(d => isDocId(d.id)).map(d => {
+    const it = ((d.data() || {}).items || {})[id];
+    const x = it && typeof it === "object" ? it : {};
+    return { uid: d.id, at: Number(x.at) || 0, from: typeof x.from === "string" ? x.from.slice(0, 40) : "" };
+  });
+  const who = rows.length ? await whoAre(admin, db, rows.map(r => r.uid)) : {};
+  const owners = rows.map(r => ({ ...r, ...who[r.uid] })).sort((a, b) => b.at - a.at);
+  return { ok: true, id, owners, more: snap.docs.length > OWNERS_MAX };
+}
 // 🏦 the most 🪙 right now
 async function adminTopWallets(admin, db) {
   const snap = await db.collection("tokenWallets").orderBy("balance", "desc").limit(25).get();
@@ -1081,6 +1099,7 @@ async function adminUserTokens(admin, db, body) {
     adjustments,
     items: Object.keys(inv.items || {}),
     freeDraws: Math.max(0, inv.freeDraws || 0),
+    gwTickets: gwTicketsOf(inv), // 🎟️ { have, used: { week: n } }
     pity: inv.pity || { epic: 0, legendary: 0 },
     style: card.style || {},
     badges: card.badges || [],
@@ -1194,7 +1213,7 @@ async function adminAdjust(db, adminUid, body, now) {
 
 // "50 tokens + 2 chest draws + 👑 Royal Crown"
 // The most ✨ / 💗 one gift, prize or grant holds.
-const MAX_GIFT_STARDUST = 100000, MAX_GIFT_HEARTS = 1000;
+const MAX_GIFT_STARDUST = 100000, MAX_GIFT_HEARTS = 1000, MAX_GIFT_TICKETS = 100;
 const wholeOf = (v) => (v == null || v === "" ? 0 : Number(v));
 function checkSdHearts(stardust, hearts) {
   if (!Number.isInteger(stardust) || stardust < 0 || stardust > MAX_GIFT_STARDUST) throw new HttpError(400, `Stardust: a whole number from 0 to ${MAX_GIFT_STARDUST.toLocaleString("en-US")}.`);
@@ -1269,7 +1288,8 @@ async function adminPaySecretPrize(db, adminUid, body, now) {
   const itemIds = items.filter(i => i && i.kind === "item" && P.BY_ID[i.itemId]).map(i => i.itemId);
   const sumOf = (kind, max) => Math.min(max, items.filter(i => i && i.kind === kind && Number.isInteger(i.amount) && i.amount > 0).reduce((s, i) => s + i.amount, 0));
   const stardust = sumOf("stardust", MAX_GIFT_STARDUST), hearts = sumOf("hearts", MAX_GIFT_HEARTS);
-  if (!(amount > 0) && !draws && !itemIds.length && !stardust && !hearts) throw new HttpError(400, "This giveaway's prize has nothing that's sent automatically (tokens, ✨ Stardust, 💗 hearts, chest draws or items).");
+  const tickets = sumOf("tickets", MAX_GIFT_TICKETS); // 🎟️ weekly giveaway tickets, kept till they use them
+  if (!(amount > 0) && !draws && !itemIds.length && !stardust && !hearts && !tickets) throw new HttpError(400, "This giveaway's prize has nothing that's sent automatically (tokens, ✨ Stardust, 💗 hearts, 🎟️ tickets, chest draws or items).");
   if (amount > MAX_GIFT_TOKENS) throw new HttpError(400, "That prize is more tokens than one payment allows.");
 
   const walletRef = db.collection("tokenWallets").doc(winnerUid);
@@ -1279,14 +1299,14 @@ async function adminPaySecretPrize(db, adminUid, body, now) {
     const [logSnap, walletSnap, invSnap] = await tx.getAll(logRef, walletRef, invRef);
     const before = walletSnap.exists ? (walletSnap.data().balance || 0) : 0;
     if (logSnap.exists) return { ok: true, paid: 0, alreadyPaid: true, amount, balance: before };
-    const got = draws || itemIds.length || stardust || hearts ? grantToInventory(tx, db, winnerUid, invSnap, { draws, itemIds, stardust, hearts }, now) : { added: [], dups: [], dupTokens: 0 };
+    const got = draws || itemIds.length || stardust || hearts || tickets ? grantToInventory(tx, db, winnerUid, invSnap, { draws, itemIds, stardust, hearts, tickets }, now) : { added: [], dups: [], dupTokens: 0 };
     const total = amount + got.dupTokens;
     if (total) tx.set(walletRef, { balance: before + total, lifetimeGifted: FieldValue.increment(total), updatedAt: now }, { merge: true });
     tx.set(logRef, {
-      uid: winnerUid, mode: "add", amount: total, before, after: before + total, draws, items: got.added, duplicates: got.dups,
+      uid: winnerUid, mode: "add", amount: total, before, after: before + total, draws, ...(tickets ? { tickets } : {}), items: got.added, duplicates: got.dups,
       reason: cleanText(`Secret giveaway prize: ${g.title || giveawayId}`, 200), by: adminUid, at: now, giveawayId
     });
-    return { ok: true, paid: amount, amount, draws, stardust, hearts, items: got.added, duplicates: got.dups, dupTokens: got.dupTokens, dupStardust: got.dupStardust, balance: before + total };
+    return { ok: true, paid: amount, amount, draws, stardust, hearts, tickets, items: got.added, duplicates: got.dups, dupTokens: got.dupTokens, dupStardust: got.dupStardust, balance: before + total };
   });
 }
 
@@ -1297,7 +1317,7 @@ async function adminPaySecretPrize(db, adminUid, body, now) {
 // Stardust (P.refundFor), never 🪙 — tokens are for giveaways. (dupTokens
 // stays 0, for the callers that add it to a token total.)
 // stardust / hearts: ✨ / 💗 into the inventory too (gifts, prizes, polls, admin).
-function grantToInventory(tx, db, uid, invSnap, { draws = 0, itemIds = [], stardust = 0, hearts = 0 }, now) {
+function grantToInventory(tx, db, uid, invSnap, { draws = 0, itemIds = [], stardust = 0, hearts = 0, tickets = 0 }, now) {
   const inv = invSnap.exists ? invSnap.data() : {};
   const items = { ...(inv.items || {}) };
   const added = [], dups = [];
@@ -1313,6 +1333,7 @@ function grantToInventory(tx, db, uid, invSnap, { draws = 0, itemIds = [], stard
   const addSd = dupStardust + Math.max(0, Math.floor(Number(stardust) || 0)), addH = Math.max(0, Math.floor(Number(hearts) || 0));
   if (addSd > 0) update.stardust = Math.max(0, inv.stardust || 0) + addSd;
   if (addH > 0) update.hearts = Math.max(0, inv.hearts || 0) + addH;
+  if (tickets > 0) update.gwTickets = gwTicketsPlus(inv, tickets); // 🎟️ weekly giveaway tickets, kept till used
   tx.set(db.collection("inventories").doc(uid), update, { merge: true });
   tx.set(db.collection("playerCards").doc(uid), { itemCount: ids.length, updatedAt: now }, { merge: true });
   return { added, dups, dupTokens: 0, dupStardust };
@@ -1326,7 +1347,9 @@ async function adminGrantItems(db, adminUid, body, now) {
   if (itemIds.length > 8 || !itemIds.every(id => P.BY_ID[id])) throw new HttpError(400, "Pick up to 8 items or styles from the list.");
   const stardust = wholeOf(body.stardust), hearts = wholeOf(body.hearts);
   checkSdHearts(stardust, hearts);
-  if (!draws && !itemIds.length && !stardust && !hearts) throw new HttpError(400, "Pick some ✨ Stardust, 💗 hearts, free draws or an item to give.");
+  const tickets = body.tickets == null ? 0 : body.tickets;
+  if (!Number.isInteger(tickets) || tickets < 0 || tickets > MAX_GIFT_TICKETS) throw new HttpError(400, "🎟️ Tickets: a whole number from 0 to 100.");
+  if (!draws && !itemIds.length && !stardust && !hearts && !tickets) throw new HttpError(400, "Pick some ✨ Stardust, 💗 hearts, 🎟️ tickets, free draws or an item to give.");
   const profile = await requireUser(db, body.uid);
   const reason = cleanText(body.reason, 200);
   const walletRef = db.collection("tokenWallets").doc(body.uid);
@@ -1335,22 +1358,22 @@ async function adminGrantItems(db, adminUid, body, now) {
   const r = await db.runTransaction(async (tx) => {
     const [walletSnap, invSnap] = await tx.getAll(walletRef, invRef);
     const before = walletSnap.exists ? (walletSnap.data().balance || 0) : 0;
-    const got = grantToInventory(tx, db, body.uid, invSnap, { draws, itemIds, stardust, hearts }, now);
+    const got = grantToInventory(tx, db, body.uid, invSnap, { draws, itemIds, stardust, hearts, tickets }, now);
     if (got.dupTokens) tx.set(walletRef, { balance: before + got.dupTokens, lifetimeGifted: FieldValue.increment(got.dupTokens), updatedAt: now }, { merge: true });
-    tx.set(logRef, { uid: body.uid, mode: "grant", amount: got.dupTokens, before, after: before + got.dupTokens, draws, items: got.added, duplicates: got.dups, dupStardust: got.dupStardust, stardust, hearts, reason, by: adminUid, at: now });
+    tx.set(logRef, { uid: body.uid, mode: "grant", amount: got.dupTokens, before, after: before + got.dupTokens, draws, items: got.added, duplicates: got.dups, dupStardust: got.dupStardust, stardust, hearts, tickets, reason, by: adminUid, at: now });
     return { ...got, balance: before + got.dupTokens };
   });
   const names = r.added.map(id => `${P.BY_ID[id].icon} ${P.BY_ID[id].name}`);
-  const what = [stardust ? `✨ ${stardust.toLocaleString("en-US")} Stardust` : "", hearts ? `💗 ${hearts} heart${hearts === 1 ? "" : "s"}` : "", draws ? `🧰 ${draws} free chest draw${draws === 1 ? "" : "s"}` : "", ...names, r.dupStardust ? `✨ ${r.dupStardust} Stardust (for what you already had)` : ""].filter(Boolean).join(", ");
+  const what = [stardust ? `✨ ${stardust.toLocaleString("en-US")} Stardust` : "", hearts ? `💗 ${hearts} heart${hearts === 1 ? "" : "s"}` : "", tickets ? `🎟️ ${tickets} weekly giveaway ticket${tickets === 1 ? "" : "s"}` : "", draws ? `🧰 ${draws} free chest draw${draws === 1 ? "" : "s"}` : "", ...names, r.dupStardust ? `✨ ${r.dupStardust} Stardust (for what you already had)` : ""].filter(Boolean).join(", ");
   if (body.notify === true && what) {
     try {
       await db.collection("users").doc(body.uid).collection("personalNotifications").add({
-        type: "itemsGranted", title: "🎁 You got a gift!", body: `An admin sent you: ${what}.${reason ? " " + reason : ""} Open Profile → 🎒 Items to see them${draws ? ", and the Store's chest for your free draws" : ""}.`,
+        type: "itemsGranted", title: "🎁 You got a gift!", body: `An admin sent you: ${what}.${reason ? " " + reason : ""} Open Profile → 🎒 Items to see them${draws ? ", and the Store's chest for your free draws" : ""}${tickets ? `${draws ? "," : ""} and Promo → 🎡 Weekly Giveaway → 🎟️ Add extra tickets for your ticket${tickets === 1 ? "" : "s"}` : ""}.`,
         createdAt: now, read: false
       });
     } catch (e) { console.warn(`Couldn't notify ${body.uid} about a grant:`, e.message); }
   }
-  return { ok: true, name: profile.name || "", draws, stardust, hearts, ...r };
+  return { ok: true, name: profile.name || "", draws, stardust, hearts, tickets, ...r };
 }
 
 async function adminListGifts(db, now) {
@@ -1586,6 +1609,7 @@ module.exports = async (req, res) => {
       case "adminUserTokens": assertAdmin(uid); result = await adminUserTokens(admin, db, body); break;
       case "adminFindUsers": assertAdmin(uid); result = await adminFindUsers(admin, db, body); break;
       case "adminBuyers": assertAdmin(uid); result = await adminBuyers(admin, db); break;
+      case "adminItemOwners": assertAdmin(uid); result = await adminItemOwners(admin, db, body); break;
       case "adminTopWallets": assertAdmin(uid); result = await adminTopWallets(admin, db); break;
       case "adminFillPayerEmails": assertAdmin(uid); result = await adminFillPayerEmails(db); break;
       case "adminAdjust": assertAdmin(uid); result = await adminAdjust(db, uid, body, now); break;

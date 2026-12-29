@@ -323,3 +323,53 @@ describe("🏰 a gift had on either device stays had (dungeon-core.js mergeSaves
         assert.deepEqual(m.gifts, { a: 1, b: 2 });
     });
 });
+
+// 2026-12-30, the user: "in admin allow me to search based on items, e.g. i search items and then the people who own the items
+// pop up. and sort the items and styles nicely next time so i know whats what easily"
+describe("🎒 who owns an item (api/tokens.js adminItemOwners) · 🗂️ where each thing comes from (PC.sourceOf)", () => {
+    const P = require("../progress-core.js");
+    test("everyone with it — newest first, when and how, their name and emails (no profile saved too); nobody else", async () => {
+        db._data.set("inventories/early1", { items: { ticket: { at: 100, from: "buy" } } });
+        db._data.set(`inventories/${BUYER}`, { items: { ticket: { at: 300, from: "admin" }, raffle: { at: 5 } } });
+        db._data.set("inventories/player1", { items: { ticket: { at: 900, from: "warband" } } });
+        db._data.set("inventories/mid1", { items: { ticket: { at: 500, from: "deal" } } });
+        db._data.set("inventories/player2", { items: { raffle: { at: 7, from: "buy" } } });
+        const r = await tokens({ action: "adminItemOwners", id: "ticket" });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.deepEqual(r.body.owners.map(o => [o.uid, o.at, o.from]), [["player1", 900, "warband"], ["mid1", 500, "deal"], [BUYER, 300, "admin"], ["early1", 100, "buy"]], "newest first");
+        assert.deepEqual([r.body.owners[0].name, r.body.owners[2].name], ["Ezra", "Big Spender"]);
+        assert.deepEqual([r.body.owners[0].email, r.body.owners[2].signInEmail, r.body.owners[2].hasProfile, r.body.more], ["ezra@example.com", "big.spender@gmail.com", false, false]);
+        const none = await tokens({ action: "adminItemOwners", id: "jackpot" });
+        assert.deepEqual([none.status, none.body.owners], [200, []], "nobody owns it");
+        const raffle = await tokens({ action: "adminItemOwners", id: "raffle" });
+        assert.deepEqual(raffle.body.owners.map(o => [o.uid, o.from]), [["player2", "buy"], [BUYER, ""]], "one from the chest has no `from`");
+    });
+    test("admin only; a real item or style", async () => {
+        assert.equal((await call("tokens.js", { token: "player-token", body: { action: "adminItemOwners", id: "ticket" } })).status, 403);
+        for (const id of ["nope", "__proto__", "constructor", "", 5, "items.x", null]) assert.equal((await tokens({ action: "adminItemOwners", id })).status, 400, String(id));
+        assert.equal((await tokens({ action: "adminItemOwners", id: "hb_pumpkin" })).status, 200, "a style too");
+    });
+    test("🗂️ every item and style has one source, in SOURCES — the chest, sets, calendars, events, the Heart Spin / Shop, The Keep, achievements, Super Supporter", () => {
+        const all = [...P.ITEMS, ...P.STYLES], keys = P.SOURCES.map(s => s[0]);
+        all.forEach(x => { const s = P.sourceOf(x.id); assert.ok(s && keys.includes(s.k) && s.name, x.id); });
+        assert.deepEqual(all.filter(x => P.sourceOf(x.id).k === "other").map(x => x.id), [], "nothing left as Other");
+        const k = (id) => [P.sourceOf(id).k, P.sourceOf(id).detail];
+        assert.deepEqual(k("raffle"), ["chest", "buy ✨ 2,000"]);
+        assert.deepEqual(k("h_king"), ["event", "🎃 Halloween 2026 (Trick or Treat, 31 Oct)"]);
+        assert.deepEqual(k("hs_bunny"), ["heartSpin", ""]);
+        assert.deepEqual(k("a_pass"), ["ach", "🎡 Weekly Regular — its last tier"]);
+        assert.deepEqual(k("cs_hair"), ["set", "Celestial Set"]);
+        assert.equal(P.sourceOf("kp_warden").k, "keep");
+        assert.ok(all.some(x => P.sourceOf(x.id).k === "cal" && / · ⭐ Premium$/.test(P.sourceOf(x.id).detail)) && all.some(x => / · free$/.test((P.sourceOf(x.id) || {}).detail)));
+        assert.deepEqual(P.sourceOf("nope"), null);
+        assert.equal(P.sourceOf("__proto__"), null);
+        all.forEach(x => assert.match(x.id, /^[A-Za-z_][A-Za-z0-9_]*$/, "an id that's a plain field name (the owners search orders by items.<id>)"));
+    });
+    test("the admin page: 🎒 Who owns an item?, and the item lists grouped by source (not 'Achievement-only items')", () => {
+        const html = require("fs").readFileSync(require("path").join(__dirname, "..", "admin.html"), "utf8");
+        assert.match(html, /<h3[^>]*>🎒 Who owns an item\?<\/h3>/);
+        assert.match(html, /AppState\.adminTokens\("adminItemOwners", \{ id \}\)/);
+        assert.match(html, /return PC\.SOURCES\.map\(\(\[k, name\]\) =>/);
+        assert.doesNotMatch(html, /<optgroup label="Achievement-only items">/);
+    });
+});

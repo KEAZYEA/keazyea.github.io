@@ -47,6 +47,23 @@ describe("🌟 The Keep: the big daily and weekly rewards (api/progress.js keepB
         assert.deepEqual([st.body.day, st.body.week], [today, null]);
     });
 
+    test("🍀 and maybe a 🎟️ weekly giveaway ticket (1% a day, 2% a week — 2026-12-30, the user: \"drop the rates, to similar to the rest\"; were 5% / 25%) — kept on your account; said in luck", async () => {
+        assert.deepEqual(Q.BONUS_LUCK, { day: [["tickets", 1, 1]], week: [["tickets", 1, 2]] });
+        const keepL = Q.BONUS_LUCK.day;
+        try {
+            Q.BONUS_LUCK.day = [["tickets", 1, 100]];
+            db._data.set("inventories/player1", { stardust: 40, hearts: 1, items: {}, gwTickets: { have: 2, used: { "2026-12-27": 1 } } });
+            keep({ daily: { day: today, n: allDone(today), paid: {} } });
+            const r = await act({ action: "keepBonus", which: "day" });
+            assert.equal(r.status, 200, JSON.stringify(r.body));
+            assert.deepEqual([r.body.luck, inv().gwTickets, r.body.prize], [[{ k: "tickets", n: 1 }], { have: 3, used: { "2026-12-27": 1 } }, Q.BONUS.day]);
+            db._data.delete("keepBonus/player1");
+            Q.BONUS_LUCK.day = [["tickets", 1, 0]];
+            const r2 = await act({ action: "keepBonus", which: "day" });
+            assert.deepEqual([r2.status, r2.body.luck, inv().gwTickets.have], [200, undefined, 3], "no luck: no ticket");
+        } finally { Q.BONUS_LUCK.day = keepL; }
+    });
+
     test("not all of them done — even one short — pays nothing", async () => {
         const n = allDone(today), q0 = Q.dailies(today)[0]; n[q0.id] = q0.n - 1;
         keep({ daily: { day: today, n, paid: {} } });

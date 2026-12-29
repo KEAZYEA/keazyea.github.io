@@ -1431,7 +1431,7 @@ describe("🏆 The Keep's achievements (stage 4): the only way anything real lea
         assert.match(ra, /const pips = a\.targets\.map\(\(t, i\) => `<i class="\$\{i < paid \? "paid" : i < g\.tiers \? "ready" : ""\}"/, "a pip for every tier");
         assert.match(ra, /data-achclaim="\$\{a\.id\}">🎁 Claim\$\{g\.tiers - paid > 1 \? ` ×\$\{g\.tiers - paid\}` : ""\}<\/button>/);
         const cl = between("async function claimAch(which) {", "function renderPanel()");
-        assert.match(cl, /const old = \/unknown action\/i\.test\(String\(e && e\.message\)\);/, "a server from before achievements: said plainly, not 'Unknown action'");
+        assert.match(cl, /const old = !!\(e && \(e\.unknownAction \|\| \/unknown action\/i\.test\(String\(e\.message\)\)\)\);/, "a server from before achievements: said plainly, not 'Unknown action'");
         assert.match(cl, /Claiming achievements opens with the next update of the site — your progress is kept/);
         assert.match(cl, /gearGot\.forEach\(x => gainItem\(x\.id, 1, D\.gearEntry\(x\)\)\);/, "⚔️ the gear into your bag");
         assert.doesNotMatch(page.slice(page.indexOf("function pause() {"), page.indexOf("function pause() {") + 1500), /🏆 Achievements/, "not in the ☰ menu");

@@ -60,6 +60,7 @@
         .keep-art { flex-shrink: 0; width: 58px; height: 58px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
         .keep-name { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.02em; }
         .keep-sub { font-size: 0.8rem; color: #cfc6f5; margin-top: 2px; }
+        .adv-note { margin: 0 0 12px; padding: 9px 12px; border-radius: 14px; border: 1px solid rgba(111, 227, 154, 0.4); background: rgba(111, 227, 154, 0.08); font-size: 0.84rem; line-height: 1.45; text-align: left; }
         .keep-new { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 900; color: #2a1200; background: linear-gradient(90deg, #ffe27a, #ff9f43); }
         .keep-stats { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
         .keep-stats span { padding: 4px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.76rem; font-weight: 800; white-space: nowrap; }
@@ -754,17 +755,18 @@
         function renderPlay() {
             const k = keepProgress();
             setIntro("");
-            $("gameArea").innerHTML = `<button type="button" class="keep-card" id="keepCard">
+            $("gameArea").innerHTML = `<p class="adv-note" id="advNote">🎁 <b>Adventures are an extra way to earn more</b> — 🪙 tokens and gear, on top of 🎲 Today's Puzzle and your daily quests.</p>
+                <button type="button" class="keep-card" id="keepCard">
                     <span class="keep-new" hidden></span>
                     <div class="keep-top"><div class="keep-art">🏰</div><div><div class="keep-name">The Keep</div><div class="keep-sub">An open-world adventure, as your own character — 📜 the Hollow Crown saga</div></div></div>
                     <div class="keep-stats">${k.cls ? `<span>${k.cls}</span>` : ""}<span>⭐ Lv ${k.lv}</span><span>🗺️ ${k.cleared === 4 ? "Story 1 done ✅" : `👑 Bosses beaten · ${k.cleared}/4`}</span><span>🔶 ${k.shards.toLocaleString("en-US")} shards</span><span>📖 ${k.found} found</span></div>
                     <div class="keep-bar"><i style="width:${Math.round(k.cleared / 4 * 100)}%"></i></div>
                     <span class="keep-go">⚔️ ${k.cls ? "Continue" : "Play"}</span></button>
-                <button type="button" class="keep-card wb-card" id="wbCard"><span class="keep-new">NEW</span>
+                <button type="button" class="keep-card wb-card" id="wbCard">
                     <div class="keep-top"><div class="keep-art">⚔️</div><div><div class="keep-name">Warband</div><div class="keep-sub">Buy troops and heroes, merge three into a stronger one, build team bonuses — outlast 3 rivals</div></div></div>
                     <div class="keep-stats"><span>👥 You vs 3</span><span>✨ 3 of a kind → ★2</span><span>🛡️ Team bonuses</span></div>
                     <span class="keep-go">⚔️ Play</span></button>
-                <button type="button" class="keep-card gk-card" id="gkCard" hidden><span class="keep-new">NEW</span>
+                <button type="button" class="keep-card gk-card" id="gkCard" hidden>
                     <div class="keep-top"><div class="keep-art">🏯</div><div><div class="keep-name">Gatekeepers</div><div class="keep-sub">Tower defence in 3D — collect heroes, level them up and hold the road across 60 stages in 6 lands</div></div></div>
                     <div class="keep-stats"><span>🗺️ ${gkStars()}/${GK_STAGES * 3} ★</span><span>🧙 Heroes to collect</span><span>📜 Daily missions</span></div>
                     <span class="keep-go">🏯 Play</span></button>`;
@@ -2585,7 +2587,7 @@
                     <li>⭐ Each day, the game that's <b>🎲 Today's Puzzle</b> counts <b>double</b>: a run you start that day is worth twice its score (${C.LB_CAP} = ${C.LB_GAME_MAX}).${bonus ? ` Today: ${C.GAME_ICONS[bonus]} <b>${C.GAME_TITLES[bonus]}</b>.` : ""}</li>
                     <li>Each game counts its best run of the week, doubled or not — so up to ${C.LB_GAME_MAX} each, ${C.LB_MAX} for all of them, and <b>${C.LB_WEEK_MAX}</b> for the week with a perfect puzzle every day.</li>
                     <li>Only your best run this week in each game counts, played signed in (not friends' challenges). The puzzle counts once a day, played signed in.</li>
-                    <li>The week ends Sunday midnight (Singapore time). The top ${prizes ? prizes.length : 5} win ${pay}, sent to your inbox.</li>
+                    <li>The week ends at the end of Sunday — the countdown shows exactly when. The top ${prizes ? prizes.length : 5} win ${pay}, sent to your inbox.</li>
                 </ul></details>`;
         }
         function lbBonusHtml(d) {

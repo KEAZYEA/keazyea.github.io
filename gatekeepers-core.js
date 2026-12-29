@@ -1001,7 +1001,7 @@
     const DAILY_ALL_PAY = { chest: "gold", tokens: 2, stardust: 100, hearts: 2 };
     const WEEKLY_MISSION_PAY = { chest: "silver", stardust: 150 };
     const WEEKLY_ALL_PAY = { chest: "royal", tokens: 8, stardust: 300, hearts: 5, draws: 1 };
-    const SITE = ["tokens", "stardust", "hearts", "draws"];
+    const SITE = ["tokens", "stardust", "hearts", "draws", "tickets"]; // (🎟️ tickets: weekly giveaway tickets — only from a chest's 🍀 luck)
     // a daily mission: 👑, ✴️ and XP for your squad (more as you get further) + ✨ 30
     const bestStage = (p) => Math.max(1, ...Object.keys(p.stars).map(Number).filter(n => (p.stars[n] | 0) > 0));
     const dailyMissionPay = (p) => { const b = bestStage(p); return { crowns: 100 + 10 * b, stones: 1, xp: Math.round(stagePay(b).xp / 2), stardust: 30 }; };
@@ -1081,6 +1081,16 @@
     };
     const CHEST_ORDER = ["wood", "silver", "gold", "royal"];
     const MAX_CHESTS = 30, DUST_CHESTS = 3, CHEST_DUST = [20, 50];
+    /* 🍀 a little luck in every chest (2026-12-29, the user: "include the weekly giveaway ticket as random prizes with a
+       small drop rate from the other games … as well as tokens, chest, hearts"): each its own roll — [what, how many,
+       % chance]: 🎟️ a weekly giveaway ticket, 🪙 tokens, 💗 hearts, 🧰 a free draw of the site's chest — 🧰 a tenth as
+       often as it was (2026-12-30: a draw is ✨500, 50 🪙' worth) */
+    const CHEST_LUCK = {
+        wood: [["tickets", 1, 0.5], ["tokens", 1, 2], ["hearts", 1, 2], ["draws", 1, 0.05]],
+        silver: [["tickets", 1, 1], ["tokens", 1, 3], ["hearts", 1, 3], ["draws", 1, 0.1]],
+        gold: [["tickets", 1, 2], ["tokens", 2, 4], ["hearts", 2, 4], ["draws", 1, 0.2]],
+        royal: [["tickets", 1, 5], ["tokens", 3, 6], ["hearts", 3, 6], ["draws", 1, 0.4]]
+    };
     const WOOD_WIN = 0.3, WOOD_3 = 0.5;     // a 🪵 for a win after your first of the day (★★★: more often)
     function addChest(p, t) { if (!Object.prototype.hasOwnProperty.call(CHESTS, t) || p.chests.length >= MAX_CHESTS) return null; const c = { id: "c" + p.nextCid++, t }; p.chests.push(c); return c; }
     const unitPool = (cat, rarity) => Object.values(cat).filter(c => c.rarity === rarity).sort((a, b) => (a.key < b.key ? -1 : 1));
@@ -1097,6 +1107,7 @@
         const today = sgDay(now);
         if (!p.dust || p.dust.day !== today) p.dust = { day: today, n: 0 };
         if (p.dust.n < DUST_CHESTS) { p.dust.n++; out.site.stardust = CHEST_DUST[0] + Math.floor(r() * (CHEST_DUST[1] - CHEST_DUST[0] + 1)); }
+        (CHEST_LUCK[t] || []).forEach(([k, n, pct]) => { if (r() * 100 < pct) { out.site[k] = (out.site[k] || 0) + n; (out.luck = out.luck || []).push({ k, n }); } }); // 🍀 (last)
         p.crowns += out.crowns; p.stones += out.stones;
         out.units = keys.map(k => gainUnit(cat, p, k));
         p.stats.chests++;
@@ -1104,7 +1115,7 @@
         return out;
     }
     // what a chest's opening shows the page
-    const chestView = (o) => ({ id: o.id, t: o.t, crowns: o.crowns, stones: o.stones, units: o.units.map(unitView), site: o.site });
+    const chestView = (o) => ({ id: o.id, t: o.t, crowns: o.crowns, stones: o.stones, units: o.units.map(unitView), site: o.site, ...(o.luck ? { luck: o.luck } : {}) });
 
     /* ---------------- 🧙 a unit you get: new — or one you have already, as XP for it (maxed: 👑) ---------------- */
     const DUP_XP = { common: 400, rare: 1000, epic: 2500, legendary: 5000, mythic: 9000 };
@@ -1295,7 +1306,7 @@
         placeCost, upgradeCost, bounty, waveBonus, abCd, towerOn, towerById, aimOf, input, cleanLog, replay,
         capOf, starsOf, xpNeed, xpToReach, levelCost, power, perksOf, mergeXp, stageHp, stagePay, firstBonus,
         newAccount, cleanAccount, addUnit, unitOf, stageOpen, totalStars, pickStarter, canLevel, levelUp, canAscend, ascend, merge, startMatch, quitMatch, rewardsFor, finishMatch, resultView, suggestedLevel, view,
-        LANDS, PER_LAND, MISSIONS, MISSION_COUNT, DAILY_POOL, WEEKLY_POOL, DAILY_FIRST, DAILY_ALL_PAY, WEEKLY_MISSION_PAY, WEEKLY_ALL_PAY, SITE, CHESTS, CHEST_ORDER, MAX_CHESTS, DUST_CHESTS, CHEST_DUST, WOOD_WIN, WOOD_3,
+        LANDS, PER_LAND, MISSIONS, MISSION_COUNT, DAILY_POOL, WEEKLY_POOL, DAILY_FIRST, DAILY_ALL_PAY, WEEKLY_MISSION_PAY, WEEKLY_ALL_PAY, SITE, CHESTS, CHEST_ORDER, MAX_CHESTS, DUST_CHESTS, CHEST_DUST, CHEST_LUCK, WOOD_WIN, WOOD_3,
         enemySpeed, enemyStats, sgWeek, missionsFor, rollQuests, bump, grant, claimMission, dailyMissionPay, bestStage, addChest, openChest, chestView, unitPool, cleanQ,
         autoPlay, simulate, bestSquad
     };

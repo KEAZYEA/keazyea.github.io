@@ -50,7 +50,9 @@ describe("⚔️ Warband's shop: a unit's faction before you buy it (warband.htm
     const wb = read("warband.html");
     test("each card names its faction (and how many you'd have), and ⓘ tells you about it — tapping the card still buys", () => {
         const sh = between(wb, "function shopHtml() {", "const PLAN_PARTS");
-        assert.match(sh, /const c = cat\[k\], n = factionHave\(c\.faction, k\), T = W\.TRAITS\[c\.faction\], next = T \? T\.steps\.find\(s => s > n\) : null;/);
+        // (2026-12-29: counted like the bonuses beside the board — and one already on your board adds no new one: Tristan on it, 4/6 stays 4/6)
+        assert.match(sh, /const tr = W\.traitsOf\(p\.board\.map\(u => cat\[u\.k\]\), W\.cmdTrait\(p\.cmd\), curSeason\(\)\);/);
+        assert.match(sh, /const c = cat\[k\], fk = factionKey\(c\), n = tr\[fk\] \? tr\[fk\]\.n : 0, after = n \+ \(onB\.has\(k\) \? 0 : 1\), T = TR\(c\.faction\), next = T \? T\.steps\.find\(s => s > after\) \|\| T\.steps\[T\.steps\.length - 1\] : null;/);
         assert.match(sh, /<span class="fl\$\{n \? " got" : ""\}"/, "its faction, by name");
         assert.match(sh, /<span class="nm">\$\{esc\(c\.name\)\}<\/span>\$\{fl\}<\/button>`;/, "on the card, under its name");
         assert.match(sh, /<span class="inf" data-info="\$\{i\}" role="button"/);

@@ -4146,7 +4146,7 @@ window.closeLegalModal = closeLegalModal;
                 ${cards}`;
         }
 
-        // 🎮 The Keep's and Gatekeepers' own achievements, as they stand (api/games.js gamesProfile) — claimed and
+        // 🎮 The Keep's, Gatekeepers' and ⚔️ Warband's own achievements, as they stand (api/games.js gamesProfile) — claimed and
         // paid in each game (▶ Play opens it); shown here so your achievements are all in one place
         let gamesAch = null, gamesAchFor = null;
         async function loadGamesAch() {
@@ -4157,7 +4157,7 @@ window.closeLegalModal = closeLegalModal;
             try {
                 const r = await AppState.getGamesProfile(me.uid);
                 if ((AppState.getCurrentUser() || {}).uid !== me.uid) return;
-                gamesAch = r.ach || { gk: null, keep: null }; gamesAchFor = me.uid;
+                gamesAch = { gk: null, keep: null, ...(r.ach || {}), wb: r.wbAch || null }; gamesAchFor = me.uid; // (⚔️ Warband's: wbAch)
             } catch (e) {
                 if (!gamesAch) box.innerHTML = `<p class="settings-sub">Couldn't load your games' achievements — ${escText(e.message)}</p><button class="btn-settings-action" onclick="loadGamesAch()">Try again</button>`;
                 return;
@@ -4190,7 +4190,8 @@ window.closeLegalModal = closeLegalModal;
                 return `<div class="ga-group">${head(`${got} of ${all} tiers${ready ? ` · 🎁 ${ready} ready` : ""}`)}${list.slice().sort((p, q) => order(p) - order(q)).map(card).join("")}</div>`;
             };
             box.innerHTML = `<h2 class="ga-title">🎮 In the games</h2>
-                <p class="ach-hint">The Keep and Gatekeepers have achievements of their own — you claim (and get paid for) those inside each game.</p>
+                <p class="ach-hint">The Keep, Gatekeepers and Warband have achievements of their own — you claim (and get paid for) those inside each game.</p>
+                ${group("⚔️", "Warband", gamesAch.wb, "openKeepHome('warband')")}
                 ${group("🏰", "The Keep", gamesAch.keep, "openKeepHome()")}
                 ${group("🏯", "Gatekeepers", gamesAch.gk, "openKeepHome('gatekeepers')")}`;
         }
@@ -4409,12 +4410,22 @@ window.closeLegalModal = closeLegalModal;
            (2026-12-28, the user: "profile should have the standard skins … e.g.
            I bought the Christmas skin, I can equip it with a click of a
            button"). In the Wardrobe it dresses the look you're on; on your
-           Profile, the look you wear. Only pieces you own: a set you've some
-           of shows how many. */
+           Profile, the look you wear.
+           2026-12-30 (the user: "show the correct image of the celestial set
+           using the actual set … applied on a base model not on my model … 1
+           icon they can click on per set"): only the sets you've got all of —
+           one tile each — and each drawn as the whole set on the plain starter
+           character (like the Store's), never on your own look. */
         var pfSetSaving = null; // the set being put on from your Profile (till it's saved) — (var: the Profile can draw before this line's run)
         function setsOwned(owned) {
             const have = new Set(owned || []);
-            return PC.SETS.map(s => ({ s, got: s.pieces.filter(p => have.has(p) && CC.wearOf(p)) })).filter(x => x.got.length);
+            return PC.SETS.filter(s => s.pieces.every(p => have.has(p))).map(s => ({ s, got: s.pieces.filter(p => CC.wearOf(p)) })).filter(x => x.got.length);
+        }
+        // a set, all of it, on the plain starter character (the Store's figure) — its picture
+        function setFigure(s, size) {
+            const wear = { ...CC.DEFAULT_WEAR };
+            s.pieces.forEach(p => { const w = CC.wearOf(p); if (w) wear[w.slot] = p; });
+            return CC.svg({ base: { ...CC.DEFAULT_BASE }, wear }, { size, bust: true });
         }
         function setIsOn(got, o) { return got.every(p => (o.wear || {})[CC.wearOf(p).slot] === p); }
         function setsRowHtml(o, owned, where) {
@@ -4422,11 +4433,7 @@ window.closeLegalModal = closeLegalModal;
             if (!sets.length) return `<div class="ch-sets-none"><span>👘 An outfit set puts a whole look on in one tap</span><button type="button" class="ch-random" data-ch-set="1">🛒 See sets</button></div>`;
             return `<div class="ch-sets-title">👘 Your sets <small>· one tap puts the whole set on</small></div><div class="ch-sets">${sets.map(({ s, got }) => {
                 const busy = where === "pf" && pfSetSaving === s.id, on = busy || setIsOn(got, o);
-                const wear = { ...(o.wear || {}) };
-                got.forEach(p => { wear[CC.wearOf(p).slot] = p; });
-                const fig = CC.svg(CC.cleanOutfit({ base: { ...(o.base || {}) }, wear }, owned), { size: 56, bust: true });
-                const part = got.length < s.pieces.length ? ` · ${got.length}/${s.pieces.length}` : "";
-                return `<button type="button" class="ch-set" data-ch-wearset="${s.id}" aria-pressed="${on}" aria-label="${escText(s.name)}: ${on ? "wearing it" : "put it on"}">${fig}<b>${s.icon} ${escText(s.name)}</b><small>${busy ? "Saving…" : on ? "✓ Wearing" : "👘 Put on"}${part}</small></button>`;
+                return `<button type="button" class="ch-set" data-ch-wearset="${s.id}" aria-pressed="${on}" aria-label="${escText(s.name)}: ${on ? "wearing it" : "put it on"}">${setFigure(s, 56)}<b>${s.icon} ${escText(s.name)}</b><small>${busy ? "Saving…" : on ? "✓ Wearing" : "👘 Put on"}</small></button>`;
             }).join("")}</div>`;
         }
         // the pieces of a set you've got, on an outfit (the rest of it as it was)
@@ -7497,6 +7504,8 @@ window.closeInboxItemModal = closeInboxItemModal;
             try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) { } // (the 1 on the installed app's icon: seen)
             // opened from a notification (?open=inbox): straight to the 📬 Inbox, where it is
             try { const q = new URLSearchParams(location.search); if (q.get("open") === "inbox") { history.replaceState(history.state, "", location.pathname); setTimeout(() => goToPage("inbox"), 300); } } catch (e) { }
+            // from ⚔️ Warband's 🥇 Leaders, on its own page (?dm=uid&dmName=…): 💬 straight to your chat with that friend
+            try { const q = new URLSearchParams(location.search), dm = q.get("dm"); if (dm && /^[A-Za-z0-9_-]{1,128}$/.test(dm)) { const nm = String(q.get("dmName") || "").trim().slice(0, 40) || "Commander"; history.replaceState(history.state, "", location.pathname); setTimeout(() => openInboxFriendChat(dm, nm, ""), 300); } } catch (e) { }
         });
         document.addEventListener("DOMContentLoaded", () => {
             AppState.startDailyQuestTracking();

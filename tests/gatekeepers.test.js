@@ -4,7 +4,7 @@
    the campaign (a new player can get through the first 30 stages; a maxed squad holds stage 60), 📜 daily and weekly
    missions, 🧰 chests, the site's currencies they pay, 👹 the monsters and their traits, 💎 drops, units you have
    already, 🏆 achievements, 🛒 the shop and 🪙 → 👑, and the server. Run: npm test */
-const { test, describe, beforeEach } = require("node:test");
+const { test, describe, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const { state, memoryFirestore, call } = require("./api-harness");
 const W = require("../warband-core.js");
@@ -604,12 +604,29 @@ describe("📜 daily and weekly missions, 🧰 chests", () => {
         assert.deepEqual(GK.resultView(e).rewards.chest, null); assert.equal(GK.resultView(e).rewards.chestFull, true);
         assert.deepEqual(GK.resultView(c).rewards.chest, { id: c.rewards.chestGot.id, t: "wood" });
     });
+    test("🍀 a chest's luck: 🎟️ a weekly giveaway ticket, 🪙, 💗, 🧰 — each its own small chance, more in better chests; to your account (site), said (luck)", () => {
+        assert.deepEqual(GK.CHEST_LUCK, {
+            wood: [["tickets", 1, 0.5], ["tokens", 1, 2], ["hearts", 1, 2], ["draws", 1, 0.05]],
+            silver: [["tickets", 1, 1], ["tokens", 1, 3], ["hearts", 1, 3], ["draws", 1, 0.1]],
+            gold: [["tickets", 1, 2], ["tokens", 2, 4], ["hearts", 2, 4], ["draws", 1, 0.2]],
+            royal: [["tickets", 1, 5], ["tokens", 3, 6], ["hearts", 3, 6], ["draws", 1, 0.4]]
+        }, "🧰 a tenth as often as 2026-12-29's (a draw is ✨500)");
+        assert.ok(GK.SITE.includes("tickets"));
+        const p = fresh(); p.dust = { day: GK.sgDay(T0), n: GK.DUST_CHESTS }; // (no ✨ today: only the luck in site)
+        GK.addChest(p, "royal"); const lucky = GK.openChest(cat, p, p.chests[0].id, () => 0, T0);
+        assert.deepEqual([lucky.site, lucky.luck.map(x => x.k)], [{ tickets: 1, tokens: 3, hearts: 3, draws: 1 }, ["tickets", "tokens", "hearts", "draws"]], "every roll lucky");
+        assert.deepEqual(GK.chestView(lucky).luck, lucky.luck);
+        GK.addChest(p, "wood"); const none = GK.openChest(cat, p, p.chests[0].id, () => 0.999, T0);
+        assert.deepEqual([none.site, none.luck, "luck" in GK.chestView(none)], [{}, undefined, false]);
+        let n = 0; const q = fresh(), rr = GK.rng("luck"); for (let i = 0; i < 3000; i++) { GK.addChest(q, "royal"); n += GK.openChest(cat, q, q.chests[0].id, rr, T0).site.tickets || 0; }
+        assert.ok(n > 90 && n < 220, `about 5% of 👑 Royal chests: ${n} in 3,000`);
+    });
     test("🔓 opening: 👑 (more the further you are) and ✴️; a unit sometimes (🥇 always, 👑 Royal two); ✨ 20–50 in the first 3 opened each day; each chest once", () => {
         const p = fresh(), r = GK.rng("chests");
         assert.throws(() => GK.openChest(cat, p, "c99", r, T0), /don't have/);
         const ids = GK.CHEST_ORDER.map(t => GK.addChest(p, t).id);
         const rank = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
-        const out = ids.map(id => { const c0 = p.crowns, s0 = p.stones, u0 = p.units.length, o = GK.openChest(cat, p, id, r, T0); assert.equal(p.crowns, c0 + o.crowns); assert.equal(p.stones, s0 + o.stones); assert.equal(p.units.length, u0 + o.units.length); return o; });
+        const out = ids.map(id => { const c0 = p.crowns, s0 = p.stones, u0 = p.units.length, o = GK.openChest(cat, p, id, r, T0); assert.equal(p.crowns, c0 + o.crowns); assert.equal(p.stones, s0 + o.stones); assert.equal(p.units.length, u0 + o.units.filter(u => u.isNew !== false).length, "new ones added (one you have already: XP for it)"); return o; });
         assert.deepEqual(p.chests, [], "opened: gone");
         assert.throws(() => GK.openChest(cat, p, ids[0], r, T0), /don't have/, "once");
         assert.ok(out[2].units.length === 1 && rank[cat[out[2].units[0].k].rarity] >= 2, "🥇: a rare unit or better");
@@ -617,7 +634,7 @@ describe("📜 daily and weekly missions, 🧰 chests", () => {
         assert.ok(out.every((o, i) => o.crowns >= GK.CHESTS[GK.CHEST_ORDER[i]].crowns[0]));
         assert.ok(out[3].crowns > out[0].crowns && out[3].stones > out[0].stones, "a better chest, more in it");
         // ✨ the first 3 opened today; then none; tomorrow: again
-        assert.ok(out.slice(0, 3).every(o => o.site.stardust >= 20 && o.site.stardust <= 50)); assert.deepEqual(out[3].site, {});
+        assert.ok(out.slice(0, 3).every(o => o.site.stardust >= 20 && o.site.stardust <= 50)); assert.equal(out[3].site.stardust, undefined, "the 4th: no ✨");
         GK.addChest(p, "wood"); assert.equal(GK.openChest(cat, p, p.chests[0].id, r, T0 + DAY).site.stardust >= 20, true, "a new day: ✨ again");
         // further along: more 👑 in the same chest
         const near = fresh(), far = fresh(); for (let n = 1; n <= 50; n++) far.stars[n] = 1;
@@ -634,7 +651,7 @@ describe("📜 daily and weekly missions, 🧰 chests", () => {
         z.q.w = { key: wk, p: [0, 0, 0, 0, 0], c: [false, false, false, false, false], all: false };
         GK.openChest(cat, z, z.chests[0].id, r, T0);
         assert.equal(z.q.w.p[GK.missionsFor("w", wk).findIndex(m => m.k === "chest")], 1);
-        assert.deepEqual(Object.keys(GK.chestView(out[3])).sort(), ["crowns", "id", "site", "stones", "t", "units"]);
+        assert.deepEqual(Object.keys(GK.chestView(out[3])).filter(k => k !== "luck").sort(), ["crowns", "id", "site", "stones", "t", "units"]); // (+ luck: a lucky one's 🍀)
     });
 });
 
@@ -1038,6 +1055,10 @@ describe("💎 drops, units you have already, 🏆 achievements, 🛒 the shop, 
 });
 
 describe("🏯 on the server (api/games.js → api/_gatekeepers.js): your account, and every match played again", () => {
+    // 🍀 a chest's luck is random on the server (crypto): off here, so the exact payouts hold — the 🍀 test turns it on itself
+    const LUCK0 = JSON.parse(JSON.stringify(GK.CHEST_LUCK));
+    beforeEach(() => Object.values(GK.CHEST_LUCK).forEach(l => l.forEach(x => { x[2] = 0; })));
+    afterEach(() => Object.entries(LUCK0).forEach(([k, l]) => l.forEach((x, i) => { GK.CHEST_LUCK[k][i] = x.slice(); })));
     let db;
     // (these play as the owner's account; 🔓 open to everyone since 2026-12-17 — see the first test)
     const ME = ADMIN_UID, KEY = "gkPlayers/" + ME;
@@ -1167,6 +1188,15 @@ describe("🏯 on the server (api/games.js → api/_gatekeepers.js): your accoun
         const fresh = (x) => x.units.filter(u => !u.dup).length;
         assert.equal(doc().units.length, u0 + fresh(o.body.opened[0]) + rest.body.opened.reduce((t, x) => t + fresh(x), 0), "their new units joined you (one you had: XP for it)");
         rest.body.opened.forEach(x => x.units.forEach(u => { assert.ok(doc().units.some(v => v.id === u.id && v.k === u.k)); if (u.dup) assert.ok(u.xp + u.crowns > 0); }));
+        // 🍀 a lucky chest (here: always a 🎟️, never the rest): the ticket into your inventory, kept to use
+        const keepL = GK.CHEST_LUCK.wood.map(x => x.slice());
+        GK.CHEST_LUCK.wood.forEach(x => { x[2] = x[0] === "tickets" ? 100 : 0; });
+        try {
+            const pl = JSON.parse(db._data.get(KEY).data); GK.addChest(pl, "wood"); db._data.set(KEY, { ...db._data.get(KEY), data: JSON.stringify(pl) });
+            const lk = await act({ action: "gkOpen", chest: "all" });
+            assert.deepEqual([lk.status, lk.body.opened[0].luck, lk.body.opened[0].site.tickets], [200, [{ k: "tickets", n: 1 }], 1], JSON.stringify(lk.body));
+            assert.deepEqual(db._data.get("inventories/" + ME).gwTickets, { have: 1, used: {} });
+        } finally { keepL.forEach((x, i) => { GK.CHEST_LUCK.wood[i] = x; }); }
         // 📅 a new day (and week): opening the game shows the new missions, not yesterday's half-done ones
         const d2 = db._data.get(KEY), p2 = JSON.parse(d2.data);
         p2.q.d = { key: "2020-01-01", p: [3, 1, 0, 0, 0], c: [true, false, false, false, false], all: false }; p2.q.w = { key: "2019-12-30", p: [1, 0, 0, 0, 0], c: [false, false, false, false, false], all: false };

@@ -428,7 +428,7 @@
             else if (action === "gkShop" && b.i === "gift") out = { gift: GK.claimGift(p, now) };
             else if (action === "gkShop") { const r = GK.buyShop(p, b.i, now, cat); out = { bought: { offer: r.offer, stones: r.stones || 0, chest: r.chest || null, unit: r.unit || null } }; }
             else if (action === "gkConvert") throw new Error("🧪 Practice has no 🪙 — sign in to turn yours into 👑.");
-            else throw new Error("Unknown action.");
+            else throw new Error("🧪 Practice can't do that — sign in to play it for real.");
         } catch (e) { const x = new Error(e.message); x.status = 400; throw x; }
         try { localStorage.setItem(LKEY, JSON.stringify(p)); } catch (e) { }
         return { ok: true, ...out, me: GK.view(p) };
@@ -790,7 +790,7 @@
     }
 
     /* ---------------- 📜 missions ---------------- */
-    const SITE_ICON = { tokens: "🪙", stardust: "✨", hearts: "💗", draws: "🧰" };
+    const SITE_ICON = { tokens: "🪙", stardust: "✨", hearts: "💗", draws: "🧰", tickets: "🎟️" };
     const siteText = (o) => GK.SITE.filter(k => o && o[k] > 0).map(k => k === "draws" ? `🧰 ${o[k]} free draw${o[k] > 1 ? "s" : ""}` : `${SITE_ICON[k]} ${fmt(o[k])}`).join(" · ");
     function untilReset(kind) {
         const key = me.q[kind].key, end = Date.parse(key + "T00:00:00Z") - 8 * 3600e3 + (kind === "d" ? 1 : 7) * 86400e3, ms = Math.max(0, end - Date.now());
@@ -812,7 +812,7 @@
             ${list.map((m, i) => { const M = GK.MISSIONS[m.k], p = Math.min(m.n, Q.p[i]), done = p >= m.n, c = Q.c[i];
                 return `<div class="mis${c ? " claimed" : done ? " ready" : ""}"><span class="ic">${M.icon}</span><div class="mid"><b>${esc(M.text(m.n))}</b><div class="bar"><i style="width:${100 * p / m.n}%"></i><span>${fmt(p)}/${fmt(m.n)}</span></div><div class="pay">${payText}</div></div>
                     ${c ? `<button type="button" class="btn" disabled>✓</button>` : done ? `<button type="button" class="btn go" data-claim="${i}">Claim</button>` : `<button type="button" class="btn mgo" data-mgo="${esc(m.k)}" aria-label="Go: ${esc(M.text(m.n))}">Go ➜</button>`}</div>`; }).join("")}
-            <p class="note">${mtab === "d" ? "Play, win and grow your squad — every match counts" : "The week runs Monday to Sunday (Singapore time)"}${LOCAL ? " · 🧪 practice: 🪙 ✨ 💗 aren't paid here" : ""}</p>
+            <p class="note">${mtab === "d" ? "Play, win and grow your squad — every match counts" : "The week runs Monday to Sunday"}${LOCAL ? " · 🧪 practice: 🪙 ✨ 💗 aren't paid here" : ""}</p>
         </div>`);
     }
     // ➜ Go: from a mission not done yet to where you can do it — a match (the next stage; ★★★: the first stage not
@@ -860,6 +860,7 @@
         sheet(`<div class="oddchest">${chestHtml(t)}</div><h2 style="text-align:center">${esc(C.name)}</h2>
             <div class="odds2"><div><span class="ic">👑</span><b>${fmt(lo)}–${fmt(hi)}</b><small>crowns · more as you clear stages</small></div><div><span class="ic">✴️</span><b>${C.stones[0]}–${C.stones[1]}</b><small>gatestones</small></div><div><span class="ic">🧙</span><b>${C.unit >= 1 ? "100%" : `${Math.round(C.unit * 100)}%`}</b><small>a unit${C.more ? ` — and a ${RARITY[C.more]} for sure` : ""}</small></div></div>
             <div class="rar">${C.pool.map(([r, w]) => `<span style="--c:var(--${r})">${RARITY[r]} ${Math.round(w * 100)}%</span>`).join("")}</div>
+            <div class="rar luck" id="oddsLuck">🍀 And maybe (each its own chance): ${(GK.CHEST_LUCK[t] || []).map(([k, n, pct]) => `<span data-luck="${esc(k)}">${SITE_ICON[k]} ${n > 1 ? n + " " : ""}${{ tickets: "giveaway ticket", tokens: "token", hearts: "heart", draws: "free draw" }[k]}${n > 1 && k !== "tickets" ? "s" : ""} ${pct}%</span>`).join("")}</div>
             <p style="text-align:center">Got that unit already? It turns into XP for yours (+${fmt(Math.min(...xp))}${xp.length > 1 ? `–${fmt(Math.max(...xp))}` : ""}) — and 👑 once it's at the top level.${GK.DUST_CHESTS ? ` The first ${GK.DUST_CHESTS} chests you open each day also hold ✨ ${GK.CHEST_DUST[0]}–${GK.CHEST_DUST[1]}.` : ""}</p>
             <div class="row"><button type="button" class="btn go" id="okBtn">OK</button></div>`);
         $("okBtn").onclick = closeSheet;
@@ -879,11 +880,14 @@
         try { r = await api("gkOpen", { chest: id }); } catch (e) { clearTimeout(hard); ov.remove(); toast(e.message); return; }
         await new Promise(res => setTimeout(res, Math.max(0, 1300 - (performance.now() - t0))));
         clearTimeout(hard); ov.classList.add("open");
-        const sum = { crowns: 0, stones: 0, stardust: 0 }, units = [];
-        r.opened.forEach(o => { sum.crowns += o.crowns; sum.stones += o.stones; sum.stardust += (o.site && o.site.stardust) || 0; units.push(...o.units); });
+        const sum = { crowns: 0, stones: 0, stardust: 0 }, units = [], luck = {};
+        r.opened.forEach(o => { sum.crowns += o.crowns; sum.stones += o.stones; sum.stardust += (o.site && o.site.stardust) || 0; units.push(...o.units); (o.luck || []).forEach(x => { luck[x.k] = (luck[x.k] || 0) + x.n; }); });
+        // 🍀 a lucky chest: 🎟️ a weekly giveaway ticket, 🪙, 💗 or 🧰 — to your account
+        const LUCK_WORD = { tickets: ["weekly giveaway ticket", "weekly giveaway tickets"], tokens: ["token", "tokens"], hearts: ["heart", "hearts"], draws: ["free chest draw", "free chest draws"] };
         const cards = [`<div class="pc"><span class="big">👑</span><b>+${fmt(sum.crowns)}</b><small>crowns</small></div>`,
             sum.stones ? `<div class="pc" style="--c:#ffb02e"><span class="big">✴️</span><b>+${sum.stones}</b><small>gatestones</small></div>` : "",
             sum.stardust ? `<div class="pc" style="--c:#8fd8ff"><span class="big">✨</span><b>+${sum.stardust}</b><small>stardust${LOCAL ? " (practice)" : " · to your account"}</small></div>` : "",
+            ...Object.keys(luck).map(k => `<div class="pc new luck" data-luck="${esc(k)}" style="--c:#5df28a"><span class="tag">🍀 Lucky!</span><span class="big">${SITE_ICON[k]}</span><b>+${luck[k]}</b><small>${LUCK_WORD[k][luck[k] === 1 ? 0 : 1]}${LOCAL ? " (practice)" : k === "tickets" ? " · use it on Promo → 🎡 Weekly Giveaway" : " · to your account"}</small></div>`),
             ...units.map(u => { const c = cat[u.k]; return u.dup
                 ? `<div class="pc dup" style="--c:var(--${c.rarity})"><span class="tag">Got it already</span><img src="${img(u.k)}" alt=""><b>${esc(c.name)}</b><small>${[u.xp ? `+${fmt(u.xp)} XP` : "", u.crowns ? `👑 +${fmt(u.crowns)}${u.xp ? "" : " · it's at the top"}` : ""].filter(Boolean).join(" · ")}</small></div>`
                 : `<div class="pc new" style="--c:var(--${c.rarity})"><span class="tag">${RARITY[c.rarity]} · NEW!</span><img src="${img(u.k)}" alt=""><b>${esc(c.name)}</b><small>${c.type === "hero" ? "Hero" : "Troop"} · ${abIcon(c.ability.kind)} ${esc(c.ability.name)}</small></div>`; })].filter(Boolean);

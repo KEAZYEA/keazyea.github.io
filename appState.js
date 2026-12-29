@@ -215,10 +215,43 @@ async function signOutUser() {
     const LOGIN_CLAIM_KEY = "kih_login_claim";
     const QUEST_RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+    /* ⚠️ what went wrong, said plainly (the user, 2026-12-30: "Give proper error messages") — every call to the
+       server goes through these two, so a player never sees "Unknown action." or a bare error number:
+       - the server doesn't know the action yet (a page newer than the server: it's mid-update, or this is a test copy
+         of the site talking to the live server): "isn't ready yet" — err.unknownAction says so to the page as well;
+       - no message from the server: by its status (sign in again, too many tries, our side, busy…);
+       - the server not reached at all (offline, the connection dropped): status 0, err.network.
+       What the server does say (a sentence for the player) is kept as it is. */
+    const UNKNOWN_ACTION = /^unknown action\.?$/i;
+    function apiError(res, data) {
+        const raw = data && typeof data.error === "string" ? data.error.trim() : "", s = res ? res.status : 0;
+        const unknown = UNKNOWN_ACTION.test(raw);
+        const msg = unknown ? "That isn't ready yet — the site's being updated. Try again in a few minutes (refreshing the page can help)."
+            : raw ? raw
+            : s === 401 ? "Your sign-in has run out — sign in again, then try once more."
+            : s === 403 ? "You can't do that with this account."
+            : s === 404 ? "That isn't there any more — refresh the page and try again."
+            : s === 413 ? "That's too big to send — try something smaller."
+            : s === 429 ? "That's a lot of tries — wait a moment, then try again."
+            : s === 502 || s === 503 || s === 504 ? "The server's busy right now — try again in a moment."
+            : s >= 500 ? "Something went wrong on our side — try again in a moment."
+            : `That didn't work (error ${s}) — try again.`;
+        const err = new Error(msg);
+        err.status = s; err.unknownAction = unknown;
+        return err;
+    }
+    async function apiFetch(url, init) {
+        try { return await fetch(url, init); } catch (e) {
+            const err = new Error(typeof navigator !== "undefined" && navigator.onLine === false ? "You're offline — check your connection and try again." : "Couldn't reach the server — check your connection and try again.");
+            err.status = 0; err.network = true;
+            throw err;
+        }
+    }
+
     async function callTokensApi(action, payload = {}, { auth = true } = {}) {
         const headers = { "Content-Type": "application/json" };
         if (auth) headers.Authorization = "Bearer " + await getIdToken();
-        const res = await fetch(BACKEND_BASE + "/api/tokens", {
+        const res = await apiFetch(BACKEND_BASE + "/api/tokens", {
             method: "POST",
             headers,
             body: JSON.stringify({ action, ...payload })
@@ -226,9 +259,7 @@ async function signOutUser() {
         let data = null;
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
         if (!res.ok) {
-            const err = new Error((data && data.error) || `Request failed (${res.status})`);
-            err.status = res.status;
-            throw err;
+            throw apiError(res, data);
         }
         return data;
     }
@@ -239,7 +270,7 @@ async function signOutUser() {
     async function callProgressApi(action, payload = {}) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("Sign in with Google first.");
-        const res = await fetch(BACKEND_BASE + "/api/progress", {
+        const res = await apiFetch(BACKEND_BASE + "/api/progress", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + await getIdToken() },
             body: JSON.stringify({ action, ...payload })
@@ -247,9 +278,7 @@ async function signOutUser() {
         let data = null;
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
         if (!res.ok) {
-            const err = new Error((data && data.error) || `Request failed (${res.status})`);
-            err.status = res.status;
-            throw err;
+            throw apiError(res, data);
         }
         return data;
     }
@@ -646,7 +675,7 @@ async function signOutUser() {
     async function callPollsApi(action, payload = {}) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("Sign in with Google first.");
-        const res = await fetch(BACKEND_BASE + "/api/polls", {
+        const res = await apiFetch(BACKEND_BASE + "/api/polls", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + await getIdToken() },
             body: JSON.stringify({ action, ...payload })
@@ -654,9 +683,7 @@ async function signOutUser() {
         let data = null;
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
         if (!res.ok) {
-            const err = new Error((data && data.error) || `Request failed (${res.status})`);
-            err.status = res.status;
-            throw err;
+            throw apiError(res, data);
         }
         return data;
     }
@@ -667,7 +694,7 @@ async function signOutUser() {
     async function callBugReportsApi(action, payload = {}) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("Sign in with Google first.");
-        const res = await fetch(BACKEND_BASE + "/api/bug-reports", {
+        const res = await apiFetch(BACKEND_BASE + "/api/bug-reports", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + await getIdToken() },
             body: JSON.stringify({ action, ...payload })
@@ -675,9 +702,7 @@ async function signOutUser() {
         let data = null;
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
         if (!res.ok) {
-            const err = new Error((data && data.error) || `Request failed (${res.status})`);
-            err.status = res.status;
-            throw err;
+            throw apiError(res, data);
         }
         return data;
     }
@@ -746,7 +771,7 @@ async function signOutUser() {
     async function callChatApi(action, payload = {}) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("Sign in with Google first.");
-        const res = await fetch(BACKEND_BASE + "/api/chat", {
+        const res = await apiFetch(BACKEND_BASE + "/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: "Bearer " + await getIdToken() },
             body: JSON.stringify({ action, ...payload })
@@ -754,8 +779,7 @@ async function signOutUser() {
         let data = null;
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
         if (!res.ok) {
-            const err = new Error((data && data.error) || `Request failed (${res.status})`);
-            err.status = res.status;
+            const err = apiError(res, data);
             if (data && data.retryIn) err.retryIn = data.retryIn;
             throw err;
         }
@@ -1142,13 +1166,11 @@ async function signOutUser() {
         await waitForAuthReady();
         const body = { action, ...payload };
         if (currentUser) body.idToken = await getIdToken();
-        const res = await fetch(BACKEND_BASE + "/api/games", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) });
+        const res = await apiFetch(BACKEND_BASE + "/api/games", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) });
         let data = null;
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
         if (!res.ok) {
-            const err = new Error((data && data.error) || `Request failed (${res.status})`);
-            err.status = res.status;
-            throw err;
+            throw apiError(res, data);
         }
         return data;
     }
@@ -1158,10 +1180,10 @@ async function signOutUser() {
     async function callPushApi(action, payload = {}, signed) {
         const body = { action, ...payload };
         if (signed) { await waitForAuthReady(); if (currentUser) body.idToken = await getIdToken(); }
-        const res = await fetch(BACKEND_BASE + "/api/push", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) });
+        const res = await apiFetch(BACKEND_BASE + "/api/push", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) });
         let data = null;
         try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
-        if (!res.ok) { const err = new Error((data && data.error) || `Request failed (${res.status})`); err.status = res.status; throw err; }
+        if (!res.ok) throw apiError(res, data);
         return data;
     }
     const pushSupported = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -1220,14 +1242,18 @@ async function signOutUser() {
     const gamesLeaderboard = () => callGamesApi("leaderboard");
     // ⚔️ Warband (played on the server): the match you're in or a new one (fresh: start again),
     // a round's moves (then the round's played), the match you're in (or none)
-    const warbandStart = (fresh, ranked) => callGamesApi("wbStart", { ...(fresh ? { fresh: true } : {}), ...(ranked ? { ranked: true } : {}) }); // 🏆 ranked: a Ranked match (your RP move by your place)
+    const warbandStart = (fresh, ranked, mode) => callGamesApi("wbStart", { ...(fresh ? { fresh: true } : {}), ...(ranked ? { ranked: true } : {}), ...(mode ? { mode } : {}) }); // 🏆 ranked: a Ranked match (your RP move by your place)
     const warbandRound = (runId, round, actions) => callGamesApi("wbRound", { runId, round, actions });
     const warbandForfeit = (runId) => callGamesApi("wbForfeit", { runId }); // 🏳️ give up this match: last (4th), no reward
     const warbandGet = () => callGamesApi("wbGet");
-    const warbandBoard = () => callGamesApi("wbBoard"); // 🏆 this season's Warband trophies: the top 50 and your place
+    const warbandBoard = (which) => callGamesApi("wbBoard", which && which !== "season" ? { which } : {}); // 🥇 Warband's leaders: the top 50 and your place — 🏆 this season's (default), "last" ⏮ last season's, "ach" 🏅 achievements
     const warbandCmd = (k) => callGamesApi("wbCmd", { k }); // 👑 the commander you play with
     const warbandUpgrade = (k) => callGamesApi("wbUpgrade", { k }); // 👑 a commander a level up (shards + 🎖️ medals)
     const warbandRoad = (at) => callGamesApi("wbRoad", at === "all" ? { all: true } : { at }); // 🛣️ a Glory Road reward (or "all")
+    const warbandQuest = (kind, i) => callGamesApi("wbQuest", { kind, i }); // 📜 a daily ("d") / weekly ("w") quest's reward (i 0–4, or "all")
+    const warbandShop = (req) => callGamesApi("wbShop", req); // 🏪 { deal } | { shards: k } | { cmd: k } | { skin: k, s }
+    const warbandWear = (k, s) => callGamesApi("wbWear", { k, s: s || null }); // 🎨 a skin on a commander (null: off)
+    const warbandAch = (id) => callGamesApi("wbAch", { id }); // 🏅 an achievement's next tier ("all": every one that's ready)
     // 🏆 the top 50 of 🏯 Gatekeepers ("gk": ★) or 🏰 The Keep ("keep": hero level), and your place
     const gameBoard = (game) => callGamesApi("gameBoard", { game });
     // 🎮 a player's ranks in the games (yours if no uid) — and for your own, The Keep's and Gatekeepers' achievements
@@ -1979,7 +2005,7 @@ async function getClanPostCooldownRemaining() {
         const remaining = await getClanPostCooldownRemaining();
         if (remaining > 0) {
             const hours = Math.max(1, Math.ceil(remaining / (60 * 60 * 1000)));
-            throw new Error(`You've already posted today — try again in about ${hours} hour(s) (resets daily at 00:00 Singapore time).`);
+            throw new Error(`You've already posted today — try again in about ${hours} hour(s).`);
         }
 
         const postId = currentUser.uid;
@@ -3985,14 +4011,17 @@ async function getClanPostCooldownRemaining() {
         await waitForAuthReady();
         if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized.");
         const idToken = await getIdToken();
-        const res = await fetch(BACKEND_BASE + "/api/cancel-subscription", {
+        const res = await apiFetch(BACKEND_BASE + "/api/cancel-subscription", {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
             body: JSON.stringify({ plan, targetUid: uid })
         });
         if (!res.ok) {
             const text = await res.text().catch(() => "");
-            throw new Error(`Cancel request failed (${res.status}): ${text}`);
+            let data = null; try { data = JSON.parse(text); } catch (e) { /* plain text */ }
+            const err = apiError(res, data);
+            err.message = "Couldn't cancel the subscription: " + err.message + (!data && text ? ` (${text.slice(0, 200)})` : "");
+            throw err;
         }
     }
     // Zeroes out VIP immediately — for undoing a mistaken grant, or pulling
@@ -4459,10 +4488,12 @@ async function getGiveawayHistory(maxCount = 20) {
             throw new Error("No entries found for " + weekId + ".");
         }
 
-        // One ticket each, plus any extra tickets from items (Golden Ticket…),
-        // read now, at the draw.
-        const extra = await perkValues(entries.map(e => e.uid), "weeklyTickets");
-        const ticketsOf = (e) => 1 + (extra[e.uid] || 0);
+        // One ticket each, plus any extra tickets from items (Golden Ticket…)
+        // and ⚔️ Warband's for this week — read now, at the draw (the same
+        // count admin's 🎟️ Tickets breakdown shows).
+        const bd = await getWeeklyTicketBreakdown(weekId, entries), byUid = {};
+        bd.rows.forEach(r => { byUid[r.uid] = r.total; });
+        const ticketsOf = (e) => byUid[e.uid] || 1;
         const totalTickets = entries.reduce((sum, e) => sum + ticketsOf(e), 0);
         let ticket = secureRandom() * totalTickets;
         let winner = entries[entries.length - 1];
@@ -4473,20 +4504,54 @@ async function getGiveawayHistory(maxCount = 20) {
         return { weekId, entryCount: entries.length, winner, totalTickets, winnerTickets: ticketsOf(winner) };
     }
 
-    // { uid: value } of one perk for each of these players (0 when they have
-    // no items). Admin reads inventories at a draw.
-    async function perkValues(uids, kind) {
-        const out = {};
-        await Promise.all([...new Set(uids.filter(Boolean))].map(async (uid) => {
-            try {
-                const snap = await getDoc(doc(db, "inventories", uid));
-                out[uid] = snap.exists() ? Math.max(0, Number((snap.data().perks || {})[kind]) || 0) : 0;
-            } catch (e) {
-                out[uid] = 0;
-            }
-        }));
-        return out;
+    /* 🎟️ the weekly draw ticket by ticket (admin — 2026-12-29): every entry's
+       1 free ticket, + its items' (the weeklyTickets perk; which items: from
+       ProgressCore, where the page has it), + the 🎟️ tickets its player used on
+       this week (inventories gwTickets.used[week] — won in ⚔️ Warband, used on the
+       Weekly Giveaway tab) — read from the inventories now. rows: most tickets first. */
+    // 🎟️ the tickets someone used on that week's giveaway (inventories gwTickets.used[week])
+    function gwTicketsUsed(inv, weekId) {
+        const t = inv && inv.gwTickets && typeof inv.gwTickets === "object" ? inv.gwTickets : {};
+        const n = t.used && typeof t.used === "object" ? t.used[weekId] : 0;
+        return Number.isInteger(n) && n > 0 ? n : 0;
     }
+    /* 🎟️ your giveaway tickets: { have (kept, to use), used (on this week's giveaway), items (+ your items'
+       weeklyTickets), itemList ([{ id, icon, name, n }] — the items that give them), week } — read from your inventory (api/games.js pays them, api/progress.js useTicket uses them) */
+    async function getMyGiveawayTickets() {
+        await waitForAuthReady();
+        if (!currentUser) return { have: 0, used: 0, items: 0, week: getWeekId() };
+        const week = getWeekId(), snap = await getDoc(doc(db, "inventories", currentUser.uid)), inv = snap.exists() ? snap.data() : {};
+        const t = inv.gwTickets && typeof inv.gwTickets === "object" ? inv.gwTickets : {};
+        // which of your items give them (🎩 Showman's Top Hat +1…), where the page has ProgressCore
+        const PC = typeof window !== "undefined" ? window.ProgressCore : null;
+        const itemList = PC && PC.BY_ID && inv.items ? Object.keys(inv.items).map(id => PC.BY_ID[id]).filter(it => it && (it.perks || []).some(x => x.kind === "weeklyTickets"))
+            .map(it => ({ id: it.id, icon: it.icon || "", name: it.name, n: it.perks.filter(x => x.kind === "weeklyTickets").reduce((n, x) => n + x.value, 0) })) : [];
+        return { have: Number.isInteger(t.have) && t.have > 0 ? t.have : 0, used: gwTicketsUsed(inv, week), items: Math.max(0, Math.floor(Number((inv.perks || {}).weeklyTickets) || 0)), itemList, week };
+    }
+    // 🎟️ use n of your tickets on this week's giveaway (you must have entered it; not on Sunday) — { have, used, week }
+    async function useGiveawayTickets(n) {
+        return callProgressApi("useTicket", { n, weekId: getWeekId() });
+    }
+
+    async function getWeeklyTicketBreakdown(weekId, entriesIn) {
+        await waitForAuthReady();
+        if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized.");
+        const entries = entriesIn || await getGiveawayEntries(weekId), invs = {};
+        await Promise.all([...new Set(entries.map(e => e.uid).filter(Boolean))].map(async (uid) => {
+            try { const snap = await getDoc(doc(db, "inventories", uid)); invs[uid] = snap.exists() ? snap.data() : null; } catch (e) { invs[uid] = null; }
+        }));
+        const PC = typeof window !== "undefined" ? window.ProgressCore : null;
+        const rows = entries.map(e => {
+            const inv = invs[e.uid] || {}, itemTickets = Math.max(0, Math.floor(Number((inv.perks || {}).weeklyTickets) || 0));
+            const items = PC && PC.BY_ID && inv.items ? Object.keys(inv.items).map(id => PC.BY_ID[id]).filter(it => it && (it.perks || []).some(x => x.kind === "weeklyTickets"))
+                .map(it => ({ id: it.id, icon: it.icon || "", name: it.name, n: it.perks.filter(x => x.kind === "weeklyTickets").reduce((t, x) => t + x.value, 0) })) : [];
+            const used = gwTicketsUsed(inv, weekId);
+            return { uid: e.uid, name: e.name || "", device: e.device || "", items, itemTickets, used, total: 1 + itemTickets + used };
+        });
+        rows.sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name)));
+        return { weekId, rows, total: rows.reduce((t, r) => t + r.total, 0) };
+    }
+
 
     /* A prize can be several promo codes. Codes arrive as an array or as text
        (one per line, or comma-separated) and are stored both ways: `prizes`
@@ -5127,7 +5192,7 @@ async function sendAdminMessage(uid, title, body) {
     // A prize built in admin from parts (prize.js: { items, note } — gold,
     // diamonds, tokens, a unit, anything custom). Kept small and plain: only
     // known kinds, at most 8 items, no more than a few KB.
-    const PRIZE_KINDS = ["tokens", "gold", "diamonds", "unit", "custom", "draws", "item", "stardust", "hearts"];
+    const PRIZE_KINDS = ["tokens", "gold", "diamonds", "unit", "custom", "draws", "item", "stardust", "hearts", "tickets"];
     function checkPrizeParts(prize) {
         if (!prize) return null;
         const items = Array.isArray(prize.items) ? prize.items : [];
@@ -5140,7 +5205,7 @@ async function sendAdminMessage(uid, title, body) {
         .filter(i => i && i.kind === "tokens" && Number.isInteger(i.amount) && i.amount > 0).reduce((sum, i) => sum + i.amount, 0);
     // Tokens, chest draws and items are delivered by the server; everything
     // else needs a code from the admin.
-    const AUTO_PRIZE_KINDS = ["tokens", "draws", "item", "stardust", "hearts"];
+    const AUTO_PRIZE_KINDS = ["tokens", "draws", "item", "stardust", "hearts", "tickets"];
     const prizeNeedsCode = (prize) => !prize || !Array.isArray(prize.items) || prize.items.some(i => i && !AUTO_PRIZE_KINDS.includes(i.kind));
     const prizeHasAuto = (prize) => !!prize && Array.isArray(prize.items) && prize.items.some(i => i && AUTO_PRIZE_KINDS.includes(i.kind) && (i.kind === "item" || i.amount > 0));
     // "🧰 2 free chest draws and 👑 Royal Crown" — the draws and items part.
@@ -5149,7 +5214,8 @@ async function sendAdminMessage(uid, title, body) {
         const draws = items.filter(i => i && i.kind === "draws").reduce((n, i) => n + (i.amount || 0), 0);
         const sd = items.filter(i => i && i.kind === "stardust").reduce((n, i) => n + (i.amount || 0), 0);
         const hs = items.filter(i => i && i.kind === "hearts").reduce((n, i) => n + (i.amount || 0), 0);
-        const parts = [sd ? `✨ ${sd.toLocaleString("en-US")} Stardust` : "", hs ? `💗 ${hs} hearts` : "", draws ? `🧰 ${draws} free chest draw${draws === 1 ? "" : "s"}` : "", ...items.filter(i => i && i.kind === "item").map(i => `${i.icon || "🎒"} ${i.name}`)].filter(Boolean);
+        const tix = items.filter(i => i && i.kind === "tickets").reduce((n, i) => n + (i.amount || 0), 0);
+        const parts = [sd ? `✨ ${sd.toLocaleString("en-US")} Stardust` : "", hs ? `💗 ${hs} hearts` : "", tix ? `🎟️ ${tix} weekly giveaway ticket${tix === 1 ? "" : "s"}` : "", draws ? `🧰 ${draws} free chest draw${draws === 1 ? "" : "s"}` : "", ...items.filter(i => i && i.kind === "item").map(i => `${i.icon || "🎒"} ${i.name}`)].filter(Boolean);
         return parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1] : (parts[0] || "");
     }
 
@@ -5774,7 +5840,7 @@ async function sendAdminMessage(uid, title, body) {
         // admin), so it's no less private than prizeCodes was.
         const extras = prizeExtrasText(prize);
         const tokenLine = [tokens > 0 ? `🪙 ${tokens} tokens have been added to your wallet.` : "",
-            extras ? `${extras} ${/ and /.test(extras) ? "have" : "has"} been added to your account (Profile → 🎒 Items, and the Store's chest for draws).` : ""].filter(Boolean).join("\n");
+            extras ? `${extras} ${/ and /.test(extras) ? "have" : "has"} been added to your account (Profile → 🎒 Items, and the Store's chest for draws${/🎟️/.test(extras) ? "; Promo → 🎡 Weekly Giveaway → 🎟️ Add extra tickets for tickets" : ""}).` : ""].filter(Boolean).join("\n");
         const codeLine = !codes.length ? ""
             : codes.length === 1 ? `Here's your prize code: "${code}". Tap to view and copy it.`
             : `Here are your ${codes.length} prize codes:\n${promoCodesText(codes)}\nTap to view and copy them.`;
@@ -6218,12 +6284,13 @@ async function maybeRefreshAd(containerId) {
     return {
         // auth
         signIn, signOut: signOutUser, getCurrentUser, onAuthChange, waitForAuthReady, getIdToken, canPlayKeep, canPlayGatekeepers,
+        apiError, apiFetch, // (⚠️ errors said plainly — the Store's own calls use them too)
         listPolls, votePoll, adminPolls,
         submitBugReport, myBugReports, adminBugReports, uploadBugReplyImages, listenToMyInventory, BUG_REPORT_MAX_IMAGES,
         uploadChatPhoto, copyChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, getGamesProfile, warbandCmd, warbandUpgrade, warbandRoad, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, getGamesProfile, warbandCmd, warbandUpgrade, warbandRoad, getWeeklyTicketBreakdown, getMyGiveawayTickets, useGiveawayTickets, warbandQuest, warbandShop, warbandWear, warbandAch, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens, adminGames,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items

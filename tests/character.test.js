@@ -390,7 +390,7 @@ describe("in the app", () => {
         assert.match(read("social.html"), /CharacterCore\.svg\(CharacterCore\.wornOf\(card\), \{ size: 150/);
         assert.match(read("games.html"), /CharacterCore\.svg\(r\.outfit \|\| CharacterCore\.cleanOutfit\(\{\}, \[\]\), \{ size: 48 \}\)/, "full body on the leaderboard");
         assert.match(index, /function applyTopbarChar\(card\)/, "your character top-left");
-        assert.match(read("api/games.js"), /looks\.outfit = card\.exists && card\.data\(\)\.outfit/);
+        assert.match(read("api/games.js"), /looks\.outfit = cd && \(cd\.outfit \|\| \(Array\.isArray\(cd\.outfits\) && cd\.outfits\.length\)\) \? C\.wornOf\(cd\) : null;/, "the look they wear (2026-12-30)");
     });
     test("Social: a dressed-up player's character replaces their picture in posts, comments, chat and an opened post; a new outfit redraws", () => {
         const social = read("social.html");
@@ -1152,6 +1152,25 @@ describe("👀 one profile card everywhere (profile-card.js): your Profile page,
         assert.equal(PCard.facts({ highestTrophies: -5, currentLevel: "abc", server: "toString", currentClan: "   " }), "", "nonsense shows nothing");
         assert.equal(PCard.itemsText(1), "🎒 1 item"); assert.equal(PCard.itemsText(11), "🎒 11 items"); assert.equal(PCard.heartsText(1200), "💗 1,200 hearts");
     });
+    test("🏅 their Warband achievements under the ranks: claimed first, tiers as pips, the count in the summary; typed text escaped (2026-12-30)", () => {
+        const list = [{ id: "win", icon: "🏆", name: "Conqueror", desc: "Win 25 matches (1st)", have: 7, claimed: 1, of: 4, next: 25, ready: false },
+            { id: "play", icon: "⚔️", name: "Veteran<b>", desc: "x", have: 60, claimed: 2, of: 5, next: 150, ready: false },
+            { id: "m:rowan", icon: "🛡️", name: "Rowan's mastery", desc: "y", have: 1, claimed: 0, of: 3, next: 5, ready: false }];
+        const html = PCard.wbAch(list, { got: 3, of: 112 });
+        assert.match(html, /<summary>🏅 Warband achievements<small>3 of 112 tiers<\/small><\/summary>/);
+        const names = [...html.matchAll(/<b>([^<]*)<\/b><small>([^<]*)<\/small>/g)].map(m => [m[1], m[2]]);
+        assert.deepEqual(names, [["Veteran&lt;b&gt;", "2 of 5 · 60 / 150"], ["Conqueror", "1 of 4 · 7 / 25"], ["Rowan&#39;s mastery", "0 of 3 · 1 / 5"]]);
+        assert.equal((html.match(/<i class="got">/g) || []).length, 3);
+        assert.match(html, /class="pf-wb-a none"/, "none claimed yet: dimmed");
+        assert.equal(PCard.wbAch(null), ""); assert.equal(PCard.wbAch([]), "");
+        const pc = read("profile-card.js");
+        assert.match(pc, /if \(box\) box\.innerHTML = wbAch\(r && r\.wbAch, r && r\.ranks && r\.ranks\.wbAch\);/);
+        const index = read("index.html");
+        assert.match(index, /gamesAch = \{ gk: null, keep: null, \.\.\.\(r\.ach \|\| \{\}\), wb: r\.wbAch \|\| null \};/);
+        assert.match(index, /\$\{group\("⚔️", "Warband", gamesAch\.wb, "openKeepHome\('warband'\)"\)\}/);
+        assert.match(index, /dm = q\.get\("dm"\); if \(dm && \/\^\[A-Za-z0-9_-\]\{1,128\}\$\/\.test\(dm\)\)/);
+        assert.match(index, /openInboxFriendChat\(dm, nm, ""\)/);
+    });
     test("what other players typed is shown, never run", () => {
         const html = PCard.facts({ currentClan: `<img src=x onerror="alert(1)">&"'` });
         assert.ok(!/<img/.test(html) && !/onerror="/.test(html), html);
@@ -1340,9 +1359,9 @@ describe("🎁 admin gives ✨ Stardust and 💗 hearts — gifts, direct, polls
         assert.equal(bad.status, 400);
         // giveaway prize cards: ✨ / 💗, sent automatically
         const prize = read("prize.js");
-        assert.match(prize, /const AUTO = \["tokens", "draws", "item", "stardust", "hearts"\];/);
+        assert.match(prize, /const AUTO = \["tokens", "draws", "item", "stardust", "hearts", "tickets"\];/);
         assert.match(prize, /if \(it\.kind === "stardust"\) return hasAmount && amount <= 100000 \? \{ kind: "stardust", amount \} : null;/);
-        assert.match(read("appState.js"), /const PRIZE_KINDS = \["tokens", "gold", "diamonds", "unit", "custom", "draws", "item", "stardust", "hearts"\];/);
+        assert.match(read("appState.js"), /const PRIZE_KINDS = \["tokens", "gold", "diamonds", "unit", "custom", "draws", "item", "stardust", "hearts", "tickets"\];/);
         const adminPage = read("admin.html");
         for (const id of ["giftAllStardust", "giftAllHearts", "grantStardust", "grantHearts", "pollGiftStardust", "pollGiftHearts"]) assert.match(adminPage, new RegExp(`id="${id}"`), id);
         assert.match(adminPage, /secretPrize\.add\('stardust'\)/); assert.match(adminPage, /secretPrize\.add\('hearts'\)/);

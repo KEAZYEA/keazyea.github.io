@@ -97,7 +97,9 @@
  *   profileLikes/{target}/likers/{uid}  { active, at }
  *   inventories/{uid}        { items: {id: {at}} (items and styles), perks, count, freeDraws,
  *                              hearts (💗 to spend), heartsSent, heartSpins,
- *                              stardust (✨ — from logins (api/tokens.js), the Heart Spin, tiers, duplicates) }
+ *                              stardust (✨ — from logins (api/tokens.js), the Heart Spin, tiers, duplicates),
+ *                              gwTickets { have, used: {week: n} } (🎟️ weekly giveaway tickets — won in ⚔️ Warband,
+ *                              used with useTicket) }
  *   chestOpens/{id}          … currency: "stardust" (from ✨ on; older ones were 🪙),
  *                              kind "convert": 🪙 spent on ✨ (the admin's token check counts it)
  *   playerCards/{uid}        … heartsGot (💗 received, public), lookNames: [names]
@@ -114,7 +116,7 @@
  */
 
 const crypto = require("crypto");
-const { getFirebaseAdmin, dayKeyFor, weekDayKeys, isBannedNow, toMillis, ADMIN_UID } = require("./_lib");
+const { getFirebaseAdmin, dayKeyFor, weekDayKeys, isSundayKey, giveawayWeekFor, gwTicketsOf, gwTicketsPlus, isBannedNow, toMillis, ADMIN_UID } = require("./_lib");
 const { FieldValue } = require("firebase-admin/firestore");
 const P = require("../progress-core.js");
 const C = require("../character-core.js");
@@ -610,6 +612,31 @@ async function buyHeartItem(db, uid, body, now) {
     items[id] = { at: now, from: "hearts" };
     const perks = writeInventory(tx, db, uid, items, { hearts: have - price }, lbRef, row, now);
     return { ok: true, id, price, hearts: have - price, items: Object.keys(items), perks };
+  });
+}
+
+/* ---------------- 🎟️ giveaway tickets ----------------
+   Tickets you've won (⚔️ Warband's 🏅 achievements) are kept — inventories/{uid}.gwTickets { have, used: { week: n } } —
+   till you use them: on the 🎡 Weekly Giveaway you've entered this week, while it takes entries (not Sunday,
+   Singapore time), any number; each is one more chance in that week's draw (the admin's draw counts used[week]).
+   Used is used: they stay on that week's entry (leave and come back — they're still there), never back to "have". */
+async function useTicket(db, uid, body, now) {
+  await assertNotBanned(db, uid);
+  const n = body.n === undefined ? 1 : body.n;
+  if (!Number.isInteger(n) || n < 1 || n > 100) throw new HttpError(400, "How many tickets?");
+  if (isSundayKey(dayKeyFor(now))) throw new HttpError(400, "Entries are closed today — it's the draw. Use your tickets from Monday, on next week's giveaway.");
+  const week = giveawayWeekFor(now);
+  if (body.weekId !== undefined && body.weekId !== week) throw new HttpError(409, "The week has just changed — reload the page and try again.");
+  const entryRef = db.collection("giveawayEntries").doc(`${uid}_${week}`);
+  return db.runTransaction(async (tx) => {
+    const [inv, entry] = await tx.getAll(invRef(db, uid), entryRef);
+    if (!entry.exists) throw new HttpError(400, "Enter this week's giveaway first — then your tickets go in with you.");
+    const t = gwTicketsOf(inv.exists ? inv.data() : {});
+    if (t.have < n) throw new HttpError(400, t.have ? `You have ${t.have} ticket${t.have === 1 ? "" : "s"}.` : "You have no tickets to use.");
+    const used = { ...t.used, [week]: (t.used[week] || 0) + n };
+    Object.keys(used).sort().reverse().slice(12).forEach(w => { delete used[w]; }); // the last 12 weeks are plenty
+    tx.update(invRef(db, uid), { gwTickets: { have: t.have - n, used }, updatedAt: now }); // (update: the whole map replaced — so weeks dropped are gone; you have tickets, so the doc is there)
+    return { ok: true, week, have: t.have - n, used: used[week] };
   });
 }
 
@@ -1331,11 +1358,15 @@ async function keepBonus(db, uid, body, now) {
     if (was[which] === key) return { ok: true, already: true, which, key };
     const d = inv.exists ? inv.data() : {};
     const extra = { stardust: Math.max(0, d.stardust || 0) + R.stardust, hearts: Math.max(0, d.hearts || 0) + R.hearts };
+    // 🍀 and maybe a 🎟️ weekly giveaway ticket (KQ.BONUS_LUCK — kept till used)
+    const luck = (KQ.BONUS_LUCK[which] || []).filter(([, , pct]) => rnd() * 100 < pct).map(([k, n]) => ({ k, n }));
+    const tickets = luck.filter(x => x.k === "tickets").reduce((t, x) => t + x.n, 0);
+    if (tickets) extra.gwTickets = gwTicketsPlus(d, tickets);
     tx.set(invRef(db, uid), { ...extra, updatedAt: now }, { merge: true });
     let balance = w.exists ? (w.data().balance || 0) : 0;
     if (R.tokens) { balance += R.tokens; tx.set(walletRef, { balance, lifetimeGifted: FieldValue.increment(R.tokens), updatedAt: now }, { merge: true }); }
     tx.set(ref, { [which]: key, updatedAt: now }, { merge: true });
-    return { ok: true, which, key, prize: { ...R }, balance, stardust: extra.stardust, hearts: extra.hearts };
+    return { ok: true, which, key, prize: { ...R }, balance, stardust: extra.stardust, hearts: extra.hearts, ...(luck.length ? { luck } : {}) };
   });
 }
 // which day / week The Keep's big rewards were last paid for (your account's)
@@ -1376,6 +1407,7 @@ module.exports = async (req, res) => {
       case "collectHearts": result = await collectHearts(db, uid, body, now); break;
       case "heartSpin": result = await heartSpin(db, uid, body, now); break;
       case "buyHeartItem": result = await buyHeartItem(db, uid, body, now); break;
+      case "useTicket": result = await useTicket(db, uid, body, now); break;
       case "buyItem": result = await buyItem(db, uid, body, now); break;
       case "buySet": result = await buySet(db, uid, body, now); break;
       case "xmasBuy": result = await xmasBuy(db, uid, body, now); break;

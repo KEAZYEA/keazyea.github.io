@@ -450,6 +450,7 @@
         .xm-worth li::before { content: "✦ "; color: #ffd24a; }
         .xm-worth li.xm-santa { font-weight: 800; color: #fff; }
         .xm-worth [data-thing] { cursor: pointer; text-decoration: underline dotted; }
+        .xm-worth .xm-goset { color: inherit; font-weight: 700; text-decoration: underline; }
         .xm-buy, .xm-all { display: block; margin: 0 auto 6px; }
         .xm-pitch small { display: block; font-size: 0.72rem; color: #e8dcc0; }
         .xm-all { margin-bottom: 10px; animation: xmGlow 1.6s ease-in-out infinite; }
@@ -1150,7 +1151,7 @@
 
         async function callPacksApi(action, payload) {
             const idToken = await AppState.getIdToken();
-            const res = await fetch(BACKEND_BASE + "/api/token-packs", {
+            const res = await AppState.apiFetch(BACKEND_BASE + "/api/token-packs", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
                 body: JSON.stringify({ action, ...payload })
@@ -1159,8 +1160,8 @@
             try { data = await res.json(); } catch (e) { /* non-JSON error page */ }
             if (!res.ok || !data || !data.ok) {
                 // adminDetail is only ever sent to the site owner's account.
-                const err = new Error(((data && data.error) || `Request failed (${res.status})`) +
-                    (data && data.adminDetail ? `\n\n[Admin only] ${data.adminDetail}` : ""));
+                const err = res.ok && data && !data.ok ? new Error((data && data.error) || "That didn't go through — try again.") : AppState.apiError(res, data); // (⚠️ said plainly)
+                if (data && data.adminDetail) err.message += `\n\n[Admin only] ${data.adminDetail}`;
                 err.status = res.status;
                 err.restart = !!(data && data.restart);
                 throw err;
@@ -1528,14 +1529,28 @@
                 showResultModal("Couldn't buy it", e.message);
             }
         };
-        /* ---- 👘 OUTFIT SETS: shown on a boy and a girl (your skin and what
-           you wear, or the starter look), with every piece of the set on ---- */
+        /* ---- 👘 OUTFIT SETS: shown on a plain boy and girl (the starter
+           look — never what you wear, or every set would show your own hat,
+           glasses…), with every piece of the set on ---- */
         function setOutfit(set, body) {
-            const o = chestState.outfit && chestState.outfit.base ? chestState.outfit : { base: CCh.DEFAULT_BASE, wear: CCh.DEFAULT_WEAR };
-            const wear = { ...(o.wear || {}) };
+            const wear = { ...CCh.DEFAULT_WEAR };
             set.pieces.forEach(p => { const w = CCh.wearOf(p); if (w) wear[w.slot] = p; });
-            return { base: { ...o.base, body }, wear };
+            return { base: { ...CCh.DEFAULT_BASE, body }, wear };
         }
+        // a set's name in other cards (the calendars): a tap goes to its card down in Outfit Sets, glowing
+        function goToSet(id) {
+            const el = document.getElementById("set_" + id);
+            if (!el) { const all = document.getElementById("sets"); if (all) all.scrollIntoView({ block: "start" }); return; }
+            flashSetId = "set_" + id; setTimeout(() => { if (flashSetId === "set_" + id) flashSetId = null; }, 3000);
+            renderSets();
+            (document.getElementById("set_" + id) || el).scrollIntoView({ block: "center" });
+        }
+        document.addEventListener("click", (e) => {
+            const a = e.target instanceof Element && e.target.closest("[data-goset]");
+            if (!a) return;
+            e.preventDefault();
+            goToSet(a.dataset.goset);
+        });
         let flashSetId = null; // the set Home's card sent you to: it glows for a moment
         function renderSets() {
             const box = document.getElementById("sdSets");
@@ -1977,8 +1992,8 @@
             const pitch = `<div class="xm-pitch">
                     <div class="xm-pitch-head">⭐ Premium <b>${C.price} 🪙</b></div>
                     <ul class="xm-worth">
-                        <li class="xm-santa">✨ <b>${fmtN(T.stardust)}</b> Stardust over the month — just enough for the whole <span data-thing="${set.pieces[0]}">${set.icon} ${escS(set.name)}</span></li>
-                        <li>🪙 <b>${T.tokens}</b> tokens back — more than it costs</li>
+                        <li class="xm-santa">✨ <b>${fmtN(T.stardust)}</b> Stardust over the month — just enough for the whole <a href="#set-${set.id}" class="xm-goset" data-goset="${set.id}">${set.icon} ${escS(set.name)}</a></li>
+                        <li>🪙 <b>${T.tokens}</b> tokens back${T.tokens > C.price ? " — more than it costs" : ""}</li>
                         <li>🧰 <b>${T.draws}</b> free chest draw${T.draws === 1 ? "" : "s"} · 💗 <b>${T.hearts}</b> hearts</li>
                         <li>${dblPic(16)} <b>${T.doubler}</b> ${dbls(T.doubler)}: your 🪙 count ×${C.doubler} in a Secret Giveaway</li>
                         <li>Only on Premium: ${T.items.map(id => `<span data-thing="${id}">${PC.BY_ID[id].icon} ${escS(PC.BY_ID[id].name)}</span>`).join(" · ")}</li>
@@ -2005,7 +2020,7 @@
                         <ul>
                             <li>🎁 Free doors: one a day, 1–${C.days} ${C.month}. Each opens on its own day only.</li>
                             <li>⭐ Premium: ${C.price} 🪙, sold in ${C.month}. It adds a second, bigger door to every day — open today's and any you've missed, until ${claim}. Whatever's still shut after that is opened for you the next time you visit.</li>
-                            <li>Premium's doors add up to ${T.tokens} 🪙 (more than it costs), ${fmtN(T.stardust)} ✨, ${T.draws} chest draw${T.draws === 1 ? "" : "s"}, ${T.hearts} 💗, ${PC.doublerText(T.doubler)} and ${T.items.length} things only Premium has.</li>
+                            <li>Premium's doors add up to ${T.tokens} 🪙${T.tokens > C.price ? " (more than it costs)" : ""}, ${fmtN(T.stardust)} ✨, ${T.draws} chest draw${T.draws === 1 ? "" : "s"}, ${T.hearts} 💗, ${PC.doublerText(T.doubler)} and ${T.items.length} things only Premium has.</li>
                             <li>${dblPic(16)} A ×2 Doubler: on a Secret Giveaway you've put tokens on, tap ✖️2 Use a ×2 Doubler — your tokens there count ×${C.doubler} in its draw. One use each; keep them as long as you like. Changed your mind? ↩️ Take it back before entries close and it's back in your bag.</li>
                             <li>What you get is yours to keep. Nothing here has any cash value or can be traded.</li>
                         </ul>
@@ -2138,7 +2153,7 @@
             box.innerHTML = `
                 <h2 class="store-section" id="event"><span>${ev.icon}</span> ${escS(ev.name)}</h2>
                 <div class="ev-card">
-                    <span class="ev-tag${preview ? " preview" : ""}">${preview ? `Admin preview — players see this on ${escS(ev.from)} (SGT)` : `${escS(ev.label)} · today only`}</span>
+                    <span class="ev-tag${preview ? " preview" : ""}">${preview ? `Admin preview — players see this on ${escS(ev.from)}` : `${escS(ev.label)} · today only`}</span>
                     <div class="ev-art">🚪${ev.icon}</div>
                     <div class="ev-title">${escS(ev.name)}!</div>
                     <div class="ev-timer" id="evTimer">${preview ? "" : `Ends in ${countdownText(eventEndsAt(ev) - Date.now())}`}</div>
@@ -2166,7 +2181,7 @@
                             <li>A treat is always something you <b>don't have yet</b> — no duplicates. Rarer ones tend to turn up later.</li>
                             <li>Your <b>first knock is free</b>. ×10 costs ${ev.price10} 🪙 (one knock free).</li>
                             <li>Got all ${things.length}? Then you're done — no more knocking. (If a ×10 finishes your set, any treats after the last one are a handful of candy: +${ev.candy} 🪙 each.)</li>
-                            <li>Only on ${escS(ev.from)}${ev.to !== ev.from ? ` to ${escS(ev.to)}` : ""} (Singapore time). These things never come back in the normal chest — what you get stays yours.</li>
+                            <li>Only on ${escS(ev.from)}${ev.to !== ev.from ? ` to ${escS(ev.to)}` : ""}. These things never come back in the normal chest — what you get stays yours.</li>
                             <li>Nothing here has any cash value or can be traded.</li>
                         </ul>
                     </details>
