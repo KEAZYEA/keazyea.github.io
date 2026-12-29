@@ -348,6 +348,7 @@ async function runStart(db, uid, body, now) {
 // Only the fields a move can have, with the right types.
 function cleanInput(input) {
   if (!input || typeof input !== "object") return null;
+  if (input.end === true) return { end: true }; // left part-way: over now (extra lives or not)
   if (input.start === true) return { start: true }; // Memory: start the level's clock
   if (Array.isArray(input.cards)) return { cards: input.cards.slice(0, G.MEM_MAX_PAIRS * 2).map(k => (typeof k === "string" ? k.slice(0, 80) : "")) }; // Memory: the level's deck
   if (input.hint === true) return { hint: true }; // Blur
