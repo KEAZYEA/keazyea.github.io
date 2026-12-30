@@ -7005,15 +7005,17 @@ window.closeInboxItemModal = closeInboxItemModal;
             }
             const sets = setsOnSale();
             if (!sets.length) return;
-            const o = progressStatus && progressStatus.outfit && progressStatus.outfit.base ? progressStatus.outfit : { base: CCa.DEFAULT_BASE, wear: CCa.DEFAULT_WEAR };
             const fmt = (n) => n.toLocaleString("en-US");
             const until = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+            // each set, all of it, on the plain starter character — never on your own look, or a set would show the rest of what
+            // you wear (2026-12-30, the user: "my celestial set shows the santa set of what im wearing" — the Profile's and
+            // the Store's were drawn plain already; this popup still drew on you)
             const card = (set) => {
-                const wear = { ...(o.wear || {}) };
+                const wear = { ...CCa.DEFAULT_WEAR };
                 set.pieces.forEach(p => { const w = CCa.wearOf(p); if (w) wear[w.slot] = p; });
                 const own = ownsSet(set);
                 return `<div class="hso-card${set.until ? " seasonal" : ""}${own ? " own" : ""}" data-set="${set.id}">
-                    <span class="hso-fig">${CCa.svg({ base: o.base, wear }, { size: 110, animate: true })}</span>
+                    <span class="hso-fig">${CCa.svg({ base: { ...CCa.DEFAULT_BASE }, wear }, { size: 110, animate: true })}</span>
                     <div class="hso-info">
                         <span class="hset-tag">${set.until ? `🎄 Limited · until ${until(set.until)}` : "👘 Outfit Set"}</span>
                         <b>${set.icon} ${escapeHomeHtml(set.name)}</b>

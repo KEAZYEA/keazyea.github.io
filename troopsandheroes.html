@@ -106,6 +106,9 @@
         #compareCard .cs-unit table.single-card .info-btn-block { margin: 0; }
         #compareCard .cs-unit table.single-card .troop-img { max-width: 100%; height: auto; }
         #loadingMsg:empty { display: none; }
+        /* ⓘ beside a boss: a troop's description across the whole card (closeCsPop) */
+        .cs-pop { position: fixed; z-index: 60; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: #1d1a33; border: 1px solid rgba(160, 180, 255, 0.45); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); color: #e8eaf6; font-size: 15px; line-height: 1.4; text-align: left; }
+        .cs-pop b { display: block; color: #9fb4ff; font-size: 13px; margin-bottom: 2px; }
         #compareCard .radar-fold > summary { cursor: pointer; color: #9fb4ff; font-weight: bold; font-size: 15px; padding: 6px 0; text-align: center; list-style-position: inside; }
         @media (max-width: 700px) {
             /* 📱 the most on screen before scrolling (2026-12-30): a smaller title, each side's level on one line,
@@ -2977,7 +2980,37 @@ let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "
 
             // Compare with a boss on a side: boss-calc.js draws it — two bosses paired up; a boss beside a troop or
             // hero, each its own column (the unit's column is its card, as Compare draws it for one unit)
+            /* ⓘ a troop's or hero's description beside a boss: its column is half the card, so the text opened under a stat was 3–4
+               short lines — instead it opens across the whole card, under the row, and goes on the next tap anywhere or a scroll
+               (2026-12-30, the user: "is it possible for the description for some of their stat to be wider? so that i can read
+               the words better") */
+            let csPop = null;
+            function closeCsPop() { if (!csPop) return; if (csPop.btn) csPop.btn.setAttribute("aria-expanded", "false"); csPop.el.remove(); csPop = null; }
+            document.addEventListener("click", (e) => {
+                const btn = e.target instanceof Element && e.target.closest("#compareCard .cs-unit .info-btn");
+                if (!btn) { if (csPop && !(e.target instanceof Element && e.target.closest(".cs-pop"))) closeCsPop(); return; }
+                const m = /getElementById\('([^']+)'\)/.exec(btn.getAttribute("onclick") || ""), row = m && document.getElementById(m[1]);
+                if (!row) return; // (nothing to show: as it was)
+                e.stopPropagation(); e.preventDefault(); // (not the narrow row under it)
+                const again = csPop && csPop.btn === btn; closeCsPop(); if (again) return;
+                const card = document.getElementById("compareCard").getBoundingClientRect(), r = btn.getBoundingClientRect();
+                const el = document.createElement("div"); el.className = "cs-pop"; el.id = "csPop"; el.setAttribute("role", "note");
+                const name = btn.closest("td") ? btn.closest("td").innerText.replace(/\s*i\s*$/, "").trim() : "";
+                el.innerHTML = `${name ? `<b>${name.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])}</b>` : ""}<span></span>`;
+                el.querySelector("span").textContent = row.textContent.trim();
+                document.body.appendChild(el);
+                const w = Math.min(560, innerWidth - 16), left = Math.max(8, Math.min(innerWidth - 8 - w, card.left + (card.width - w) / 2));
+                el.style.width = w + "px"; el.style.left = left + "px";
+                const h = el.offsetHeight, below = r.bottom + 6;
+                el.style.top = (below + h > innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : below) + "px";
+                btn.setAttribute("aria-expanded", "true");
+                csPop = { el, btn };
+            }, true);
+            window.addEventListener("scroll", closeCsPop, true);
+            window.addEventListener("resize", closeCsPop);
+
             function drawBossCompare() {
+                closeCsPop();
                 const card = document.getElementById("compareCard");
                 if (!window.BossCalc) return;
                 const unitOn = selectleft && !selectleft.isBoss ? "left" : selectright && !selectright.isBoss ? "right" : null;

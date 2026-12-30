@@ -1033,7 +1033,12 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             const P = poseOf(u, now), S0 = scaleOf(u);
             let y = (M.fly || 0) + P.lift + leapY, tilt = 0, alpha = u.summoned ? 0.78 : 1, grow = 1;
             if (u.bornAt > 0) grow = ease(clamp01((now - u.bornAt) / 0.5));
-            if (u.deadAt != null) {
+            if (u.deadAt != null && u.fell) { // 🕳️ down into the pit
+                u.sunk = true; // (drawn going down — stats())
+                const kd = now - u.deadAt;
+                y = -1.6 * ease(clamp01(kd / 0.55)); alpha *= 1 - clamp01((kd - 0.25) / 0.35);
+                if (alpha <= 0.01) return;
+            } else if (u.deadAt != null) {
                 const kd = now - u.deadAt;
                 tilt = -1.45 * ease(clamp01(kd / 0.45));
                 y = (M.fly || 0) * (1 - clamp01(kd / 0.45)) - Math.max(0, kd - 0.9) * 0.5;
@@ -1100,6 +1105,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         let yaw = 0, W = 1, H = 1, vp = ID(), eye = [0, 10, 8];
         const units = {};
         const wpos = (x, y) => (flip ? [3 - x, 3.5 - y] : [x - 3, y - 3.5]);
+        // 🕳️ 🌌 the match's tiles (opts.tiles: [{ k: "pit" | "portal", x, y }] on the fight's board)
+        const TILES = (opts.tiles || []).map(q => ({ k: q.k, p: wpos(q.x, q.y) }));
+        let tileDraws = 0; // (how often a 🕳️ 🌌 tile's been drawn — for stats())
         // ---- the units
         function addUnit(s, summoned) {
             const M = modelOf(s.k), p = wpos(s.x, s.y), mine = (s.side === 0) !== flip;
@@ -1236,6 +1244,16 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                 count("stand"); if (quiet) return;
                 label(u, "🔥 Last Stand", "talent"); pillarFx([u.x, 0, u.z], "#ff7a1a", 2.2, 0.6); ringFx([u.x, 0, u.z], "#ffb02e", 1.4, 0.7); burst(posOf(u, 0.5), "#ff9f43", 18, 2, 0.09, 2);
             }
+            else if (kind === "fall") { // 🕳️ (its "die" follows: it sinks rather than falls over)
+                const u = units[e[2]]; if (!u) return;
+                u.fell = true; count("fall"); if (quiet) return;
+                label(u, "🕳️ Fell in"); burst(posOf(u, 0.1), "#2a1f3a", 14, 1.2, 0.09, 0.8);
+            }
+            else if (kind === "portal") { // 🌌 (the "move" that follows is a leap to the other end)
+                const u = units[e[2]]; if (!u) return;
+                count("portal"); if (quiet) return;
+                ringFx([u.x, 0, u.z], "#c79bff", 1, 0.45); burst(posOf(u, 0.4), "#a57bff", 14, 1.6, 0.08, 1.6); label(u, "🌌 Portal");
+            }
             else if (kind === "blink") {
                 const u = units[e[2]]; if (!u) return;
                 count("blink"); if (quiet) return;
@@ -1352,6 +1370,13 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             K.shake = Math.max(0, K.shake - dt * 0.8);
             // the board, and the fire in the braziers
             BOARD.forEach(b => eng.draw(b.mesh, ID(), b.col, b.em, b.alpha, b.blend));
+            TILES.forEach(({ k, p }, i) => {
+                tileDraws++;
+                if (k === "pit") { eng.draw(S.disc, sc(at(p[0], 0.032, p[1]), 0.44, 1, 0.44), hex("#040208"), 0, 1, 0); eng.draw(S.thinRing, sc(at(p[0], 0.04, p[1]), 0.46, 1, 0.46), hex("#3a2a52"), 0, 1, 0); return; }
+                const f = 0.5 + 0.5 * Math.sin(now * 3 + i);
+                eng.draw(S.disc, sc(at(p[0], 0.034, p[1]), 0.42, 1, 0.42), hex("#6a3cff"), 1, 0.35 + 0.2 * f, 2);
+                eng.draw(S.ring, ry(sc(at(p[0], 0.045, p[1]), 0.3 + 0.12 * f, 1, 0.3 + 0.12 * f), now * 2), hex("#c79bff"), 1, 0.8, 2);
+            });
             [[-4.5, -4.9], [4.5, -4.9], [-4.5, 4.9], [4.5, 4.9]].forEach(([x, z], i) => {
                 const f = 1 + 0.15 * Math.sin(now * 9 + i * 2);
                 eng.draw(S.cone, sc(at(x, 1.0, z), 0.22 * f, 0.5 * f, 0.22 * f), hex("#ff9f43"), 1, 0.9, 2);
@@ -1376,7 +1401,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             event(e, q) { quiet = !!q; if (quiet) gen++; try { onEvent(e); } finally { quiet = false; } },
             tick: setTick,
             setSpeed(s) { speed = s; },
-            stats: () => ({ ...stats, units: Object.keys(units).length, alive: Object.values(units).filter(u => u.deadAt == null).length, fxNow: fxs.length, parts: parts.length, w: W, h: H }),
+            stats: () => ({ ...stats, tiles: TILES.map(t => t.k), tileDraws, sunk: Object.values(units).filter(u => u.sunk).length, units: Object.keys(units).length, alive: Object.values(units).filter(u => u.deadAt == null).length, fxNow: fxs.length, parts: parts.length, w: W, h: H }),
             project: (id) => { const u = units[id]; return u ? project(posOf(u, 0.5)) : null; },
             unit: (id) => { const u = units[id]; return u ? { x: u.x, z: u.z, hp: u.hp, dead: u.deadAt != null, body: u.model.body, weapon: u.model.weapon, squad: u.model.squad, shield: u.shieldUntil > tick, stunned: u.stunned } : null; },
             resize: fit,
@@ -2328,8 +2353,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return { canvas, attacks: () => n + 1, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); eng.free(); host.innerHTML = ""; } };
     }
 
-    // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's; warband.html needs 9: 👑 faces, 🎯 dummies and the modes, ⚔️ commanders' powers and 🐺 wolves, 🏠 the home's live hero, 🎨 skins)
-    const api = { BUILD: 9, SKIN_TINT, SKIN_KEYS: SKIN_KEYS3, skinLook, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, hero, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's; warband.html needs 10: 👑 faces, 🎯 dummies and the modes, ⚔️ commanders' powers and 🐺 wolves, 🏠 the home's live hero, 🎨 skins, 🕳️ 🌌 tiles)
+    const api = { BUILD: 10, SKIN_TINT, SKIN_KEYS: SKIN_KEYS3, skinLook, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, hero, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);

@@ -696,10 +696,10 @@ body.kih-glow .sticky-controls {
     margin: 4px auto 0;
 }
 
-/* grey, centered description text shown in an expandable row */
+/* a description shown in an expandable row (light grey — easy to read on the dark card; was gray, 2026-12-30), centered */
 .desc-text {
     font-size: 14px;
-    color: gray;
+    color: #b9bdd6;
     text-align: center;
 }
 
@@ -707,7 +707,7 @@ body.kih-glow .sticky-controls {
    parent row already controls alignment) */
 .desc-text-loose {
     font-size: 14px;
-    color: gray;
+    color: #b9bdd6;
 }
 
 /* the teal "stat label" column header color used throughout compare tables */

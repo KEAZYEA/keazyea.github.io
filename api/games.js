@@ -686,7 +686,7 @@ function wbCleanActions(list) {
   if (list.length > WB_MAX_ACTIONS) throw new HttpError(400, "Too many moves in one round.");
   const int = (v) => (Number.isInteger(v) && v >= 0 && v < 100 ? v : undefined);
   return list.map(a => {
-    if (!a || typeof a !== "object" || !["buy", "sell", "reroll", "xp", "lock", "move", "pick", "equip", "unequip"].includes(a.t)) throw new HttpError(400, "Unknown move.");
+    if (!a || typeof a !== "object" || !["buy", "sell", "reroll", "xp", "lock", "move", "pick", "equip", "unequip", "shift"].includes(a.t)) throw new HttpError(400, "Unknown move.");
     const out = { t: a.t };
     if (a.i !== undefined) out.i = int(a.i);
     if (a.n !== undefined) out.n = int(a.n); // (🎒 which piece of equipment in your bag)
@@ -797,8 +797,8 @@ async function wbStart(db, uid, body, now) {
   // trophies (a practice match: as yours)
   const meta = r.meta, pick = typeof body.cmd === "string" && meta.cmds[body.cmd] ? body.cmd : meta.pick, cmd = W.myCmdFor(meta, pick); // (🎨 in the skin it wears)
   const runId = crypto.randomBytes(12).toString("hex");
-  // 🎲 the mode: 🏆 one of those your best this season has (2 more every W.MODE_STEP); ⚔️ practice: the one you picked (body.mode), or any
-  const modeOpts = ranked ? { modes: W.modesFor(Math.max(Number(r.rank.rp) || 0, Number(r.rank.top) || 0)) } : (typeof body.mode === "string" && W.MODES[body.mode] ? { mode: body.mode } : {});
+  // 🎲 the mode: 🏆 one of those your best this season has (2 more every W.MODE_STEP — 🎲 the season's own draw); ⚔️ practice: the one you picked (body.mode), or any
+  const modeOpts = ranked ? { modes: W.modesFor(Math.max(Number(r.rank.rp) || 0, Number(r.rank.top) || 0), W.seasonOf(dayKeyFor(now))) } : (typeof body.mode === "string" && W.MODES[body.mode] ? { mode: body.mode } : {});
   const st = W.newMatch(wbCatalog(), crypto.randomBytes(8).toString("hex"), { ...modeOpts, name, skill: ranked ? W.rankSkill(r.rank.rp) : WB_SKILL, roundKey: wbRoundKey(runId), season: W.seasonOf(dayKeyFor(now)), cmd, botLv: ranked ? W.botCmdLevel(r.rank.rp) : cmd.lv });
   const batch = db.batch();
   batch.set(db.collection("warbandRuns").doc(runId), { uid, state: JSON.stringify(st), round: st.round, over: false, ranked, createdAt: now, updatedAt: now });
