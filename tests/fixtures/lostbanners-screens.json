@@ -1,0 +1,5325 @@
+{
+ "_about": "Numbers read off the game's own screens (the user's screenshots, 2026-12-09; Melianna and Horror Spawn 2026-12-10; Georg 2026-12-11; Gard, and Melianna's Ashen Dawn again, whole, 2026-12-12): each troop's STATS card at levels 1-10 (units, health, damage, defence, speed, attack speed, range and AoE as the card rounds them, dodge %; null = the card shows -), each hero's STATS window and its ability/talent windows (null = the row was cut off in the screenshot, or the window shows - at every level). tests/lostbanners-data.test.js checks the page's numbers against these.",
+ "troops": {
+  "troopAcolytes": {
+   "name": "Acolytes",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    550,
+    1956,
+    3362,
+    4767,
+    6642,
+    8048,
+    9453,
+    11328,
+    12734,
+    14608
+   ],
+   "dmg": [
+    237,
+    395,
+    553,
+    710,
+    921,
+    1079,
+    1236,
+    1447,
+    1605,
+    1815
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1.2,
+   "range": 999,
+   "aoe": null,
+   "faction": "Mage"
+  },
+  "troopArchers": {
+   "name": "Archers",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    660,
+    2165,
+    3670,
+    5174,
+    7181,
+    8686,
+    10190,
+    12197,
+    13702,
+    15708
+   ],
+   "dmg": [
+    215,
+    364,
+    513,
+    662,
+    861,
+    1010,
+    1159,
+    1357,
+    1506,
+    1705
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1.2,
+   "range": 999,
+   "aoe": null,
+   "faction": "Human"
+  },
+  "troopAssassins": {
+   "name": "Assassins",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    770,
+    2618,
+    4466,
+    6314,
+    8778,
+    10626,
+    12474,
+    14938,
+    16786,
+    19250
+   ],
+   "dmg": [
+    121,
+    233,
+    344,
+    456,
+    605,
+    717,
+    828,
+    977,
+    1089,
+    1238
+   ],
+   "def": [
+    11,
+    16,
+    21,
+    26,
+    33,
+    38,
+    43,
+    49,
+    54,
+    61
+   ],
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 1.3,
+   "aoe": null,
+   "faction": "Human"
+  },
+  "troopBerserkers": {
+   "name": "Berserkers",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    1980,
+    6494,
+    11009,
+    15523,
+    21542,
+    26057,
+    30571,
+    36590,
+    41105,
+    47124
+   ],
+   "dmg": [
+    165,
+    305,
+    444,
+    584,
+    770,
+    910,
+    1050,
+    1236,
+    1376,
+    1562
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "speed": 5.5,
+   "atk": 1.2,
+   "range": 1.2,
+   "aoe": null,
+   "roles": [
+    "Tank",
+    "Skirmisher"
+   ],
+   "faction": "Human"
+  },
+  "troopButcher": {
+   "name": "Butcher",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    2200,
+    8910,
+    15620,
+    22330,
+    31277,
+    37987,
+    44697,
+    53643,
+    60353,
+    69300
+   ],
+   "dmg": [
+    220,
+    288,
+    356,
+    425,
+    516,
+    584,
+    652,
+    743,
+    811,
+    902
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 2.3,
+   "aoe": 3,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Human"
+  },
+  "troopCatapult": {
+   "name": "Catapult",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    1100,
+    1980,
+    2860,
+    3740,
+    4913,
+    5793,
+    6673,
+    7847,
+    8727,
+    9900
+   ],
+   "dmg": [
+    173,
+    315,
+    458,
+    600,
+    790,
+    932,
+    1075,
+    1265,
+    1407,
+    1597
+   ],
+   "def": [
+    16,
+    21,
+    26,
+    31,
+    38,
+    43,
+    48,
+    54,
+    59,
+    66
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1,
+   "range": 999,
+   "aoe": 4,
+   "faction": "Human"
+  },
+  "troopCrownblade": {
+   "name": "Crownblade",
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    3080,
+    4070,
+    5720,
+    9240,
+    13508,
+    20350,
+    25080,
+    31240,
+    54725,
+    63080
+   ],
+   "dmg": [
+    297,
+    429,
+    594,
+    726,
+    814,
+    946,
+    1034,
+    1122,
+    2101,
+    2574
+   ],
+   "def": [
+    22,
+    28,
+    33,
+    39,
+    44,
+    50,
+    55,
+    61,
+    66,
+    72
+   ],
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "speed": 4.5,
+   "atk": 1.2,
+   "range": 1.2,
+   "aoe": null,
+   "faction": "Human"
+  },
+  "troopDarkCatapult": {
+   "name": "Dark Catapult",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    1100,
+    1980,
+    2860,
+    3740,
+    4913,
+    5793,
+    6673,
+    7847,
+    8727,
+    9900
+   ],
+   "dmg": [
+    279,
+    443,
+    607,
+    770,
+    989,
+    1152,
+    1316,
+    1534,
+    1698,
+    1916
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1,
+   "range": 999,
+   "aoe": 4,
+   "roles": [
+    "Ranged"
+   ],
+   "faction": "Undead"
+  },
+  "troopDarkGuard": {
+   "name": "Dark Guard",
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    2860,
+    8342,
+    13825,
+    19307,
+    26617,
+    32099,
+    37582,
+    44892,
+    50374,
+    57684
+   ],
+   "dmg": [
+    220,
+    348,
+    475,
+    603,
+    773,
+    901,
+    1028,
+    1198,
+    1326,
+    1496
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1.6,
+   "range": 1.7,
+   "aoe": 3,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Undead"
+  },
+  "troopElvenArchers": {
+   "name": "Elven Archers",
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    1980,
+    6494,
+    11009,
+    15523,
+    21542,
+    26057,
+    30571,
+    36590,
+    41105,
+    47124
+   ],
+   "dmg": [
+    116,
+    185,
+    255,
+    324,
+    416,
+    486,
+    555,
+    647,
+    717,
+    809
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1.2,
+   "range": 999,
+   "aoe": null,
+   "roles": [
+    "Ranged"
+   ],
+   "faction": "Mage"
+  },
+  "troopExplosiveElemental": {
+   "name": "Explosive Elemental",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110,
+    110
+   ],
+   "dmg": [
+    605,
+    792,
+    979,
+    1166,
+    1415,
+    1602,
+    1789,
+    2039,
+    2226,
+    2475
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 6,
+   "atk": 1,
+   "range": 1.4,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Mage"
+  },
+  "troopFuries": {
+   "name": "Furies",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    1210,
+    3460,
+    5709,
+    7958,
+    10958,
+    13207,
+    15457,
+    18456,
+    20706,
+    23705
+   ],
+   "dmg": [
+    132,
+    239,
+    345,
+    452,
+    594,
+    701,
+    808,
+    950,
+    1057,
+    1199
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 1.2,
+   "aoe": null,
+   "roles": [
+    "Skirmisher"
+   ],
+   "faction": "Mage"
+  },
+  "troopGhoul": {
+   "name": "Ghoul",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    935,
+    2822,
+    4708,
+    6595,
+    9110,
+    10996,
+    12883,
+    15398,
+    17285,
+    19800
+   ],
+   "dmg": [
+    110,
+    206,
+    302,
+    399,
+    527,
+    623,
+    719,
+    848,
+    944,
+    1072
+   ],
+   "def": [
+    11,
+    16,
+    21,
+    26,
+    33,
+    38,
+    43,
+    49,
+    54,
+    61
+   ],
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 0.9,
+   "aoe": null,
+   "roles": [
+    "Skirmisher"
+   ],
+   "faction": "Undead"
+  },
+  "troopGraniteElemental": {
+   "name": "Granite Elemental",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    4400,
+    14025,
+    23650,
+    33275,
+    46108,
+    55733,
+    65358,
+    78192,
+    87817,
+    100650
+   ],
+   "dmg": [
+    297,
+    447,
+    596,
+    746,
+    945,
+    1095,
+    1244,
+    1444,
+    1594,
+    1793
+   ],
+   "def": [
+    33,
+    37,
+    41,
+    45,
+    50,
+    54,
+    58,
+    63,
+    67,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 3,
+   "atk": 1,
+   "range": 1.2,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Mage"
+  },
+  "troopGrenadiers": {
+   "name": "Grenadiers",
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    550,
+    1927,
+    3304,
+    4682,
+    6518,
+    7895,
+    9272,
+    11109,
+    12486,
+    14322
+   ],
+   "dmg": [
+    133,
+    195,
+    257,
+    318,
+    401,
+    462,
+    524,
+    606,
+    668,
+    750
+   ],
+   "def": [
+    11,
+    16,
+    21,
+    26,
+    33,
+    38,
+    43,
+    49,
+    54,
+    61
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1.4,
+   "range": 999,
+   "aoe": 3,
+   "roles": [
+    "Ranged"
+   ],
+   "faction": "Human"
+  },
+  "troopGridni": {
+   "name": "Gridni",
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    4400,
+    14460,
+    24520,
+    34580,
+    47993,
+    58053,
+    68113,
+    81527,
+    91587,
+    105000
+   ],
+   "dmg": [
+    330,
+    587,
+    844,
+    1101,
+    1444,
+    1701,
+    1958,
+    2300,
+    2557,
+    2900
+   ],
+   "def": [
+    44,
+    51,
+    57,
+    64,
+    73,
+    79,
+    86,
+    95,
+    101,
+    110
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 3,
+   "atk": 1,
+   "range": 2.2,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Human",
+   "abilityLines": {
+    "Damage from arrows and missiles": [
+     "-6%",
+     "-12%",
+     "-18%",
+     "-24%",
+     "-30%",
+     "-36%",
+     "-42%",
+     "-48%",
+     "-54%",
+     "-60%"
+    ]
+   }
+  },
+  "troopHarpies": {
+   "name": "Harpies",
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    1980,
+    6494,
+    11009,
+    15523,
+    21542,
+    26057,
+    30571,
+    36590,
+    41105,
+    47124
+   ],
+   "dmg": [
+    677,
+    1187,
+    1697,
+    2206,
+    2886,
+    3396,
+    3906,
+    4585,
+    5095,
+    5775
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1.2,
+   "range": 999,
+   "aoe": null,
+   "roles": [
+    "Ranged"
+   ],
+   "faction": "Undead"
+  },
+  "troopHealers": {
+   "name": "Healers",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    1320,
+    3795,
+    6270,
+    8745,
+    12045,
+    14520,
+    16995,
+    20295,
+    22770,
+    26070
+   ],
+   "dmg": [
+    220,
+    377,
+    535,
+    692,
+    902,
+    1059,
+    1216,
+    1426,
+    1583,
+    1793
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 3,
+   "atk": 1,
+   "range": 999,
+   "aoe": null,
+   "roles": [
+    "Support"
+   ],
+   "faction": "Human",
+   "abilityLines": {
+    "Every 4 attacks: health to everyone within 6 m": [
+     "+50",
+     "+100",
+     "+150",
+     "+200",
+     "+250",
+     "+300",
+     "+350",
+     "+400",
+     "+450",
+     "+500"
+    ]
+   }
+  },
+  "troopHorrorSpawn": {
+   "name": "Horror Spawn",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    4400,
+    14025,
+    23650,
+    33275,
+    46108,
+    55733,
+    65358,
+    78192,
+    87817,
+    100650
+   ],
+   "dmg": [
+    297,
+    447,
+    596,
+    746,
+    945,
+    1095,
+    1244,
+    1444,
+    1594,
+    1793
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    0.5,
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    3.5,
+    4,
+    4.5,
+    5
+   ],
+   "speed": 5,
+   "atk": 1,
+   "range": 1.7,
+   "aoe": null,
+   "roles": [
+    "Support"
+   ],
+   "faction": "Undead"
+  },
+  "troopKingsInfantry": {
+   "name": "King's Infantry",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    1100,
+    2838,
+    4576,
+    6314,
+    8631,
+    10369,
+    12107,
+    14425,
+    16163,
+    18480
+   ],
+   "dmg": [
+    99,
+    181,
+    263,
+    345,
+    454,
+    536,
+    618,
+    728,
+    810,
+    919
+   ],
+   "def": [
+    39,
+    45,
+    50,
+    56,
+    63,
+    68,
+    74,
+    81,
+    87,
+    94
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 2,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Human"
+  },
+  "troopKnight": {
+   "name": "Knight",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    3300,
+    11358,
+    19415,
+    27473,
+    38216,
+    46273,
+    54331,
+    65074,
+    73132,
+    83875
+   ],
+   "dmg": [
+    242,
+    363,
+    484,
+    605,
+    766,
+    887,
+    1008,
+    1170,
+    1291,
+    1452
+   ],
+   "def": [
+    50,
+    55,
+    60,
+    65,
+    71,
+    76,
+    81,
+    88,
+    92,
+    99
+   ],
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 1.8,
+   "aoe": null,
+   "roles": [
+    "Skirmisher"
+   ],
+   "faction": "Human"
+  },
+  "troopLesserElemental": {
+   "name": "Lesser Elemental",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    1078,
+    2900,
+    4721,
+    6543,
+    8972,
+    10793,
+    12615,
+    15044,
+    16865,
+    19294
+   ],
+   "dmg": [
+    116,
+    192,
+    269,
+    345,
+    447,
+    523,
+    600,
+    702,
+    778,
+    880
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 1.4,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Mage"
+  },
+  "troopLesserLich": {
+   "name": "Lesser Lich",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    1100,
+    3069,
+    5038,
+    7007,
+    9632,
+    11601,
+    13570,
+    16196,
+    18165,
+    20790
+   ],
+   "dmg": [
+    242,
+    472,
+    702,
+    932,
+    1238,
+    1468,
+    1698,
+    2005,
+    2234,
+    2541
+   ],
+   "def": [
+    11,
+    16,
+    21,
+    26,
+    33,
+    38,
+    43,
+    49,
+    54,
+    61
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1,
+   "range": 999,
+   "aoe": 3,
+   "roles": [
+    "Ranged"
+   ],
+   "faction": "Undead"
+  },
+  "troopMageBallista": {
+   "name": "Ballista",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    1100,
+    1980,
+    2860,
+    3740,
+    4913,
+    5793,
+    6673,
+    7847,
+    8727,
+    9900
+   ],
+   "dmg": [
+    173,
+    315,
+    458,
+    600,
+    790,
+    932,
+    1075,
+    1265,
+    1407,
+    1597
+   ],
+   "def": [
+    16,
+    21,
+    26,
+    31,
+    38,
+    43,
+    48,
+    54,
+    59,
+    66
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1,
+   "range": 999,
+   "aoe": null,
+   "roles": [
+    "Support"
+   ],
+   "faction": "Mage",
+   "abilityLines": {
+    "Defense ignored": [
+     "100%",
+     "100%",
+     "100%",
+     "100%",
+     "100%",
+     "100%",
+     "100%",
+     "100%",
+     "100%",
+     "100%"
+    ]
+   }
+  },
+  "troopMagmaSpawn": {
+   "name": "Magma Spawn",
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    3630,
+    10345,
+    17060,
+    23775,
+    32728,
+    39443,
+    46158,
+    55112,
+    61827,
+    70780
+   ],
+   "dmg": [
+    297,
+    525,
+    752,
+    980,
+    1284,
+    1511,
+    1739,
+    2043,
+    2270,
+    2574
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1.1,
+   "range": 1.4,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Mage"
+  },
+  "troopMilitia": {
+   "name": "Militia",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    880,
+    2501,
+    4123,
+    5744,
+    7906,
+    9527,
+    11149,
+    13311,
+    14932,
+    17094
+   ],
+   "dmg": [
+    110,
+    196,
+    282,
+    367,
+    482,
+    568,
+    653,
+    768,
+    854,
+    968
+   ],
+   "def": [
+    33,
+    38,
+    43,
+    48,
+    54,
+    59,
+    64,
+    71,
+    75,
+    82
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 1.7,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Human"
+  },
+  "troopNecromancer": {
+   "name": "Necromancer",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    1100,
+    3010,
+    4920,
+    6831,
+    9378,
+    11288,
+    13198,
+    15745,
+    17655,
+    20202
+   ],
+   "dmg": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 2,
+   "range": 999,
+   "aoe": null,
+   "roles": [
+    "Support"
+   ],
+   "faction": "Undead",
+   "abilityLines": {
+    "Skeletons per summon": [
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     3,
+     3,
+     3,
+     4
+    ]
+   }
+  },
+  "troopPaladin": {
+   "name": "Paladin",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    1320,
+    3752,
+    6184,
+    8616,
+    11859,
+    14291,
+    16723,
+    19966,
+    22398,
+    25641
+   ],
+   "dmg": [
+    110,
+    191,
+    273,
+    354,
+    463,
+    544,
+    626,
+    734,
+    815,
+    924
+   ],
+   "def": [
+    28,
+    32,
+    37,
+    41,
+    47,
+    51,
+    56,
+    62,
+    66,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 1,
+   "aoe": null,
+   "roles": [
+    "Support"
+   ],
+   "faction": "Human"
+  },
+  "troopPyrotechnician": {
+   "name": "Pyrotechnician",
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "hp": [
+    550,
+    1927,
+    3304,
+    4682,
+    6518,
+    7895,
+    9272,
+    11109,
+    12486,
+    14322
+   ],
+   "dmg": [
+    146,
+    214,
+    282,
+    350,
+    441,
+    508,
+    576,
+    667,
+    735,
+    825
+   ],
+   "def": [
+    11,
+    16,
+    21,
+    26,
+    33,
+    38,
+    43,
+    49,
+    54,
+    61
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 1.5,
+   "atk": 1.4,
+   "range": 999,
+   "aoe": 4,
+   "roles": [
+    "Ranged"
+   ],
+   "faction": "Human"
+  },
+  "troopShaman": {
+   "name": "Shaman",
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hp": [
+    2200,
+    9130,
+    16060,
+    22990,
+    32230,
+    39160,
+    46090,
+    55330,
+    62260,
+    71500
+   ],
+   "dmg": [
+    132,
+    171,
+    209,
+    248,
+    299,
+    337,
+    376,
+    427,
+    466,
+    517
+   ],
+   "def": [
+    11,
+    20,
+    28,
+    37,
+    48,
+    57,
+    65,
+    77,
+    86,
+    97
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 999,
+   "aoe": null,
+   "roles": [
+    "Ranged"
+   ],
+   "faction": "Mage"
+  },
+  "troopSkeletonWarriors": {
+   "name": "Skeleton Warrior",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    990,
+    2710,
+    4431,
+    6151,
+    8445,
+    10165,
+    11886,
+    14180,
+    15900,
+    18194
+   ],
+   "dmg": [
+    110,
+    191,
+    273,
+    354,
+    463,
+    544,
+    626,
+    734,
+    815,
+    924
+   ],
+   "def": [
+    33,
+    38,
+    43,
+    48,
+    54,
+    59,
+    64,
+    71,
+    75,
+    82
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 4.5,
+   "atk": 1,
+   "range": 1.4,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Undead",
+   "abilityLines": {
+    "Damage from arrows and missiles": [
+     "-2%",
+     "-4%",
+     "-6%",
+     "-8%",
+     "-10%",
+     "-12%",
+     "-14%",
+     "-16%",
+     "-18%",
+     "-20%"
+    ]
+   }
+  },
+  "troopTruthSeekers": {
+   "name": "Truth Seekers",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    1320,
+    3752,
+    6184,
+    8616,
+    11859,
+    14291,
+    16723,
+    19966,
+    22398,
+    25641
+   ],
+   "dmg": [
+    110,
+    191,
+    273,
+    354,
+    463,
+    544,
+    626,
+    734,
+    815,
+    924
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "speed": 5,
+   "atk": 1.2,
+   "range": 1.2,
+   "aoe": null,
+   "roles": [
+    "Tank"
+   ],
+   "faction": "Human"
+  },
+  "troopWindElementals": {
+   "name": "Wind Elementals",
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "hp": [
+    1100,
+    3311,
+    5522,
+    7733,
+    10681,
+    12892,
+    15103,
+    18051,
+    20262,
+    23210
+   ],
+   "dmg": [
+    121,
+    218,
+    315,
+    411,
+    540,
+    637,
+    734,
+    863,
+    960,
+    1089
+   ],
+   "def": [
+    22,
+    27,
+    32,
+    37,
+    44,
+    49,
+    54,
+    60,
+    65,
+    72
+   ],
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "speed": 5,
+   "atk": 1.2,
+   "range": 1.1,
+   "aoe": null,
+   "roles": [
+    "Skirmisher"
+   ],
+   "faction": "Mage"
+  }
+ },
+ "heroes": {
+  "heroDwarfArtillery": {
+   "name": "Brokk and Dorn",
+   "hp": [
+    47025,
+    48992,
+    50958,
+    52925,
+    55547,
+    57513,
+    59480,
+    62102,
+    64068,
+    66690
+   ],
+   "dmg": [
+    741,
+    775,
+    809,
+    844,
+    889,
+    923,
+    958,
+    1003,
+    1037,
+    1083
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Big Caliber",
+     "short": "A heavy rocket flies into the thickest enemy crowd and bursts in a fireball.",
+     "stats": {
+      "Cooldown, sec": [
+       22,
+       21.56,
+       21.11,
+       20.67,
+       20.22,
+       19.78,
+       19.33,
+       18.89,
+       18.44,
+       18
+      ],
+      "AOE radius, m": [
+       4,
+       4.22,
+       4.44,
+       4.67,
+       4.89,
+       5.11,
+       5.33,
+       5.56,
+       5.78,
+       6
+      ],
+      "Blast damage": [
+       2400,
+       2666.67,
+       2933.33,
+       3200,
+       3466.67,
+       3733.33,
+       4000,
+       4266.67,
+       4533.33,
+       4800
+      ],
+      "Rocket radius, m": [
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ]
+     }
+    },
+    {
+     "name": "Wide Spread",
+     "short": "Blasts of catapults, liches, grenadiers, pyrotechnicians, wyverns and the Thunderers themselves grow wider while the crew lives.",
+     "stats": {
+      "Area radius, +m": [
+       0.1,
+       0.2,
+       0.3,
+       0.4,
+       0.5,
+       0.6,
+       0.7,
+       0.8,
+       0.9,
+       1
+      ]
+     }
+    },
+    {
+     "name": "Siege Masters",
+     "short": "While the crew lives, catapults, liches, shamans, pyrotechnicians, grenadiers and wyverns hit harder.",
+     "stats": {
+      "Damage, +%": [
+       1,
+       3.67,
+       6.33,
+       9,
+       11.67,
+       14.33,
+       17,
+       19.67,
+       22.33,
+       25
+      ]
+     }
+    }
+   ]
+  },
+  "heroTaren": {
+   "name": "Cleric Taren",
+   "hp": [
+    40375,
+    42513,
+    44650,
+    46788,
+    49638,
+    51775,
+    53913,
+    56763,
+    58900,
+    61750
+   ],
+   "dmg": [
+    627,
+    665,
+    703,
+    741,
+    792,
+    830,
+    868,
+    918,
+    956,
+    1007
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Radiant Covenant",
+     "short": "Sacred light heals allies and empowers their attacks.",
+     "stats": {
+      "Cooldown, sec": [
+       15,
+       15,
+       14,
+       14,
+       13,
+       13,
+       13,
+       12,
+       12,
+       12
+      ],
+      "AOE radius, m": [
+       5,
+       5,
+       5,
+       6,
+       6,
+       6,
+       7,
+       7,
+       7,
+       8
+      ],
+      "Healing per cast": [
+       100,
+       200,
+       300,
+       400,
+       500,
+       600,
+       700,
+       800,
+       900,
+       1000
+      ],
+      "Attack, +": [
+       40,
+       55,
+       70,
+       85,
+       100,
+       115,
+       130,
+       145,
+       160,
+       175
+      ],
+      "Buff duration, sec": [
+       8,
+       8,
+       9,
+       9,
+       10,
+       10,
+       11,
+       11,
+       12,
+       12
+      ]
+     }
+    },
+    {
+     "name": "Sacred Renewal",
+     "short": "Blessed allies recover health each second.",
+     "stats": {
+      "Healing per second, % HP": [
+       0.75,
+       1,
+       1.25,
+       1.5,
+       1.75,
+       2,
+       2.25,
+       2.5,
+       2.75,
+       3
+      ]
+     }
+    }
+   ]
+  },
+  "heroCadrus": {
+   "name": "Count Cadrus",
+   "hp": [
+    38000,
+    40138,
+    42275,
+    44413,
+    47263,
+    49400,
+    51538,
+    54388,
+    56525,
+    59375
+   ],
+   "dmg": [
+    627,
+    665,
+    703,
+    741,
+    792,
+    830,
+    868,
+    918,
+    956,
+    1007
+   ],
+   "def": [
+    162,
+    227,
+    291,
+    356,
+    442,
+    507,
+    571,
+    657,
+    722,
+    808
+   ],
+   "windows": [
+    {
+     "name": "Gilded Mark",
+     "short": "Marked enemies are worth more: their deaths yield extra gold.",
+     "stats": {
+      "Cooldown, sec": [
+       8,
+       7,
+       7,
+       7,
+       6,
+       6,
+       6,
+       5,
+       5,
+       5
+      ],
+      "AOE radius, m": [
+       12,
+       12,
+       13,
+       13,
+       13,
+       14,
+       14,
+       14,
+       15,
+       15
+      ],
+      "Kill gold, +%": [
+       10,
+       15,
+       15,
+       20,
+       25,
+       30,
+       35,
+       40,
+       45,
+       50
+      ]
+     }
+    },
+    {
+     "name": "Gilded Distraction",
+     "short": "Gold fever reduces allied troop evasion, never below zero.",
+     "stats": {
+      "Evasion lost, pp": [
+       10,
+       9.44,
+       8.89,
+       8.33,
+       7.78,
+       7.22,
+       6.67,
+       6.11,
+       5.56,
+       5
+      ]
+     }
+    }
+   ]
+  },
+  "heroDreadKnight": {
+   "name": "Dark Knight",
+   "hp": [
+    43700,
+    48640,
+    53580,
+    58520,
+    65107,
+    70047,
+    74987,
+    81573,
+    86513,
+    93100
+   ],
+   "dmg": [
+    798,
+    846,
+    893,
+    941,
+    1004,
+    1051,
+    1099,
+    1162,
+    1210,
+    1273
+   ],
+   "def": [
+    162,
+    227,
+    291,
+    356,
+    442,
+    507,
+    571,
+    657,
+    722,
+    808
+   ],
+   "windows": [
+    {
+     "name": "Dread Reckoning",
+     "short": "A dark strike crushes enemies and stuns them for 1 second.",
+     "stats": {
+      "Cooldown, sec": [
+       16,
+       16,
+       16,
+       16,
+       15,
+       15,
+       15,
+       14,
+       14,
+       14
+      ],
+      "AOE radius, m": [
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5
+      ],
+      "Damage per hit": [
+       380,
+       405,
+       430,
+       455,
+       475,
+       505,
+       530,
+       555,
+       580,
+       605
+      ]
+     }
+    },
+    {
+     "name": "Dread Pursuit",
+     "short": "After the stun, enemy troops flee in fear.",
+     "stats": {
+      "Fear, sec": [
+       1,
+       1.11,
+       1.22,
+       1.33,
+       1.44,
+       1.56,
+       1.67,
+       1.78,
+       1.89,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  "heroDuneLord": {
+   "name": "Dune Lord",
+   "hp": [
+    47025,
+    49590,
+    52155,
+    54720,
+    58140,
+    60705,
+    63270,
+    66690,
+    69255,
+    72675
+   ],
+   "dmg": [
+    1026,
+    1052,
+    1077,
+    1103,
+    1137,
+    1163,
+    1188,
+    1223,
+    1248,
+    1283
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Dune Slumber",
+     "short": "The sands put enemy troops to sleep. Heroes and bosses are immune. Any damage taken ends the sleep.",
+     "stats": {
+      "Cooldown, sec": [
+       16,
+       16,
+       16,
+       16,
+       15,
+       15,
+       15,
+       14,
+       14,
+       14
+      ],
+      "AOE radius, m": [
+       4,
+       4,
+       5,
+       5,
+       6,
+       6,
+       7,
+       7,
+       8,
+       8
+      ],
+      "Sleep, sec": [
+       4,
+       4,
+       4,
+       5,
+       5,
+       5,
+       6,
+       6,
+       6,
+       7
+      ],
+      "Zones": [
+       2,
+       2,
+       2,
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       5
+      ],
+      "Target limit": [
+       30,
+       35,
+       40,
+       45,
+       50,
+       55,
+       60,
+       65,
+       70,
+       75
+      ]
+     }
+    },
+    {
+     "name": "Shifting Aegis",
+     "short": "Sand grants allied troops a chance to avoid area damage.",
+     "stats": {
+      "AOE evasion chance, %": [
+       3,
+       4.33,
+       5.67,
+       7,
+       8.33,
+       9.67,
+       11,
+       12.33,
+       13.67,
+       15
+      ]
+     }
+    },
+    {
+     "name": "Scouring Mirage",
+     "short": "Mirages make enemy ranged troops miss.",
+     "stats": {
+      "Enemy miss chance, %": [
+       2,
+       4,
+       6,
+       8,
+       10,
+       12,
+       14,
+       16,
+       18,
+       20
+      ]
+     }
+    }
+   ]
+  },
+  "heroWindSage": {
+   "name": "Elvar, Voice of the Sky",
+   "hp": [
+    49500,
+    51500,
+    53500,
+    55500,
+    57500,
+    59500,
+    61500,
+    63500,
+    65500,
+    67500
+   ],
+   "dmg": [
+    1300,
+    1356,
+    1411,
+    1467,
+    1522,
+    1578,
+    1633,
+    1689,
+    1744,
+    1800
+   ],
+   "def": [
+    200,
+    200,
+    400,
+    400,
+    600,
+    600,
+    800,
+    800,
+    950,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Tornado",
+     "short": "Pulls enemy troops in, briefly prevents their actions, then scatters them. Damage is applied once on landing.",
+     "stats": {
+      "Cooldown, sec": [
+       20,
+       19.56,
+       19.11,
+       18.67,
+       18.22,
+       17.78,
+       17.33,
+       16.89,
+       16.44,
+       16
+      ],
+      "AOE radius, m": [
+       4,
+       4.22,
+       4.44,
+       4.67,
+       4.89,
+       5.11,
+       5.33,
+       5.56,
+       5.78,
+       6
+      ],
+      "Landing damage": [
+       1700,
+       1850,
+       2000,
+       2150,
+       2300,
+       2450,
+       2600,
+       2750,
+       2900,
+       3050
+      ],
+      "Duration, sec": [
+       2,
+       2.11,
+       2.22,
+       2.33,
+       2.44,
+       2.56,
+       2.67,
+       2.78,
+       2.89,
+       3
+      ],
+      "Target limit": [
+       10,
+       16,
+       21,
+       27,
+       32,
+       38,
+       43,
+       49,
+       54,
+       60
+      ]
+     }
+    },
+    {
+     "name": "Against the Wind",
+     "short": "While the hero lives, all enemies move more slowly. Attack speed is unchanged.",
+     "stats": {
+      "Movement slow, %": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    },
+    {
+     "name": "Wind Tamer",
+     "short": "While the hero lives, allied agile units gain additional evasion.",
+     "stats": {
+      "Evasion, +pp": [
+       2.5,
+       5,
+       7.5,
+       10,
+       12.5,
+       15,
+       17.5,
+       20,
+       22.5,
+       25
+      ]
+     }
+    }
+   ]
+  },
+  "heroElvenCaptain": {
+   "name": "Elven Captain",
+   "hp": [
+    34200,
+    36338,
+    38475,
+    40613,
+    43463,
+    45600,
+    47738,
+    50588,
+    52725,
+    55575
+   ],
+   "dmg": [
+    1045,
+    1087,
+    1129,
+    1170,
+    1226,
+    1268,
+    1310,
+    1365,
+    1407,
+    1463
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Arrowstorm",
+     "short": "A swift volley pierces up to five enemies per arrow. Repeated hits are possible.",
+     "stats": {
+      "Cooldown, sec": [
+       20,
+       19.11,
+       18.22,
+       17.33,
+       16.44,
+       15.56,
+       14.67,
+       13.78,
+       12.89,
+       12
+      ],
+      "AOE radius, m": [
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "Damage per arrow": [
+       1045,
+       1086.8,
+       1128.6,
+       1170.4,
+       1226.13,
+       1267.93,
+       1309.73,
+       1365.47,
+       1407.27,
+       1463
+      ],
+      "Arrows": [
+       2,
+       3,
+       3,
+       4,
+       5,
+       5,
+       6,
+       7,
+       7,
+       8
+      ]
+     }
+    }
+   ]
+  },
+  "heroEndorian": {
+   "name": "Endorian the Ent",
+   "hp": [
+    44650,
+    46788,
+    48925,
+    51063,
+    53913,
+    56050,
+    58188,
+    61038,
+    63175,
+    66025
+   ],
+   "dmg": [
+    1235,
+    1277,
+    1319,
+    1360,
+    1416,
+    1458,
+    1500,
+    1555,
+    1597,
+    1653
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Rootspike Uprising",
+     "short": "Deadly roots erupt from the ground, pushing enemies back 2 m.",
+     "stats": {
+      "Cooldown, sec": [
+       16,
+       16,
+       16,
+       16,
+       15,
+       15,
+       15,
+       14,
+       14,
+       14
+      ],
+      "AOE radius, m": [
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2,
+       2
+      ],
+      "Spike damage": [
+       100,
+       144,
+       189,
+       233,
+       278,
+       322,
+       367,
+       411,
+       456,
+       500
+      ],
+      "Spikes": [
+       1,
+       1,
+       2,
+       2,
+       3,
+       3,
+       4,
+       4,
+       5,
+       5
+      ]
+     }
+    },
+    {
+     "name": "Heartwood Renewal",
+     "short": "The forest heals nearby allied mages.",
+     "stats": {
+      "Healing per second, % HP": [
+       1,
+       1.44,
+       1.89,
+       2.33,
+       2.78,
+       3.22,
+       3.67,
+       4.11,
+       4.56,
+       5
+      ],
+      "AOE radius, m": [
+       3,
+       3.56,
+       4.11,
+       4.67,
+       5.22,
+       5.78,
+       6.33,
+       6.89,
+       7.44,
+       8
+      ]
+     }
+    },
+    {
+     "name": "Thornmirror",
+     "short": "Allied mages reflect damage taken.",
+     "stats": {
+      "Reflected damage, %": [
+       3,
+       6,
+       9,
+       12,
+       15,
+       19,
+       23,
+       27,
+       31,
+       35
+      ]
+     }
+    }
+   ]
+  },
+  "heroRon": {
+   "name": "Furious Ron",
+   "hp": [
+    38000,
+    40138,
+    42275,
+    44413,
+    47263,
+    49400,
+    51538,
+    54388,
+    56525,
+    59375
+   ],
+   "dmg": [
+    627,
+    665,
+    703,
+    741,
+    792,
+    830,
+    868,
+    918,
+    956,
+    1007
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ]
+  },
+  "heroGuardCaptain": {
+   "name": "Guard Captain",
+   "hp": [
+    42750,
+    44888,
+    47025,
+    49163,
+    52013,
+    54150,
+    56288,
+    59138,
+    61275,
+    64125
+   ],
+   "dmg": [
+    1330,
+    1373,
+    1416,
+    1458,
+    1515,
+    1558,
+    1601,
+    1658,
+    1701,
+    1758
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Steel Tempest",
+     "short": "Leap into battle, then unleash a deadly steel whirlwind for 3 seconds.",
+     "stats": {
+      "Damage per second": [
+       195,
+       240,
+       300,
+       345,
+       390,
+       435,
+       495,
+       540,
+       585,
+       630
+      ],
+      "Cooldown, sec": [
+       15,
+       15,
+       15,
+       14,
+       14,
+       14,
+       14,
+       13,
+       13,
+       13
+      ],
+      "AOE radius, m": [
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "Landing damage": [
+       300,
+       433,
+       567,
+       700,
+       833,
+       967,
+       1100,
+       1233,
+       1367,
+       1500
+      ]
+     }
+    }
+   ]
+  },
+  "heroHighNecromancer": {
+   "name": "High Necromancer",
+   "hp": [
+    44650,
+    46788,
+    48925,
+    51063,
+    53913,
+    56050,
+    58188,
+    61038,
+    63175,
+    66025
+   ],
+   "dmg": [
+    1282,
+    1325,
+    1368,
+    1410,
+    1467,
+    1510,
+    1553,
+    1610,
+    1653,
+    1710
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Grave Muster",
+     "short": "Skeletons of the hero's level rise from the earth and join the battle.",
+     "stats": {
+      "Cooldown, sec": [
+       18,
+       17.33,
+       16.67,
+       16,
+       15.33,
+       14.67,
+       14,
+       13.33,
+       12.67,
+       12
+      ],
+      "Skeletons": [
+       3,
+       4,
+       6,
+       7,
+       8,
+       10,
+       11,
+       12,
+       14,
+       15
+      ]
+     }
+    }
+   ]
+  },
+  "heroApatch": {
+   "name": "Inquisitor Apache",
+   "hp": [
+    51300,
+    61370,
+    71440,
+    81510,
+    94937,
+    105007,
+    115077,
+    128503,
+    138573,
+    152000
+   ],
+   "dmg": [
+    1235,
+    1302,
+    1368,
+    1435,
+    1523,
+    1590,
+    1656,
+    1745,
+    1811,
+    1900
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Judgment Pyre",
+     "short": "Sacred flames scorch enemies and empower the Inquisitor.",
+     "stats": {
+      "Damage per second": [
+       165,
+       220,
+       275,
+       330,
+       385,
+       440,
+       550,
+       660,
+       770,
+       880
+      ],
+      "Cooldown, sec": [
+       16,
+       16,
+       16,
+       16,
+       15,
+       15,
+       15,
+       14,
+       14,
+       14
+      ],
+      "AOE radius, m": [
+       5,
+       5,
+       6,
+       6,
+       7,
+       7,
+       8,
+       8,
+       8,
+       9
+      ],
+      "Fire ticks": [
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       5,
+       5,
+       5,
+       5
+      ],
+      "Burning ground, sec": [
+       4,
+       4,
+       5,
+       5,
+       6,
+       6,
+       7,
+       7,
+       7,
+       8
+      ],
+      "Empowerment, sec": [
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       5,
+       5,
+       5,
+       6
+      ]
+     }
+    },
+    {
+     "name": "Heretic's Brand",
+     "short": "Burning enemies are vulnerable to allied troop basic attacks.",
+     "stats": {
+      "Damage taken, +%": [
+       5,
+       6.11,
+       7.22,
+       8.33,
+       9.44,
+       10.56,
+       11.67,
+       12.78,
+       13.89,
+       15
+      ]
+     }
+    },
+    {
+     "name": "Unyielding Order",
+     "short": "Allied tanks resist damage and debuffs.",
+     "stats": {
+      "Damage reduction, %": [
+       5,
+       7.5,
+       10,
+       12.5,
+       15,
+       17.5,
+       20,
+       22.5,
+       27.5,
+       30
+      ],
+      "Shorter debuffs, %": [
+       5,
+       10,
+       15,
+       20,
+       25,
+       30,
+       40,
+       50,
+       60,
+       80
+      ]
+     }
+    }
+   ]
+  },
+  "heroMinos": {
+   "name": "Minos the Demon",
+   "hp": [
+    51300,
+    57760,
+    64220,
+    70680,
+    79293,
+    85753,
+    92213,
+    100827,
+    107287,
+    115900
+   ],
+   "dmg": [
+    950,
+    993,
+    1036,
+    1078,
+    1135,
+    1178,
+    1221,
+    1278,
+    1321,
+    1378
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Terrorfall",
+     "short": "Minos strikes, spreading panic for 2 seconds. Normal immunities apply.",
+     "stats": {
+      "Cooldown, sec": [
+       20,
+       19.11,
+       18.22,
+       17.33,
+       16.44,
+       15.56,
+       14.67,
+       13.78,
+       12.89,
+       12
+      ],
+      "AOE radius, m": [
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "Damage per hit": [
+       350,
+       433.33,
+       516.67,
+       600,
+       683.33,
+       766.67,
+       850,
+       933.33,
+       1016.67,
+       1100
+      ]
+     }
+    },
+    {
+     "name": "March of Ruin",
+     "short": "Nearby allied troops move 20% faster.",
+     "stats": {
+      "AOE radius, m": [
+       5,
+       5.56,
+       6.11,
+       6.67,
+       7.22,
+       7.78,
+       8.33,
+       8.89,
+       9.44,
+       10
+      ]
+     }
+    }
+   ]
+  },
+  "heroOrion": {
+   "name": "Orion",
+   "hp": [
+    51300,
+    61370,
+    71440,
+    81510,
+    94937,
+    105007,
+    115077,
+    128503,
+    138573,
+    152000
+   ],
+   "dmg": [
+    1330,
+    1398,
+    1467,
+    1535,
+    1626,
+    1695,
+    1763,
+    1854,
+    1923,
+    2014
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Carrion Herald",
+     "short": "A plague rat infects enemies. Its death leaves a cloud for 2 sec; infected deaths shorten cooldown.",
+     "stats": {
+      "Damage per second": [
+       715,
+       770,
+       825,
+       880,
+       935,
+       990,
+       1100,
+       1210,
+       1320,
+       1760
+      ],
+      "Cooldown, sec": [
+       16,
+       16,
+       16,
+       16,
+       15,
+       15,
+       15,
+       14,
+       14,
+       12
+      ],
+      "AOE radius, m": [
+       2,
+       2,
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       7,
+       7
+      ],
+      "Poison ticks": [
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       5,
+       5,
+       5,
+       6
+      ],
+      "Cooldown reduction, sec": [
+       1,
+       1,
+       2,
+       2,
+       3,
+       3,
+       4,
+       4,
+       5,
+       5
+      ]
+     }
+    },
+    {
+     "name": "Black Plague",
+     "short": "Each debuff weakens enemy troops' basic attacks.",
+     "stats": {
+      "Damage reduction per debuff, %": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    },
+    {
+     "name": "Venomous Pursuit",
+     "short": "Plague slows infected enemies.",
+     "stats": {
+      "Slow, %": [
+       5,
+       6.11,
+       7.22,
+       8.33,
+       9.44,
+       10.56,
+       11.67,
+       12.78,
+       13.89,
+       15
+      ]
+     }
+    }
+   ]
+  },
+  "heroDarius": {
+   "name": "Paladin Darius",
+   "hp": [
+    45600,
+    49115,
+    52630,
+    56145,
+    60832,
+    64347,
+    67862,
+    72548,
+    76063,
+    80750
+   ],
+   "dmg": [
+    1758,
+    1843,
+    1929,
+    2014,
+    2128,
+    2213,
+    2299,
+    2413,
+    2498,
+    2612
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Aegis Benediction",
+     "short": "A blessing of light bolsters allied health and attack.",
+     "stats": {
+      "Cooldown, sec": [
+       15,
+       15,
+       14,
+       14,
+       13,
+       13,
+       13,
+       12,
+       12,
+       12
+      ],
+      "AOE radius, m": [
+       5,
+       5,
+       5,
+       6,
+       6,
+       6,
+       7,
+       7,
+       7,
+       8
+      ],
+      "Attack, +": [
+       40,
+       55,
+       70,
+       85,
+       100,
+       115,
+       130,
+       145,
+       160,
+       175
+      ],
+      "Health, +": [
+       400,
+       550,
+       700,
+       850,
+       1000,
+       1150,
+       1300,
+       1450,
+       1600,
+       1750
+      ],
+      "Duration, sec": [
+       5,
+       6,
+       6,
+       6,
+       6,
+       7,
+       7,
+       7,
+       8,
+       8
+      ]
+     }
+    },
+    {
+     "name": "Guardian's Oath",
+     "short": "A sacred oath protects all allies from damage.",
+     "stats": {
+      "Damage reduction, %": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    }
+   ]
+  },
+  "heroPlagueLord": {
+   "name": "Plague Lord",
+   "hp": [
+    53200,
+    60135,
+    67070,
+    74005,
+    83252,
+    90187,
+    97122,
+    106368,
+    113303,
+    122550
+   ],
+   "dmg": [
+    1007,
+    1032,
+    1056,
+    1081,
+    1114,
+    1139,
+    1163,
+    1196,
+    1221,
+    1254
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Morrow Spores",
+     "short": "A spore cloud poisons enemies and weakens their damage by 15%.",
+     "stats": {
+      "Damage per second": [
+       450,
+       500,
+       550,
+       650,
+       750,
+       850,
+       1000,
+       1150,
+       1350,
+       1550
+      ],
+      "Cooldown, sec": [
+       16,
+       16,
+       16,
+       16,
+       15,
+       15,
+       15,
+       14,
+       14,
+       14
+      ],
+      "AOE radius, m": [
+       3,
+       4.33,
+       5.67,
+       7,
+       8.33,
+       9.67,
+       11,
+       12.33,
+       13.67,
+       15
+      ],
+      "Poison ticks": [
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5,
+       5
+      ],
+      "Weakening, sec": [
+       10,
+       11.11,
+       12.22,
+       13.33,
+       14.44,
+       15.56,
+       16.67,
+       17.78,
+       18.89,
+       20
+      ]
+     }
+    },
+    {
+     "name": "Graveblight",
+     "short": "Blight empowers allied undead troops.",
+     "stats": {
+      "Undead damage, +%": [
+       2,
+       4,
+       6,
+       8,
+       10,
+       12,
+       15,
+       18,
+       21,
+       25
+      ]
+     }
+    },
+    {
+     "name": "Pestilent Tempo",
+     "short": "Plague slows enemy troop attacks.",
+     "stats": {
+      "Attack frequency reduction, %": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    }
+   ]
+  },
+  "heroRaiden": {
+   "name": "Raiden",
+   "hp": [
+    36575,
+    38713,
+    40850,
+    42988,
+    45838,
+    47975,
+    50113,
+    52963,
+    55100,
+    57950
+   ],
+   "dmg": [
+    1311,
+    1379,
+    1448,
+    1516,
+    1607,
+    1676,
+    1744,
+    1835,
+    1904,
+    1995
+   ],
+   "def": [
+    162,
+    227,
+    291,
+    356,
+    442,
+    507,
+    571,
+    657,
+    722,
+    808
+   ],
+   "windows": [
+    {
+     "name": "Storm Barrage",
+     "short": "Lightning strikes random enemies. Damage of one bolt is listed separately.",
+     "stats": {
+      "Cooldown, sec": [
+       16,
+       16,
+       15,
+       15,
+       14,
+       14,
+       14,
+       13,
+       13,
+       13
+      ],
+      "AOE radius, m": [
+       3,
+       3,
+       3,
+       4,
+       4,
+       4,
+       5,
+       5,
+       5,
+       6
+      ],
+      "Damage per bolt": [
+       175,
+       200,
+       225,
+       250,
+       275,
+       300,
+       325,
+       350,
+       375,
+       400
+      ],
+      "Bolts": [
+       10,
+       12,
+       14,
+       16,
+       18,
+       20,
+       22,
+       24,
+       26,
+       28
+      ],
+      "Bolt interval, sec": [
+       0.4,
+       0.33,
+       0.29,
+       0.25,
+       0.22,
+       0.2,
+       0.18,
+       0.17,
+       0.15,
+       0.14
+      ]
+     }
+    },
+    {
+     "name": "Stormbound Haste",
+     "short": "Storm energy speeds up allied movement and attacks.",
+     "stats": {
+      "Attack frequency, +%": [
+       1,
+       1.44,
+       1.89,
+       2.33,
+       2.78,
+       3.22,
+       3.67,
+       4.11,
+       4.56,
+       5
+      ]
+     }
+    }
+   ]
+  },
+  "heroSwampKor": {
+   "name": "Swamp Kor",
+   "hp": [
+    40375,
+    42513,
+    44650,
+    46788,
+    49638,
+    51775,
+    53913,
+    56763,
+    58900,
+    61750
+   ],
+   "dmg": [
+    741,
+    809,
+    878,
+    946,
+    1037,
+    1106,
+    1174,
+    1265,
+    1334,
+    1425
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Venom Spit",
+     "short": "Kor floods the field with venom pools. Heroes and bosses resist poison and vulnerability.",
+     "stats": {
+      "Damage per second": [
+       55,
+       55,
+       55,
+       82.5,
+       82.5,
+       82.5,
+       82.5,
+       110,
+       110,
+       110
+      ],
+      "Cooldown, sec": [
+       16,
+       16,
+       16,
+       16,
+       15,
+       15,
+       15,
+       14,
+       14,
+       14
+      ],
+      "AOE radius, m": [
+       4,
+       4,
+       5,
+       5,
+       6,
+       6,
+       7,
+       7,
+       8,
+       8
+      ],
+      "Impact damage": [
+       165,
+       192.5,
+       220,
+       247.5,
+       275,
+       302.5,
+       330,
+       357.5,
+       385,
+       412.5
+      ],
+      "Pools": [
+       4,
+       4,
+       5,
+       5,
+       6,
+       6,
+       7,
+       7,
+       8,
+       8
+      ],
+      "Duration, sec": [
+       3,
+       3,
+       4,
+       4,
+       5,
+       5,
+       6,
+       6,
+       7,
+       7
+      ],
+      "Damage taken, +%": null
+     }
+    },
+    {
+     "name": "Withering Presence",
+     "short": "Kor reduces enemy maximum health. It returns without healing when he dies.",
+     "stats": {
+      "Health reduction, %": [
+       1,
+       1.44,
+       1.89,
+       2.33,
+       2.78,
+       3.22,
+       3.67,
+       4.11,
+       4.56,
+       5
+      ]
+     }
+    }
+   ]
+  },
+  "heroDeadFleetAdmiral": {
+   "name": "The Tyrant",
+   "hp": [
+    51300,
+    57760,
+    64220,
+    70680,
+    79293,
+    85753,
+    92213,
+    100827,
+    107287,
+    115900
+   ],
+   "dmg": [
+    950,
+    993,
+    1036,
+    1078,
+    1135,
+    1178,
+    1221,
+    1278,
+    1321,
+    1378
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ]
+  },
+  "heroVargrim": {
+   "name": "Vargrim, Silverfang",
+   "hp": [
+    48000,
+    51700,
+    55400,
+    59100,
+    64033,
+    67733,
+    71433,
+    76367,
+    80067,
+    85000
+   ],
+   "dmg": [
+    1300,
+    1345,
+    1390,
+    1435,
+    1495,
+    1540,
+    1585,
+    1645,
+    1690,
+    1750
+   ],
+   "def": [
+    200,
+    275,
+    350,
+    425,
+    525,
+    600,
+    675,
+    775,
+    850,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Rending Wounds",
+     "short": "Only during his own roar, landed hits cause bleeding. One effect per target: hits refresh duration without stacking or delaying the next tick. All ticks stop when the roar ends or Vargrim dies.",
+     "stats": {
+      "Damage per second": [
+       75,
+       86.11,
+       97.22,
+       108.33,
+       119.44,
+       130.56,
+       141.67,
+       152.78,
+       163.89,
+       175
+      ],
+      "Duration, sec": [
+       3,
+       3.22,
+       3.44,
+       3.67,
+       3.89,
+       4.11,
+       4.33,
+       4.56,
+       4.78,
+       5
+      ]
+     }
+    }
+   ]
+  },
+  "heroVeira": {
+   "name": "Veira, Trickster of the Crown",
+   "hp": [
+    30780,
+    32704,
+    34628,
+    36551,
+    39116,
+    41040,
+    42964,
+    45529,
+    47453,
+    50018
+   ],
+   "dmg": [
+    1254,
+    1304,
+    1354,
+    1404,
+    1471,
+    1522,
+    1572,
+    1639,
+    1689,
+    1756
+   ],
+   "def": [
+    171,
+    239,
+    308,
+    376,
+    467,
+    536,
+    604,
+    695,
+    764,
+    855
+   ],
+   "windows": [
+    {
+     "name": "Shadowstep Execution",
+     "short": "A smoke leap behind the farthest enemy hero, a circling dagger strike and one execution attempt. Returns to allies after 10 s.",
+     "stats": {
+      "Cooldown, sec": [
+       20,
+       19.11,
+       18.22,
+       17.33,
+       16.44,
+       15.56,
+       14.67,
+       13.78,
+       12.89,
+       12
+      ],
+      "AOE radius, m": [
+       1.5,
+       1.5,
+       1.5,
+       1.5,
+       1.5,
+       1.5,
+       1.5,
+       1.5,
+       1.5,
+       1.5
+      ],
+      "Execution chance, %": [
+       10,
+       15.56,
+       21.11,
+       26.67,
+       32.22,
+       37.78,
+       43.33,
+       48.89,
+       54.44,
+       60
+      ],
+      "Returns after, sec": [
+       10,
+       10,
+       10,
+       10,
+       10,
+       10,
+       10,
+       10,
+       10,
+       10
+      ]
+     }
+    },
+    {
+     "name": "Veil of Smoke",
+     "short": "Veira's smoke helps allied troops evade while she lives.",
+     "stats": {
+      "Evasion, %": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    },
+    {
+     "name": "Trickster's Grace",
+     "short": "Veira evades direct hits.",
+     "stats": {
+      "Evasion, %": [
+       10,
+       14.44,
+       18.89,
+       23.33,
+       27.78,
+       32.22,
+       36.67,
+       41.11,
+       45.56,
+       50
+      ]
+     }
+    }
+   ]
+  },
+  "heroVlaston": {
+   "name": "Vlaston the Pack Leader",
+   "hp": [
+    51300,
+    57760,
+    64220,
+    70680,
+    79293,
+    85753,
+    92213,
+    100827,
+    107287,
+    115900
+   ],
+   "dmg": [
+    1330,
+    1373,
+    1416,
+    1458,
+    1515,
+    1558,
+    1601,
+    1658,
+    1701,
+    1758
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Worldbreaker",
+     "short": "A hammer blow shakes the ground: enemies take damage and are stunned for 3 seconds.",
+     "stats": {
+      "Cooldown, sec": [
+       18,
+       17.33,
+       16.67,
+       16,
+       15.33,
+       14.67,
+       14,
+       13.33,
+       12.67,
+       12
+      ],
+      "AOE radius, m": [
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3
+      ],
+      "Damage per hit": [
+       451,
+       484,
+       511.5,
+       539,
+       572,
+       594,
+       621.5,
+       654.5,
+       682,
+       709.5
+      ]
+     }
+    },
+    {
+     "name": "War Drums",
+     "short": "War drums speed up allied troop attacks.",
+     "stats": {
+      "Attack frequency, +%": [
+       1,
+       1.44,
+       1.89,
+       2.33,
+       2.78,
+       3.22,
+       3.67,
+       4.11,
+       4.56,
+       5
+      ]
+     }
+    }
+   ]
+  },
+  "heroMelianna": {
+   "name": "Melianna",
+   "hp": [
+    47025,
+    48992,
+    50958,
+    52925,
+    55547,
+    57513,
+    59480,
+    62102,
+    64068,
+    66690
+   ],
+   "dmg": [
+    741,
+    775,
+    809,
+    844,
+    889,
+    923,
+    958,
+    1003,
+    1037,
+    1083
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Ashen Dawn",
+     "short": "A fiery dawn burns enemies for 4 seconds, empowering and shielding allies. Melianna is invulnerable while casting; when slain, she rises again after 5 s with half her health.",
+     "stats": {
+      "Damage per second": [
+       170,
+       200,
+       235,
+       265,
+       300,
+       330,
+       365,
+       395,
+       430,
+       460
+      ],
+      "Cooldown, sec": [
+       17,
+       17,
+       17,
+       16,
+       16,
+       16,
+       15,
+       15,
+       15,
+       14
+      ],
+      "AOE radius, m": [
+       9,
+       9,
+       9,
+       12,
+       12,
+       12,
+       15,
+       15,
+       15,
+       18
+      ],
+      "Buff radius, m": [
+       12,
+       12,
+       12,
+       15,
+       15,
+       15,
+       18,
+       18,
+       18,
+       21
+      ],
+      "Ally attack, +": [
+       50,
+       65,
+       85,
+       100,
+       120,
+       140,
+       155,
+       175,
+       190,
+       210
+      ],
+      "Damage reduction, %": [
+       5,
+       6,
+       6,
+       7,
+       7,
+       8,
+       8,
+       9,
+       9,
+       10
+      ],
+      "Buff duration, sec": [
+       5,
+       6,
+       6,
+       6,
+       6,
+       7,
+       7,
+       7,
+       8,
+       8
+      ]
+     }
+    },
+    {
+     "name": "Arcane Kindling",
+     "short": "Melianna's fire empowers allied mages.",
+     "stats": {
+      "Mage damage, +%": [
+       2.5,
+       5,
+       7.5,
+       10,
+       12.5,
+       15,
+       17.5,
+       20,
+       22.5,
+       25
+      ]
+     }
+    },
+    {
+     "name": "Flamebound March",
+     "short": "Fiery warmth speeds up all allies.",
+     "stats": {
+      "Movement speed, +%": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    }
+   ]
+  },
+  "heroGeorg": {
+   "name": "Georg the Dragonslayer",
+   "hp": [
+    51300,
+    57760,
+    64220,
+    70680,
+    79293,
+    85753,
+    92213,
+    100827,
+    107287,
+    115900
+   ],
+   "dmg": [
+    712,
+    747,
+    782,
+    818,
+    865,
+    900,
+    935,
+    982,
+    1017,
+    1064
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Emberwing Host",
+     "short": "Fiery dragons descend on enemies, striking an area.",
+     "stats": {
+      "Damage per second": null,
+      "Cooldown, sec": [
+       20,
+       19.11,
+       18.22,
+       17.33,
+       16.44,
+       15.56,
+       14.67,
+       13.78,
+       12.89,
+       12
+      ],
+      "AOE radius, m": [
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4,
+       4
+      ],
+      "Damage per dragon": [
+       100,
+       144.44,
+       188.89,
+       233.33,
+       277.78,
+       322.22,
+       366.67,
+       411.11,
+       455.56,
+       500
+      ],
+      "Dragons": [
+       3,
+       3,
+       4,
+       4,
+       5,
+       5,
+       6,
+       6,
+       7,
+       7
+      ]
+     }
+    },
+    {
+     "name": "Banner of Men",
+     "short": "Georg's banner empowers human troops.",
+     "stats": {
+      "Damage, +%": [
+       5,
+       7.22,
+       9.44,
+       11.67,
+       13.89,
+       16.11,
+       18.33,
+       20.56,
+       22.78,
+       25
+      ]
+     }
+    },
+    {
+     "name": "Colossus Bane",
+     "short": "Allied troops hit heroes and bosses harder.",
+     "stats": {
+      "Damage, +%": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10
+      ]
+     }
+    }
+   ]
+  },
+  "heroGard": {
+   "name": "Druid Gard",
+   "hp": [
+    45600,
+    49115,
+    52630,
+    56145,
+    60832,
+    64347,
+    67862,
+    72548,
+    76063,
+    80750
+   ],
+   "dmg": [
+    1235,
+    1278,
+    1320,
+    1363,
+    1420,
+    1463,
+    1505,
+    1562,
+    1605,
+    1662
+   ],
+   "def": [
+    190,
+    266,
+    342,
+    418,
+    519,
+    595,
+    671,
+    773,
+    849,
+    950
+   ],
+   "windows": [
+    {
+     "name": "Verdant Snare",
+     "short": "Living vines wound and root enemies. Rooted targets can still attack.",
+     "stats": {
+      "Cooldown, sec": [
+       20,
+       19,
+       19,
+       18,
+       18,
+       17,
+       17,
+       16,
+       16,
+       15
+      ],
+      "AOE radius, m": [
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3
+      ],
+      "Impact damage": [
+       200,
+       233.33,
+       266.67,
+       300,
+       333.33,
+       366.67,
+       400,
+       433.33,
+       466.67,
+       500
+      ],
+      "Root duration, sec": [
+       3,
+       3.56,
+       4.11,
+       4.67,
+       5.22,
+       5.78,
+       6.33,
+       6.89,
+       7.44,
+       8
+      ],
+      "Zones": [
+       1,
+       1,
+       1,
+       2,
+       2,
+       2,
+       2,
+       3,
+       3,
+       3
+      ],
+      "Target limit": [
+       10,
+       12,
+       14,
+       17,
+       19,
+       21,
+       23,
+       26,
+       28,
+       30
+      ]
+     }
+    },
+    {
+     "name": "Verdant Tempo",
+     "short": "Forest power speeds up nearby allied attacks.",
+     "stats": {
+      "Attack frequency, +%": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10
+      ],
+      "AOE radius, m": [
+       5,
+       5.56,
+       6.11,
+       6.67,
+       7.22,
+       7.78,
+       8.33,
+       8.89,
+       9.44,
+       10
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

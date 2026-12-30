@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lost Banners — Troops, Heroes &amp; Bosses guide | Keazyea's Intelligence Hub</title>
+    <meta name="description" content="Lost Banners: every hero and troop with its stats at levels 1–10, compare any two side by side, and the bosses' attacks at levels 1–250.">
+    <link rel="canonical" href="https://keazyea.github.io/lostbanners.html">
+    <link rel="icon" href="images/KIH.jpg">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* clip, not hidden: hidden would stop the tabs and pickers from sticking */
+        body { margin: 0; padding-top: 58px; overflow-x: clip; }
+        #pageScroll { max-width: 1100px; margin: 0 auto; padding: 0 8px; }
+        /* always at the top, like the other guides (About &amp; contact, the Troops &amp; Heroes guide): Back · title · App */
+        .guide-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 10px; box-sizing: border-box;
+            background: rgba(22, 22, 44, 0.97); border-bottom: 1px solid rgba(140, 160, 255, 0.18); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
+        .guide-bar a, .guide-bar button { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.16);
+            background: linear-gradient(180deg, #2f2f56, #25254a); color: #fff; font: 700 14px/1 Arial, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+        .guide-bar .gb-back { background: #fff; color: #111; border-color: #fff; }
+        .guide-bar .gb-title { flex: 1; min-width: 0; text-align: center; color: #fff; font: 700 14px Arial, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .tabs { top: 50px; }
+        h1 { font-size: clamp(30px, 8vw, 50px); margin-top: 14px; }
+        .tabs .tab-btn { padding: 10px 6px; }
+
+        /* the beige square behind each stat's emoji (Troops & Heroes uses pictures there) */
+        .lb-ico { display: inline-grid; place-items: center; border-radius: 6px; background: #efe2c4; font-size: 28px; line-height: 1; }
+        .lb-ico img { width: 80%; height: 80%; object-fit: contain; }
+        /* 🕸️ the stat hexagon: where a unit stands among all troops (or heroes) at its level — the Troops & Heroes page's */
+        .th-radar { max-width: 380px; margin: 10px auto 4px; text-align: center; }
+        .th-radar svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .th-radar .rg { fill: none; stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; }
+        .th-radar .rg.mid { stroke: rgba(255, 255, 255, 0.32); stroke-dasharray: 4 3; }
+        .th-radar .rg.edge { stroke: rgba(255, 255, 255, 0.4); stroke-width: 1.5; }
+        .th-radar .rs { stroke: rgba(255, 255, 255, 0.12); stroke-width: 1; }
+        .th-radar .rshape { stroke-width: 2; stroke-linejoin: round; }
+        .th-radar .rdot { stroke: #1a1a2e; stroke-width: 2; }
+        .th-radar .rname { fill: #b9b9d0; font-size: 13px; }
+        .th-radar .rval { fill: #f2f2f7; font-size: 16px; font-weight: 700; }
+        .th-radar .rhit { fill: transparent; cursor: pointer; }
+        .th-radar .rax:focus { outline: none; }
+        .th-radar .rax.on .rname { fill: #ffd76b; }
+        .th-radar .rax.on .rval { fill: #fff; }
+        .th-radar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 14px; color: #e6e6f0; margin-top: 2px; }
+        .th-radar-legend i { display: inline-block; width: 16px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+        .th-radar-legend i.dash { border-top-style: dashed; }
+        .th-radar-cap { font-size: 13px; color: #b9b9d0; line-height: 1.4; margin: 6px auto 0; max-width: 360px; min-height: 2.8em; }
+        .th-radar-cap b { color: #f2f2f7; }
+        #compareCard .lb-radar-row td { padding: 4px 0 10px; }
+        #compareCard .lb-one { text-align: center; }
+        .lb-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+        .lb-pill { padding: 4px 12px; border-radius: 12px; font-size: 14px; font-weight: bold; white-space: nowrap; background: #4169e1; color: #fff; }
+        .lb-pill.common { background: gray; } .lb-pill.rare { background: #4169e1; } .lb-pill.epic { background: purple; }
+        .lb-pill.legendary { background: gold; color: #000; } .lb-pill.mythic { background: crimson; }
+        .lb-pill.f-Human { background: #2f6fd6; } .lb-pill.f-Undead { background: #3f7d32; } .lb-pill.f-Mage { background: #7a3fc4; }
+        .lb-pill.kind { background: #2a2a4a; border: 1px solid #4a4a7a; }
+        /* role badges: the Troops & Heroes page's colours, with the game's role icon */
+        .lb-pill.role { display: inline-flex; align-items: center; gap: 5px; }
+        .lb-pill.role img { width: 18px; height: 18px; object-fit: contain; }
+        /* the game's stat pictures beside an ability / talent row (images/lb/stats/) */
+        .lb-sico { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -0.25em; margin-right: 0.3em; }
+        .lb-semo { display: inline-block; width: 1.25em; margin-right: 0.3em; text-align: center; }
+        .lb-pill.r-Tank { background: #4169e1; } .lb-pill.r-Ranged { background: #45aa38; }
+        .lb-pill.r-Support { background: gold; color: #000; } .lb-pill.r-Skirmisher { background: purple; }
+        .lb-note { font-size: 14px; color: #9a9ab0; text-align: center; line-height: 1.45; margin: 10px 6px 0; }
+        .lb-text { font-size: 16px; color: #dcdcf0; line-height: 1.5; text-align: left; }
+        td.lb-ab-name { font-size: 19px !important; font-weight: bold; color: #ffd75e; padding-top: 16px !important; }
+        /* abilities the Troops & Heroes way: the picture, the name in green (.ability-name), what it does, a row per number */
+        .lb-ab-img { display: block; width: 110px; height: 110px; object-fit: cover; border-radius: 12px; margin: 4px auto 0; border: 2px solid #3a3a66; }
+        .lb-ab-desc { font-size: 15px !important; line-height: 1.45; color: #dcdcf0 !important; }
+        .lb-ab-label { display: inline-flex; align-items: center; gap: 2px; }
+        tr.lb-ab-row .lb-v { color: inherit; font-weight: inherit; }
+        #compareCard .lb-ab-img { width: 72px; height: 72px; }
+        #compareCard .ability-name { font-size: 16px; margin-top: 6px; }
+        /* the boss Compare's attack names: gold, under their pictures (the Troops & Heroes page's) */
+        #compareCard tr.bcc-ab td { text-align: center !important; font-weight: bold; color: #ffd75e; padding-top: 16px; }
+        #compareCard tr.bcc-ab .bc-skill-img { width: 72px; height: 72px; margin-bottom: 4px; }
+        #compareCard tr.bcc-ab .lb-ab-desc { font-weight: normal; }
+        #compareCard tr.lb-ab-pair td { padding-top: 14px; }
+        #compareCard tr.lb-about td { font-size: 14px; line-height: 1.45; color: #dcdcf0; text-align: center; }
+        .lb-lore { font-size: 15px; color: #cfcfe6; line-height: 1.6; text-align: left; font-style: italic; }
+        .troops-back-btn { font-size: 15px; padding: 6px 18px; background: white; color: #000; border: 2px solid gray; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        #troopsBackBtnSlot, #bossBackBtnSlot { text-align: center; }
+        .gallery-item img { object-fit: cover; }
+
+        /* compare */
+        .cmp-mode { display: flex; justify-content: center; gap: 6px; padding: 8px 0 10px; }
+        .cmp-mode-btn { flex: 0 1 170px; padding: 7px 12px; border-radius: 999px; border: 1px solid #4a4a7a; background: #1c1c38; color: #dcdcf2;
+            font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
+        .cmp-mode-btn.active { background: linear-gradient(135deg, #4169e1, #8a4dff); border-color: transparent; color: #fff; }
+        #unitPickers[hidden], #bossPickers[hidden] { display: none !important; }
+        #leftResults:empty, #rightResults:empty { display: none; }
+        #comparePage .bcc-side { flex: 1; padding: 0 60px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+        .bcc-select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid gray; background: #2a2a4a; color: #fff; font-family: inherit; font-size: 16px; font-weight: bold; }
+        .bcc-slider-row { margin-bottom: 4px; flex-wrap: wrap; gap: 6px; }
+        .bcc-slider-row input[type="range"] { flex: 1 1 110px; min-width: 0; }
+        .bcc-slider-row .bc-num-input { width: 64px; }
+        #compareCard .cmp-head td { vertical-align: top; text-align: center !important; }
+        #compareCard .cmp-head b { display: block; margin-top: 6px; }
+        #compareCard .lb-abs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
+        #compareCard .lb-abs > div { min-width: 0; }
+        .lb-ab { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 215, 94, 0.07); border: 1px solid rgba(255, 215, 94, 0.22); }
+        .lb-ab b { display: block; color: #ffd75e; font-size: 15px; }
+        .lb-ab span { display: block; font-size: 13.5px; color: #dcdcf0; line-height: 1.45; margin-top: 2px; }
+        .lb-ab > img { float: left; width: 44px; height: 44px; border-radius: 8px; margin: 0 8px 4px 0; object-fit: cover; }
+        /* inside a level line the stat pictures, emoji and (Lvl n) stay in the line */
+        .lb-ab .lb-ab-lvl span { display: inline; margin-top: 0; font-size: inherit; }
+        .lb-ab .lb-ab-lvl .lb-semo, .lb-ab .lb-ab-lvl .lb-q { display: inline-block; }
+        .lb-ab .dmg { color: #ff9f8a; font-weight: bold; }
+
+        /* bosses (like the Troops & Heroes page's boss calculator) */
+        .bc-level-label { display: inline-flex; align-items: center; gap: 6px; }
+        .bc-num-input { width: 74px; padding: 6px 6px; border-radius: 6px; border: 1px solid gray; background: #2a2a4a; color: #fff;
+            font-family: inherit; font-size: 16px; font-weight: bold; text-align: center; -moz-appearance: textfield; }
+        .bc-num-input::-webkit-outer-spin-button, .bc-num-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        #bossCard .bc-pic { display: flex; justify-content: center; }
+        #bossCard .troop-img, #compareCard .lb-boss-img { border-radius: 10px; object-fit: cover; }
+        #bossCard h3 { text-align: center; }
+        .bc-skill-img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 12px; margin: 0 auto 8px; border: 2px solid #3a3a66; }
+        .bc-same { font-size: 13px; color: #9a9ab0; font-weight: normal; }
+        .bc-skill-img.lb-skill { width: 64px; height: 64px; }
+        .lb-q, .lb-ab .lb-q { display: inline-block; min-width: 1.3em; margin: 0 1px; padding: 0 4px; border-radius: 6px; background: rgba(255, 255, 255, 0.13); color: #ffd75e; font-weight: bold; text-align: center; line-height: 1.35; }
+        .lb-v, .lb-ab .lb-v { display: inline; color: #8fe3a0; font-size: inherit; }
+        .lb-ab-lvl { color: #c8c8e0; }
+        .lb-ab .lb-ab-lvl { margin-top: 4px; }
+
+        .lb-empty { color: #a9a9c6; text-align: center; padding: 18px 0; }
+
+        @media (max-width: 700px) {
+            .tabs .tab-btn { padding: 8px 4px; font-size: 13px; }
+            .lb-ico { font-size: 18px; }
+            #comparePage .bcc-side { flex: 1 1 calc(50% - 6px); max-width: calc(50% - 6px); padding: 0; box-sizing: border-box; }
+            #unitPickers .slider-row { gap: 6px; }
+            #unitPickers .slider-row input[type="range"] { flex: 1 1 60px; min-width: 0; width: auto; }
+            #unitPickers .slider-row span { flex: none; white-space: nowrap; }
+            #compareCard { width: 100%; }
+            #compareCard td, #compareCard th { padding: 8px 4px; font-size: 15px; }
+            #compareCard .lb-abs { gap: 6px; }
+            .bc-skill-img { width: 72px; height: 72px; }
+            td.lb-ab-name { font-size: 17px !important; }
+        }
+        /* 📌 the guide isn't being worked on any more */
+        .lb-retired { max-width: 560px; margin: 0 auto 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 200, 90, 0.5); background: rgba(255, 190, 70, 0.1); color: #ffe3a8; font-size: 0.92rem; font-weight: 700; line-height: 1.45; text-align: center; }
+    </style>
+</head>
+
+<body class="kih-glow glow-troops kih-stars">
+    <nav class="guide-bar" aria-label="Site">
+        <button type="button" class="gb-back" onclick="lbBack()">← Back</button>
+        <span class="gb-title">🚩 Lost Banners guide</span>
+        <a class="gb-app" href="./">🏠 App</a>
+    </nav>
+    <div id="pageScroll">
+        <h1>🚩 Lost Banners</h1>
+        <p class="lb-retired" role="note">📌 Keazyea, the creator, has deleted the game and is no longer working on this guide — so some parts are incomplete.</p>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="troops">Troops &amp; Heroes</button>
+            <button class="tab-btn" data-tab="compare">Compare</button>
+            <button class="tab-btn" data-tab="bosses">Bosses</button>
+        </div>
+
+        <!-- 🪖 TROOPS & HEROES: the gallery, or one unit's card at the slider's level -->
+        <div id="troopsPage" class="page active">
+            <div class="sticky-controls">
+                <div class="search-row">
+                    <input type="text" id="troopsSearch" placeholder="Search Troop/Hero" autocomplete="off" />
+                    <button type="button" class="clear-btn" data-clear="troopsSearch">Clear</button>
+                </div>
+                <div class="slider-row">
+                    <input type="range" min="1" max="10" value="1" id="troopsSlider" aria-label="Level" />
+                    <span id="troopsLevel">Level 1</span>
+                </div>
+                <div id="troopsBackBtnSlot"></div>
+            </div>
+            <div id="troopsResults"></div>
+            <div id="troopsCard"></div>
+        </div>
+
+        <!-- ⚖️ COMPARE: two units (each with its own level), or two bosses -->
+        <div id="comparePage" class="page">
+            <div class="sticky-controls">
+                <div class="cmp-mode" role="group" aria-label="What to compare">
+                    <button type="button" class="cmp-mode-btn active" data-cmp-mode="units" aria-pressed="true">Troops &amp; Heroes</button>
+                    <button type="button" class="cmp-mode-btn" data-cmp-mode="bosses" aria-pressed="false">Bosses</button>
+                </div>
+                <div class="container" id="unitPickers">
+                    <div id="left">
+                        <div class="search-row">
+                            <input type="text" id="leftSearch" placeholder="Search Troop/Hero" autocomplete="off" />
+                            <button type="button" class="clear-btn" data-clear="leftSearch">Clear</button>
+                        </div>
+                        <div class="slider-row">
+                            <input type="range" min="1" max="10" value="1" id="leftSlider" aria-label="Left level" />
+                            <span id="leftLevel">Level 1</span>
+                        </div>
+                        <div id="leftResults"></div>
+                    </div>
+                    <div id="right">
+                        <div class="search-row">
+                            <input type="text" id="rightSearch" placeholder="Search Troop/Hero" autocomplete="off" />
+                            <button type="button" class="clear-btn" data-clear="rightSearch">Clear</button>
+                        </div>
+                        <div class="slider-row">
+                            <input type="range" min="1" max="10" value="1" id="rightSlider" aria-label="Right level" />
+                            <span id="rightLevel">Level 1</span>
+                        </div>
+                        <div id="rightResults"></div>
+                    </div>
+                </div>
+                <div class="container" id="bossPickers" hidden>
+                    <div class="bcc-side">
+                        <select id="bccSelL" class="bcc-select" aria-label="Left boss"></select>
+                        <div class="slider-row bcc-slider-row">
+                            <input type="range" min="1" max="250" value="1" id="bccSliderL" aria-label="Left boss level" />
+                            <span class="bc-level-label">Lvl <input type="number" id="bccLevelL" class="bc-num-input" min="1" max="250" value="1" inputmode="numeric" aria-label="Left boss level (type it)" /></span>
+                        </div>
+                    </div>
+                    <div class="bcc-side">
+                        <select id="bccSelR" class="bcc-select" aria-label="Right boss"></select>
+                        <div class="slider-row bcc-slider-row">
+                            <input type="range" min="1" max="250" value="1" id="bccSliderR" aria-label="Right boss level" />
+                            <span class="bc-level-label">Lvl <input type="number" id="bccLevelR" class="bc-num-input" min="1" max="250" value="1" inputmode="numeric" aria-label="Right boss level (type it)" /></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="compareCard"></div>
+        </div>
+
+        <!-- 🐉 BOSSES: pick one, set its level -->
+        <div id="bossesPage" class="page">
+            <div class="sticky-controls">
+                <div class="search-row">
+                    <input type="text" id="bossSearch" placeholder="Search Boss" autocomplete="off" />
+                    <button type="button" class="clear-btn" data-clear="bossSearch">Clear</button>
+                </div>
+                <div class="slider-row">
+                    <input type="range" min="1" max="250" value="1" id="bossSlider" aria-label="Boss level" />
+                    <span class="bc-level-label">Level <input type="number" id="bcLevel" class="bc-num-input" min="1" max="250" value="1" inputmode="numeric" aria-label="Boss level (type it)" /></span>
+                </div>
+                <div id="bossBackBtnSlot"></div>
+            </div>
+            <div id="bossResults"></div>
+            <div id="bossCard"></div>
+        </div>
+
+
+        <p class="lb-note" id="loadErr" hidden>Couldn't load the units. Check your connection and pull to refresh.</p>
+    </div>
+
+    <script>
+        function lbBack() {
+            try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { history.back(); return; } } catch (e) { }
+            location.href = "./";
+        }
+        (function () {
+            const $ = (id) => document.getElementById(id);
+            const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+            const fmt = (n) => (n == null ? "—" : Number(n).toLocaleString("en-US", { maximumFractionDigits: n < 10 ? 2 : n < 100 ? 1 : 0 }));
+            const RARITY_ORDER = ["Common", "Special", "Epic", "Legendary", "Mythic"];
+            const RARITY_CLASS = { Common: "common", Special: "rare", Epic: "epic", Legendary: "legendary", Mythic: "mythic" };
+            const KIND_ICON = { Melee: "⚔️", Ranged: "🏹", Siege: "💣" };
+
+            /* Levels 1–10. Level 1 and 10 are the game's own numbers; in between, each step adds
+               K[L−1]/30 of the way, rounded — the game's own steps, checked against its STATS screen
+               (every number of Ron, Vargrim, The Tyrant and the Catapult). Some troops don't follow it
+               (the Crownblade): those carry their own "levels" from the game. */
+            const MAX_LEVEL = 10;
+            const K = [0, 3, 6, 9, 13, 16, 19, 23, 26, 30];
+            const COMPARE_START = ["troopKnight", "troopBerserkers"];
+            const BOSS_COMPARE_START = ["cyclops", "viserion"];
+
+            let units = [], byId = {}, bosses = [], bossById = {}, bossLevels = { max: 250, growth: 1.01 };
+            const state = {
+                tab: "troops", unit: null, level: 1,
+                cmp: "units", a: null, b: null, la: 1, lb: 1, ba: null, bb: null, bla: 1, blb: 1,
+                boss: null, bl: 1,
+            };
+
+            const QV = "?"; // a number that isn't known (shown as a ? chip)
+            function at(u, L) {
+                const f = K[L - 1] / 30, lv = (k) => (u.levels ? u.levels[k][L - 1] : Math.round(u.base[k] + (u.max[k] - u.base[k]) * f));
+                const s = { hp: lv("hp"), dmg: lv("dmg"), def: lv("def"), atk: u.base.atk };
+                s.dps = s.atk > 0 ? s.dmg / s.atk : 0;
+                if (u.type === "troop") {
+                    s.range = u.range; s.aoe = u.aoe; s.speed = u.speed;
+                    s.units = u.units ? u.units[L - 1] : QV;
+                    if ("dodge" in u) s.dodge = u.dodge ? u.dodge[L - 1] : QV;
+                }
+                return s;
+            }
+
+            /* The rows, like the Troops & Heroes page: Range 999 = the whole battlefield, AoE Radius -1 =
+               one target; Dodge only for troops that dodge. */
+            /* "pic" = the game's own picture for that stat (its STATS card: images/lb/stats/); DPS has none in
+               the game, so it keeps its emoji. */
+            const ROWS = [
+                { k: "hp", pic: "health", label: "Health", info: "How much damage it takes before it falls." },
+                { k: "dmg", pic: "attack", label: "Damage", info: "Damage of one hit." },
+                { k: "def", pic: "defence", label: "Defense", info: "Takes this off the damage of each hit it gets." },
+                { k: "atk", pic: "atkspeed", label: "Attack Speed", unit: "s", lower: true, info: "Seconds between attacks — lower is faster. The same at every level." },
+                { k: "dps", icon: "💥", label: "DPS", info: "Damage per second: damage ÷ attack speed." },
+                { k: "range", pic: "range", label: "Range", troop: true, info: "How far it reaches. 999 = anywhere on the battlefield." },
+                { k: "aoe", pic: "radius", label: "AoE Radius", troop: true, info: "Radius of the area each hit lands on. Larger = more units hit. -1 = single target." },
+                { k: "speed", pic: "movespeed", label: "Move Speed", troop: true, info: "How fast it walks." },
+                { k: "units", pic: "units", label: "Units", troop: true, info: "How many fighters are in the squad." },
+                { k: "dodge", pic: "dodge", label: "Dodge", troop: true, unit: "%", only: true, info: "Chance to dodge a direct hit." },
+            ];
+            const Q = `<span class="lb-q" title="Not known">?</span>`;
+            function showVal(r, v) {
+                if (v == null) return "—";
+                if (v === QV) return Q;
+                return fmt(v) + (r.unit ? (r.unit === "%" ? "%" : " " + r.unit) : "");
+            }
+            // which rows a unit (or a pair) shows: troop rows for troops; Dodge only where someone dodges
+            const rowsFor = (...us) => ROWS.filter(r => (!r.troop || us.some(u => u.type === "troop")) && (!r.only || us.some(u => r.k in at(u, 1))));
+            const ico = (e) => `<span class="stat-icon lb-ico" aria-hidden="true">${e}</span>`;
+            const rowIco = (r) => (r.pic ? `<span class="stat-icon lb-ico" aria-hidden="true"><img src="images/lb/stats/${r.pic}.webp" alt=""></span>` : ico(r.icon));
+            const unitImg = (u, cls) => `<img class="${cls}" src="images/lb/${esc(u.img)}" alt="${esc(u.name)}" loading="lazy" decoding="async">`;
+            function pills(u) {
+                // a troop can show two role badges in the game (the Berserkers: Tank and Skirmisher)
+                const role = (u.roles || (u.role ? [u.role] : [])).map(r => `<span class="lb-pill role r-${esc(r)}"><img src="images/lb/roles/${esc(r)}.webp" alt="">${esc(r)}</span>`).join("");
+                return `<div class="lb-pills"><span class="lb-pill ${RARITY_CLASS[u.rarity]}">${esc(u.rarity)}</span><span class="lb-pill f-${esc(u.faction)}">${esc(u.faction)}</span>${role}<span class="lb-pill kind">${KIND_ICON[u.kind] || ""} ${esc(u.kind)} ${u.type === "hero" ? "hero" : "troop"}</span></div>`;
+            }
+            /* Abilities. A hero has one Ability (it levels with the hero) and up to two Talents (each its
+               own level, raised with Knowledge, never above the hero's). "{?}" marks a number that
+               isn't known; "stats" are the numbers of the game's own ability window (levels
+               1–10); a troop ability's "level" line is filled from "values" when we have them. */
+            const KIND_LABEL = { active: "Ability", passive: "Talent", passive2: "Talent" };
+            const isTalent = (a) => a.kind === "passive" || a.kind === "passive2";
+            const abNum = (n) => Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+            function slots(t, vals) {
+                let i = 0;
+                return esc(t).replace(/\{\?\}/g, () => { const v = vals ? vals[i] : null; i++; return v == null ? Q : `<b class="lb-v">${abNum(v)}</b>`; });
+            }
+            const abName = (a) => esc(a.name || KIND_LABEL[a.kind] || "");
+            const abDesc = (u, a) => (a.desc ? slots(a.desc) : u.type === "hero" ? "What it does isn't known." : "");
+            /* Each row's picture, by what it's about: the game's own stat pictures (its STATS card) where one fits,
+               else an emoji (the game has none for cooldowns or durations). First match wins, so the order matters:
+               "Cooldown reduction" is a cooldown, "AOE evasion chance" is evasion, "Damage reduction" is defence. */
+            const STAT_ICON_RULES = [
+                [/cooldown|interval/, "⏱️"], [/evasion|dodge|miss chance/, "dodge"], [/radius|area/, "radius"],
+                [/attack frequency|attack speed/, "atkspeed"], [/slow|movement/, "movespeed"], [/heal|health/, "health"],
+                [/reduction|taken|shorter debuffs|reflected|protection|defen[cs]e/, "defence"], [/damage|attack/, "attack"],
+                [/arrows|bolts|skeletons|dragons|pools|spikes|zones|target limit/, "units"], [/ticks/, "🔁"],
+                [/, sec|duration/, "⏳"], [/gold/, "🪙"], [/angle/, "📐"], [/chance/, "🎲"],
+            ];
+            function statIco(text) {
+                const t = String(text || "").toLowerCase(), hit = STAT_ICON_RULES.find(([re]) => re.test(t)), k = hit ? hit[1] : "📈";
+                return /^[a-z]+$/.test(k) ? `<img class="lb-sico" src="images/lb/stats/${k}.webp" alt="">` : `<span class="lb-semo" aria-hidden="true">${k}</span>`;
+            }
+            /* An ability's numbers the Troops & Heroes way: one row each — its picture and label | the number at
+               this level. A hero window's rows are its numbers; a troop ability's line "Label: value" splits the same
+               way (Gridni: "Damage from arrows and missiles" | −6%). A line with a number inside its label (the
+               Wyvern's "Fire trail ? s: …") stays one line. num = the number to compare (null: nothing to compare). */
+            function abRowsOf(a, L) {
+                if (a.stats) return a.stats.map(st => ({ ico: statIco(st.label), label: st.label, num: st.values[L - 1], html: abNum(st.values[L - 1]) }));
+                if (!a.level) return [];
+                const vals = a.values ? a.values[L - 1] : null, ico = statIco((a.name || "") + " " + a.level), i = a.level.indexOf(":");
+                if (i > 0 && !a.level.slice(0, i).includes("{?}")) {
+                    const rest = a.level.slice(i + 1).trim(), one = (rest.match(/\{\?\}/g) || []).length === 1;
+                    return [{ ico, label: a.level.slice(0, i).trim(), num: one && vals ? vals[0] : null, html: slots(rest, vals) }];
+                }
+                return [{ ico, label: null, num: null, html: slots(a.level, vals) }];
+            }
+            // in Compare, the shorter cooldown is the better one; every other ability number is better bigger
+            const abLower = (label) => /cooldown|interval|delay/i.test(label) && !/reduction/i.test(label);
+            const abPic = (a) => (a.img ? `<img class="lb-ab-img" src="images/lb/${esc(a.img)}" alt="" loading="lazy">` : "");
+            const hasQ = (u) => (u.abilities || []).some(a => (a.desc || "").includes("{?}") || (a.level && a.level.includes("{?}") && !a.values)) || Object.values(at(u, 1)).includes(QV);
+            const hasTalent = (u) => (u.abilities || []).some(isTalent);
+            const Q_NOTE = `<span class="lb-q">?</span> Not known.`;
+            const TALENT_NOTE = "✨ Talents level up on their own with Knowledge (earned in the Archive), never above the hero's level. Their numbers here are for a talent at the slider's level.";
+
+            let infoN = 0;
+            function statRow(r, valHtml) {
+                const id = "lbinfo" + (++infoN);
+                return `<tr><td><span class="stat-name"><span>${r.label} <button type="button" class="info-btn" data-info="${id}" aria-label="What is ${r.label}?">i</button></span>${rowIco(r)}</span></td><td>${valHtml}</td></tr>
+                    <tr id="${id}" style="display:none"><td colspan="2" class="desc-text">${esc(r.info)}</td></tr>`;
+            }
+            document.addEventListener("click", (e) => {
+                const b = e.target.closest(".info-btn[data-info]"); if (!b) return;
+                const row = $(b.dataset.info); if (row) row.style.display = row.style.display === "none" ? "table-row" : "none";
+            });
+
+            /* ---------- 🕸️ the stat hexagon (as on the Troops & Heroes page) ----------
+               Where a unit stands among all troops (or heroes) at the same level. Each corner is a rank,
+               not the raw number: the outer edge = the best of them, the dashed ring = half of them, so one
+               huge number doesn't squash everyone else into the middle. Health and Damage are the whole
+               squad's: Units × one fighter's (Archers at level 3: 5 × 3,670 = 18,350). Attack Speed is seconds between
+               attacks, so lower ranks higher. Heroes have no range, move speed or squad, so a hero's chart
+               has five corners, with DPS in their place; a troop with a hero (in Compare) uses those five. */
+            const RADAR_TROOP = [
+                { k: "hp", label: "Health", squad: true }, { k: "dmg", label: "Damage", squad: true }, { k: "def", label: "Defense" },
+                { k: "speed", label: "Move Speed" }, { k: "range", label: "Range" }, { k: "atk", label: "Attack Speed", lower: true },
+            ];
+            const RADAR_HERO = [
+                { k: "hp", label: "Health", squad: true }, { k: "dmg", label: "Damage", squad: true }, { k: "def", label: "Defense" },
+                { k: "dps", label: "DPS", squad: true }, { k: "atk", label: "Attack Speed", lower: true },
+            ];
+            const RADAR_COLORS = [{ c: "#338ced", dash: "" }, { c: "#e76624", dash: "6 4" }]; // Compare's left, right
+            const radarNum = (v) => (typeof v === "number" ? fmt(v) : "—"); // rounded like the rows (DPS 541.5 → 542 on both)
+            // how many fighters a squad counts as: a troop whose squad size isn't known yet (?) counts as one
+            const squadOf = (s) => (typeof s.units === "number" && s.units > 1 ? s.units : 1);
+            function radarVal(s, axis) {
+                const v = s[axis.k];
+                if (typeof v !== "number") return undefined;
+                return axis.squad ? v * squadOf(s) : v;
+            }
+            // a troop is ranked with troops, a hero with heroes; a troop with a hero with both
+            function radarPool(list) {
+                const types = new Set(list.map(u => u.type));
+                if (types.size > 1) return { list: units, word: "troops and heroes", axes: RADAR_HERO };
+                return types.has("hero") ? { list: units.filter(u => u.type === "hero"), word: "heroes", axes: RADAR_HERO } : { list: units.filter(u => u.type === "troop"), word: "troops", axes: RADAR_TROOP };
+            }
+            // where `u` at level L stands on one stat among the pool at the same level
+            function radarRank(u, L, axis, pool) {
+                const own = at(u, L), v = radarVal(own, axis);
+                if (v === undefined) return { v, score: 0, beats: 0, ties: 0, n: 0, count: 1 };
+                const others = pool.filter(o => o.id !== u.id).map(o => radarVal(at(o, L), axis)).filter(x => x !== undefined);
+                const beats = others.filter(p => (axis.lower ? p > v : p < v)).length, ties = others.filter(p => p === v).length, n = others.length;
+                // ties share the middle of their places; 1 = the best of all, 0 = the lowest
+                return { v, score: n ? (beats + ties / 2) / n : 1, beats, ties, n, count: axis.squad ? squadOf(own) : 1, each: own[axis.k], unknown: own.units === QV };
+            }
+            // sides: [{ u, L, slot? }] — one on a unit's card, two in Compare (slot 1 = Compare's right side:
+            // orange, dashed — also when it's there alone)
+            function renderStatRadar(sides) {
+                sides = sides.filter(s => s && s.u);
+                if (!sides.length) return "";
+                const W = 380, H = 280, cx = 190, cy = 140, R = 92, IN = 0.1;
+                const pool = radarPool(sides.map(s => s.u)), AX = pool.axes, step = 360 / AX.length;
+                const ang = (i) => (-90 + i * step) * Math.PI / 180;
+                const pt = (i, f) => [cx + Math.cos(ang(i)) * R * f, cy + Math.sin(ang(i)) * R * f];
+                const pts = (list) => list.map(p => p.map(n => n.toFixed(1)).join(",")).join(" ");
+                const ring = (f) => pts(AX.map((a, i) => pt(i, f)));
+                const fr = (s) => IN + (1 - IN) * s; // the lowest still sits a little off the middle
+                const ranks = sides.map(s => AX.map(a => radarRank(s.u, s.L, a, pool.list)));
+                const single = sides.length === 1, colOf = (k) => RADAR_COLORS[sides[k].slot != null ? sides[k].slot : k] || RADAR_COLORS[0];
+                let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(sides.map((s, k) =>
+                    `${s.u.name} (Lvl ${s.L}): ` + AX.map((a, i) => `${a.label} ${radarNum(ranks[k][i].v)}`).join(", ")).join("; ") + `. Ranked against all ${pool.word} at the same level.`)}">`;
+                [0.25, 0.75].forEach(f => { svg += `<polygon class="rg" points="${ring(fr(f))}"/>`; });
+                svg += `<polygon class="rg mid" points="${ring(fr(0.5))}"/><polygon class="rg edge" points="${ring(1)}"/>`;
+                AX.forEach((a, i) => { const [x, y] = pt(i, 1); svg += `<line class="rs" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; });
+                // fills first, then every outline and dot on top, so one shape never hides the other's line
+                const shapes = ranks.map(rk => rk.map((r, i) => pt(i, fr(r.score))));
+                shapes.forEach((p, k) => { svg += `<polygon class="rfill" points="${pts(p)}" fill="${colOf(k).c}" fill-opacity="${single ? 0.28 : 0.18}"/>`; });
+                shapes.forEach((p, k) => {
+                    const col = colOf(k);
+                    svg += `<polygon class="rshape" points="${pts(p)}" fill="none" stroke="${col.c}"${col.dash ? ` stroke-dasharray="${col.dash}"` : ""}/>`;
+                    p.forEach(([x, y]) => { svg += `<circle class="rdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="${col.c}"/>`; });
+                });
+                AX.forEach((a, i) => {
+                    const [x, y] = pt(i, 1), c = Math.cos(ang(i)), sn = Math.sin(ang(i));
+                    const anchor = Math.abs(c) < 0.01 ? "middle" : c > 0 ? "start" : "end", lx = x + c * 10;
+                    let ny, vy;
+                    if (sn < -0.9) { ny = y - 28; vy = y - 10; }      // top: name, value above the corner
+                    else if (sn > 0.9) { ny = y + 20; vy = y + 38; }  // bottom: below it
+                    else { ny = y - 4; vy = y + 14; }                 // sides: beside it
+                    // the line under the chart when this corner is tapped: [bold, plain] text pairs, one a line
+                    // (kept as text, and put back as text — never read back in as HTML)
+                    const tip = [[a.label, a.lower ? " (lower = faster)" : ""], ...sides.map((s, k) => {
+                        const r = ranks[k][i];
+                        if (r.v === undefined) return [s.u.name, ": —"];
+                        return [s.u.name, ` ${radarNum(r.v)}${r.count > 1 ? ` (${r.count} × ${radarNum(r.each)})` : ""}: better than ${r.beats} of the other ${r.n} ${pool.word}` + (r.ties ? `, level with ${r.ties}` : "")];
+                    })];
+                    svg += `<g class="rax" data-tip="${esc(JSON.stringify(tip))}" tabindex="0"><circle class="rhit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="26"/>`
+                        + `<text class="rname" x="${lx.toFixed(1)}" y="${ny.toFixed(1)}" text-anchor="${anchor}">${a.label}</text>`
+                        + (single ? `<text class="rval" x="${lx.toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="${anchor}">${radarNum(ranks[0][i].v)}</text>` : "")
+                        + `</g>`;
+                });
+                svg += `</svg>`;
+                const legend = single ? "" : `<div class="th-radar-legend">${sides.map((s, k) =>
+                    `<span><i class="${colOf(k).dash ? "dash" : ""}" style="border-top-color:${colOf(k).c}"></i>${esc(s.u.name)} (Lvl ${s.L})</span>`).join("")}</div>`;
+                let cap = single
+                    ? `Where ${esc(sides[0].u.name)} stands among all ${pool.list.length} ${pool.word} at level ${sides[0].L}: the outer edge is the best of them, the dashed line half of them. Tap a stat.`
+                    : `Each side against all ${pool.list.length} ${pool.word} at its own level: the outer edge is the best of them, the dashed line half of them. Tap a stat.`;
+                // a squad of several: say Health and Damage are all of them together
+                const hp = ranks.map(rk => rk[0]), dm = ranks.map(rk => rk[1]);
+                if (single && hp[0].count > 1) cap += ` Health and Damage are all ${hp[0].count} units together (${hp[0].count} × ${radarNum(hp[0].each)} health, ${dm[0].count} × ${radarNum(dm[0].each)} damage).`;
+                else if (!single && hp.some(r => r.count > 1)) cap += ` Health and Damage count every unit in a squad.`;
+                const unknown = sides.filter((s, k) => hp[k].unknown).map(s => esc(s.u.name));
+                if (unknown.length) cap += ` ${unknown.join(" and ")}'s squad size isn't known, so one unit is counted.`;
+                return `<div class="th-radar">${legend}${svg}<div class="th-radar-cap">${cap}</div></div>`;
+            }
+            // tap / hover / tab to a corner: its numbers in the line under the chart
+            function radarTap(g) {
+                const box = g.closest(".th-radar"); if (!box) return;
+                box.querySelectorAll(".rax.on").forEach(e => { if (e !== g) e.classList.remove("on"); });
+                g.classList.add("on");
+                const cap = box.querySelector(".th-radar-cap");
+                let lines; try { lines = JSON.parse(g.getAttribute("data-tip")); } catch (e) { return; }
+                cap.textContent = "";
+                lines.forEach(([bold, plain], i) => {
+                    if (i) cap.appendChild(document.createElement("br"));
+                    const b = document.createElement("b"); b.textContent = String(bold);
+                    cap.append(b, String(plain));
+                });
+            }
+            ["click", "mouseover", "focusin"].forEach(ev => document.addEventListener(ev, (e) => {
+                const g = e.target && e.target.closest ? e.target.closest(".th-radar .rax") : null;
+                if (g) radarTap(g);
+            }));
+
+            /* ---------- tabs + link ---------- */
+            const PAGES = { troops: "troopsPage", compare: "comparePage", bosses: "bossesPage" };
+            const scrollOf = new Map(); // where each tab (and the gallery) was scrolled to
+            function showTab(tab) {
+                if (!Object.prototype.hasOwnProperty.call(PAGES, tab)) tab = "troops"; // only our three tabs (not ?tab=constructor)
+                scrollOf.set(state.tab, window.scrollY);
+                state.tab = tab;
+                document.querySelectorAll(".tabs .tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+                Object.entries(PAGES).forEach(([t, id]) => $(id).classList.toggle("active", t === tab));
+                if (tab === "compare") renderCompare();
+                window.scrollTo(0, scrollOf.get(tab) || 0);
+                updateSticky();
+                saveUrl();
+            }
+            document.querySelectorAll(".tabs .tab-btn").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+            function saveUrl() {
+                const q = new URLSearchParams(), s = state;
+                if (s.tab !== "troops") q.set("tab", s.tab);
+                if (s.tab === "troops" && s.unit) { q.set("u", s.unit); if (s.level > 1) q.set("lv", s.level); }
+                if (s.tab === "compare" && s.cmp === "units" && (s.a || s.b)) { if (s.a) q.set("a", s.a); if (s.b) q.set("b", s.b); if (s.a && s.la > 1) q.set("la", s.la); if (s.b && s.lb > 1) q.set("lb", s.lb); }
+                if (s.tab === "compare" && s.cmp === "bosses") { q.set("cmp", "bosses"); q.set("a", s.ba); q.set("b", s.bb); if (s.bla > 1) q.set("la", s.bla); if (s.blb > 1) q.set("lb", s.blb); }
+                if (s.tab === "bosses" && s.boss) { q.set("boss", s.boss); if (s.bl > 1) q.set("lv", s.bl); }
+                try { history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q : "")); } catch (e) { }
+            }
+            // the search list floats under the sticky bars: tell style.css how tall they are
+            function updateSticky() {
+                const t = document.querySelector(".tabs"), s = document.querySelector(".page.active .sticky-controls");
+                if (t) document.documentElement.style.setProperty("--tabs-height", (50 + t.offsetHeight) + "px"); // under the bar
+                if (s) document.documentElement.style.setProperty("--sticky-controls-height", s.offsetHeight + "px");
+            }
+            window.addEventListener("resize", updateSticky);
+            document.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", () => {
+                const inp = $(b.dataset.clear); inp.value = ""; inp.dispatchEvent(new Event("input")); inp.focus();
+            }));
+            const clampLevel = (v, max) => Math.min(max, Math.max(1, parseInt(v, 10) || 1));
+
+            /* ---------- 🪖 Troops & Heroes ---------- */
+            const sorted = (type) => units.filter(u => u.type === type).sort((x, y) => RARITY_ORDER.indexOf(x.rarity) - RARITY_ORDER.indexOf(y.rarity) || x.name.localeCompare(y.name));
+            function galleryHtml() {
+                return [["troop", "Troops"], ["hero", "Heroes"]].map(([t, label]) =>
+                    `<div class="gallery-section-label">${label}</div><div class="unit-gallery">${sorted(t).map(u =>
+                        `<div class="gallery-item ${RARITY_CLASS[u.rarity]}" data-unit="${esc(u.id)}" role="button" tabindex="0">${unitImg(u, "")}<span>${esc(u.name)}</span></div>`).join("")}</div>`).join("");
+            }
+            function resultItem(u) {
+                return `<div class="search-result-item ${RARITY_CLASS[u.rarity]}" data-unit="${esc(u.id)}" role="button" tabindex="0">${unitImg(u, "stat-icon")} ${esc(u.name)}</div>`;
+            }
+            const matches = (q) => units.filter(u => u.name.toLowerCase().includes(q)).sort((x, y) => (x.type === y.type ? 0 : x.type === "troop" ? -1 : 1) || x.name.localeCompare(y.name));
+            function renderTroops() {
+                const res = $("troopsResults"), q = $("troopsSearch").value.trim().toLowerCase();
+                $("troopsLevel").textContent = "Level " + state.level;
+                $("troopsSlider").value = state.level;
+                if (state.unit && byId[state.unit] && !q) {
+                    res.innerHTML = ""; res.classList.remove("floating-results");
+                    $("troopsBackBtnSlot").innerHTML = `<button type="button" class="troops-back-btn" id="troopsBack">← Back to all Troops &amp; Heroes</button>`;
+                    $("troopsCard").innerHTML = unitCard(byId[state.unit], state.level);
+                } else if (q) {
+                    res.classList.add("floating-results");
+                    const m = matches(q);
+                    res.innerHTML = m.length ? m.map(resultItem).join("") : `<div class="lb-empty">Nothing matches.</div>`;
+                } else {
+                    res.classList.remove("floating-results");
+                    $("troopsBackBtnSlot").innerHTML = ""; $("troopsCard").innerHTML = "";
+                    res.innerHTML = galleryHtml();
+                }
+                updateSticky();
+                saveUrl();
+            }
+            // slot: Compare's side when only one is picked (its colour on the hexagon)
+            function unitCard(u, L, slot) {
+                const s = at(u, L);
+                let h = `${unitImg(u, "troop-img")}<h3>${esc(u.name)} (Lvl ${L})</h3>${pills(u)}${renderStatRadar([{ u, L, slot }])}<table>`;
+                rowsFor(u).forEach(r => { h += statRow(r, showVal(r, s[r.k])); });
+                if (u.desc) h += `<tr><td colspan="2" class="section-header">📝 About</td></tr><tr><td colspan="2" class="lb-text">${esc(u.desc)}</td></tr>`;
+                // like the Troops & Heroes page: the ability's picture, its name in green, what it does, then a row per number
+                const abRows = (list, head) => {
+                    if (!list.length) return;
+                    h += `<tr><td colspan="2" class="section-header">${head}</td></tr>`;
+                    list.forEach(a => {
+                        const d = abDesc(u, a);
+                        h += `<tr class="lb-ab-head"><td colspan="2" class="img-row">${abPic(a)}<div class="ability-name">${abName(a)}</div>${d ? `<div class="ability-desc-block lb-ab-desc">${d}</div>` : ""}</td></tr>`;
+                        abRowsOf(a, L).forEach(r => {
+                            h += r.label == null
+                                ? `<tr class="lb-ab-row"><td colspan="2">${r.ico}${r.html}</td></tr>`
+                                : `<tr class="lb-ab-row"><td><span class="lb-ab-label">${r.ico}${esc(r.label)}</span></td><td>${r.html}</td></tr>`;
+                        });
+                    });
+                };
+                abRows((u.abilities || []).filter(a => !isTalent(a)), "⚔️ Abilities");
+                abRows((u.abilities || []).filter(isTalent), "✨ Talents");
+                if (u.lore) h += `<tr><td colspan="2" class="section-header">📜 Story</td></tr><tr><td colspan="2" class="lb-lore">${esc(u.lore)}</td></tr>`;
+                h += `</table>`;
+                if (hasQ(u)) h += `<p class="lb-note">${Q_NOTE}</p>`;
+                if (hasTalent(u)) h += `<p class="lb-note">${TALENT_NOTE}</p>`;
+                return h;
+            }
+            function openUnit(id) {
+                state.unit = id; $("troopsSearch").value = "";
+                renderTroops(); window.scrollTo(0, 0);
+            }
+            function onPick(container, fn) {
+                const go = (e) => { const it = e.target.closest("[data-unit]"); if (it && container.contains(it)) fn(it.dataset.unit); };
+                container.addEventListener("click", go);
+                container.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } });
+            }
+            onPick($("troopsResults"), openUnit);
+            $("troopsSearch").addEventListener("input", renderTroops);
+            $("troopsSlider").addEventListener("input", function () { state.level = clampLevel(this.value, MAX_LEVEL); renderTroops(); });
+            $("troopsBackBtnSlot").addEventListener("click", (e) => { if (e.target.closest("#troopsBack")) { state.unit = null; renderTroops(); window.scrollTo(0, scrollOf.get("gallery") || 0); } });
+            $("troopsResults").addEventListener("click", () => { if (!state.unit) scrollOf.set("gallery", window.scrollY); }, true);
+
+            /* ---------- ⚖️ Compare ---------- */
+            function setCompareMode(m) {
+                state.cmp = m === "bosses" ? "bosses" : "units";
+                document.querySelectorAll(".cmp-mode-btn").forEach(b => { const on = b.dataset.cmpMode === state.cmp; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
+                $("unitPickers").hidden = state.cmp !== "units";
+                $("bossPickers").hidden = state.cmp !== "bosses";
+                renderCompare(); updateSticky();
+            }
+            document.querySelectorAll(".cmp-mode-btn").forEach(b => b.addEventListener("click", () => setCompareMode(b.dataset.cmpMode)));
+            const SIDES = { a: { input: "leftSearch", list: "leftResults", slider: "leftSlider", label: "leftLevel", lv: "la" }, b: { input: "rightSearch", list: "rightResults", slider: "rightSlider", label: "rightLevel", lv: "lb" } };
+            Object.entries(SIDES).forEach(([side, el]) => {
+                const inp = $(el.input), list = $(el.list);
+                // empty (or still showing the picked unit's name): everyone; typing: what matches
+                const fill = () => { const q = inp.value.trim().toLowerCase(), cur = byId[state[side]]; list.innerHTML = (!q || (cur && cur.name.toLowerCase() === q) ? [...sorted("troop"), ...sorted("hero")] : matches(q)).map(resultItem).join(""); };
+                inp.addEventListener("input", fill);
+                inp.addEventListener("input", () => { if (!inp.value.trim() && state[side]) { state[side] = null; renderCompare(); } }); // emptied = unpicked
+                inp.addEventListener("focus", () => { inp.select(); fill(); });
+                onPick(list, (id) => { state[side] = id; inp.value = byId[id].name; list.innerHTML = ""; renderCompare(); });
+                $(el.slider).addEventListener("input", function () { state[el.lv] = clampLevel(this.value, MAX_LEVEL); renderCompare(); });
+            });
+            document.addEventListener("click", (e) => {
+                ["left", "right"].forEach(s => { if (!e.target.closest("#" + s)) $(s + "Results").innerHTML = ""; });
+            });
+            function cls(x, y, lower) {
+                if (typeof x !== "number" || typeof y !== "number" || x === y) return ["stat-neutral", "stat-neutral"]; // "—" or ?: no winner
+                return (lower ? x < y : x > y) ? ["stat-better", "stat-worse"] : ["stat-worse", "stat-better"];
+            }
+            /* Compare's abilities, like the Troops & Heroes page: the 1st ability of each side side by side (picture,
+               name, what it does), then its numbers as rows — left | label | right, the better one green, "—" where
+               a side doesn't have that number; then the 2nd ability of each, and so on. */
+            function cmpAbilities(A, B, LA, LB, pick, head) {
+                const la = (A.abilities || []).filter(pick), lb = (B.abilities || []).filter(pick);
+                if (!la.length && !lb.length) return "";
+                const side = (u, a) => (a ? `${abPic(a)}<div class="ability-name">${abName(a)}</div>${abDesc(u, a) ? `<div class="ability-desc-inline lb-ab-desc">${abDesc(u, a)}</div>` : ""}` : "");
+                let h = `<tr><td colspan="3" class="section-header">${head}</td></tr>`;
+                for (let i = 0; i < Math.max(la.length, lb.length); i++) {
+                    const a = la[i], b = lb[i], ra = a ? abRowsOf(a, LA) : [], rb = b ? abRowsOf(b, LB) : [];
+                    h += `<tr class="lb-ab-pair"><td class="vtop-center">${side(A, a)}</td><td></td><td class="vtop-center">${side(B, b)}</td></tr>`;
+                    const labels = [...ra, ...rb].map(r => r.label).filter((l, k, all) => l != null && all.indexOf(l) === k);
+                    labels.forEach(l => {
+                        const x = ra.find(r => r.label === l), y = rb.find(r => r.label === l), [ca, cb] = x && y ? cls(x.num, y.num, abLower(l)) : ["stat-neutral", "stat-neutral"];
+                        h += `<tr class="lb-ab-row" data-ab="${esc(l)}"><td class="${ca}">${x ? x.html : "—"}</td><td><span class="lb-ab-label">${(x || y).ico}${esc(l)}</span></td><td class="${cb}">${y ? y.html : "—"}</td></tr>`;
+                    });
+                    // a line that doesn't split into label | value: each side's own, under its ability
+                    const whole = (rs) => rs.filter(r => r.label == null).map(r => r.ico + r.html).join("<br>");
+                    if (whole(ra) || whole(rb)) h += `<tr class="lb-ab-row"><td class="vtop-center">${whole(ra)}</td><td></td><td class="vtop-center">${whole(rb)}</td></tr>`;
+                }
+                return h;
+            }
+            function renderCompare() {
+                if (state.cmp === "bosses") return renderBossCompare();
+                const A = byId[state.a], B = byId[state.b];
+                Object.entries(SIDES).forEach(([side, el]) => {
+                    const u = byId[state[side]];
+                    if (u && document.activeElement !== $(el.input)) $(el.input).value = u.name;
+                    $(el.slider).value = state[el.lv]; $(el.label).textContent = "Level " + state[el.lv];
+                });
+                if (!A && !B) { $("compareCard").innerHTML = `<p class="lb-note">Pick two troops or heroes above.</p>`; saveUrl(); return; }
+                // one side picked: its own card (the hexagon in that side's colour), like the Troops & Heroes page
+                if (!A || !B) {
+                    const one = A ? "a" : "b";
+                    $("compareCard").innerHTML = `<p class="lb-note">Pick a troop or hero on the other side to compare.</p><div class="lb-one">${unitCard(A || B, state[SIDES[one].lv], one === "a" ? 0 : 1)}</div>`;
+                    saveUrl(); return;
+                }
+                const sa = at(A, state.la), sb = at(B, state.lb);
+                let h = `<table><tr class="cmp-head"><td>${unitImg(A, "troop-img")}<b>${esc(A.name)} (Lvl ${state.la})</b>${pills(A)}</td><td></td><td>${unitImg(B, "troop-img")}<b>${esc(B.name)} (Lvl ${state.lb})</b>${pills(B)}</td></tr>`;
+                h += `<tr class="desc-row lb-radar-row"><td colspan="3">${renderStatRadar([{ u: A, L: state.la }, { u: B, L: state.lb }])}</td></tr>`;
+                rowsFor(A, B).forEach(r => {
+                    const x = sa[r.k], y = sb[r.k], [ca, cb] = cls(x, y, r.lower);
+                    h += `<tr data-k="${r.k}"><td class="${ca}" data-v="${x == null ? "" : x}">${showVal(r, x)}</td><td><span class="stat-name stat-label"><span>${r.label}</span>${rowIco(r)}</span></td><td class="${cb}" data-v="${y == null ? "" : y}">${showVal(r, y)}</td></tr>`;
+                });
+                if (A.desc || B.desc) h += `<tr><td colspan="3" class="section-header">📝 About</td></tr><tr class="desc-row lb-about"><td class="vtop-center">${esc(A.desc || "")}</td><td></td><td class="vtop-center">${esc(B.desc || "")}</td></tr>`;
+                h += cmpAbilities(A, B, state.la, state.lb, a => !isTalent(a), "⚔️ Abilities") + cmpAbilities(A, B, state.la, state.lb, isTalent, "✨ Talents") + `</table>`;
+                if (hasQ(A) || hasQ(B)) h += `<p class="lb-note">${Q_NOTE}</p>`;
+                if (hasTalent(A) || hasTalent(B)) h += `<p class="lb-note">${TALENT_NOTE}</p>`;
+                $("compareCard").innerHTML = h;
+                saveUrl();
+            }
+
+            /* ---------- 🐉 Bosses ---------- */
+            const bossDmg = (a, L) => Math.round(a.dmg * Math.pow(bossLevels.growth, L - 1));
+            const times = (L) => "×" + Math.pow(bossLevels.growth, L - 1).toFixed(2);
+            const bossImg = (b, cls) => b.img ? `<img class="${cls}" src="images/lb/${esc(b.img)}" alt="${esc(b.name)}" loading="lazy" decoding="async">` : "";
+            const fightLen = (b) => (b.battle ? `⏱️ ${b.battle / 60} min fight` : "");
+            function renderBosses() {
+                const res = $("bossResults"), q = $("bossSearch").value.trim().toLowerCase();
+                $("bossSlider").value = state.bl; if (document.activeElement !== $("bcLevel")) $("bcLevel").value = state.bl;
+                const b = bossById[state.boss];
+                if (b && !q) {
+                    res.innerHTML = "";
+                    $("bossBackBtnSlot").innerHTML = `<button type="button" class="troops-back-btn" id="bossBack">← Back to all Bosses</button>`;
+                    $("bossCard").innerHTML = bossCard(b, state.bl);
+                } else {
+                    $("bossBackBtnSlot").innerHTML = ""; $("bossCard").innerHTML = "";
+                    const list = bosses.filter(x => !q || x.name.toLowerCase().includes(q));
+                    res.innerHTML = `<div class="gallery-section-label">Bosses</div><div class="unit-gallery">${list.map(x =>
+                        `<div class="gallery-item mythic" data-unit="${esc(x.id)}" role="button" tabindex="0">${bossImg(x, "")}<span>${esc(x.name)}</span></div>`).join("") || `<div class="lb-empty">Nothing matches.</div>`}</div>`;
+                }
+                updateSticky();
+                saveUrl();
+            }
+            function bossCard(b, L) {
+                let h = `<div class="bc-pic">${bossImg(b, "troop-img")}</div><h3>${esc(b.name)} (Lvl ${L})</h3>
+                    <div class="lb-pills"><span class="lb-pill mythic">Boss</span>${b.battle ? `<span class="lb-pill">${fightLen(b)}</span>` : ""}<span class="lb-pill kind">💥 ${times(L)} damage</span></div><table>`;
+                b.abilities.forEach(a => {
+                    h += `<tr><td colspan="2" class="lb-ab-name">${a.img ? `<img class="bc-skill-img" src="images/lb/${esc(a.img)}" alt="" loading="lazy">` : ""}${esc(a.name)}${a.passive ? ` <span class="bc-same">· Passive</span>` : a.basic ? ` <span class="bc-same">· Normal attack</span>` : ""}</td></tr>`;
+                    if (a.desc) h += `<tr><td colspan="2" class="lb-text" style="text-align:center">${esc(a.desc)}</td></tr>`;
+                    if (a.dmg) h += `<tr data-ab="${esc(a.id)}"><td><span class="stat-name"><span>Damage</span>${ico("💥")}</span></td><td data-v="${bossDmg(a, L)}">${fmt(bossDmg(a, L))}</td></tr>`;
+                    if (a.every) h += `<tr><td><span class="stat-name"><span>Every</span>${ico("⏱️")}</span></td><td>${fmt(a.every)} s</td></tr>`;
+                });
+                h += `</table>`;
+                h += b.abilities.some(a => a.dmg)
+                    ? `<p class="lb-note">Base damage at Level 1, before your troops' defense. Each boss level adds 1%: Level ${L} hits ${times(L)} as hard (levels 1–${bossLevels.max}).</p>`
+                    : `<p class="lb-note">The ${esc(b.name)}'s damage numbers aren't known, so only its attacks are listed.</p>`;
+                return h;
+            }
+            onPick($("bossResults"), (id) => { state.boss = id; $("bossSearch").value = ""; renderBosses(); window.scrollTo(0, 0); });
+            $("bossSearch").addEventListener("input", renderBosses);
+            $("bossBackBtnSlot").addEventListener("click", (e) => { if (e.target.closest("#bossBack")) { state.boss = null; renderBosses(); } });
+            function bindBossLevel(slider, num, key, after) {
+                $(slider).addEventListener("input", function () { state[key] = clampLevel(this.value, bossLevels.max); $(num).value = state[key]; after(); });
+                $(num).addEventListener("input", function () { if (this.value === "") return; state[key] = clampLevel(this.value, bossLevels.max); $(slider).value = state[key]; after(); });
+                $(num).addEventListener("change", function () { this.value = state[key]; });
+            }
+            bindBossLevel("bossSlider", "bcLevel", "bl", renderBosses);
+            bindBossLevel("bccSliderL", "bccLevelL", "bla", renderCompare);
+            bindBossLevel("bccSliderR", "bccLevelR", "blb", renderCompare);
+            $("bccSelL").addEventListener("change", function () { state.ba = this.value; renderCompare(); });
+            $("bccSelR").addEventListener("change", function () { state.bb = this.value; renderCompare(); });
+            function renderBossCompare() {
+                const A = bossById[state.ba], B = bossById[state.bb];
+                $("bccSelL").value = state.ba || ""; $("bccSelR").value = state.bb || "";
+                [["bccSliderL", "bccLevelL", "bla"], ["bccSliderR", "bccLevelR", "blb"]].forEach(([s, n, k]) => { $(s).value = state[k]; if (document.activeElement !== $(n)) $(n).value = state[k]; });
+                if (!A || !B) { $("compareCard").innerHTML = ""; saveUrl(); return; }
+                const L1 = state.bla, L2 = state.blb;
+                /* Like the Troops & Heroes page's boss Compare: each boss's picture, name and badges; then ⚔️ Attacks &
+                   Abilities (the normal attack first) and 🛡️ Passive Abilities, paired up in order — the two pictures
+                   and gold names side by side, what each does, then a row for every number either one has: left |
+                   label | right, the bigger green (a shorter wait is the better one), — where one doesn't have it. */
+                const pills = (b, L) => `<div class="lb-pills"><span class="lb-pill mythic">Boss</span>${b.battle ? `<span class="lb-pill">${fightLen(b)}</span>` : ""}<span class="lb-pill kind">💥 ${times(L)}</span></div>`;
+                const row = (label, tile, x, y, show, lower) => {
+                    const [ca, cb] = cls(x, y, lower);
+                    return `<tr data-k="${esc(label)}"><td class="${ca}" data-v="${x == null ? "" : x}">${x == null ? "—" : show(x)}</td><td><span class="stat-name stat-label"><span>${esc(label)}</span>${tile}</span></td><td class="${cb}" data-v="${y == null ? "" : y}">${y == null ? "—" : show(y)}</td></tr>`;
+                };
+                let h = `<table><tr class="cmp-head"><td>${bossImg(A, "troop-img lb-boss-img")}<b>${esc(A.name)} (Lvl ${L1})</b>${pills(A, L1)}</td><td></td><td>${bossImg(B, "troop-img lb-boss-img")}<b>${esc(B.name)} (Lvl ${L2})</b>${pills(B, L2)}</td></tr>`;
+                const top = (b, L) => { const m = b.abilities.filter(a => a.dmg); return m.length ? Math.max(...m.map(a => bossDmg(a, L))) : null; };
+                const dmgTile = rowIco({ pic: "attack" });
+                h += `<tr><td colspan="3" class="section-header">💥 Damage</td></tr>`;
+                h += row("Damage boost", ico("📈"), Math.pow(bossLevels.growth, L1 - 1), Math.pow(bossLevels.growth, L2 - 1), v => "×" + v.toFixed(2));
+                h += row("Strongest hit", dmgTile, top(A, L1), top(B, L2), fmt);
+                const attacks = (b) => [...b.abilities.filter(a => a.basic), ...b.abilities.filter(a => !a.basic && !a.passive)];
+                const head = (a) => (a ? `${a.img ? `<img class="bc-skill-img" src="images/lb/${esc(a.img)}" alt="" loading="lazy">` : ""}<div>${esc(a.name)}${a.basic ? `<br><span class="bc-same">(Normal attack)</span>` : ""}</div>${a.desc ? `<div class="ability-desc-inline lb-ab-desc">${esc(a.desc)}</div>` : ""}` : "");
+                [["⚔️ Attacks & Abilities", attacks], ["🛡️ Passive Abilities", (b) => b.abilities.filter(a => a.passive)]].forEach(([title, pick]) => {
+                    const la = pick(A), lb = pick(B);
+                    if (!la.length && !lb.length) return;
+                    h += `<tr><td colspan="3" class="section-header">${title}</td></tr>`;
+                    for (let i = 0; i < Math.max(la.length, lb.length); i++) {
+                        const a = la[i], b = lb[i];
+                        h += `<tr class="bcc-ab"><td class="vtop-center">${head(a)}</td><td></td><td class="vtop-center">${head(b)}</td></tr>`;
+                        if ((a && a.dmg) || (b && b.dmg)) h += row("Damage", dmgTile, a && a.dmg ? bossDmg(a, L1) : null, b && b.dmg ? bossDmg(b, L2) : null, fmt);
+                        if ((a && a.every) || (b && b.every)) h += row("Every", ico("⏱️"), a && a.every, b && b.every, v => fmt(v) + " s", true);
+                    }
+                });
+                h += `</table>`;
+                if (![A, B].every(b => b.abilities.some(a => a.dmg))) h += `<p class="lb-note">${[A, B].filter(b => !b.abilities.some(a => a.dmg)).map(b => esc(b.name)).filter((n, k, all) => all.indexOf(n) === k).join(" and ")}'s damage numbers aren't known, so its attacks show —.</p>`;
+                h += `<p class="lb-note">Each boss level adds 1% damage (levels 1–${bossLevels.max}). Numbers are before your troops' defense.</p>`;
+                $("compareCard").innerHTML = h;
+                saveUrl();
+            }
+
+            /* ---------- start ---------- */
+            const q = new URLSearchParams(location.search);
+            const startTab = q.get("tab") || "troops";
+            fetch("data/lostbanners.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+                units = d.units || []; units.forEach(u => { byId[u.id] = u; });
+                bosses = d.bosses || []; bosses.forEach(b => { bossById[b.id] = b; });
+                if (d.bossLevels) bossLevels = d.bossLevels;
+                ["bossSlider", "bccSliderL", "bccSliderR", "bcLevel", "bccLevelL", "bccLevelR"].forEach(id => { $(id).max = bossLevels.max; });
+                const opts = bosses.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
+                $("bccSelL").innerHTML = opts; $("bccSelR").innerHTML = opts;
+                if (!bosses.length) { document.querySelector('.tab-btn[data-tab="bosses"]').hidden = true; document.querySelector('.cmp-mode').hidden = true; }
+
+                const lv = (k, max) => clampLevel(q.get(k), max);
+                if (byId[q.get("u")]) { state.unit = q.get("u"); state.level = lv("lv", MAX_LEVEL); }
+                [state.a, state.b] = COMPARE_START;
+                [state.ba, state.bb] = BOSS_COMPARE_START.map(id => (bossById[id] ? id : (bosses[0] || {}).id));
+                if (startTab === "compare") {
+                    if (q.get("cmp") === "bosses") {
+                        state.cmp = "bosses";
+                        if (bossById[q.get("a")]) state.ba = q.get("a");
+                        if (bossById[q.get("b")]) state.bb = q.get("b");
+                        state.bla = lv("la", bossLevels.max); state.blb = lv("lb", bossLevels.max);
+                    } else {
+                        // a link with one side keeps the other empty (?a=troopKnight: just the Knight)
+                        const qa = byId[q.get("a")] ? q.get("a") : null, qb = byId[q.get("b")] ? q.get("b") : null;
+                        if (qa || qb) { state.a = qa; state.b = qb; }
+                        state.la = lv("la", MAX_LEVEL); state.lb = lv("lb", MAX_LEVEL);
+                    }
+                }
+                if (bossById[q.get("boss")]) { state.boss = q.get("boss"); state.bl = lv("lv", bossLevels.max); }
+                renderTroops(); renderBosses();
+                setCompareMode(state.cmp);
+                showTab(startTab);
+            }).catch(() => { $("loadErr").hidden = false; });
+
+            window.LbDebug = { state, at, units: () => units, bosses: () => bosses, showTab, setCompareMode, K };
+        })();
+    </script>
+</body>
+
+</html>
