@@ -319,6 +319,10 @@
         @keyframes achGlow { 50% { box-shadow: 0 0 0 2px #ffd24a, 0 0 18px rgba(255, 210, 74, 0.9); } }
         #achN { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #ff4f6a; color: #fff; font-size: .66rem; font-style: normal; font-weight: 900; line-height: 18px; text-align: center; }
         #achN[hidden] { display: none; }
+        /* 📰 news you haven't opened: a red "!" on ☰ / ⏸ (its words stay ☰ / ⏸) — and on its row in the menu */
+        #pauseBtn { position: relative; }
+        #pauseBtn.has-news::after { content: "!"; position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #ff4f6a; color: #fff; font-size: .7rem; font-weight: 900; line-height: 18px; text-align: center; }
+        .pb-new { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #ff4f6a; color: #fff; font-size: .72rem; font-weight: 900; line-height: 1.5; }
         /* 📜 the quest button: it glows too (and says how many) when a daily, the week's contract or a codex step is done and not claimed */
         #questBtn { position: relative; }
         #questBtn.has-claim { box-shadow: 0 0 0 2px #ffd24a, 0 0 12px rgba(255, 210, 74, 0.6); animation: achGlow 1.8s ease-in-out infinite; }
@@ -551,6 +555,7 @@
 <script src="character-core.js"></script>
 <script src="dungeon-core.js"></script>
 <script src="keep-quests.js"></script>
+<script src="game-news-core.js"></script>
 <script type="module" src="appState.js"></script>
 <script>
 (function () {
@@ -614,6 +619,19 @@
     // the ones with tiers reached and not yet claimed: [{ a, from, to }]
     const achReady = () => { const P = D.keepAchProgress(save); return D.KEEP_ACH.map(a => ({ a, from: D.keepAchClaimedOf(achClaimed, a), to: P[a.id].tiers })).filter(x => x.to > x.from); };
     const achReadyTiers = () => achReady().reduce((n, x) => n + x.to - x.from, 0);
+    /* 📰 The Keep's news (2026-12-31, the user: "a dedicated ingame news section. do a ! or something when a new news come"):
+       ☰ → 📰 Game news — the admin's posts for 🏰 The Keep and 🎮 all games (game-news-core.js); "!" on ☰ while one's unopened */
+    let gameNews = null;
+    const newsAS = async () => { for (let i = 0; i < 60 && !window.AppState; i++) await new Promise(r => setTimeout(r, 100)); return window.AppState && typeof window.AppState.getGameNews === "function" ? window.AppState : null; };
+    const newsUnread = () => window.GameNewsCore && gameNews ? window.GameNewsCore.unread(gameNews, "keep", localStorage) : 0;
+    function paintNewsDot() { const b = $("pauseBtn"); if (b) b.classList.toggle("has-news", newsUnread() > 0); }
+    async function loadNews() { try { const AS = await newsAS(); if (!AS) return; gameNews = await AS.getGameNews(); } catch (e) { return; } paintNewsDot(); }
+    function openNews() {
+        if (!window.GameNewsCore) return;
+        window.GameNewsCore.openSheet(document, { game: "keep", store: localStorage, onSeen: () => { paintNewsDot(); const r = document.querySelector("#pauseCard .pb-new"); if (r) r.remove(); },
+            posts: async () => { const AS = await newsAS(); if (!AS) throw new Error("offline"); gameNews = await AS.getGameNews(); return gameNews; } });
+    }
+    loadNews(); // (📰 its own: no sign-in needed)
     function paintAchDot() { const b = $("achBtn"), n = me.signedIn ? achReadyTiers() : 0; if (!b) return; b.classList.toggle("has-ach", n > 0); $("achN").hidden = !n; $("achN").textContent = n > 9 ? "9+" : String(n); }
     // a moment after a change: anything newly done? (said once — save.achSeen)
     function achSoon() { clearTimeout(achT); achT = setTimeout(() => {
@@ -5484,6 +5502,7 @@
         if (!running || G.over) return;
         const lobby = plan.mode === "lobby", w = W();
         const btns = [["big", "▶ Resume", () => resume()], ["ghost", "👤 Your hero — skill points, gear, stats", () => { resume(); openPanel("profile"); }], ["ghost", `⭐ Skill points${ptsLeft() ? ` — ${ptsLeft()} to spend` : " — change them, free"}`, () => { resume(); openPanel("skills"); }]]; // (🏆 achievements: the cup beside ☰)
+        { const nn = newsUnread(); btns.push(["ghost", `📰 Game news${nn ? `<span class="pb-new">${nn} new</span>` : ""}`, () => openNews()]); } // (it opens over the menu; the game stays paused)
         btns.push(["ghost", "📍 Back to the start — where you came in", () => { resume(); backToStart(); }]);
         if (plan.mode === "wilds" && homeOk()) btns.push(["ghost", "🏘️ Head home (keep everything you found)", () => { $("pauseScreen").hidden = true; paused = frozenBy > 0; endRun(true); }]);
         btns.push(["exit", "🚪 Exit", () => leaveKeep()]); // (leaving keeps everything you have — only falling costs half; 2026-12-12, the user: "back to games… makes me think im going to games… change that to exit and make the padding red")

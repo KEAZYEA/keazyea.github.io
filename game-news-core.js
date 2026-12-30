@@ -1,8 +1,13 @@
-/* game-news-core.js — 📰 Game news on ⚔️ Adventures (2026-12-30, the user: "create an ingame new section for the
+/* game-news-core.js — 📰 Game news, inside each game (first on ⚔️ Adventures, 2026-12-30, the user: "create an ingame new section for the
    adventures? e.g. this will tell any balance changes/ changes that will happen and what will happen the following
    season etc... likewise the corresponding admin html that is able to send these changes to them").
 
-   Shared by the pages (window.GameNewsCore: games.html shows the posts, admin.html writes them with a live preview)
+   2026-12-31, the user: "put it somewhere inside the game that they can open up to read? not in the adventures tab but
+   rather a dedicated ingame news section. do a ! or something when a new news come" — so each game has a 📰 News
+   button (Warband's side column, Gatekeepers' home, The Keep's ☰ menu) that opens openSheet(): that game's posts and
+   the 🎮 all-games ones; a "!" on it while there's a post newer than the last time you opened it (unread()).
+
+   Shared by the pages (window.GameNewsCore: the games show the posts, admin.html writes them with a live preview)
    and the server (api/_game-news.js, via require — it checks every post with clean() before saving it).
 
    A post: { game, kind, title, text, starts }
@@ -24,8 +29,7 @@
         { id: "all", icon: "🎮", name: "All games" },
         { id: "wb", icon: "⚔️", name: "Warband" },
         { id: "gk", icon: "🏯", name: "Gatekeepers" },
-        { id: "keep", icon: "🏰", name: "The Keep" },
-        { id: "puzzle", icon: "🎲", name: "Today's Puzzle" }
+        { id: "keep", icon: "🏰", name: "The Keep" }
     ];
     const KINDS = [
         { id: "balance", icon: "⚖️", name: "Balance changes" },
@@ -105,7 +109,7 @@
         </article>`;
     }
 
-    /* how a post looks — the same on ⚔️ Adventures and in the admin's preview (put on the page once by css()) */
+    /* how a post looks — the same in the games' 📰 News and in the admin's preview (put on the page once by css()) */
     const CSS = `
 .gn-box{margin:0 0 14px;padding:12px;border-radius:18px;border:1px solid rgba(140,160,255,.28);background:linear-gradient(180deg,#26264a,#1d1d3a);color:#fff;text-align:left}
 .gn-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 2px 8px}
@@ -133,14 +137,89 @@
 .gn-list li{display:flex;gap:7px;align-items:flex-start;margin:0 0 3px;padding:3px 7px;border-radius:8px}
 .gn-list .gn-mark{flex-shrink:0;width:1.3em;text-align:center}
 .gn-list li.gn-up{background:rgba(111,227,154,.1);color:#b6f5cc}.gn-list li.gn-down{background:rgba(255,107,129,.1);color:#ffc0ca}
+.gn-sheet-bg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:rgba(6,5,16,.66);font-family:inherit}
+.gn-sheet{width:100%;max-width:560px;max-height:100%;margin:0;padding:0 12px 12px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-shadow:0 12px 40px rgba(0,0,0,.55)}
+.gn-sheet-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -12px 8px;padding:10px 8px 8px 14px;background:linear-gradient(180deg,#26264a 75%,rgba(38,38,74,0))}
+.gn-sheet-top h2{flex:1;min-width:0;margin:0;font-size:1.08rem;font-weight:900;line-height:1.25;color:#fff;overflow-wrap:anywhere}
+.gn-x{flex-shrink:0;width:44px;height:44px;border-radius:12px;border:1px solid rgba(140,160,255,.3);background:rgba(255,255,255,.07);color:#fff;font:inherit;font-size:1.05rem;cursor:pointer}
+.gn-empty{margin:6px 2px 4px;color:#a9a3cf;font-size:.88rem;line-height:1.45}
+.gn-retry{min-height:40px;margin-top:8px;padding:8px 16px;border-radius:12px;border:1px solid rgba(140,160,255,.3);background:#4169e1;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .gn-more{display:block;width:100%;min-height:40px;margin-top:10px;padding:8px;border-radius:12px;border:1px solid rgba(140,160,255,.3);background:rgba(255,255,255,.05);color:#d8d4f5;font:inherit;font-weight:800;cursor:pointer}
 `;
     function css(doc) {
         if (!doc || doc.getElementById("gnCss")) return;
         const st = doc.createElement("style"); st.id = "gnCss"; st.textContent = CSS; doc.head.appendChild(st);
     }
-    // long enough to fold (on Adventures, till "Read more")
+    // long enough to fold (in a folded .gn-box; the in-game sheet is always open)
     const isLong = (p) => String(p && p.text || "").split("\n").length > 7 || String(p && p.text || "").length > 420;
 
-    return { GAMES, KINDS, LIMITS, gameOf, kindOf, cleanDay, dayText, clean, textHtml, postHtml, esc, css, isLong, CSS };
+    /* ---- 📰 in a game: its news (and the all-games posts), the "!" while one's unread, the sheet that shows them ---- */
+    const seenKey = (game) => "kih_gn_seen_" + game;
+    const forGame = (posts, game) => (Array.isArray(posts) ? posts : []).filter(p => p && (p.game === game || p.game === "all"));
+    function seenAt(game, store) { try { return Number(store.getItem(seenKey(game))) || 0; } catch (e) { return 0; } }
+    // how many of this game's posts came after you last opened its news (0: no "!")
+    const unread = (posts, game, store) => { const s = seenAt(game, store); return forGame(posts, game).filter(p => (Number(p.at) || 0) > s).length; };
+    function markSeen(posts, game, store) {
+        const top = Math.max(seenAt(game, store), ...forGame(posts, game).map(p => Number(p.at) || 0));
+        try { store.setItem(seenKey(game), String(top)); } catch (e) { }
+    }
+    /* the sheet, over everything. o: { game, posts (a list, or a promise of one), store (localStorage), onClose }
+       Opening it counts as reading them: the "!" goes (the posts you hadn't seen still say NEW while it's open). */
+    function openSheet(doc, o) {
+        o = o || {};
+        const old = doc.getElementById("gnSheet"); if (old) old.remove();
+        css(doc);
+        const g = gameOf(o.game) || GAMES[0], store = o.store, before = seenAt(g.id, store), y = new Date().getFullYear();
+        const bg = doc.createElement("div");
+        bg.className = "gn-sheet-bg"; bg.id = "gnSheet";
+        bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-labelledby", "gnSheetH");
+        bg.innerHTML = `<div class="gn-sheet gn-box open"><div class="gn-sheet-top"><h2 id="gnSheetH">📰 ${g.name} news</h2><button type="button" class="gn-x" id="gnSheetX" aria-label="Close">✖</button></div><div id="gnSheetBody"><p class="gn-empty">Loading the news…</p></div></div>`;
+        doc.body.appendChild(bg);
+        let posts = null, kind = "all";
+        const body = bg.querySelector("#gnSheetBody");
+        function paint() {
+            if (!posts) return;
+            const mine = forGame(posts, g.id);
+            if (!mine.length) { body.innerHTML = `<p class="gn-empty">No news yet. Balance changes, new things and next season's plans will show up here.</p>`; return; }
+            const kinds = KINDS.filter(k => mine.some(p => p.kind === k.id));
+            if (kind !== "all" && !kinds.some(k => k.id === kind)) kind = "all";
+            const list = mine.filter(p => kind === "all" || p.kind === kind);
+            body.innerHTML = (kinds.length > 1 ? `<div class="gn-chips" role="group" aria-label="Show">${[{ id: "all", icon: "", name: "All" }, ...kinds].map(k => `<button type="button" class="gn-chip" data-gn-kind="${k.id}" aria-pressed="${kind === k.id}">${k.icon ? k.icon + " " : ""}${k.name}</button>`).join("")}</div>` : "")
+                + `<div class="gn-posts">${list.map(p => postHtml(p, { thisYear: y, isNew: (Number(p.at) || 0) > before })).join("")}</div>`;
+        }
+        function load() {
+            body.innerHTML = `<p class="gn-empty">Loading the news…</p>`;
+            Promise.resolve(typeof o.posts === "function" ? o.posts() : o.posts).then(list => {
+                if (!bg.isConnected) return;
+                posts = Array.isArray(list) ? list : [];
+                markSeen(posts, g.id, store); paint();
+                if (typeof o.onSeen === "function") o.onSeen();
+            }, () => {
+                if (!bg.isConnected) return;
+                body.innerHTML = `<p class="gn-empty">Couldn't load the news. Check your connection and try again.</p><button type="button" class="gn-retry" data-gn-retry>↻ Try again</button>`;
+            });
+        }
+        function close() {
+            if (!bg.isConnected) return;
+            bg.remove(); doc.removeEventListener("keydown", onKey, true);
+            if (typeof o.onClose === "function") o.onClose();
+        }
+        // (while it's open, keys are for it alone — Esc closes it, not the game's menu under it)
+        function onKey(e) { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); close(); } }
+        doc.addEventListener("keydown", onKey, true);
+        // (a tap in here is the sheet's alone: Warband's page finds what's under a tap by its place on the screen — with the
+        // sheet gone after ✖, the tap went on to the button under it, 🔄 Troops or 📰 News again)
+        ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(t => bg.addEventListener(t, (e) => e.stopPropagation()));
+        bg.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (e.target === bg || e.target.closest("#gnSheetX")) { close(); return; }
+            const chip = e.target.closest("[data-gn-kind]"); if (chip) { kind = chip.dataset.gnKind; paint(); return; }
+            if (e.target.closest("[data-gn-retry]")) load();
+        });
+        load();
+        try { bg.querySelector("#gnSheetX").focus({ preventScroll: true }); } catch (e) { }
+        return { close, el: bg };
+    }
+
+    return { GAMES, KINDS, LIMITS, gameOf, kindOf, cleanDay, dayText, clean, textHtml, postHtml, esc, css, isLong, CSS, seenKey, forGame, seenAt, unread, markSeen, openSheet };
 });

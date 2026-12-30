@@ -1,5 +1,5 @@
 /**
- * api/_game-news.js — 📰 Game news on ⚔️ Adventures: balance changes, changes, what's coming, next season
+ * api/_game-news.js — 📰 Game news (each game's 📰 News): balance changes, changes, what's coming, next season
  * (called from api/games.js; not itself an API route — the leading underscore). See game-news-core.js for a post.
  *
  *   gameNews            {}                         -> { ok, posts: [newest first, at most LIMITS.show] } — anyone,

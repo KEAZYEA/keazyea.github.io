@@ -236,6 +236,21 @@
         .card.ready { box-shadow: 0 0 0 2px #ffd24a; } .card.ready .cost { background: #ffd24a; color: #1a1430; }
         .card.tap { box-shadow: 0 0 0 2px #6fe39a, 0 0 8px #6fe39a; animation: cardTap .8s ease-in-out infinite alternate; } .card.tap .cost { background: #6fe39a; color: #0f2a1a; }
         @keyframes cardTap { from { box-shadow: 0 0 0 2px #6fe39a, 0 0 6px #6fe39a; } to { box-shadow: 0 0 0 3px #b8ffd0, 0 0 18px #6fe39a; } } /* (it glows; it doesn't move under your thumb) */
+        /* ⬆ you've the gold to upgrade it: a gold glow, a bold ⬆ in the corner, "⬆ cost" under it (✋ TAP still wins).
+           (the arrow is drawn — --up-arrow, a mask — the ⬆ letter is thin enough to pass for "!" at this size) */
+        :root { --up-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .6 9.6 5.6H6.7V9.4H3.3V5.6H.4Z'/%3E%3C/svg%3E"); }
+        .card .upb { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: #ffd24a; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); display: none; pointer-events: none; }
+        .card .upb::before, .w3-up::before, .card.up:not(.tap) .cost::before { content: ""; display: block; background: #2a1200; -webkit-mask: var(--up-arrow) center / contain no-repeat; mask: var(--up-arrow) center / contain no-repeat; }
+        .card .upb::before { width: 62%; height: 62%; margin: 19% auto 0; }
+        .card.up:not(.tap) .cost::before { display: inline-block; width: .8em; height: .8em; margin-right: 2px; vertical-align: -1px; }
+        .card.up .upb { display: block; }
+        .card.up:not(.tap) { box-shadow: 0 0 0 2px #ffd24a, 0 0 10px #ffd24a; animation: cardUp 1s ease-in-out infinite alternate; } .card.up:not(.tap) .cost { background: #ffd24a; color: #2a1200; }
+        @keyframes cardUp { from { box-shadow: 0 0 0 2px #ffd24a, 0 0 4px #ffd24a; } to { box-shadow: 0 0 0 3px #fff1a8, 0 0 16px #ffd24a; } }
+        .tw-panel #upBtn.afford { animation: upPulse 1s ease-in-out infinite alternate; }
+        @keyframes upPulse { from { box-shadow: 0 0 0 0 rgba(255, 210, 74, 0.9); } to { box-shadow: 0 0 0 4px rgba(255, 210, 74, 0.35), 0 0 14px #ffd24a; } }
+        .w3-up { position: absolute; left: calc(50% + 14px); bottom: 1px; width: 15px; height: 15px; border-radius: 50%; background: #ffd24a; box-shadow: 0 0 6px #ffd24a; }
+        .w3-up::before { width: 64%; height: 64%; margin: 18% auto 0; }
+        .w3-up[hidden] { display: none; }
         .card.sel { box-shadow: 0 0 0 2px #fff, 0 0 14px var(--c); transform: translateY(-4px); }
         .act { margin-left: auto; height: 46px; padding: 0 16px; border-radius: 14px; font-size: .92rem; white-space: nowrap; }
         .act small { display: block; font-size: .64rem; font-weight: 800; opacity: .85; }
@@ -249,7 +264,7 @@
         /* the short screens (a phone on its side, Chrome's bars showing) */
         @media (max-height: 360px) {
             .chip { height: 30px; font-size: .78rem; padding: 0 8px; } .hud .icon-btn { width: 30px; height: 30px; } .mode-btn { height: 30px; padding: 0 8px; font-size: .72rem; }
-            .card { width: 46px; height: 54px; } .card img, .card .cdv { height: 38px; } .card .cost { height: 14px; line-height: 14px; font-size: .56rem; }
+            .card { width: 46px; height: 54px; } .card img, .card .cdv { height: 38px; } .card .upb { width: 15px; height: 15px; line-height: 15px; font-size: .6rem; } .card .cost { height: 14px; line-height: 14px; font-size: .56rem; }
             .act { height: 40px; padding: 0 12px; font-size: .84rem; }
             .tw-panel img { width: 34px; height: 34px; } .tw-panel .btn { padding: 6px 7px; font-size: .7rem; } .tw-panel .icon-btn { width: 32px; height: 32px; }
             .hint { top: calc(40px + var(--st)); }
@@ -298,6 +313,8 @@
         .rk .sc { text-align: right; font-weight: 900; white-space: nowrap; } .rk .sc small { display: block; color: var(--dim); font-size: .68rem; font-weight: 700; }
         .pill { position: relative; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-weight: 900; font-size: .78rem; cursor: pointer; white-space: nowrap; }
         .pill .dot { right: -6px; top: -7px; }
+        .dot.red { background: #ff4f6a; color: #fff; } /* (📰 "!": news you haven't opened) */
+        .pill.news-new { border-color: #ff8090; }
         @media (max-height: 420px) { .pill { height: 28px; font-size: .72rem; } }
         /* 🏆 achievements (laid out as missions are, with their tiers) */
         .mis .tiers { margin-left: 4px; color: var(--gold); font-size: .72rem; letter-spacing: -1px; } .mis .tiers i { color: #4b4566; font-style: normal; }
@@ -352,7 +369,7 @@
         @keyframes grabbed { 0% { transform: scale(1); opacity: 1; } 35% { transform: translateY(-16px) scale(1.6); opacity: 1; } 100% { transform: translateY(-46px) scale(.5); opacity: 0; } }
         @keyframes fadeOut { to { opacity: 0; } }
         @media (prefers-reduced-motion: reduce) { .w3-drop i, .pc, .spark, .op-flash, .opening .op-stage .chest.big, .ct-open .chest { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
-        @media (prefers-reduced-motion: reduce) { .w3-num, .w3-label, .banner, .card.tap, .w3-cd.tap, .newu, .node.cur, .battle, .prize, .op-stage .rays, .opening .chest.big { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+        @media (prefers-reduced-motion: reduce) { .w3-num, .w3-label, .banner, .card.tap, .card.up, #upBtn.afford, .w3-cd.tap, .newu, .node.cur, .battle, .prize, .op-stage .rays, .opening .chest.big { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
     </style>
 </head>
 <body>
@@ -364,6 +381,7 @@
 <script src="warband-core.js"></script>
 <script src="warband3d.js"></script>
 <script src="gatekeepers-core.js"></script>
+<script src="game-news-core.js"></script>
 <script type="module" src="appState.js"></script>
 <script>
 (function () {
@@ -461,6 +479,24 @@
         return { signed: !!(A.getCurrentUser && A.getCurrentUser()), allowed };
     }
 
+    /* 📰 Gatekeepers news (2026-12-31, the user: "a dedicated ingame news section. do a ! or something when a new news
+       come"): the admin's posts for 🏯 Gatekeepers and 🎮 all games (game-news-core.js); "!" on 📰 News while one's unopened */
+    let news = null;
+    const newsAS = async () => { for (let i = 0; i < 60 && !window.AppState; i++) await new Promise(r => setTimeout(r, 100)); return window.AppState && typeof window.AppState.getGameNews === "function" ? window.AppState : null; };
+    const newsN = () => window.GameNewsCore && news ? window.GameNewsCore.unread(news, "gk", localStorage) : 0;
+    function paintNewsDot() {
+        const b = $("newsBtn"); if (!b) return;
+        const n = newsN(), d = $("newsDot");
+        b.classList.toggle("news-new", n > 0);
+        if (n && !d) b.insertAdjacentHTML("beforeend", `<span class="dot red" id="newsDot">!</span>`); else if (!n && d) d.remove();
+    }
+    async function loadNews() { try { const AS = await newsAS(); if (!AS) return; news = await AS.getGameNews(); } catch (e) { return; } paintNewsDot(); }
+    function openNews() {
+        if (!window.GameNewsCore) return;
+        window.GameNewsCore.openSheet(document, { game: "gk", store: localStorage, onSeen: paintNewsDot,
+            posts: async () => { const AS = await newsAS(); if (!AS) throw new Error("offline"); news = await AS.getGameNews(); return news; } });
+    }
+
     /* ---------------- your units ---------------- */
     const myUnit = (id) => me.units.find(u => u.id === id) || null;
     const ownedKeys = () => new Set(me.units.map(u => u.k));
@@ -555,7 +591,7 @@
             <div class="land"><button type="button" class="icon-btn" id="landPrev" aria-label="The land before"${land <= 1 ? " disabled" : ""}>‹</button>
                 <h2>${C.icon} ${esc(C.name)}<small>Land ${land} of ${GK.LANDS} · ${open ? `★ ${landStars(land)}/${GK.PER_LAND * 3}` : `🔒 clear stage ${firstOf(land) - 1}`}</small></h2>
                 <button type="button" class="icon-btn" id="landNext" aria-label="The next land"${land >= GK.LANDS ? " disabled" : ""}>›</button></div>
-            <div class="quick"><button type="button" class="pill" id="codexBtn">📖 Codex</button><button type="button" class="pill" id="achBtn">🏆 Achievements${achReady ? `<span class="dot">${achReady}</span>` : ""}</button><button type="button" class="pill" id="shopBtn">🛒 Shop${GK.giftReady(me, Date.now()) ? `<span class="dot">🎁</span>` : ""}</button><button type="button" class="pill" id="boardBtn">🏅 Ranks</button></div>
+            <div class="quick"><button type="button" class="pill" id="codexBtn">📖 Codex</button><button type="button" class="pill" id="achBtn">🏆 Achievements${achReady ? `<span class="dot">${achReady}</span>` : ""}</button><button type="button" class="pill" id="shopBtn">🛒 Shop${GK.giftReady(me, Date.now()) ? `<span class="dot">🎁</span>` : ""}</button><button type="button" class="pill" id="boardBtn">🏅 Ranks</button><button type="button" class="pill${newsN() ? " news-new" : ""}" id="newsBtn">📰 News${newsN() ? `<span class="dot red" id="newsDot">!</span>` : ""}</button></div>
             <div class="path" id="path"></div>
             <div class="dockbar">
                 <button type="button" class="side" id="missionsBtn"><span class="ic">📜</span>Missions${ready ? `<span class="dot">${ready}</span>` : ""}</button>
@@ -572,8 +608,11 @@
     function drawPath() {
         const host = $("path"); if (!host) return;
         const w = host.clientWidth, h = host.clientHeight, wide = w >= h, first = firstOf(land), next = nextStage();
+        // (the stage circles stay clear of the pills above: a boss's circle and its 👹 reach ~48px over its middle — 2026-12-31,
+        // with 📰 News the pills' 2nd row on a 320px phone ran into the top one)
+        const lo = Math.max(h * 0.2, 48), hi = Math.max(lo, h * 0.8), top = Math.min(h * 0.94, Math.max(h * 0.08, 50));
         const P = [...Array(GK.PER_LAND).keys()].map(i => { const t = i / (GK.PER_LAND - 1), wave = Math.sin(t * Math.PI * 2.5);
-            return wide ? [w * (0.06 + 0.88 * t), h * (0.5 + 0.3 * wave)] : [w * (0.5 + 0.32 * wave), h * (0.94 - 0.86 * t)]; });
+            return wide ? [w * (0.06 + 0.88 * t), (lo + hi) / 2 + (hi - lo) / 2 * wave] : [w * (0.5 + 0.32 * wave), h * 0.94 - (h * 0.94 - top) * t]; });
         const curve = (list) => list.map((p, i) => { if (!i) return `M${p[0].toFixed(1)},${p[1].toFixed(1)}`; const q = list[i - 1], mx = ((q[0] + p[0]) / 2).toFixed(1), my = ((q[1] + p[1]) / 2).toFixed(1);
             return wide ? `C${mx},${q[1].toFixed(1)} ${mx},${p[1].toFixed(1)} ${p[0].toFixed(1)},${p[1].toFixed(1)}` : `C${q[0].toFixed(1)},${my} ${p[0].toFixed(1)},${my} ${p[0].toFixed(1)},${p[1].toFixed(1)}`; }).join(" ");
         let cleared = 0; while (cleared < GK.PER_LAND && me.stars[first + cleared]) cleared++;
@@ -1035,7 +1074,7 @@
         </div>`);
         if (view) { view.destroy(); view = null; }
         if (window.Warband3D && window.Warband3D.supported()) {
-            try { view = window.Warband3D.td($("stage"), { cat, monsters: GK.MONSTERS, map: st.L.map, theme: GK.CHAPTERS[(st.L.chapter || 1) - 1].theme, abilityIconOf: abIcon, onTap: tapPad, dropIcon: (k) => GK.DROP_ICON[k] || "💎", onGrab: grabDrop, onLost: () => { toast("The 3D view stopped — reopen the level"); } }); }
+            try { view = window.Warband3D.td($("stage"), { cat, monsters: GK.MONSTERS, map: st.L.map, theme: GK.CHAPTERS[(st.L.chapter || 1) - 1].theme, abilityIconOf: abIcon, onTap: tapPad, canUp: (t) => canUpgrade(t), dropIcon: (k) => GK.DROP_ICON[k] || "💎", onGrab: grabDrop, onLost: () => { toast("The 3D view stopped — reopen the level"); } }); }
             catch (e) { view = null; }
         }
         if (!view) $("stage").innerHTML = `<p class="note" style="padding-top:40vh">Gatekeepers needs WebGL (3D) — try another browser.</p>`;
@@ -1083,6 +1122,11 @@
         hud();
     }
     const towerOfSlot = (i) => st.towers.find(t => t.slot === i) || null;
+    /* ⬆ (2026-12-31, the user: "make the upgrade buttons more onservable, e.g. when we get enough gold theres an indicator
+       that we can tap to upgrade"): a placed unit you've the gold to upgrade glows gold with ⬆ — its card and over it on
+       the map — and its panel's ⬆ button pulses */
+    const upCostOf = (t) => GK.upgradeCost(cat[t.k], t.star);
+    const canUpgrade = (t) => { if (!st || !t || GK.over(st)) return false; const up = upCostOf(t); return up != null && st.gold >= up; };
     function hud() {
         if (!$("hLives")) return;
         $("hLives").textContent = `❤️ ${st.lives}`;
@@ -1097,7 +1141,8 @@
             el.classList.toggle("placed", !!t);
             const ready = !!t && t.ab <= 0 && st.phase === "wave", tap = ready && !t.auto;
             el.classList.toggle("ready", ready && !tap); el.classList.toggle("tap", tap);
-            const cost = el.querySelector(".cost"), txt = !t ? `💰 ${GK.placeCost(c)}` : tap ? `✋ TAP` : ready ? `${abIcon(c.ability.kind)} ready` : `${abIcon(c.ability.kind)} ${Math.ceil(t.ab / GK.TPS)}s`;
+            const up = !!t && canUpgrade(t); el.classList.toggle("up", up); // (the cost: "⬆ 95" — the ⬆ drawn before it)
+            const cost = el.querySelector(".cost"), txt = !t ? `💰 ${GK.placeCost(c)}` : tap ? `✋ TAP` : up ? `${upCostOf(t)}` : ready ? `${abIcon(c.ability.kind)} ready` : `${abIcon(c.ability.kind)} ${Math.ceil(t.ab / GK.TPS)}s`;
             if (cost.textContent !== txt) cost.textContent = txt;
             const cv = el.querySelector(".cdv"), full = t ? GK.abCd(c, s.asc) : 1, k = t && st.phase === "wave" ? Math.max(0, Math.min(1, t.ab / full)) : 0;
             cv.style.transform = `scaleY(${k})`;
@@ -1124,7 +1169,7 @@
                 <button type="button" class="btn go" id="upBtn"></button><button type="button" class="btn" id="sellBtn"></button><button type="button" class="icon-btn" id="twClose" aria-label="Close">✖</button></div><button type="button" class="btn go act" id="actBtn" hidden></button>`;
             void s; updatePanel(t);
         } else {
-            dock.innerHTML = `<div class="cards" id="cards">${st.squad.map((s, i) => { const c = cat[s.k]; return `<button type="button" class="card${selCard === i ? " sel" : ""}" style="--c:var(--${c.rarity})" data-slot="${i}" aria-label="${esc(c.name)}"><img src="${img(s.k)}" alt=""><span class="cdv"></span><span class="cost"></span></button>`; }).join("")}</div><button type="button" class="btn go act" id="actBtn" hidden></button>`;
+            dock.innerHTML = `<div class="cards" id="cards">${st.squad.map((s, i) => { const c = cat[s.k]; return `<button type="button" class="card${selCard === i ? " sel" : ""}" style="--c:var(--${c.rarity})" data-slot="${i}" aria-label="${esc(c.name)}"><img src="${img(s.k)}" alt=""><span class="cdv"></span><span class="upb" aria-hidden="true"></span><span class="cost"></span></button>`; }).join("")}</div><button type="button" class="btn go act" id="actBtn" hidden></button>`;
         }
         if (view) view.setPads(selCard != null ? st.L.map.pads.map((_, i) => i).filter(i => !GK.towerOn(st, i)) : null, selPad, selPad != null && GK.towerOn(st, selPad) ? GK.RANGE[cat[GK.towerOn(st, selPad).k].attack] * (st.squad[GK.towerOn(st, selPad).slot].asc >= 1 ? 1.15 : 1) : null);
         hud();
@@ -1135,7 +1180,7 @@
         if ($("twInfo") && $("twInfo").textContent !== info) $("twInfo").textContent = info;
         const cb = $("castBtn"); if (cb) { const ready = t.ab <= 0 && st.phase === "wave"; cb.classList.toggle("ready", ready); cb.disabled = !ready; cb.title = ready ? "Use it now" : `Ready in ${Math.ceil(t.ab / GK.TPS)} s`; }
         const mb = $("twMode"); if (mb) { const h = t.auto ? "🤖" : "✋"; if (mb.textContent !== h) mb.textContent = h; }
-        const u = $("upBtn"); if (u) { const html = up == null ? "▲3 — top" : `⬆ ▲${t.star + 1} · ${up} 💰`; if (u.innerHTML !== html) u.innerHTML = html; u.disabled = up == null || st.gold < up; }
+        const u = $("upBtn"); if (u) { const html = up == null ? "▲3 — top" : `⬆ ▲${t.star + 1} · ${up} 💰`; if (u.innerHTML !== html) u.innerHTML = html; u.disabled = up == null || st.gold < up; u.classList.toggle("afford", !u.disabled); }
         const sb = $("sellBtn"); if (sb) { const html = `Sell +${back}`; if (sb.innerHTML !== html) sb.innerHTML = html; sb.disabled = GK.over(st); }
     }
     function tapPad(i) {
@@ -1280,6 +1325,7 @@
         if (t.closest("#codexBtn")) return renderCodex();
         if (t.closest("#achBtn")) return renderAch();
         if (t.closest("#boardBtn")) return renderBoard();
+        if (t.closest("#newsBtn")) return openNews();
         if (t.closest("#shopBtn") || t.closest("#toShop")) return renderShop();
         const mo = t.closest("[data-mon]"); if (mo) return monSheet(mo.dataset.mon);
         const ac = t.closest("[data-ach]"); if (ac) return busy(async () => { const r = await api("gkAch", { a: ac.dataset.ach }); renderAch(true); claimedSheet(r.claimed); });
@@ -1318,11 +1364,13 @@
     window.GKDebug = {
         get st() { return st; }, get cat() { return cat; }, get view() { return view; }, get screen() { return screen; }, get me() { return me; }, get log() { return log; }, get match() { return match; }, get result() { return lastResult; }, get squadSel() { return squadSel; },
         run(n) { for (let i = 0; i < n && st && st.phase === "wave"; i++) tickOnce(); return st && st.phase; },
+        refresh() { if (view) view.sync(st, posAt); hud(); }, // (what a tick or a move does to the screen — after a test sets st.gold)
         freeze(on) { paused = !!on; if (!on) lastMs = performance.now(); }, // (the clock stopped, with no ⏸ sheet over the screen)
         home: () => renderHome(), tapPad, tapCard, endLevel, api, stageSheet, battle, openChests, missions: () => renderMissions(), missionGo, chests: () => renderChests(), codex: () => renderCodex(), ach: () => renderAch(), shop: () => renderShop(), monSheet, grabDrop, get bal() { return bal; }, get snaps() { return snaps; }, get demo() { return demo; }, get land() { return land; },
         grant(x) { if (!LOCAL) return; const p = GK.cleanAccount(JSON.parse(localStorage.getItem(LKEY) || "null")); Object.keys(x).forEach(k => { if (k === "xp") p.units.forEach(u => { u.xp += x.xp; }); else if (k === "units") x.units.forEach(kk => GK.addUnit(p, kk)); else if (k === "stars") Object.assign(p.stars, x.stars); else if (k === "chests") x.chests.forEach(t => GK.addChest(p, t)); else if (k === "stats" || k === "codex") Object.keys(x[k]).forEach(s => { p[k][s] = (p[k][s] | 0) + x[k][s]; }); else if (k === "missions") { GK.rollQuests(p, Date.now()); ["d", "w"].forEach(kind => GK.missionsFor(kind, p.q[kind].key).forEach((m, i) => { p.q[kind].p[i] = m.n; })); } else p[k] = (p[k] || 0) + x[k]; }); localStorage.setItem(LKEY, JSON.stringify(p)); me = GK.view(p); }
     };
 
+    loadNews(); // (📰 its own: no sign-in needed)
     (async () => {
         try { await loadCat(); } catch (e) { show(`<div class="loading">Couldn't load the units — check your connection and try again.</div>`); return; }
         let c = { signed: false, allowed: false };
