@@ -548,7 +548,7 @@
        warband u can merge the 2 tabs into 1"). */
     const TICKET_WAYS = [
         { icon: "⚔️", game: "Warband", go: "warband", parts: [{ how: "🏅 Achievements — claim the tier and they're yours", list: [
-            ["⚔️ Veteran: play 50 matches to the end", 1], ["⚔️ Veteran: play 1,000 matches to the end", 2],
+            ["⚔️ Veteran: play 50 matches to the end", 1],
             ["🏆 Conqueror: win 75 matches (1st)", 2], ["📦 Treasure Hunter: open 50 chests", 1], ["👑 Collector: have 20 commanders", 2],
             ["🏔️ Summit: reach 🏆 300 trophies", 1], ["🏔️ Summit: reach 🏆 2,000 trophies", 2],
             ["👑 Every commander's mastery: 50 matches with it", 1]] },

@@ -1237,3 +1237,45 @@ summary.pair-title { cursor: pointer; }
     font-family: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 .kg-unit-tile img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
 .kg-unit-tile:hover, .kg-unit-tile:focus-visible { background: #26264a; }
+
+/* 📱 Troops, Heroes & Bosses on a phone (2026-12-30, the user: "in phone many of the stats is hard to compare because the
+   numbers are all so big … maximise so we can see more stats and compare them"): one short line a stat — a small icon,
+   its name, the exact number at the right (no rounding) — so a screen holds about three times as many; two side by side
+   (Compare) keep their three columns, tighter. Desktop is as it was. */
+@media (max-width: 700px) {
+    #compareCard { width: auto; margin: 12px 4px; }
+    /* the pickers off the box's rounded edge, like the tabs above them */
+    body.kih-glow #comparePage .sticky-controls, body.kih-glow #bossesPage .sticky-controls { padding-left: 6px; padding-right: 6px; }
+    body.kih-glow #troopsPage .sticky-controls > .search-row { padding: 0 6px; }
+    #troopsCard h3, #bossCard h3 { font-size: 20px; }
+    #troopsCard td, #bossCard td, #compareCard table.single-card td { padding: 6px 8px; font-size: 15px; line-height: 1.25; }
+    #troopsCard tr:not(.desc-row) > td:not([colspan]), #bossCard tr:not(.desc-row) > td:not([colspan]),
+    #compareCard table.single-card tr:not(.desc-row) > td:not([colspan]) { border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    /* the name: icon first, then the words, at the left */
+    #troopsCard tr > td:not([colspan]):first-child, #bossCard tr > td:not([colspan]):first-child,
+    #compareCard table.single-card tr > td:not([colspan]):first-child { text-align: left; }
+    #troopsCard td:not([colspan]) .stat-name, #bossCard td:not([colspan]) .stat-name,
+    #compareCard table.single-card td:not([colspan]) .stat-name { flex-direction: row; justify-content: flex-start; align-items: center; gap: 8px; text-align: left; }
+    #troopsCard td:not([colspan]) .stat-name > .stat-icon, #bossCard td:not([colspan]) .stat-name > .stat-icon,
+    #compareCard table.single-card td:not([colspan]) .stat-name > .stat-icon { order: -1; }
+    #compareCard table.single-card td:not([colspan]) .stat-name > span { display: inline !important; width: auto !important; text-align: left !important; }
+    #compareCard table.single-card .info-btn-block { margin: 0; }
+    #troopsCard td:not([colspan]) .stat-icon, #bossCard td:not([colspan]) .stat-icon,
+    #compareCard table.single-card td:not([colspan]) .stat-icon { width: 26px; height: 26px; border-radius: 6px; flex-shrink: 0; }
+    /* the number: at the right, bold, digits lined up */
+    #troopsCard tr > td:not([colspan]):last-child:not(:first-child), #bossCard tr > td:not([colspan]):last-child:not(:first-child),
+    #compareCard table.single-card tr > td:not([colspan]):last-child:not(:first-child) { text-align: right !important; font-weight: 800; font-variant-numeric: tabular-nums; }
+    #troopsCard .info-btn, #bossCard .info-btn, #compareCard .info-btn { transform: scale(.85); }
+    /* two side by side: the numbers at each edge, the name small in the middle */
+    #compareCard table:not(.single-card) td, #compareCard table:not(.single-card) th { padding: 5px 3px; font-size: 14px; line-height: 1.2; }
+    #compareCard table:not(.single-card) tr:not(.desc-row) > td:not([colspan]) { border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+    #compareCard table:not(.single-card) td:not([colspan]):first-child, #compareCard table:not(.single-card) td:not([colspan]):last-child { font-weight: 800; font-variant-numeric: tabular-nums; }
+    /* the middle (names) gets the most room, each side's number what it needs */
+    #compareCard table:not(.single-card) { table-layout: auto; }
+    #compareCard table:not(.single-card) td:nth-child(2) { font-size: 13px; color: #cfd2ea; width: 46%; }
+    /* the name and its small icon on one line (a long name wraps beside its icon), so a row is one line tall */
+    #compareCard table:not(.single-card) td:nth-child(2) .stat-name { flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 5px; }
+    #compareCard table:not(.single-card) td:nth-child(2) .stat-name > span { min-width: 0; }
+    #compareCard table:not(.single-card) td:nth-child(2) .stat-name > .stat-icon { order: -1; }
+    #compareCard table:not(.single-card) .stat-icon { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; }
+}

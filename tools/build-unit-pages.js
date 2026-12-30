@@ -374,6 +374,9 @@ function unitPage(u, ctx) {
    (with its icon and the game's description) and its numbers at a few levels
    from 1 to 300 — the same numbers the app's Bosses tab shows at any level. */
 const bossSlug = (b) => "boss-" + slugOf({ name: b.name });
+// guide pages that are gone → the page that took their place (old links still land somewhere)
+// 2026-12-30: one Shai-Khold — the second version, renamed (the first wasn't the one the game uses)
+const RETIRED = { "boss-shai-khold-ii.html": "boss-shai-khold.html" };
 const bossesAt = (lv) => B.BOSSES.map(b => B.bossAt(BOSS_DATA, b.id, lv));
 const fmtVal = (v) => (typeof v === "number" ? fmt(Math.round(v * 100) / 100) : esc(v));
 function bossGalleryItem(b) {
@@ -564,6 +567,11 @@ function indexPage(ordered, names) {
     const bossList = bossesAt(1).map(b => ({ ...b, bossPage: bossSlug(b) + ".html" }));
     bossList.forEach((b, i) => fs.writeFileSync(path.join(OUT, b.bossPage), bossPage(b.id, bossList[i - 1] || null, bossList[i + 1] || null)));
     fs.writeFileSync(path.join(OUT, "index.html"), indexPage(ordered, names));
+    // a page that's gone, for old links: straight on to where it went (not in the sitemap; search engines follow the canonical)
+    Object.entries(RETIRED).forEach(([from, to]) => fs.writeFileSync(path.join(OUT, from), `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Moved</title><meta name="robots" content="noindex"><link rel="canonical" href="${SITE}/units/${to}">
+<meta http-equiv="refresh" content="0; url=${to}"></head><body><p><a href="${to}">This page has moved — tap here</a>.</p></body></html>
+`));
     require(path.join(__dirname, "build-guide-data.js")).write(); // what the 🧭 KIH Guide knows about every unit
     if (unknownHandlers.size) console.warn("⚠️  Card buttons this page doesn't handle yet:\n   " + [...unknownHandlers].join("\n   "));
 

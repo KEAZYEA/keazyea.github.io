@@ -219,11 +219,11 @@
         { id: "kraken", name: "Dagon", title: "Ancient Kraken", img: "BOSSKRAKEN", k: ["dagon", "kraken"] },
         { id: "sand", name: "Kalidor", title: "Lord of the Dunes", img: "BOSSSAND", k: ["kalidor", "lord of the dunes", "dunes", "sand"] },
         { id: "gold", name: "Goltharax", title: "Gold Keeper", img: "BOSSDRAGON", gold: true, k: ["goltharax", "gold keeper", "gold dragon", "gold"] },
-        { id: "iceSnake", name: "Shai-Khold", title: "Ice Snake", img: "BOSSICESNAKE", k: ["shai khold", "khold", "shai", "ice snake", "ice serpent", "snake", "serpent"] },
-        { id: "iceSnake2", name: "Shai-Khold II", title: "Ice Snake (second version)", img: "BOSSICESNAKE", k: ["shai khold 2", "shai khold ii", "second shai khold", "new shai khold", "ice snake 2", "ice snake ii"] }
+        // (one Shai-Khold since 2026-12-30 — the second version, renamed; "shai khold 2" / "the new shai-khold" still find it)
+        { id: "iceSnake", name: "Shai-Khold", title: "Ice Snake", img: "BOSSICESNAKE", k: ["shai khold", "khold", "shai", "ice snake", "ice serpent", "snake", "serpent", "shai khold 2", "shai khold ii", "second shai khold", "new shai khold", "ice snake 2", "ice snake ii"] }
     ];
     // The one boss a question names (null: none, or more than one). A name inside a longer
-    // one doesn't count ("shai khold 2" names Shai-Khold II, not Shai-Khold as well).
+    // one doesn't count (a boss's name inside another boss's longer name isn't a second boss).
     function bossIn(question) {
         const q = " " + norm(question).split(" ").map(stem).join(" ") + " ";
         const said = (b) => b.k.map(k => " " + norm(k).split(" ").map(stem).join(" ") + " ").filter(k => q.includes(k));

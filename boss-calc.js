@@ -1,4 +1,4 @@
-/* boss-calc.js — 🐉 the Bosses tab of Troops, Heroes & Bosses (and Compare → Bosses).
+/* boss-calc.js — 🐉 the Bosses tab of Troops, Heroes & Bosses (and a boss on Compare).
 
    Every Glorious Hunt boss at the level you choose (1–300), with the game's
    own numbers: each attack's damage, hits, area and cooldown, how many
@@ -65,20 +65,21 @@
         // his abilities' descriptions, so the names are Balthazar's (marked as such).
         { id: "gold", icon: "👑", img: "BOSSDRAGON", name: "boss_dragon_gold_name", title: "boss_gold_name_description", levelUp: "bossDragonGold1_DmgLvlUp",
             abilities: dragon("bossDragonGold", "boss_dragon_gold_", { sameAs: "dragon" }).map((a, i) => (i === 0 ? { ...a, sameAs: undefined } : a)) },
-        { id: "iceSnake", icon: "❄️", img: "BOSSICESNAKE", name: "boss_IceSnake_name", title: "boss_IceSnake_name_description", levelUp: "bossIceSnake_DmgLvlUp", abilities: [
-            act("boss_IceSnake_ability1_name", "boss_IceSnake_ability1_description", "bossIceSnake_defaultAoe", "needles", "BOSSICESNAKE_ICEARROWS"),
-            // (the game gives Shai-Khold these two and no passive)
-            act("boss_IceSnake_ability2_name", "boss_IceSnake_ability2_description", "bossIceSnake_summon", "guardians", "BOSSICESNAKE_SUMMON", { unit: "bossIceSnakeSummon", unitAttack: "bossIceSnakeSummon_lightning" })] },
-        // 2026-12-22 (the game's update 7): a second Shai-Khold (bossIceSnake2) — the same name, levels, damage and
-        // guardians, its own rows: bigger first and last needles, a bigger shard burst that A.D.E.P.T. (the one unit
-        // whose shield blocks piercing shots: the game's "blockPiercing") is immune to, and its own battle layout.
-        { id: "iceSnake2", icon: "❄️", img: "BOSSICESNAKE", name: { text: "Shai-Khold II" }, title: { text: "Ice Snake (second version)" }, levelUp: "bossIceSnake2_DmgLvlUp",
-            fight: ["Your units start in a fixed layout — the game places them, not you.", "Its Ice Guardians are summoned in a zig-zag.", "It attacks a set zone.", "The same name in the game as the first Shai-Khold, and the same 300 levels, damage and guardians."],
+        // Shai-Khold (2026-12-30, the user: "i dont think shakhold the first one is used right, so can we delete the previous one
+        // and rename the new one"): the game's update 7 version (bossIceSnake2 rows) — bigger first and last needles, a bigger
+        // shard burst that A.D.E.P.T. (the one unit whose shield blocks piercing shots: the game's "blockPiercing") is immune
+        // to, its own battle layout; the first version's rows (bossIceSnake) aren't shown. Old links to "iceSnake2" open it.
+        { id: "iceSnake", icon: "❄️", img: "BOSSICESNAKE", name: "boss_IceSnake_name", title: "boss_IceSnake_name_description", levelUp: "bossIceSnake2_DmgLvlUp",
+            fight: ["Your units start in a fixed layout — the game places them, not you.", "Its Ice Guardians are summoned in a zig-zag.", "It attacks a set zone."],
             abilities: [
+                // (the game gives Shai-Khold these two and no passive)
                 act("boss_IceSnake_ability1_name", "boss_IceSnake_ability1_description", "bossIceSnake2_defaultAoe", "needles", "BOSSICESNAKE_ICEARROWS", { immune: "A.D.E.P.T." }),
                 act("boss_IceSnake_ability2_name", "boss_IceSnake_ability2_description", "bossIceSnake2_summon", "guardians", "BOSSICESNAKE_SUMMON", { unit: "bossIceSnakeSummon", unitAttack: "bossIceSnakeSummon_lightning" })] }
     ];
     const MAX_LEVEL = 300;
+    // ids a boss had before (links, saved picks): "iceSnake2" was the second Shai-Khold, now the only one
+    const ALIAS = { iceSnake2: "iceSnake" };
+    const idOf = (id) => (Object.prototype.hasOwnProperty.call(ALIAS, id) ? ALIAS[id] : id);
 
     const rowsOf = (d) => (Array.isArray(d) ? d : d && typeof d === "object" ? Object.values(d) : []);
     // A localization key's English text (or { text } as is), always plain text:
@@ -226,7 +227,7 @@
 
     // Everything about one boss at a level: what the page shows.
     function bossAt(data, bossId, level) {
-        const b = BOSSES.find(x => x.id === bossId);
+        const b = BOSSES.find(x => x.id === idOf(bossId));
         if (!b) return null;
         const lv = clampLevel(level);
         const reflect = b.abilities.find(a => a.show === "reflect");
@@ -245,7 +246,7 @@
         };
     }
 
-    return { BOSSES, MAX_LEVEL, rowsOf, text, at, unitAt, spiderAt, modifier, levelUpAt, rowsFor, bossAt, clampLevel };
+    return { BOSSES, MAX_LEVEL, idOf, rowsOf, text, at, unitAt, spiderAt, modifier, levelUpAt, rowsFor, bossAt, clampLevel };
 });
 
 /* ================================================================
@@ -264,17 +265,11 @@
     const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const KEY = "kih_boss_calc";
     const st = { boss: null, level: 1, open: {} };
-    // Compare → Bosses: the left and right boss, each at its own level
-    const cmp = { l: { boss: "dragon", level: 1 }, r: { boss: "spiderQueen", level: 1 } };
     try {
         const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
         st.level = B.clampLevel(saved.level);
-        ["l", "r"].forEach(k => {
-            const c = saved.cmp && saved.cmp[k];
-            if (c && B.BOSSES.some(b => b.id === c.boss)) cmp[k] = { boss: c.boss, level: B.clampLevel(c.level) };
-        });
     } catch (e) { }
-    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ level: st.level, cmp })); } catch (e) { } };
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ level: st.level })); } catch (e) { } };
     let data = null, loading = null, opts = {};
 
     // The boss's picture, or its emoji when there's no picture (yet).
@@ -404,6 +399,7 @@
     function select(id) { show(id); record(); window.scrollTo(0, 0); }
     // Move to a boss (or the gallery: null) without a new Back step.
     function show(id) {
+        id = B.idOf(id);
         st.boss = B.BOSSES.some(b => b.id === id) ? id : null;
         st.open = {};
         if (data) drawAll();
@@ -411,10 +407,15 @@
     B.show = show;
     B.current = () => st.boss;
 
-    /* ---------------- Compare → Bosses ----------------
-       Two bosses side by side in Compare's table (#compareCard), each at
-       its own level: the health bar, then their attacks and passives
-       paired up in order, a row for every number either one has. */
+    /* ---------------- Compare: a boss on either side ----------------
+       Compare's two search boxes find troops, heroes and bosses. The page
+       draws two units itself; when a side is a boss it calls
+       BossCalc.drawSides(card, L, R), a side being null, { boss, level } or
+       { html } (a troop's or hero's card, as Compare draws it for one unit):
+       - two bosses: one table, the health bar, then their attacks and passives
+         paired up in order, a row for every number either one has;
+       - a boss and a troop or hero: each its own column, side by side;
+       - one boss: its numbers, like its page. */
     const num = (v) => (typeof v === "number" ? v : typeof v === "string" && /^-?[\d.,]+(s|%)?$/.test(v) ? parseFloat(v.replace(/,/g, "")) : null);
     // like Compare's units: the bigger number is green — but a shorter wait is better
     function colorsFor(label, a, b) {
@@ -424,9 +425,10 @@
         return leftWins ? ["stat-better", "stat-worse"] : ["stat-worse", "stat-better"];
     }
     const cell = (v) => (v == null ? "—" : esc(fmt(v)));
+    const iconImg = (icon) => (icon ? `<img src="images/thumbs/${esc(icon)}.jpg" class="stat-icon" alt="" onerror="this.style.display='none'">` : "");
     function cmpRow(label, icon, a, b) {
         const [ca, cb] = colorsFor(label, a, b);
-        return `<tr><td class="${ca}">${cell(a)}</td><td class="stat-label"><span class="stat-name"><span>${esc(label)}</span>${icon ? `<img src="images/thumbs/${esc(icon)}.jpg" class="stat-icon" alt="" onerror="this.style.display='none'">` : ""}</span></td><td class="${cb}">${cell(b)}</td></tr>`;
+        return `<tr><td class="${ca}">${cell(a)}</td><td class="stat-label"><span class="stat-name"><span>${esc(label)}</span>${iconImg(icon)}</span></td><td class="${cb}">${cell(b)}</td></tr>`;
     }
     // an ability's numbers, its spiders' included
     function numbersOf(a) {
@@ -440,7 +442,8 @@
         }
         return out;
     }
-    const abilityHead = (a) => (a ? `${a.icon ? `<img class="bc-skill-img" src="images/${esc(a.icon)}.jpg" alt="" onerror="this.remove()">` : ""}<div>${esc(a.name || "Ability")}</div>` : "—");
+    const skillPic = (a) => (a.icon ? `<img class="bc-skill-img" src="images/${esc(a.icon)}.jpg" alt="" onerror="this.remove()">` : "");
+    const abilityHead = (a) => (a ? `${skillPic(a)}<div>${esc(a.name || "Ability")}</div>` : "—");
     function pairHtml(la, ra) {
         let html = `<tr class="bcc-ab"><td>${abilityHead(la)}</td><td></td><td>${abilityHead(ra)}</td></tr>`;
         const ln = la ? numbersOf(la) : [], rn = ra ? numbersOf(ra) : [];
@@ -452,54 +455,62 @@
         });
         return html;
     }
-    const comparing = () => { const p = $("bossPickers"); return !!(p && !p.hidden); };
-    function drawCompare() {
-        const card = $("compareCard");
-        if (!data || !card || !comparing()) return;
-        ["l", "r"].forEach(k => {
-            const K = k.toUpperCase(), sel = $("bccSel" + K), box = $("bccLevel" + K);
-            if (!sel.options.length) B.BOSSES.forEach(b => sel.add(new Option(B.text(data, b.name), b.id)));
-            sel.value = cmp[k].boss;
-            $("bccSlider" + K).value = String(cmp[k].level);
-            if (document.activeElement !== box) box.value = String(cmp[k].level);
-        });
-        const L = B.bossAt(data, cmp.l.boss, cmp.l.level), R = B.bossAt(data, cmp.r.boss, cmp.r.level);
-        if (!L || !R) { card.innerHTML = ""; return; }
-        const head = (r, side) => `<div class="bcc-pic" data-side="${side}"></div><div class="flex-center-gap10">${esc(r.name)} (Lvl ${esc(r.level)})</div><div class="bc-pills"><span class="bc-pill">${esc(r.title)}</span></div>`;
-        let html = `<table class="bcc-table"><tr><th>${head(L, "l")}</th><th></th><th>${head(R, "r")}</th></tr>`;
-        html += `<tr><td colspan="3" class="section-header">❤️ Health bar</td></tr>`;
-        html += cmpRow("Damage to reach it", "HEALTH", L.levelUp && L.levelUp.total, R.levelUp && R.levelUp.total);
-        html += cmpRow("Damage to next level", "HEALTH", L.levelUp && L.levelUp.next, R.levelUp && R.levelUp.next);
-        ["attack", "passive"].forEach(kind => {
-            const la = L.abilities.filter(a => a.kind === kind), ra = R.abilities.filter(a => a.kind === kind);
-            if (!la.length && !ra.length) return;
-            html += `<tr><td colspan="3" class="section-header">${kind === "attack" ? "⚔️ Attacks & Abilities" : "🛡️ Passive Abilities"}</td></tr>`;
-            for (let i = 0; i < Math.max(la.length, ra.length); i++) html += pairHtml(la[i], ra[i]);
-        });
-        html += "</table>";
-        card.innerHTML = html;
-        [["l", L], ["r", R]].forEach(([side, r]) => {
+    const bossOf = (r) => B.BOSSES.find(b => b.id === r.id);
+    const bossHead = (r, side) => `<div class="bcc-pic" data-side="${side}"></div><div class="flex-center-gap10">${esc(r.name)} (Lvl ${esc(r.level)})</div><div class="bc-pills"><span class="bc-pill">${esc(r.title)}</span><span class="bc-pill boss">Boss</span></div>`;
+    // the pictures, once the html is in
+    function fillPics(card, sides) {
+        sides.forEach(([side, x]) => {
             const at = card.querySelector(`.bcc-pic[data-side="${side}"]`);
-            if (at) at.appendChild(pic(Object.assign(document.createElement("img"), { className: "troop-img" }), B.BOSSES.find(b => b.id === r.id), false));
+            if (at && x && x.boss) at.appendChild(pic(Object.assign(document.createElement("img"), { className: "troop-img" }), bossOf(x.r), false));
         });
     }
-    function wireCompare() {
-        ["l", "r"].forEach(k => {
-            const K = k.toUpperCase(), sel = $("bccSel" + K), slider = $("bccSlider" + K), box = $("bccLevel" + K);
-            slider.max = box.max = String(B.MAX_LEVEL);
-            const setLevel = (v, from) => {
-                cmp[k].level = B.clampLevel(v);
-                if (from !== "box") box.value = String(cmp[k].level);
-                slider.value = String(cmp[k].level);
-                save();
-                drawCompare();
-            };
-            slider.addEventListener("input", () => setLevel(slider.value, "slider"));
-            box.addEventListener("input", () => { if (box.value !== "") setLevel(box.value, "box"); });
-            box.addEventListener("change", () => setLevel(box.value));
-            sel.addEventListener("change", () => { if (B.BOSSES.some(b => b.id === sel.value)) { cmp[k].boss = sel.value; save(); drawCompare(); } });
-        });
+    // a boss's column: its health bar, then each ability and its numbers
+    function bossRows(r) {
+        const row = (label, icon, value) => `<div class="cs-row"><span class="cs-label">${iconImg(icon)}<span>${esc(label)}</span></span><b class="cs-val">${cell(value)}</b></div>`;
+        let html = "";
+        if (r.levelUp) {
+            html += `<div class="cs-head">❤️ Health bar</div>` + row("Damage to reach it", "HEALTH", r.levelUp.total);
+            if (r.levelUp.next != null) html += row("Damage to next level", "HEALTH", r.levelUp.next);
+        }
+        r.abilities.forEach(a => { html += `<div class="cs-ab">${skillPic(a)}<div>${esc(a.name || "Ability")}${a.kind === "passive" ? " <small>(passive)</small>" : ""}</div></div>` + numbersOf(a).map(n => row(n.label, n.icon, n.value)).join(""); });
+        return html;
     }
+    B.drawSides = function (card, L, R) {
+        if (!card) return false;
+        if (!data) { card.innerHTML = "<p class=\"bc-none\">Loading the bosses…</p>"; return false; }
+        const side = (x) => {
+            if (!x) return null;
+            if (x.boss) { const r = B.bossAt(data, x.boss, x.level); return r ? { boss: true, r } : null; }
+            return typeof x.html === "string" ? { html: x.html } : null;
+        };
+        const l = side(L), r = side(R);
+        if (!l && !r) { card.innerHTML = ""; return false; }
+        let html;
+        if (l && r && l.boss && r.boss) {
+            html = `<table class="bcc-table"><tr><th>${bossHead(l.r, "l")}</th><th></th><th>${bossHead(r.r, "r")}</th></tr>`;
+            html += `<tr><td colspan="3" class="section-header">❤️ Health bar</td></tr>`;
+            html += cmpRow("Damage to reach it", "HEALTH", l.r.levelUp && l.r.levelUp.total, r.r.levelUp && r.r.levelUp.total);
+            html += cmpRow("Damage to next level", "HEALTH", l.r.levelUp && l.r.levelUp.next, r.r.levelUp && r.r.levelUp.next);
+            ["attack", "passive"].forEach(kind => {
+                const la = l.r.abilities.filter(a => a.kind === kind), ra = r.r.abilities.filter(a => a.kind === kind);
+                if (!la.length && !ra.length) return;
+                html += `<tr><td colspan="3" class="section-header">${kind === "attack" ? "⚔️ Attacks & Abilities" : "🛡️ Passive Abilities"}</td></tr>`;
+                for (let i = 0; i < Math.max(la.length, ra.length); i++) html += pairHtml(la[i], ra[i]);
+            });
+            html += "</table>";
+        } else if (l && r) {
+            const col = (x, k) => (x.boss ? `<div class="cs-col">${bossHead(x.r, k)}${bossRows(x.r)}</div>` : `<div class="cs-col cs-unit">${x.html}</div>`);
+            html = `<div class="cmp-sides">${col(l, "l")}${col(r, "r")}</div>`;
+        } else {
+            const x = l || r;
+            html = x.boss ? `<div class="cmp-sides one"><div class="cs-col">${bossHead(x.r, "l")}${bossRows(x.r)}</div></div>` : x.html;
+        }
+        card.innerHTML = html;
+        fillPics(card, l && r ? [["l", l], ["r", r]] : [["l", l || r]]);
+        return true;
+    };
+    // every boss, named, once the data's in (Compare's search lists them)
+    B.names = () => (data ? B.BOSSES.map(b => ({ id: b.id, name: B.text(data, b.name), title: B.text(data, b.title), img: b.img })) : []);
 
     // The data, loaded once for the Bosses tab and Compare.
     function ensureData() {
@@ -524,12 +535,9 @@
         return ensureData().then(() => drawAll(),
             () => { $("bossResults").innerHTML = "<p class=\"bc-none\">Couldn't load the boss data — check your connection and open this tab again.</p>"; });
     };
-    let cmpWired = false;
-    B.mountCompare = function (options) {
+    // Compare: the boss data, loaded once (its search lists the bosses)
+    B.load = function (options) {
         opts = Object.assign({}, opts, options || {});
-        if (!cmpWired) { cmpWired = true; wireCompare(); }
-        if (!data && comparing()) $("compareCard").innerHTML = "<p class=\"bc-none\">Loading the bosses…</p>";
-        return ensureData().then(() => drawCompare(),
-            () => { if (comparing()) $("compareCard").innerHTML = "<p class=\"bc-none\">Couldn't load the boss data — check your connection and try again.</p>"; });
+        return ensureData();
     };
 })();

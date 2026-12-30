@@ -2035,7 +2035,7 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
         assert.equal(r.status, 200, JSON.stringify(r.body));
         const ids = r.body.wbAch.map(a => a.id);
         assert.deepEqual(ids, [...W.ACHS.map(a => a.id), "m:rowan"], "masteries only once begun");
-        assert.deepEqual(r.body.wbAch[0], { id: "play", icon: "⚔️", name: "Veteran", desc: "Play 150 matches to the end", have: 60, claimed: 2, of: 4, next: 150, ready: false });
+        assert.deepEqual(r.body.wbAch[0], { id: "play", icon: "⚔️", name: "Veteran", desc: "Play 150 matches to the end", have: 60, claimed: 2, of: 3, next: 150, ready: false });
         assert.deepEqual(r.body.ranks.wbAch, { got: 3, of: W.ACH_MAX });
         assert.equal((await act({ action: "gamesProfile", uid: "nobody" })).body.wbAch, null, "never played: none");
     });
@@ -2704,7 +2704,7 @@ describe("💎 rarities, ⚜️ Crests, 🎨 skins, 🏪 the shop, 🏅 achievem
             st: { pl: 7, wn: "2", mg: -1, cp: { rowan: 3, nope: 9, constructor: 2 } }, ach: { play: 9, nope: 1, "m:rowan": 1, "m:nope": 1, constructor: 1 }, shop: { day: "2026-12-29T10", b: ["gift", "gift", "nope", "war"] } });
         assert.deepEqual([m.crests, m.skins, m.wear], [12, { rowan: ["ember", "frost"] }, { rowan: "frost" }], "veyla isn't yours; elowen has no skin");
         assert.deepEqual(m.st, { cp: { rowan: 3 }, pl: 7, wn: 2, mg: 0, s3: 0, ch: 0, top: 0 });
-        assert.deepEqual(m.ach, { play: 4, "m:rowan": 1 }, "never past its tiers (Veteran: 4 since 2026-12-30)");
+        assert.deepEqual(m.ach, { play: 3, "m:rowan": 1 }, "never past its tiers (Veteran: 3 since 2026-12-30 — its 1,000 dropped)");
         assert.deepEqual(m.shop, { day: "2026-12-29", b: ["gift", "war"] });
         assert.equal(W.metaOf({ crests: 1e12 }).crests, W.CRESTS_MAX);
         assert.deepEqual(W.myCmdFor(m, "rowan"), { k: "rowan", lv: 1, sk: "frost" });
@@ -2792,7 +2792,7 @@ describe("💎 rarities, ⚜️ Crests, 🎨 skins, 🏪 the shop, 🏅 achievem
         assert.throws(() => W.claimAch(meta, "all", W.rng("a")), /Nothing to claim/);
         meta.st.pl = 1000; meta.st.cp.rowan = 50;
         const many = W.claimAch(meta, "all", W.rng("b"));
-        assert.deepEqual([meta.ach.play, meta.ach["m:rowan"], many.items, many.tokens, many.tickets], [4, 3, [], 1 + 3 + 5 + 1, 1 + 2 + 1], "every tier reached, each once");
+        assert.deepEqual([meta.ach.play, meta.ach["m:rowan"], many.items, many.tokens, many.tickets], [3, 3, [], 1 + 3 + 1, 1 + 1], "every tier reached, each once");
         assert.throws(() => W.claimAch(meta, "play", W.rng("b")), /claimed all of it/);
         const own = W.metaOf({ cmds: Object.fromEntries(W.CMD_KEYS.map(k => [k, { lv: 1 }])) });
         assert.deepEqual([W.claimAch(own, "all", W.rng("c")).items, own.ach.collect], [[], 3], "👑 every commander: 5 / 10 / 20 — no item");
@@ -2801,7 +2801,10 @@ describe("💎 rarities, ⚜️ Crests, 🎨 skins, 🏪 the shop, 🏅 achievem
         assert.deepEqual(Object.keys(W.SITE_ITEMS), ["clover"]);
         assert.ok(!tixItem("clover"));
         W.ACHS.forEach(a => a.tiers.forEach(([n, r]) => assert.ok(!r.item || (W.SITE_ITEMS[r.item] && !tixItem(r.item)), `${a.id} ${n}`)));
-        assert.deepEqual(["play", "win", "collect"].map(id => W.achDef(id).tiers.map(x => x[0])), [[10, 50, 150, 1000], [5, 25, 75], [5, 10, 20]]);
+        // …and later the same day: "drop the veteran 1000 and merger 1000 tiers too" — no tier at 1,000 games' worth any more, so none gives an item now
+        assert.deepEqual(["play", "win", "collect", "merge"].map(id => W.achDef(id).tiers.map(x => x[0])), [[10, 50, 150], [5, 25, 75], [5, 10, 20], [50, 250]]);
+        W.ACHS.forEach(a => a.tiers.forEach(([n, r]) => assert.ok(!r.item, `${a.id} ${n}: no item`)));
+        assert.equal(W.ACH_MAX, W.ACHS.reduce((t, a) => t + a.tiers.length, 0) + W.CMD_KEYS.length * W.MASTERY.length);
     });
 });
 
@@ -2873,7 +2876,9 @@ describe("🏪 🎨 🏅 on the server (wbShop, wbWear, wbAch)", () => {
             await act({ action: "wbAch", id: "summit" });
             assert.deepEqual(inv().gwTickets, { have: 4, used: { "2027-01-03": 2 } }, "Sunday too: kept for any week");
         });
-        // 🎒 an item (since 2026-12-30 only ⭐ Merger's 1,000 → 🍀 Clover Hairpin — no weekly giveaway ticket items from Warband)
+        // 🎒 an item: no tier gives one since 2026-12-30 (Merger 1,000 → 🍀 dropped), but the way it's sent stays for later ones — a tier put on just for this
+        const merge = W.achDef("merge"); merge.tiers.push([1000, { item: "clover" }]);
+        try {
         db._data.set("warbandPlayers/player1", { ...player(), ach: { merge: 2 }, st: { pl: 50, mg: 1000 } });
         const it = await act({ action: "wbAch", id: "merge" });
         assert.deepEqual([it.body.got.items, inv().items.clover.from, inv().perks.secretChance, inv().perks.weeklyTickets || 0, inv().count, db._data.get("playerCards/player1").itemCount], [["clover"], "warband", 1, 0, 1, 1]);
@@ -2883,6 +2888,7 @@ describe("🏪 🎨 🏅 on the server (wbShop, wbWear, wbAch)", () => {
         assert.deepEqual(dup.body.got.dups, ["clover"]);
         assert.ok(dup.body.got.dupStardust > 0 && inv().stardust === 10 + dup.body.got.dupStardust, "✨ for the one you have");
         assert.equal(inv().count, 1, "not twice");
+        } finally { merge.tiers.pop(); }
     });
 });
 
