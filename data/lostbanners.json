@@ -1,0 +1,5322 @@
+{
+ "game": "Lost Banners",
+ "units": [
+  {
+   "id": "heroApatch",
+   "type": "hero",
+   "name": "Inquisitor Apache",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 51300,
+    "dmg": 1235,
+    "def": 190,
+    "atk": 1.8
+   },
+   "max": {
+    "hp": 152000,
+    "dmg": 1900,
+    "def": 950
+   },
+   "lore": "When Thron raised the dead defenders of the Citadel, the Church first declared the undead enemies of mankind, and it was Apache who wrote that decree. He went from village to village with hot iron and a censer, and wherever he found traces of unclean power, only ash and a brand remained. His order never retreated, neither before the dead nor before its own conscience. Apache hunted Thron all his life and never found him: in the Citadel, where he came on his last campaign, there was only cold and empty armor.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Judgment Pyre",
+     "desc": "Sacred flames scorch enemies and empower the Inquisitor.",
+     "stats": [
+      {
+       "label": "Damage per second",
+       "values": [
+        165,
+        220,
+        275,
+        330,
+        385,
+        440,
+        550,
+        660,
+        770,
+        880
+       ]
+      },
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8,
+        8,
+        9
+       ]
+      },
+      {
+       "label": "Fire ticks",
+       "values": [
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5
+       ]
+      },
+      {
+       "label": "Burning ground, sec",
+       "values": [
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8
+       ]
+      },
+      {
+       "label": "Empowerment, sec",
+       "values": [
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "passive",
+     "desc": "Allied tanks resist damage and debuffs.",
+     "name": "Unyielding Order",
+     "stats": [
+      {
+       "label": "Damage reduction, %",
+       "values": [
+        5,
+        7.5,
+        10,
+        12.5,
+        15,
+        17.5,
+        20,
+        22.5,
+        27.5,
+        30
+       ]
+      },
+      {
+       "label": "Shorter debuffs, %",
+       "values": [
+        5,
+        10,
+        15,
+        20,
+        25,
+        30,
+        40,
+        50,
+        60,
+        80
+       ]
+      }
+     ],
+     "img": "skills/ward.webp"
+    },
+    {
+     "kind": "passive2",
+     "desc": "Burning enemies are vulnerable to allied troop basic attacks.",
+     "name": "Heretic's Brand",
+     "stats": [
+      {
+       "label": "Damage taken, +%",
+       "values": [
+        5,
+        6.11,
+        7.22,
+        8.33,
+        9.44,
+        10.56,
+        11.67,
+        12.78,
+        13.89,
+        15
+       ]
+      }
+     ],
+     "img": "skills/burningVulnerability.webp"
+    }
+   ],
+   "img": "heroApatch.webp"
+  },
+  {
+   "id": "heroCadrus",
+   "type": "hero",
+   "name": "Count Cadrus",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 38000,
+    "dmg": 627,
+    "def": 162,
+    "atk": 1
+   },
+   "max": {
+    "hp": 59375,
+    "dmg": 1007,
+    "def": 808
+   },
+   "lore": "Cadrus grew rich on the collapse like no one else: he sold bread to both sides, lent money to those at war and took land from those who lost. He set prices on the heads of enemies, and mercenaries fought for his gold better than for any oath. But gold does not teach soldiers to take care of themselves. Cadrus was killed by his own mercenaries when he could not pay them for the last campaign: they broke open his chests and left without looking back.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Gilded Mark",
+     "desc": "Marked enemies are worth more: their deaths yield extra gold.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        8,
+        7,
+        7,
+        7,
+        6,
+        6,
+        6,
+        5,
+        5,
+        5
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        12,
+        12,
+        13,
+        13,
+        13,
+        14,
+        14,
+        14,
+        15,
+        15
+       ]
+      },
+      {
+       "label": "Kill gold, +%",
+       "values": [
+        10,
+        15,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50
+       ]
+      }
+     ],
+     "img": "skills/goldCurse.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Gold fever reduces allied troop evasion, never below zero.",
+     "name": "Gilded Distraction",
+     "stats": [
+      {
+       "label": "Evasion lost, pp",
+       "values": [
+        10,
+        9.44,
+        8.89,
+        8.33,
+        7.78,
+        7.22,
+        6.67,
+        6.11,
+        5.56,
+        5
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroCadrus.webp"
+  },
+  {
+   "id": "heroDarius",
+   "type": "hero",
+   "name": "Paladin Darius",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 45600,
+    "dmg": 1758,
+    "def": 190,
+    "atk": 1.3
+   },
+   "max": {
+    "hp": 80750,
+    "dmg": 2612,
+    "def": 950
+   },
+   "lore": "Darius swore a different oath than Apache: to protect, not to punish. While the Inquisition burned villages, he led people out of them. When his home city fell, Darius stood in the gate with his shield and held it until the last cart vanished down the road. He never gave up the gate. His body was found right there in the gateway, and the shield was still standing.",
+   "abilities": [
+    {
+     "kind": "active",
+     "desc": "A blessing of light bolsters allied health and attack.",
+     "name": "Aegis Benediction",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        15,
+        15,
+        14,
+        14,
+        13,
+        13,
+        13,
+        12,
+        12,
+        12
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8
+       ]
+      },
+      {
+       "label": "Attack, +",
+       "values": [
+        40,
+        55,
+        70,
+        85,
+        100,
+        115,
+        130,
+        145,
+        160,
+        175
+       ]
+      },
+      {
+       "label": "Health, +",
+       "values": [
+        400,
+        550,
+        700,
+        850,
+        1000,
+        1150,
+        1300,
+        1450,
+        1600,
+        1750
+       ]
+      },
+      {
+       "label": "Duration, sec",
+       "values": [
+        5,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8,
+        8
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "passive",
+     "desc": "A sacred oath protects all allies from damage.",
+     "name": "Guardian's Oath",
+     "stats": [
+      {
+       "label": "Damage reduction, %",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroDarius.webp"
+  },
+  {
+   "id": "heroDeadFleetAdmiral",
+   "type": "hero",
+   "name": "The Tyrant — Admiral of the Lost Fleet",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 51300,
+    "dmg": 950,
+    "def": 190,
+    "atk": 1.8
+   },
+   "max": {
+    "hp": 115900,
+    "dmg": 1378,
+    "def": 950
+   },
+   "lore": "An admiral of the imperial fleet who turned pirate when the Empire split apart. He boarded everyone who sailed into the stormy waters around the Edge, and his luck was legendary. His three ships went down in a storm he had meant to wait out, but did not make it in time. Now his ghost fleet rises from the deep and rams enemies, and his dead sailors still love a good boarding.",
+   "abilities": [
+    {
+     "kind": "active",
+     "desc": "A ghost ship rams enemies and leaves troops vulnerable.",
+     "name": "Dead Tide",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+       ]
+      },
+      {
+       "label": "Ram damage",
+       "values": [
+        797.5,
+        880,
+        962.5,
+        1045,
+        1127.5,
+        1210,
+        1292.5,
+        1375,
+        1457.5,
+        1540
+       ]
+      },
+      {
+       "label": "Damage taken, +%",
+       "values": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        15
+       ]
+      },
+      {
+       "label": "Vulnerability, sec",
+       "values": [
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7
+       ]
+      }
+     ],
+     "img": "skills/ghostShipRam.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Allied undead gain a chance to deal double basic damage.",
+     "name": "Boarder's Luck",
+     "stats": [
+      {
+       "label": "Double damage chance, %",
+       "values": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15,
+        18,
+        21,
+        25
+       ]
+      }
+     ],
+     "img": "skills/doubleStrike.webp"
+    },
+    {
+     "kind": "passive2",
+     "desc": "Dread of the fleet weakens enemy damage.",
+     "name": "Dreadwake",
+     "stats": [
+      {
+       "label": "Damage reduction, %",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      }
+     ],
+     "img": "skills/damageWeakening.webp"
+    }
+   ],
+   "img": "heroDeadFleetAdmiral.webp"
+  },
+  {
+   "id": "heroDreadKnight",
+   "type": "hero",
+   "name": "Dark Knight",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 43700,
+    "dmg": 798,
+    "def": 162,
+    "atk": 1.1
+   },
+   "max": {
+    "hp": 93100,
+    "dmg": 1273,
+    "def": 808
+   },
+   "lore": "In life he served Cassian, and it was he who opened the gates of the Ice Citadel that night. When Thron returned, this knight was the first one he found. Thron did not kill him but raised him: forced him to serve forever, astride a dead horse, sowing fear among those who had once betrayed as he had. Now he himself has become the terror that armies flee from.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Dread Reckoning",
+     "desc": "A dark strike crushes enemies and stuns them for 1 second.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+       ]
+      },
+      {
+       "label": "Damage per hit",
+       "values": [
+        380,
+        405,
+        430,
+        455,
+        475,
+        505,
+        530,
+        555,
+        580,
+        605
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "passive",
+     "desc": "After the stun, enemy troops flee in fear.",
+     "name": "Dread Pursuit",
+     "stats": [
+      {
+       "label": "Fear, sec",
+       "values": [
+        1,
+        1.11,
+        1.22,
+        1.33,
+        1.44,
+        1.56,
+        1.67,
+        1.78,
+        1.89,
+        2
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroDreadKnight.webp"
+  },
+  {
+   "id": "heroDuneLord",
+   "type": "hero",
+   "name": "Dune Lord",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 47025,
+    "dmg": 1026,
+    "def": 190,
+    "atk": 1.9
+   },
+   "max": {
+    "hp": 72675,
+    "dmg": 1282.5,
+    "def": 950
+   },
+   "lore": "The ruler of the southern sands, where the imperial legions marched three times and three times did not return. The desert changed his people, dyed their skin violet and gave them power over mirages. Archers missed, troops fell asleep in the sands and never woke again. The Empire never took the dunes, and the Lord outlived it, but not for long: when decay came to the Edge, the wells died first, and then he did too.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Dune Slumber",
+     "desc": "The sands put enemy troops to sleep. Heroes and bosses are immune. Any damage taken ends the sleep.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8
+       ]
+      },
+      {
+       "label": "Sleep, sec",
+       "values": [
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7
+       ]
+      },
+      {
+       "label": "Zones",
+       "values": [
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5
+       ]
+      },
+      {
+       "label": "Target limit",
+       "values": [
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        65,
+        70,
+        75
+       ]
+      }
+     ],
+     "img": "skills/sandSleep.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Mirages make enemy ranged troops miss.",
+     "name": "Scouring Mirage",
+     "stats": [
+      {
+       "label": "Enemy miss chance, %",
+       "values": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "passive2",
+     "desc": "Sand grants allied troops a chance to avoid area damage.",
+     "name": "Shifting Aegis",
+     "stats": [
+      {
+       "label": "AOE evasion chance, %",
+       "values": [
+        3,
+        4.33,
+        5.67,
+        7,
+        8.33,
+        9.67,
+        11,
+        12.33,
+        13.67,
+        15
+       ]
+      }
+     ],
+     "img": "skills/sandEvasion.webp"
+    }
+   ],
+   "img": "heroDuneLord.webp"
+  },
+  {
+   "id": "heroDwarfArtillery",
+   "type": "hero",
+   "name": "Brokk and Dorn",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Human",
+   "base": {
+    "hp": 47025,
+    "dmg": 741,
+    "def": 190,
+    "atk": 2
+   },
+   "max": {
+    "hp": 66690,
+    "dmg": 1083,
+    "def": 950
+   },
+   "lore": "Brokk and Dorn are gunsmith brothers from the mountain forges that cast cannons for the imperial fortresses. When the Empire split apart, the pay ran out, but the cannons remained. Dorn looks for a target through his spyglass, Brokk rams a rocket into the barrel, and they argue about only one thing: whose turn it is to light the fuse.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Big Caliber",
+     "desc": "A heavy rocket flies into the thickest enemy crowd and bursts in a fireball.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        22,
+        21.56,
+        21.11,
+        20.67,
+        20.22,
+        19.78,
+        19.33,
+        18.89,
+        18.44,
+        18
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        4,
+        4.22,
+        4.44,
+        4.67,
+        4.89,
+        5.11,
+        5.33,
+        5.56,
+        5.78,
+        6
+       ]
+      },
+      {
+       "label": "Blast damage",
+       "values": [
+        2400,
+        2666.67,
+        2933.33,
+        3200,
+        3466.67,
+        3733.33,
+        4000,
+        4266.67,
+        4533.33,
+        4800
+       ]
+      },
+      {
+       "label": "Rocket radius, m",
+       "values": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ]
+      }
+     ],
+     "img": "skills/heroDwarfArtillery_Active.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "While the crew lives, catapults, liches, shamans, pyrotechnicians, grenadiers and wyverns hit harder.",
+     "name": "Siege Masters",
+     "stats": [
+      {
+       "label": "Damage, +%",
+       "values": [
+        1,
+        3.67,
+        6.33,
+        9,
+        11.67,
+        14.33,
+        17,
+        19.67,
+        22.33,
+        25
+       ]
+      }
+     ],
+     "img": "skills/heroDwarfArtillery_Passive.webp"
+    },
+    {
+     "kind": "passive2",
+     "desc": "Blasts of catapults, liches, grenadiers, pyrotechnicians, wyverns and the Thunderers themselves grow wider while the crew lives.",
+     "name": "Wide Spread",
+     "stats": [
+      {
+       "label": "Area radius, +m",
+       "values": [
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1
+       ]
+      }
+     ],
+     "img": "skills/heroDwarfArtillery_Passive2.webp"
+    }
+   ],
+   "img": "heroDwarfArtillery.webp"
+  },
+  {
+   "id": "heroElvenCaptain",
+   "type": "hero",
+   "name": "Elven Captain",
+   "rarity": "Common",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 34200,
+    "dmg": 1045,
+    "def": 190,
+    "atk": 0.9
+   },
+   "max": {
+    "hp": 55575,
+    "dmg": 1463,
+    "def": 950
+   },
+   "lore": "Elves are one of the peoples of the Edge, changed by ancient magic over the centuries far from the Empire. They lived in the turquoise forest beside the mages' towers and recognized neither crowns nor borders. The Captain led the forest archers: his volley pierced the line straight through, five enemies to an arrow. When the Empire came to cut down the forest, his archers held the forest edge until the mages managed to seal the towers.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Arrowstorm",
+     "desc": "A swift volley pierces up to five enemies per arrow. Repeated hits are possible.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        20,
+        19.11,
+        18.22,
+        17.33,
+        16.44,
+        15.56,
+        14.67,
+        13.78,
+        12.89,
+        12
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ]
+      },
+      {
+       "label": "Damage per arrow",
+       "values": [
+        1045,
+        1086.8,
+        1128.6,
+        1170.4,
+        1226.13,
+        1267.93,
+        1309.73,
+        1365.47,
+        1407.27,
+        1463
+       ]
+      },
+      {
+       "label": "Arrows",
+       "values": [
+        2,
+        3,
+        3,
+        4,
+        5,
+        5,
+        6,
+        7,
+        7,
+        8
+       ]
+      }
+     ],
+     "img": "skills/arrowVolley.webp"
+    }
+   ],
+   "img": "heroElvenCaptain.webp"
+  },
+  {
+   "id": "heroEndorian",
+   "type": "hero",
+   "name": "Endorian the Ent",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 44650,
+    "dmg": 1235,
+    "def": 190,
+    "atk": 2
+   },
+   "max": {
+    "hp": 66025,
+    "dmg": 1653,
+    "def": 950
+   },
+   "lore": "The oldest tree of the turquoise forest, older than the Empire and older than the towers. Mages grew their crystals in its bark, and ever since, the forest heals those who wield magic, while the spikes of its roots rise from the ground against anyone who comes with an axe. When the Church came to burn the towers, Endorian stood between the fire and the mages and took the flames upon himself. Every blow he reflected returned to the one who struck it. He burned for three days. The towers survived.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Rootspike Uprising",
+     "desc": "Deadly roots erupt from the ground, pushing enemies back 2 m.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+       ]
+      },
+      {
+       "label": "Spike damage",
+       "values": [
+        100,
+        144,
+        189,
+        233,
+        278,
+        322,
+        367,
+        411,
+        456,
+        500
+       ]
+      },
+      {
+       "label": "Spikes",
+       "values": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5
+       ]
+      }
+     ],
+     "img": "skills/stoneSpikes.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Allied mages reflect damage taken.",
+     "name": "Thornmirror",
+     "stats": [
+      {
+       "label": "Reflected damage, %",
+       "values": [
+        3,
+        6,
+        9,
+        12,
+        15,
+        19,
+        23,
+        27,
+        31,
+        35
+       ]
+      }
+     ],
+     "img": "skills/thornReflection.webp"
+    },
+    {
+     "kind": "passive2",
+     "desc": "The forest heals nearby allied mages.",
+     "name": "Heartwood Renewal",
+     "stats": [
+      {
+       "label": "Healing per second, % HP",
+       "values": [
+        1,
+        1.44,
+        1.89,
+        2.33,
+        2.78,
+        3.22,
+        3.67,
+        4.11,
+        4.56,
+        5
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        3,
+        3.56,
+        4.11,
+        4.67,
+        5.22,
+        5.78,
+        6.33,
+        6.89,
+        7.44,
+        8
+       ]
+      }
+     ],
+     "img": "skills/regeneration.webp"
+    }
+   ],
+   "img": "heroEndorian.webp"
+  },
+  {
+   "id": "heroGard",
+   "type": "hero",
+   "name": "Druid Gard",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 45600,
+    "dmg": 1235,
+    "def": 190,
+    "atk": 1.3
+   },
+   "max": {
+    "hp": 80750,
+    "dmg": 1662,
+    "def": 950
+   },
+   "lore": "The Empire cut down the grove where his tribe buried its ancestors: a tree grew over every grave there. For forty years Gard raised a new forest in the wilds, acorn by acorn. When the Empire showed its first crack, he led that forest against it. Vines squeezed fortress walls until the stone split, roots heaved up the imperial roads. He did not kill soldiers; he bound them and left them to the forest. In the old groves there still stand trees that look like people with raised arms. Gard planted his last tree on the site of an imperial fort and died beneath it as an old man. The roots covered him on their own.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Verdant Snare",
+     "desc": "Living vines wound and root enemies. Rooted targets can still attack.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        20,
+        19,
+        19,
+        18,
+        18,
+        17,
+        17,
+        16,
+        16,
+        15
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+       ]
+      },
+      {
+       "label": "Impact damage",
+       "values": [
+        200,
+        233.33,
+        266.67,
+        300,
+        333.33,
+        366.67,
+        400,
+        433.33,
+        466.67,
+        500
+       ]
+      },
+      {
+       "label": "Root duration, sec",
+       "values": [
+        3,
+        3.56,
+        4.11,
+        4.67,
+        5.22,
+        5.78,
+        6.33,
+        6.89,
+        7.44,
+        8
+       ]
+      },
+      {
+       "label": "Zones",
+       "values": [
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3
+       ]
+      },
+      {
+       "label": "Target limit",
+       "values": [
+        10,
+        12,
+        14,
+        17,
+        19,
+        21,
+        23,
+        26,
+        28,
+        30
+       ]
+      }
+     ],
+     "img": "skills/rootSnare.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Forest power speeds up nearby allied attacks.",
+     "name": "Verdant Tempo",
+     "stats": [
+      {
+       "label": "Attack frequency, +%",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        5,
+        5.56,
+        6.11,
+        6.67,
+        7.22,
+        7.78,
+        8.33,
+        8.89,
+        9.44,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroGard.webp"
+  },
+  {
+   "id": "heroGeorg",
+   "type": "hero",
+   "name": "Georg the Dragonslayer",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 51300,
+    "dmg": 712,
+    "def": 190,
+    "atk": 0.9
+   },
+   "max": {
+    "hp": 115900,
+    "dmg": 1064,
+    "def": 950
+   },
+   "lore": "The last general of the Empire who still held the banner of men when the governors fled and the generals raised their own standards. Georg did not want a crown: he wanted people to have someone, anyone, to follow. In the wars with the mountain giants he earned the name Colossus Bane, cutting down the mechanical colossi that went mad after the fall of the court, and in battle with dragons he won armor made from their scales. The fiery flock that serves him is the souls of the dragons he defeated, who acknowledged him. He fell in the last battle for the capital: on the bridge over the gorge Viserion burned him, and the banner fell with him.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Emberwing Host",
+     "desc": "Fiery dragons descend on enemies, striking an area.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        20,
+        19.11,
+        18.22,
+        17.33,
+        16.44,
+        15.56,
+        14.67,
+        13.78,
+        12.89,
+        12
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ]
+      },
+      {
+       "label": "Damage per dragon",
+       "values": [
+        100,
+        144.44,
+        188.89,
+        233.33,
+        277.78,
+        322.22,
+        366.67,
+        411.11,
+        455.56,
+        500
+       ]
+      },
+      {
+       "label": "Dragons",
+       "values": [
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7
+       ]
+      }
+     ],
+     "img": "skills/fireDragons.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Georg's banner empowers human troops.",
+     "name": "Banner of Men",
+     "stats": [
+      {
+       "label": "Damage, +%",
+       "values": [
+        5,
+        7.22,
+        9.44,
+        11.67,
+        13.89,
+        16.11,
+        18.33,
+        20.56,
+        22.78,
+        25
+       ]
+      }
+     ],
+     "img": "skills/humanBanner.webp"
+    },
+    {
+     "kind": "passive2",
+     "desc": "Allied troops hit heroes and bosses harder.",
+     "name": "Colossus Bane",
+     "stats": [
+      {
+       "label": "Damage, +%",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      }
+     ],
+     "img": "skills/giantSlayer.webp"
+    }
+   ],
+   "img": "heroGeorg.webp"
+  },
+  {
+   "id": "heroGuardCaptain",
+   "type": "hero",
+   "name": "Guard Captain",
+   "rarity": "Common",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 42750,
+    "dmg": 1330,
+    "def": 190,
+    "atk": 2.05
+   },
+   "max": {
+    "hp": 64125,
+    "dmg": 1758,
+    "def": 950
+   },
+   "lore": "The commander of the capital's city guard during the wars for the throne. Pretenders changed every month, and every month he led the guard into the streets so that townsfolk would not be slaughtered in the next change of power. He served none of the emperors; he served the streets. He died in a street fight, leaping into the thick of the rebels to cut them off from the market where children were hiding.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Steel Tempest",
+     "desc": "Leap into battle, then unleash a deadly steel whirlwind for 3 seconds.",
+     "stats": [
+      {
+       "label": "Damage per second",
+       "values": [
+        195,
+        240,
+        300,
+        345,
+        390,
+        435,
+        495,
+        540,
+        585,
+        630
+       ]
+      },
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        15,
+        15,
+        15,
+        14,
+        14,
+        14,
+        14,
+        13,
+        13,
+        13
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ]
+      },
+      {
+       "label": "Landing damage",
+       "values": [
+        300,
+        433,
+        567,
+        700,
+        833,
+        967,
+        1100,
+        1233,
+        1367,
+        1500
+       ]
+      }
+     ],
+     "img": "skills/bladeWhirl.webp"
+    }
+   ],
+   "img": "heroGuardCaptain.webp"
+  },
+  {
+   "id": "heroHighNecromancer",
+   "type": "hero",
+   "name": "High Necromancer",
+   "rarity": "Common",
+   "kind": "Ranged",
+   "faction": "Undead",
+   "base": {
+    "hp": 44650,
+    "dmg": 1282,
+    "def": 190,
+    "atk": 1
+   },
+   "max": {
+    "hp": 66025,
+    "dmg": 1710,
+    "def": 950
+   },
+   "lore": "A scholar of the imperial academy who was ordered to understand how Thron raised the dead defenders of the Citadel. He understood. His book, written night after night, became the first textbook of necromancy, and every necromancer of the Edge learned from its copies. He raised skeletons by the hundreds himself, yet he could never repeat the main thing: Thron's dead followed him of their own will, and his only by command.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Grave Muster",
+     "desc": "Skeletons of the hero's level rise from the earth and join the battle.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        18,
+        17.33,
+        16.67,
+        16,
+        15.33,
+        14.67,
+        14,
+        13.33,
+        12.67,
+        12
+       ]
+      },
+      {
+       "label": "Skeletons",
+       "values": [
+        3,
+        4,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        14,
+        15
+       ]
+      }
+     ],
+     "img": "skills/skeletonSummon.webp"
+    }
+   ],
+   "img": "heroHighNecromancer.webp"
+  },
+  {
+   "id": "heroMelianna",
+   "type": "hero",
+   "name": "Melianna — Lady of Fire",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 47025,
+    "dmg": 741,
+    "def": 190,
+    "atk": 2
+   },
+   "max": {
+    "hp": 66690,
+    "dmg": 1083,
+    "def": 950
+   },
+   "lore": "A fire sorceress of one of the towers, the first to declare her tower independent of the court. Her flame sped up armies and burned enemies at dawn, before they could even raise their weapons. The Church came to burn the mages, and Melianna met fire with fire. Her last battle was against Apache's Inquisition, and the ash it left lay on the hills for a whole winter.",
+   "abilities": [
+    {
+     "kind": "active",
+     "desc": "A fiery dawn burns enemies for 4 seconds, empowering and shielding allies. Melianna is invulnerable while casting; when slain, she rises again after 5 s with half her health.",
+     "name": "Ashen Dawn",
+     "stats": [
+      {
+       "label": "Damage per second",
+       "values": [
+        170,
+        200,
+        235,
+        265,
+        300,
+        330,
+        365,
+        395,
+        430,
+        460
+       ]
+      },
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        17,
+        17,
+        17,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        9,
+        9,
+        9,
+        12,
+        12,
+        12,
+        15,
+        15,
+        15,
+        18
+       ]
+      },
+      {
+       "label": "Buff radius, m",
+       "values": [
+        12,
+        12,
+        12,
+        15,
+        15,
+        15,
+        18,
+        18,
+        18,
+        21
+       ]
+      },
+      {
+       "label": "Ally attack, +",
+       "values": [
+        50,
+        65,
+        85,
+        100,
+        120,
+        140,
+        155,
+        175,
+        190,
+        210
+       ]
+      },
+      {
+       "label": "Damage reduction, %",
+       "values": [
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        9,
+        10
+       ]
+      },
+      {
+       "label": "Buff duration, sec",
+       "values": [
+        5,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8,
+        8
+       ]
+      }
+     ],
+     "img": "skills/fireBurst.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Melianna's fire empowers allied mages.",
+     "name": "Arcane Kindling",
+     "stats": [
+      {
+       "label": "Mage damage, +%",
+       "values": [
+        2.5,
+        5,
+        7.5,
+        10,
+        12.5,
+        15,
+        17.5,
+        20,
+        22.5,
+        25
+       ]
+      }
+     ],
+     "img": "skills/mageFlame.webp"
+    },
+    {
+     "kind": "passive2",
+     "desc": "Fiery warmth speeds up all allies.",
+     "name": "Flamebound March",
+     "stats": [
+      {
+       "label": "Movement speed, +%",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      }
+     ],
+     "img": "skills/hasteAura.webp"
+    }
+   ],
+   "img": "heroMelianna.webp"
+  },
+  {
+   "id": "heroMinos",
+   "type": "hero",
+   "name": "Minos the Demon",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 51300,
+    "dmg": 950,
+    "def": 190,
+    "atk": 2
+   },
+   "max": {
+    "hp": 115900,
+    "dmg": 1378,
+    "def": 950
+   },
+   "lore": "He was summoned by one of the cults in an abandoned imperial laboratory where the court mages once ran their experiments. The cult wanted a weapon and got a master. The first ones Minos trampled were those who had summoned him. Then his march swept through three provinces, and after it neither baronies nor cults remained. Only the united armies stopped him, and it was the only time the barons ever fought together.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Terrorfall",
+     "desc": "Minos strikes, spreading panic for 2 seconds. Normal immunities apply.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        20,
+        19.11,
+        18.22,
+        17.33,
+        16.44,
+        15.56,
+        14.67,
+        13.78,
+        12.89,
+        12
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+       ]
+      },
+      {
+       "label": "Damage per hit",
+       "values": [
+        350,
+        433.33,
+        516.67,
+        600,
+        683.33,
+        766.67,
+        850,
+        933.33,
+        1016.67,
+        1100
+       ]
+      }
+     ],
+     "img": "skills/fear.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Nearby allied troops move 20% faster.",
+     "name": "March of Ruin",
+     "stats": [
+      {
+       "label": "AOE radius, m",
+       "values": [
+        5,
+        5.56,
+        6.11,
+        6.67,
+        7.22,
+        7.78,
+        8.33,
+        8.89,
+        9.44,
+        10
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroMinos.webp"
+  },
+  {
+   "id": "heroOrion",
+   "type": "hero",
+   "name": "Orion",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 51300,
+    "dmg": 1330,
+    "def": 190,
+    "atk": 1.833
+   },
+   "max": {
+    "hp": 152000,
+    "dmg": 2014,
+    "def": 950
+   },
+   "lore": "A monk of the Church who was sent to burn a plague-stricken village along with the sick. The pestilence had come there from the imperial laboratories, the same one that wiped out the dragons. Orion refused to burn it and stayed to heal. He was among the last to catch it, and the Inquisition burned the village with him in it. From the ashes he rose changed: the disease he had tried to stop became his weapon, and plague rats became his heralds. The cassock with the Church's cross is still on him.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Carrion Herald",
+     "desc": "A plague rat infects enemies. Its death leaves a cloud for 2 sec; infected deaths shorten cooldown.",
+     "stats": [
+      {
+       "label": "Damage per second",
+       "values": [
+        715,
+        770,
+        825,
+        880,
+        935,
+        990,
+        1100,
+        1210,
+        1320,
+        1760
+       ]
+      },
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        12
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        7,
+        7
+       ]
+      },
+      {
+       "label": "Poison ticks",
+       "values": [
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6
+       ]
+      },
+      {
+       "label": "Cooldown reduction, sec",
+       "values": [
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5
+       ]
+      }
+     ],
+     "img": "skills/plagueRat.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Each debuff weakens enemy troops' basic attacks.",
+     "name": "Black Plague",
+     "stats": [
+      {
+       "label": "Damage reduction per debuff, %",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "passive2",
+     "desc": "Plague slows infected enemies.",
+     "name": "Venomous Pursuit",
+     "stats": [
+      {
+       "label": "Slow, %",
+       "values": [
+        5,
+        6.11,
+        7.22,
+        8.33,
+        9.44,
+        10.56,
+        11.67,
+        12.78,
+        13.89,
+        15
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroOrion.webp"
+  },
+  {
+   "id": "heroPlagueLord",
+   "type": "hero",
+   "name": "Plague Lord",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Undead",
+   "base": {
+    "hp": 53200,
+    "dmg": 1007,
+    "def": 190,
+    "atk": 2
+   },
+   "max": {
+    "hp": 122550,
+    "dmg": 1254,
+    "def": 950
+   },
+   "lore": "A dragon from Viserion's flock, killed by a disease bred by imperial alchemists. Necromancers raised his bones, but the plague stayed in his breath. Where he flies, armies weaken and the dead grow stronger. He does not remember what he was in life, and remembers only who killed him.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Morrow Spores",
+     "desc": "A spore cloud poisons enemies and weakens their damage by 15%.",
+     "stats": [
+      {
+       "label": "Damage per second",
+       "values": [
+        450,
+        500,
+        550,
+        650,
+        750,
+        850,
+        1000,
+        1150,
+        1350,
+        1550
+       ]
+      },
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        3,
+        4.33,
+        5.67,
+        7,
+        8.33,
+        9.67,
+        11,
+        12.33,
+        13.67,
+        15
+       ]
+      },
+      {
+       "label": "Poison ticks",
+       "values": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+       ]
+      },
+      {
+       "label": "Weakening, sec",
+       "values": [
+        10,
+        11.11,
+        12.22,
+        13.33,
+        14.44,
+        15.56,
+        16.67,
+        17.78,
+        18.89,
+        20
+       ]
+      }
+     ],
+     "img": "skills/plagueSpores.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Plague slows enemy troop attacks.",
+     "name": "Pestilent Tempo",
+     "stats": [
+      {
+       "label": "Attack frequency reduction, %",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      }
+     ],
+     "img": "skills/plagueAura.webp"
+    },
+    {
+     "kind": "passive2",
+     "desc": "Blight empowers allied undead troops.",
+     "name": "Graveblight",
+     "stats": [
+      {
+       "label": "Undead damage, +%",
+       "values": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        15,
+        18,
+        21,
+        25
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroPlagueLord.webp"
+  },
+  {
+   "id": "heroRaiden",
+   "type": "hero",
+   "name": "Raiden",
+   "rarity": "Epic",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 36575,
+    "dmg": 1311,
+    "def": 162,
+    "atk": 1.23
+   },
+   "max": {
+    "hp": 57950,
+    "dmg": 1995,
+    "def": 808
+   },
+   "lore": "The court mage of the Empire, a master of storms. His lightning powered the magical machines that lit the cities even on the longest nights. He knew how to stop them, and he may have been the last one who knew. When the Empire split apart, Raiden left for the mountains and took the secret with him. The machines still run, and the storms over his tower never cease.",
+   "abilities": [
+    {
+     "kind": "active",
+     "desc": "Lightning strikes random enemies. Damage of one bolt is listed separately.",
+     "name": "Storm Barrage",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        15,
+        15,
+        14,
+        14,
+        14,
+        13,
+        13,
+        13
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6
+       ]
+      },
+      {
+       "label": "Damage per bolt",
+       "values": [
+        175,
+        200,
+        225,
+        250,
+        275,
+        300,
+        325,
+        350,
+        375,
+        400
+       ]
+      },
+      {
+       "label": "Bolts",
+       "values": [
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28
+       ]
+      },
+      {
+       "label": "Bolt interval, sec",
+       "values": [
+        0.4,
+        0.33,
+        0.29,
+        0.25,
+        0.22,
+        0.2,
+        0.18,
+        0.17,
+        0.15,
+        0.14
+       ]
+      }
+     ],
+     "img": "skills/stormBolts.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Storm energy speeds up allied movement and attacks.",
+     "name": "Stormbound Haste",
+     "stats": [
+      {
+       "label": "Attack frequency, +%",
+       "values": [
+        1,
+        1.44,
+        1.89,
+        2.33,
+        2.78,
+        3.22,
+        3.67,
+        4.11,
+        4.56,
+        5
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroRaiden.webp"
+  },
+  {
+   "id": "heroRon",
+   "type": "hero",
+   "name": "Furious Ron",
+   "rarity": "Common",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 38000,
+    "dmg": 627,
+    "def": 190,
+    "atk": 1
+   },
+   "max": {
+    "hp": 59375,
+    "dmg": 1007,
+    "def": 950
+   },
+   "lore": "A simple soldier from Georg's army, one of thousands. No title, no coat of arms, only a heavy hammer and the habit of standing where the line breaks. At the Fort, when the gates were already cracking, Ron held the breach alone, and enemies fell before him in a half-circle. His name made it into no chronicle except the soldiers' songs.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Cleave",
+     "desc": "A mighty swing cleaves enemies in front of Ron.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+       ]
+      },
+      {
+       "label": "Damage per hit",
+       "values": [
+        1881,
+        1995,
+        2109,
+        2223,
+        2375,
+        2489,
+        2603,
+        2755,
+        2869,
+        3021
+       ]
+      },
+      {
+       "label": "Sector angle, °",
+       "values": [
+        60,
+        62,
+        64,
+        66,
+        68,
+        70,
+        72,
+        74,
+        76,
+        78
+       ]
+      }
+     ],
+     "img": "skills/cleave.webp"
+    }
+   ],
+   "img": "heroRon.webp"
+  },
+  {
+   "id": "heroSwampKor",
+   "type": "hero",
+   "name": "Swamp Kor",
+   "rarity": "Epic",
+   "kind": "Ranged",
+   "faction": "Undead",
+   "base": {
+    "hp": 40375,
+    "dmg": 741,
+    "def": 190,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 61750,
+    "dmg": 1425,
+    "def": 950
+   },
+   "lore": "When imperial engineers dammed the rivers, the valleys flooded and turned into fens. In those fens Kor grew up: a creature that absorbs the strength of everything rotting around it. He is not evil; he is simply part of the swamp the Empire created and then forgot. Troops that find themselves nearby grow weaker, as if the swamp were drinking their health.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Venom Spit",
+     "desc": "Kor floods the field with venom pools. Heroes and bosses resist poison and vulnerability.",
+     "stats": [
+      {
+       "label": "Damage per second",
+       "values": [
+        55,
+        55,
+        55,
+        82.5,
+        82.5,
+        82.5,
+        82.5,
+        110,
+        110,
+        110
+       ]
+      },
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        16,
+        16,
+        16,
+        16,
+        15,
+        15,
+        15,
+        14,
+        14,
+        14
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8
+       ]
+      },
+      {
+       "label": "Impact damage",
+       "values": [
+        165,
+        192.5,
+        220,
+        247.5,
+        275,
+        302.5,
+        330,
+        357.5,
+        385,
+        412.5
+       ]
+      },
+      {
+       "label": "Pools",
+       "values": [
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8
+       ]
+      },
+      {
+       "label": "Duration, sec",
+       "values": [
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7
+       ]
+      }
+     ],
+     "img": "skills/poisonPools.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Kor reduces enemy maximum health. It returns without healing when he dies.",
+     "name": "Withering Presence",
+     "stats": [
+      {
+       "label": "Health reduction, %",
+       "values": [
+        1,
+        1.44,
+        1.89,
+        2.33,
+        2.78,
+        3.22,
+        3.67,
+        4.11,
+        4.56,
+        5
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroSwampKor.webp"
+  },
+  {
+   "id": "heroTaren",
+   "type": "hero",
+   "name": "Cleric Taren",
+   "rarity": "Epic",
+   "kind": "Ranged",
+   "faction": "Human",
+   "base": {
+    "hp": 40375,
+    "dmg": 627,
+    "def": 190,
+    "atk": 1.58
+   },
+   "max": {
+    "hp": 61750,
+    "dmg": 1007,
+    "def": 950
+   },
+   "lore": "Taren healed in field hospitals during the wars for the throne and never asked under whose banner a wounded man had come. For that, Apache once called her a heretic, while the soldiers of both armies called her a saint. Her light raised people who had already been counted among the dead. She died of exhaustion, not of a wound: one day she simply did not rise after a night at the bedsides.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Radiant Covenant",
+     "desc": "Sacred light heals allies and empowers their attacks.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        15,
+        15,
+        14,
+        14,
+        13,
+        13,
+        13,
+        12,
+        12,
+        12
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8
+       ]
+      },
+      {
+       "label": "Healing per cast",
+       "values": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000
+       ]
+      },
+      {
+       "label": "Attack, +",
+       "values": [
+        40,
+        55,
+        70,
+        85,
+        100,
+        115,
+        130,
+        145,
+        160,
+        175
+       ]
+      },
+      {
+       "label": "Buff duration, sec",
+       "values": [
+        8,
+        8,
+        9,
+        9,
+        10,
+        10,
+        11,
+        11,
+        12,
+        12
+       ]
+      }
+     ],
+     "img": "skills/blessing.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Blessed allies recover health each second.",
+     "name": "Sacred Renewal",
+     "stats": [
+      {
+       "label": "Healing per second, % HP",
+       "values": [
+        0.75,
+        1,
+        1.25,
+        1.5,
+        1.75,
+        2,
+        2.25,
+        2.5,
+        2.75,
+        3
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroTaren.webp"
+  },
+  {
+   "id": "heroThrone",
+   "type": "hero",
+   "name": "Thron — High Lich",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Undead",
+   "base": {
+    "hp": 42750,
+    "dmg": 1444,
+    "def": 190,
+    "atk": 2
+   },
+   "max": {
+    "hp": 64125,
+    "dmg": 1957,
+    "def": 950
+   },
+   "lore": "The first sword of the Northern March. His friend Cassian, together with Eliana, betrayed him for a crown promised by the Dark Eclipse. Thron rose from the moat, raised the fallen defenders of the Citadel and took his revenge. That was where the fall of the Empire began.\n\nAfter his revenge he went into the Abyss and spent centuries in the Gatekeeper's queue, wishing neither to stay nor to be reborn on his terms. The gods offered him a pact: to split his soul into shards and come out onto the Edge piece by piece, answering the call of foreign banners and fighting under them. If the banner he serves becomes the last one on the Edge, he will be made whole and released to be reborn. The main part of Thron remained in the Abyss. Only he has such a pact, so only his avatar knows why it fights. His motive is not power but peace.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Resurrect",
+     "desc": "Raises {?}% of eligible fallen troops from both sides as Skeletons of his level; the Skeletons rise on his half of the battlefield. Each fallen fighter is used once; Skeletons raised by the Lich cannot be resurrected again. Rounded up. Cooldown: {?} s. Basic attacks hit five enemies with purple beams.",
+     "img": "skills/lastDominion.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "The Lich strengthens allied Skeletons. Health and damage +{?}% while the Lich is alive. Identical auras do not stack."
+    },
+    {
+     "kind": "passive2",
+     "desc": "The Lich's power sustains allied Undead. Undead health +{?}% while the Lich is alive. Stacks with the first health bonus; identical auras do not stack."
+    }
+   ],
+   "img": "heroThrone.webp"
+  },
+  {
+   "id": "heroVargrim",
+   "type": "hero",
+   "name": "Vargrim, Silverfang",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 48000,
+    "dmg": 1300,
+    "def": 200,
+    "atk": 1.75
+   },
+   "max": {
+    "hp": 85000,
+    "dmg": 1750,
+    "def": 950
+   },
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Leader's Roar",
+     "desc": "The roar increases allied troop damage within 8 m. Heroes and bosses receive no bonus. Recipients are selected when the roar is released.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        20,
+        19.56,
+        19.11,
+        18.67,
+        18.22,
+        17.78,
+        17.33,
+        16.89,
+        16.44,
+        16
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+       ]
+      },
+      {
+       "label": "Troop damage, +%",
+       "values": [
+        15,
+        16.67,
+        18.33,
+        20,
+        21.67,
+        23.33,
+        25,
+        26.67,
+        28.33,
+        30
+       ]
+      },
+      {
+       "label": "Duration, sec",
+       "values": [
+        5,
+        5.33,
+        5.67,
+        6,
+        6.33,
+        6.67,
+        7,
+        7.33,
+        7.67,
+        8
+       ]
+      }
+     ],
+     "img": "skills/heroVargrim_Active.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Only during his own roar, landed hits cause bleeding. One effect per target: hits refresh duration without stacking or delaying the next tick. All ticks stop when the roar ends or Vargrim dies.",
+     "name": "Rending Wounds",
+     "stats": [
+      {
+       "label": "Damage per second",
+       "values": [
+        75,
+        86.11,
+        97.22,
+        108.33,
+        119.44,
+        130.56,
+        141.67,
+        152.78,
+        163.89,
+        175
+       ]
+      },
+      {
+       "label": "Duration, sec",
+       "values": [
+        3,
+        3.22,
+        3.44,
+        3.67,
+        3.89,
+        4.11,
+        4.33,
+        4.56,
+        4.78,
+        5
+       ]
+      }
+     ],
+     "img": "skills/heroVargrim_Passive.webp"
+    }
+   ],
+   "img": "heroVargrim.webp"
+  },
+  {
+   "id": "heroVeira",
+   "type": "hero",
+   "name": "Veira, Trickster of the Crown",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 30780,
+    "dmg": 1254,
+    "def": 171,
+    "atk": 0.9
+   },
+   "max": {
+    "hp": 50017.5,
+    "dmg": 1755.6,
+    "def": 855
+   },
+   "lore": "The last emperor's jester: at court they called her the trickster of the crown and laughed at her tricks right up until they learned that every trick was a report. When the court scattered, Veira carried off not the crown but the secrets of everyone who fought over it. Now she appears out of the smoke behind those who decided they had the right to command, and vanishes before their guard can turn around.",
+   "abilities": [
+    {
+     "kind": "active",
+     "desc": "A smoke leap behind the farthest enemy hero, a circling dagger strike and one execution attempt. Returns to allies after 10 s.",
+     "name": "Shadowstep Execution",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        20,
+        19.11,
+        18.22,
+        17.33,
+        16.44,
+        15.56,
+        14.67,
+        13.78,
+        12.89,
+        12
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5,
+        1.5
+       ]
+      },
+      {
+       "label": "Execution chance, %",
+       "values": [
+        10,
+        15.56,
+        21.11,
+        26.67,
+        32.22,
+        37.78,
+        43.33,
+        48.89,
+        54.44,
+        60
+       ]
+      },
+      {
+       "label": "Returns after, sec",
+       "values": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+       ]
+      }
+     ],
+     "img": "skills/heroVeira_Active.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "Veira evades direct hits.",
+     "name": "Trickster's Grace",
+     "stats": [
+      {
+       "label": "Evasion, %",
+       "values": [
+        10,
+        14.44,
+        18.89,
+        23.33,
+        27.78,
+        32.22,
+        36.67,
+        41.11,
+        45.56,
+        50
+       ]
+      }
+     ],
+     "img": "skills/heroVeira_Passive.webp"
+    },
+    {
+     "kind": "passive2",
+     "desc": "Veira's smoke helps allied troops evade while she lives.",
+     "name": "Veil of Smoke",
+     "stats": [
+      {
+       "label": "Evasion, %",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      }
+     ],
+     "img": "skills/heroVeira_Passive2.webp"
+    }
+   ],
+   "img": "heroVeira.webp"
+  },
+  {
+   "id": "heroVlaston",
+   "type": "hero",
+   "name": "Vlaston the Pack Leader",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 51300,
+    "dmg": 1330,
+    "def": 190,
+    "atk": 2.333
+   },
+   "max": {
+    "hp": 115900,
+    "dmg": 1758,
+    "def": 950
+   },
+   "lore": "The chief of a mountain tribe that never recognized any crown. The Empire drove his people into the mountains for generations, and Vlaston came down from them in the year the Empire fell. To his drums warriors went into battle, and his blow made the earth shake. He won back the valleys taken from his ancestors but never learned to live in them. He died in the mountains, in an avalanche he walked into himself to cover his tribe's retreat.",
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Worldbreaker",
+     "desc": "A hammer blow shakes the ground: enemies take damage and are stunned for 3 seconds.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        18,
+        17.33,
+        16.67,
+        16,
+        15.33,
+        14.67,
+        14,
+        13.33,
+        12.67,
+        12
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+       ]
+      },
+      {
+       "label": "Damage per hit",
+       "values": [
+        451,
+        484,
+        511.5,
+        539,
+        572,
+        594,
+        621.5,
+        654.5,
+        682,
+        709.5
+       ]
+      }
+     ],
+     "img": "skills/earthquake.webp"
+    },
+    {
+     "kind": "passive",
+     "desc": "War drums speed up allied troop attacks.",
+     "name": "War Drums",
+     "stats": [
+      {
+       "label": "Attack frequency, +%",
+       "values": [
+        1,
+        1.44,
+        1.89,
+        2.33,
+        2.78,
+        3.22,
+        3.67,
+        4.11,
+        4.56,
+        5
+       ]
+      }
+     ]
+    }
+   ],
+   "img": "heroVlaston.webp"
+  },
+  {
+   "id": "heroWaterMage",
+   "type": "hero",
+   "name": "Nayara, Daughter of the Sea",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 47025,
+    "dmg": 1064,
+    "def": 190,
+    "atk": 2
+   },
+   "max": {
+    "hp": 70110,
+    "dmg": 1311,
+    "def": 950
+   },
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Geysers",
+     "img": "skills/heroWaterMage_Active.webp"
+    }
+   ],
+   "img": "heroWaterMage.webp"
+  },
+  {
+   "id": "heroWindSage",
+   "type": "hero",
+   "name": "Elvar, Voice of the Sky",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 49500,
+    "dmg": 1300,
+    "def": 200,
+    "atk": 1.833
+   },
+   "max": {
+    "hp": 67500,
+    "dmg": 1800,
+    "def": 950
+   },
+   "abilities": [
+    {
+     "kind": "active",
+     "name": "Tornado",
+     "desc": "Pulls enemy troops in, briefly prevents their actions, then scatters them. Damage is applied once on landing.",
+     "stats": [
+      {
+       "label": "Cooldown, sec",
+       "values": [
+        20,
+        19.56,
+        19.11,
+        18.67,
+        18.22,
+        17.78,
+        17.33,
+        16.89,
+        16.44,
+        16
+       ]
+      },
+      {
+       "label": "AOE radius, m",
+       "values": [
+        4,
+        4.22,
+        4.44,
+        4.67,
+        4.89,
+        5.11,
+        5.33,
+        5.56,
+        5.78,
+        6
+       ]
+      },
+      {
+       "label": "Landing damage",
+       "values": [
+        1700,
+        1850,
+        2000,
+        2150,
+        2300,
+        2450,
+        2600,
+        2750,
+        2900,
+        3050
+       ]
+      },
+      {
+       "label": "Duration, sec",
+       "values": [
+        2,
+        2.11,
+        2.22,
+        2.33,
+        2.44,
+        2.56,
+        2.67,
+        2.78,
+        2.89,
+        3
+       ]
+      },
+      {
+       "label": "Target limit",
+       "values": [
+        10,
+        16,
+        21,
+        27,
+        32,
+        38,
+        43,
+        49,
+        54,
+        60
+       ]
+      }
+     ],
+     "img": "skills/heroWindSage_Active.webp"
+    },
+    {
+     "kind": "passive",
+     "name": "Wind Tamer",
+     "desc": "While the hero lives, allied agile units gain additional evasion.",
+     "stats": [
+      {
+       "label": "Evasion, +pp",
+       "values": [
+        2.5,
+        5,
+        7.5,
+        10,
+        12.5,
+        15,
+        17.5,
+        20,
+        22.5,
+        25
+       ]
+      }
+     ],
+     "img": "skills/heroWindSage_Passive.webp"
+    },
+    {
+     "kind": "passive2",
+     "name": "Against the Wind",
+     "desc": "While the hero lives, all enemies move more slowly. Attack speed is unchanged.",
+     "stats": [
+      {
+       "label": "Movement slow, %",
+       "values": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+       ]
+      }
+     ],
+     "img": "skills/heroWindSage_Passive2.webp"
+    }
+   ],
+   "levels": {
+    "hp": [
+     49500,
+     51500,
+     53500,
+     55500,
+     57500,
+     59500,
+     61500,
+     63500,
+     65500,
+     67500
+    ],
+    "dmg": [
+     1300,
+     1356,
+     1411,
+     1467,
+     1522,
+     1578,
+     1633,
+     1689,
+     1744,
+     1800
+    ],
+    "def": [
+     200,
+     200,
+     400,
+     400,
+     600,
+     600,
+     800,
+     800,
+     950,
+     950
+    ]
+   },
+   "img": "heroWindSage.webp"
+  },
+  {
+   "id": "troopAcolytes",
+   "type": "troop",
+   "name": "Acolytes",
+   "rarity": "Common",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 550,
+    "dmg": 237,
+    "def": 22,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 14608,
+    "dmg": 1815,
+    "def": 72
+   },
+   "role": "Support",
+   "range": 999,
+   "aoe": -1,
+   "speed": 1.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "They were trusted with fire before patience. Hurl flames from afar.",
+   "img": "troopAcolytes.webp"
+  },
+  {
+   "id": "troopArchers",
+   "type": "troop",
+   "name": "Archers",
+   "rarity": "Common",
+   "kind": "Ranged",
+   "faction": "Human",
+   "base": {
+    "hp": 660,
+    "dmg": 215,
+    "def": 22,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 15708,
+    "dmg": 1705,
+    "def": 72
+   },
+   "role": "Support",
+   "range": 999,
+   "aoe": -1,
+   "speed": 1.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Strike a single target from afar. As long as the front line holds, nobody reaches them.",
+   "img": "troopArchers.webp"
+  },
+  {
+   "id": "troopAssassins",
+   "type": "troop",
+   "name": "Assassins",
+   "rarity": "Special",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 770,
+    "dmg": 121,
+    "def": 11,
+    "atk": 1
+   },
+   "max": {
+    "hp": 19250,
+    "dmg": 1238,
+    "def": 61
+   },
+   "role": "Skirmisher",
+   "range": 1.3,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "At the start of battle they vanish and reappear behind the enemy's last row. Nimbly dodge blows.",
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "abilities": [
+    {
+     "name": "Shadow Strike",
+     "desc": "Vanishes and reappears behind enemy lines.",
+     "img": "skills/shadowTeleport.webp"
+    },
+    {
+     "name": "Evasion",
+     "desc": "Can evade an enemy attack.",
+     "img": "skills/Icon_Dodge.webp"
+    }
+   ],
+   "img": "troopAssassins.webp"
+  },
+  {
+   "id": "troopBerserkers",
+   "type": "troop",
+   "name": "Berserkers",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 1980,
+    "dmg": 165,
+    "def": 22,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 47124,
+    "dmg": 1562,
+    "def": 72
+   },
+   "role": "Tank",
+   "range": 1.2,
+   "aoe": -1,
+   "speed": 5.5,
+   "roles": [
+    "Tank",
+    "Skirmisher"
+   ],
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Grow angrier and hit harder with every strike, but forget about defense in their rage. Nimbly dodge blows.",
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "abilities": [
+    {
+     "name": "Rage",
+     "desc": "Attacks build rage at the cost of defence."
+    },
+    {
+     "name": "Evasion",
+     "desc": "Can evade an enemy attack.",
+     "img": "skills/Icon_Dodge.webp"
+    }
+   ],
+   "img": "troopBerserkers.webp"
+  },
+  {
+   "id": "troopButcher",
+   "type": "troop",
+   "name": "Butcher",
+   "rarity": "Special",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 2200,
+    "dmg": 220,
+    "def": 22,
+    "atk": 1
+   },
+   "max": {
+    "hp": 69300,
+    "dmg": 902,
+    "def": 72
+   },
+   "role": "Tank",
+   "range": 2.25,
+   "aoe": 3,
+   "speed": 4.5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Cleaves with a wide swing, hitting several enemies in front of him at once.",
+   "img": "troopButcher.webp"
+  },
+  {
+   "id": "troopCatapult",
+   "type": "troop",
+   "name": "Catapult",
+   "rarity": "Common",
+   "kind": "Siege",
+   "faction": "Human",
+   "base": {
+    "hp": 1100,
+    "dmg": 172.7,
+    "def": 16,
+    "atk": 1
+   },
+   "max": {
+    "hp": 9900,
+    "dmg": 1597.2,
+    "def": 66
+   },
+   "role": "Support",
+   "range": 999,
+   "aoe": 4,
+   "speed": 1.5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Bombards an area from afar: the boulder hits everyone where it lands. Sometimes deals double damage.",
+   "abilities": [
+    {
+     "name": "Critical Strike",
+     "desc": "Has a chance to deal double damage.",
+     "img": "skills/criticalStrike.webp"
+    }
+   ],
+   "img": "troopCatapult.webp"
+  },
+  {
+   "id": "troopCrownblade",
+   "type": "troop",
+   "name": "Crownblade",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 3080,
+    "dmg": 297,
+    "def": 22,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 63079.5,
+    "dmg": 2574,
+    "def": 71.5
+   },
+   "role": "Skirmisher",
+   "range": 1.2,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "desc": "Leaps at archers, mages and siege engines, strikes on landing and finishes survivors with two swords. Once his prey falls, he seeks the next. Nimbly dodges attacks.",
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "abilities": [
+    {
+     "name": "Ranged Hunt",
+     "desc": "Leaps at ranged enemies. Chooses a new target when its target dies.",
+     "level": "Landing damage: {?}",
+     "values": [
+      [
+       150
+      ],
+      [
+       187.5
+      ],
+      [
+       225
+      ],
+      [
+       262.5
+      ],
+      [
+       300
+      ],
+      [
+       337.5
+      ],
+      [
+       375
+      ],
+      [
+       412.5
+      ],
+      [
+       450
+      ],
+      [
+       525
+      ]
+     ],
+     "img": "skills/crownbladePursuit.webp"
+    },
+    {
+     "name": "Evasion",
+     "desc": "Can avoid a direct hit.",
+     "level": "Chance: {?}%",
+     "values": [
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6
+      ],
+      [
+       7
+      ],
+      [
+       8
+      ],
+      [
+       9
+      ],
+      [
+       10
+      ]
+     ],
+     "img": "skills/crownbladeEvasion.webp"
+    }
+   ],
+   "levels": {
+    "hp": [
+     3080,
+     4070,
+     5720,
+     9240,
+     13508,
+     20350,
+     25080,
+     31240,
+     54725,
+     63080
+    ],
+    "dmg": [
+     297,
+     429,
+     594,
+     726,
+     814,
+     946,
+     1034,
+     1122,
+     2101,
+     2574
+    ],
+    "def": [
+     22,
+     28,
+     33,
+     39,
+     44,
+     50,
+     55,
+     61,
+     66,
+     72
+    ]
+   },
+   "img": "troopCrownblade.webp"
+  },
+  {
+   "id": "troopDarkCatapult",
+   "type": "troop",
+   "name": "Dark Catapult",
+   "rarity": "Special",
+   "kind": "Siege",
+   "faction": "Undead",
+   "base": {
+    "hp": 1100,
+    "dmg": 279.4,
+    "def": 22,
+    "atk": 1
+   },
+   "max": {
+    "hp": 9900,
+    "dmg": 1916.2,
+    "def": 72
+   },
+   "role": "Ranged",
+   "range": 999,
+   "aoe": 4,
+   "speed": 1.5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Hurls bone shells: the blast hits an area, and skeletons rise where it lands and charge into battle.",
+   "abilities": [
+    {
+     "name": "Skeleton Shot",
+     "desc": "Periodically fires a shot that summons skeletons."
+    }
+   ],
+   "img": "troopDarkCatapult.webp"
+  },
+  {
+   "id": "troopDarkGuard",
+   "type": "troop",
+   "name": "Dark Guard",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 2860,
+    "dmg": 220,
+    "def": 22,
+    "atk": 1.6
+   },
+   "max": {
+    "hp": 57684,
+    "dmg": 1496,
+    "def": 72
+   },
+   "role": "Tank",
+   "range": 1.7,
+   "aoe": 3,
+   "speed": 4.5,
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "desc": "Dead guardians of the throne: they hit hard and pierce armor.",
+   "img": "troopDarkGuard.webp"
+  },
+  {
+   "id": "troopElvenArchers",
+   "type": "troop",
+   "name": "Elven Archers",
+   "rarity": "Epic",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 1980,
+    "dmg": 116,
+    "def": 22,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 47124,
+    "dmg": 809,
+    "def": 72
+   },
+   "role": "Ranged",
+   "range": 999,
+   "aoe": -1,
+   "speed": 1.5,
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "desc": "Arrows pierce the target and fly on, wounding everyone in their path.",
+   "abilities": [
+    {
+     "name": "Piercing Arrow",
+     "desc": "The arrow pierces enemies along a line.",
+     "img": "skills/linebreakerArrow.webp"
+    }
+   ],
+   "img": "troopElvenArchers.webp"
+  },
+  {
+   "id": "troopExplosiveElemental",
+   "type": "troop",
+   "name": "Explosive Elemental",
+   "rarity": "Special",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 110,
+    "dmg": 605,
+    "def": 22,
+    "atk": 1
+   },
+   "max": {
+    "hp": 110,
+    "dmg": 2475,
+    "def": 72
+   },
+   "role": "Tank",
+   "range": 1.4,
+   "aoe": -1,
+   "speed": 6,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Lives short and loud: runs into the enemy and explodes, wounding everyone around.",
+   "abilities": [
+    {
+     "name": "Powerful Explosion",
+     "desc": "Explodes on reaching the enemy or on death."
+    }
+   ],
+   "img": "troopExplosiveElemental.webp"
+  },
+  {
+   "id": "troopFuries",
+   "type": "troop",
+   "name": "Furies",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 1210,
+    "dmg": 132,
+    "def": 22,
+    "atk": 1
+   },
+   "max": {
+    "hp": 23705,
+    "dmg": 1199,
+    "def": 72
+   },
+   "role": "Skirmisher",
+   "range": 1.2,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Throw a spear and reach the target before it lands. Nimbly dodge blows.",
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "abilities": [
+    {
+     "name": "Lightning Step",
+     "desc": "Throws a spear and teleports to its target.",
+     "img": "skills/stormstep.webp"
+    },
+    {
+     "name": "Evasion",
+     "desc": "Can evade an enemy attack.",
+     "img": "skills/Icon_Dodge.webp"
+    }
+   ],
+   "levels": {
+    "hp": [
+     1210,
+     3460,
+     5709,
+     7958,
+     10958,
+     13207,
+     15457,
+     18456,
+     20706,
+     23705
+    ],
+    "dmg": [
+     132,
+     239,
+     345,
+     452,
+     594,
+     701,
+     808,
+     950,
+     1057,
+     1199
+    ],
+    "def": [
+     22,
+     27,
+     32,
+     37,
+     44,
+     49,
+     54,
+     60,
+     65,
+     72
+    ]
+   },
+   "img": "troopFuries.webp"
+  },
+  {
+   "id": "troopGhoul",
+   "type": "troop",
+   "name": "Ghoul",
+   "rarity": "Special",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 935,
+    "dmg": 110,
+    "def": 11,
+    "atk": 1
+   },
+   "max": {
+    "hp": 19800,
+    "dmg": 1072,
+    "def": 61
+   },
+   "role": "Skirmisher",
+   "range": 0.9,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "At the start of battle it burrows underground and emerges behind enemy lines. Nimbly dodges blows.",
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "abilities": [
+    {
+     "name": "Grave Tunnel",
+     "desc": "Burrows underground and emerges behind enemy lines.",
+     "img": "skills/graveTunnel.webp"
+    },
+    {
+     "name": "Evasion",
+     "desc": "Can evade an enemy attack.",
+     "img": "skills/Icon_Dodge.webp"
+    }
+   ],
+   "img": "troopGhoul.webp"
+  },
+  {
+   "id": "troopGraniteElemental",
+   "type": "troop",
+   "name": "Granite Elemental",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 4400,
+    "dmg": 297,
+    "def": 33,
+    "atk": 1
+   },
+   "max": {
+    "hp": 100650,
+    "dmg": 1793,
+    "def": 72
+   },
+   "role": "Tank",
+   "range": 1.2,
+   "aoe": -1,
+   "speed": 3,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Hurls crystals from afar, and small golems rise from the ground where they land.",
+   "abilities": [
+    {
+     "name": "Crystal Summoning",
+     "desc": "Crystal attacks periodically summon small golems."
+    }
+   ],
+   "img": "troopGraniteElemental.webp"
+  },
+  {
+   "id": "troopGrenadiers",
+   "type": "troop",
+   "name": "Grenadiers",
+   "rarity": "Special",
+   "kind": "Siege",
+   "faction": "Human",
+   "base": {
+    "hp": 550,
+    "dmg": 133.1,
+    "def": 11,
+    "atk": 1.4
+   },
+   "max": {
+    "hp": 14322,
+    "dmg": 750.2,
+    "def": 61
+   },
+   "role": "Ranged",
+   "range": 999,
+   "aoe": 3,
+   "speed": 1.5,
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "desc": "Hurl powder kegs: the blast hits everyone nearby. Sometimes a lucky throw deals double damage.",
+   "abilities": [
+    {
+     "name": "Critical Strike",
+     "desc": "Has a chance to deal double damage.",
+     "img": "skills/criticalStrike.webp"
+    }
+   ],
+   "img": "troopGrenadiers.webp"
+  },
+  {
+   "id": "troopGridni",
+   "type": "troop",
+   "name": "Gridni",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 4400,
+    "dmg": 330,
+    "def": 44,
+    "atk": 1
+   },
+   "max": {
+    "hp": 105000,
+    "dmg": 2900,
+    "def": 110
+   },
+   "role": "Tank",
+   "range": 2.2,
+   "aoe": -1,
+   "speed": 3,
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "desc": "Spear thrusts hit a whole line of enemies and pierce armor. Shields protect them from arrows and shells.",
+   "abilities": [
+    {
+     "name": "Ranged Protection",
+     "desc": "Takes less damage from arrows and projectiles.",
+     "level": "Damage from arrows and missiles: −{?}%",
+     "values": [
+      [
+       6
+      ],
+      [
+       12
+      ],
+      [
+       18
+      ],
+      [
+       24
+      ],
+      [
+       30
+      ],
+      [
+       36
+      ],
+      [
+       42
+      ],
+      [
+       48
+      ],
+      [
+       54
+      ],
+      [
+       60
+      ]
+     ]
+    }
+   ],
+   "img": "troopGridni.webp"
+  },
+  {
+   "id": "troopHarpies",
+   "type": "troop",
+   "name": "Harpies",
+   "rarity": "Special",
+   "kind": "Ranged",
+   "faction": "Undead",
+   "base": {
+    "hp": 1980,
+    "dmg": 677,
+    "def": 22,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 47124,
+    "dmg": 5775,
+    "def": 72
+   },
+   "role": "Ranged",
+   "range": 999,
+   "aoe": -1,
+   "speed": 1.5,
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "desc": "Circle above the field, ignoring ranks and rivers. Throw spears at stragglers from afar.",
+   "img": "troopHarpies.webp"
+  },
+  {
+   "id": "troopHealers",
+   "type": "troop",
+   "name": "Healers",
+   "rarity": "Epic",
+   "kind": "Ranged",
+   "faction": "Human",
+   "base": {
+    "hp": 1320,
+    "dmg": 220,
+    "def": 22,
+    "atk": 1
+   },
+   "max": {
+    "hp": 26070,
+    "dmg": 1793,
+    "def": 72
+   },
+   "role": "Support",
+   "range": 999,
+   "aoe": -1,
+   "speed": 3,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Heals the most wounded ally nearby, and shoots at enemies when there is no one to heal.",
+   "abilities": [
+    {
+     "name": "Healing Flask",
+     "desc": "Throws medicine to a wounded ally and heals nearby allies.",
+     "level": "Every 4 attacks: +{?} health to everyone within {?} m",
+     "values": [
+      [
+       50,
+       6
+      ],
+      [
+       100,
+       6
+      ],
+      [
+       150,
+       6
+      ],
+      [
+       200,
+       6
+      ],
+      [
+       250,
+       6
+      ],
+      [
+       300,
+       6
+      ],
+      [
+       350,
+       6
+      ],
+      [
+       400,
+       6
+      ],
+      [
+       450,
+       6
+      ],
+      [
+       500,
+       6
+      ]
+     ],
+     "img": "skills/healerHeal.webp"
+    }
+   ],
+   "img": "troopHealers.webp"
+  },
+  {
+   "id": "troopHorrorSpawn",
+   "type": "troop",
+   "name": "Horror Spawn",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 4400,
+    "dmg": 297,
+    "def": 22,
+    "atk": 1
+   },
+   "max": {
+    "hp": 100650,
+    "dmg": 1793,
+    "def": 72
+   },
+   "role": "Support",
+   "range": 1.7,
+   "aoe": -1,
+   "speed": 5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Leaps into the thick of the enemy. Anyone near the landing spot flees in terror and stops fighting.",
+   "dodge": [
+    0.5,
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    3.5,
+    4,
+    4.5,
+    5
+   ],
+   "abilities": [
+    {
+     "name": "Nightmare",
+     "desc": "Leaps into enemies and frightens them on landing.",
+     "img": "skills/fear.webp"
+    },
+    {
+     "name": "Evasion",
+     "desc": "Can evade an enemy attack.",
+     "img": "skills/Icon_Dodge.webp"
+    }
+   ],
+   "img": "troopHorrorSpawn.webp"
+  },
+  {
+   "id": "troopHunger",
+   "type": "troop",
+   "name": "Hunger",
+   "rarity": "Legendary",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 3600,
+    "dmg": 374,
+    "def": 20,
+    "atk": 0.867
+   },
+   "max": {
+    "hp": 69930,
+    "dmg": 2882,
+    "def": 65
+   },
+   "role": "Tank",
+   "range": 1.9,
+   "aoe": -1,
+   "speed": 4.5,
+   "abilities": [
+    {
+     "name": "Insatiable Hunger",
+     "desc": "Flies to the strongest enemy, stuns on landing and swallows its prey. Runs nearby and flies to distant targets.",
+     "img": "skills/hungerDevour.webp"
+    }
+   ],
+   "img": "troopHunger.webp"
+  },
+  {
+   "id": "troopKingsInfantry",
+   "type": "troop",
+   "name": "King's Infantry",
+   "rarity": "Special",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 1100,
+    "dmg": 99,
+    "def": 39,
+    "atk": 1
+   },
+   "max": {
+    "hp": 18480,
+    "dmg": 919,
+    "def": 94
+   },
+   "role": "Tank",
+   "range": 2,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "A wall of shields: barely hurt by arrows and shells, and they cover the squad standing behind them.",
+   "abilities": [
+    {
+     "name": "Shield Wall",
+     "desc": "Protects itself and the squad behind it from projectiles."
+    }
+   ],
+   "img": "troopKingsInfantry.webp"
+  },
+  {
+   "id": "troopKnight",
+   "type": "troop",
+   "name": "Knight",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 3300,
+    "dmg": 242,
+    "def": 50,
+    "atk": 1
+   },
+   "max": {
+    "hp": 83875,
+    "dmg": 1452,
+    "def": 99
+   },
+   "role": "Skirmisher",
+   "range": 1.75,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Picks a victim and charges straight at it, landing a monstrous blow. Nimbly dodges the counterattack.",
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "abilities": [
+    {
+     "name": "Battering Charge",
+     "desc": "Charges its target, pushing aside enemies in its path.",
+     "img": "skills/knightCharge.webp"
+    },
+    {
+     "name": "Evasion",
+     "desc": "Can evade an enemy attack.",
+     "img": "skills/Icon_Dodge.webp"
+    }
+   ],
+   "img": "troopKnight.webp"
+  },
+  {
+   "id": "troopLesserElemental",
+   "type": "troop",
+   "name": "Lesser Elemental",
+   "rarity": "Common",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 1078,
+    "dmg": 116,
+    "def": 22,
+    "atk": 1
+   },
+   "max": {
+    "hp": 19294,
+    "dmg": 880,
+    "def": 72
+   },
+   "role": "Tank",
+   "range": 1.4,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "A clump of earth that knows neither fear nor fatigue. Takes the blows for others while it holds together.",
+   "img": "troopLesserElemental.webp"
+  },
+  {
+   "id": "troopLesserLich",
+   "type": "troop",
+   "name": "Lesser Lich",
+   "rarity": "Special",
+   "kind": "Siege",
+   "faction": "Undead",
+   "base": {
+    "hp": 1100,
+    "dmg": 242,
+    "def": 11,
+    "atk": 1
+   },
+   "max": {
+    "hp": 20790,
+    "dmg": 2541,
+    "def": 61
+   },
+   "role": "Ranged",
+   "range": 999,
+   "aoe": 3,
+   "speed": 1.5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Hurls bolts of grave magic: the blast wounds everyone near the target.",
+   "img": "troopLesserLich.webp"
+  },
+  {
+   "id": "troopMageBallista",
+   "type": "troop",
+   "name": "Ballista",
+   "rarity": "Epic",
+   "kind": "Siege",
+   "faction": "Mage",
+   "base": {
+    "hp": 1100,
+    "dmg": 172.7,
+    "def": 16,
+    "atk": 1
+   },
+   "max": {
+    "hp": 9900,
+    "dmg": 1597.2,
+    "def": 66
+   },
+   "role": "Support",
+   "range": 999,
+   "aoe": -1,
+   "speed": 1.5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "The mages’ latest answer to human heavy infantry. Its enchanted bolt pierces every enemy in its path, completely ignoring armor and resistances, including shield infantry protection.",
+   "abilities": [
+    {
+     "name": "Piercing Arrow",
+     "desc": "The arrow pierces enemies along a line.",
+     "img": "skills/linebreakerArrow.webp"
+    },
+    {
+     "name": "Absolute penetration",
+     "desc": "Completely ignores armor and resistances, including shield infantry protection.",
+     "level": "Defense ignored: 100%"
+    }
+   ],
+   "img": "troopMageBallista.webp"
+  },
+  {
+   "id": "troopMagmaSpawn",
+   "type": "troop",
+   "name": "Magma Spawn",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 3630,
+    "dmg": 297,
+    "def": 22,
+    "atk": 1.1
+   },
+   "max": {
+    "hp": 70780,
+    "dmg": 2574,
+    "def": 72
+   },
+   "role": "Tank",
+   "range": 1.4,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "desc": "At half health it sheds its shell, scorching everyone around and getting faster. Explodes when it dies.",
+   "abilities": [
+    {
+     "name": "Fire Form",
+     "desc": "When wounded, flares up and gains speed. Explodes on death."
+    }
+   ],
+   "img": "troopMagmaSpawn.webp"
+  },
+  {
+   "id": "troopMilitia",
+   "type": "troop",
+   "name": "Militia",
+   "rarity": "Common",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 880,
+    "dmg": 110,
+    "def": 33,
+    "atk": 1
+   },
+   "max": {
+    "hp": 17094,
+    "dmg": 968,
+    "def": 82
+   },
+   "role": "Tank",
+   "range": 1.7,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Former peasants with a cheap shield and an axe. They cost next to nothing, soak up blows and shield your valuable troops.",
+   "img": "troopMilitia.webp"
+  },
+  {
+   "id": "troopNecromancer",
+   "type": "troop",
+   "name": "Necromancer",
+   "rarity": "Epic",
+   "kind": "Ranged",
+   "faction": "Undead",
+   "base": {
+    "hp": 1100,
+    "dmg": 0,
+    "def": 22,
+    "atk": 2
+   },
+   "max": {
+    "hp": 20202,
+    "dmg": 0,
+    "def": 72
+   },
+   "role": "Support",
+   "range": 999,
+   "aoe": -1,
+   "speed": 1.5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Does not fight himself: again and again he raises skeletons that fight for him.",
+   "abilities": [
+    {
+     "name": "Raise Skeletons",
+     "desc": "Summons skeletons instead of making a normal attack.",
+     "level": "Skeletons per summon: {?}",
+     "values": [
+      [
+       1
+      ],
+      [
+       1
+      ],
+      [
+       1
+      ],
+      [
+       2
+      ],
+      [
+       2
+      ],
+      [
+       2
+      ],
+      [
+       3
+      ],
+      [
+       3
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ]
+    }
+   ],
+   "img": "troopNecromancer.webp"
+  },
+  {
+   "id": "troopPaladin",
+   "type": "troop",
+   "name": "Paladin",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 1320,
+    "dmg": 110,
+    "def": 28,
+    "atk": 1
+   },
+   "max": {
+    "hp": 25641,
+    "dmg": 924,
+    "def": 72
+   },
+   "role": "Support",
+   "range": 1,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Believes so loudly that even cowards stand firmer near him: nearby allies gain health and armor.",
+   "abilities": [
+    {
+     "name": "Holy Protection",
+     "desc": "Bolsters the health and armour of nearby allies."
+    }
+   ],
+   "img": "troopPaladin.webp"
+  },
+  {
+   "id": "troopPyrotechnician",
+   "type": "troop",
+   "name": "Pyrotechnician",
+   "rarity": "Epic",
+   "kind": "Siege",
+   "faction": "Human",
+   "base": {
+    "hp": 550,
+    "dmg": 146.41,
+    "def": 11,
+    "atk": 1.4
+   },
+   "max": {
+    "hp": 14322,
+    "dmg": 825.22,
+    "def": 61
+   },
+   "role": "Ranged",
+   "range": 999,
+   "aoe": 4,
+   "speed": 1.5,
+   "units": [
+    1,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "desc": "As a child he burned down his house, then the neighbors'. Douses enemies in front of him with fire and burns through armor.",
+   "img": "troopPyrotechnician.webp"
+  },
+  {
+   "id": "troopShaman",
+   "type": "troop",
+   "name": "Shaman",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Mage",
+   "base": {
+    "hp": 2200,
+    "dmg": 132,
+    "def": 11,
+    "atk": 1
+   },
+   "max": {
+    "hp": 71500,
+    "dmg": 517,
+    "def": 97
+   },
+   "role": "Ranged",
+   "range": 999,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "desc": "Strikes with lightning from afar, freezing the enemy in place for a moment.",
+   "abilities": [
+    {
+     "name": "Stunning Lightning",
+     "desc": "Periodically stuns several enemies.",
+     "img": "skills/shamanStun.webp"
+    }
+   ],
+   "img": "troopShaman.webp"
+  },
+  {
+   "id": "troopSkeletonWarriors",
+   "type": "troop",
+   "name": "Skeleton Warrior",
+   "rarity": "Common",
+   "kind": "Melee",
+   "faction": "Undead",
+   "base": {
+    "hp": 990,
+    "dmg": 110,
+    "def": 33,
+    "atk": 1
+   },
+   "max": {
+    "hp": 18194,
+    "dmg": 924,
+    "def": 82
+   },
+   "role": "Tank",
+   "range": 1.4,
+   "aoe": -1,
+   "speed": 4.5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Bones held together by malice: arrows and shells barely harm them.",
+   "abilities": [
+    {
+     "name": "Ranged Protection",
+     "desc": "Takes less damage from arrows and projectiles.",
+     "level": "Damage from arrows and missiles: −{?}%",
+     "values": [
+      [
+       2
+      ],
+      [
+       4
+      ],
+      [
+       6
+      ],
+      [
+       8
+      ],
+      [
+       10
+      ],
+      [
+       12
+      ],
+      [
+       14
+      ],
+      [
+       16
+      ],
+      [
+       18
+      ],
+      [
+       20
+      ]
+     ]
+    }
+   ],
+   "img": "troopSkeletonWarriors.webp"
+  },
+  {
+   "id": "troopTruthSeekers",
+   "type": "troop",
+   "name": "Truth Seekers",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Human",
+   "base": {
+    "hp": 1320,
+    "dmg": 110,
+    "def": 22,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 25641,
+    "dmg": 924,
+    "def": 72
+   },
+   "role": "Tank",
+   "range": 1.2,
+   "aoe": -1,
+   "speed": 5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Death is only a pause: the fallen return as spirits and keep fighting for a while.",
+   "abilities": [
+    {
+     "name": "Spirit After Death",
+     "desc": "After death, briefly returns as an invulnerable spirit.",
+     "img": "skills/spiritRebirth.webp"
+    }
+   ],
+   "img": "troopTruthSeekers.webp"
+  },
+  {
+   "id": "troopWindElementals",
+   "type": "troop",
+   "name": "Wind Elementals",
+   "rarity": "Epic",
+   "kind": "Melee",
+   "faction": "Mage",
+   "base": {
+    "hp": 1100,
+    "dmg": 121,
+    "def": 22,
+    "atk": 1.2
+   },
+   "max": {
+    "hp": 23210,
+    "dmg": 1089,
+    "def": 72
+   },
+   "role": "Skirmisher",
+   "range": 1.1,
+   "aoe": -1,
+   "speed": 5,
+   "units": [
+    3,
+    4,
+    5,
+    7,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+   ],
+   "desc": "Nearly impossible to finish off: a fallen one may reform on the spot. Nimbly dodge blows.",
+   "dodge": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "abilities": [
+    {
+     "name": "Wind Rebirth",
+     "desc": "Has a chance to reform after death.",
+     "img": "skills/windRebirth.webp"
+    },
+    {
+     "name": "Evasion",
+     "desc": "Can evade an enemy attack.",
+     "img": "skills/Icon_Dodge.webp"
+    }
+   ],
+   "img": "troopWindElementals.webp"
+  },
+  {
+   "id": "troopWyvern",
+   "type": "troop",
+   "name": "Wyvern",
+   "rarity": "Legendary",
+   "kind": "Ranged",
+   "faction": "Undead",
+   "base": {
+    "hp": 4400,
+    "dmg": 744.7,
+    "def": 26.4,
+    "atk": 2.4
+   },
+   "max": {
+    "hp": 100650,
+    "dmg": 6352.5,
+    "def": 57.6
+   },
+   "role": "Tank",
+   "range": 6,
+   "aoe": 7,
+   "speed": 3,
+   "abilities": [
+    {
+     "name": "Fire Spit",
+     "desc": "Scorches enemies in a cone of flame ahead.",
+     "level": "Fire trail {?} s: {?}% damage per second",
+     "img": "skills/wyvernFireCone.webp"
+    }
+   ],
+   "img": "troopWyvern.webp"
+  }
+ ],
+ "bossLevels": {
+  "max": 250,
+  "growth": 1.01
+ },
+ "bosses": [
+  {
+   "id": "cyclops",
+   "name": "Cyclops",
+   "img": "bosses/cyclops.webp",
+   "battle": 300,
+   "abilities": [
+    {
+     "id": "slash",
+     "name": "Cleave",
+     "desc": "A sweeping club strike that knocks troops back. Leave the marked area before the strike lands.",
+     "dmg": 6000,
+     "every": 7,
+     "img": "bosses/cyclops-slash.webp"
+    },
+    {
+     "id": "boulder",
+     "name": "Boulder",
+     "desc": "The Cyclops targets a dense group of troops and locks onto their position. Move your troops out of the circle before the boulder lands.",
+     "dmg": 8000,
+     "every": 39,
+     "img": "bosses/cyclops-boulder.webp"
+    },
+    {
+     "id": "slam",
+     "name": "Smash",
+     "desc": "Pulls distant troops closer, then strikes a rectangular area in front of him. Retreat helps troops escape through the nearest edge.",
+     "dmg": 5000,
+     "every": 17,
+     "img": "bosses/cyclops-slam.webp"
+    },
+    {
+     "id": "armor",
+     "name": "Thick Hide",
+     "desc": "Takes 45% less damage from melee attacks.",
+     "passive": true,
+     "img": "bosses/cyclops-armor.webp"
+    },
+    {
+     "id": "rage",
+     "name": "Growing Rage",
+     "desc": "Damage increases by a factor of 1.3 every minute. The battle lasts 5 minutes.",
+     "passive": true,
+     "img": "bosses/cyclops-rage.webp"
+    },
+    {
+     "id": "basic",
+     "name": "Club Strike",
+     "dmg": 3000,
+     "basic": true,
+     "every": 1.33
+    }
+   ]
+  },
+  {
+   "id": "viserion",
+   "name": "Viserion",
+   "img": "bosses/viserion.webp",
+   "battle": 300,
+   "abilities": [
+    {
+     "id": "breath",
+     "name": "Fire Fan",
+     "desc": "Turns his head and burns a 58.5° sector up to 23.8 m away. Move out of the marked danger zone.",
+     "dmg": 5000,
+     "img": "bosses/viserion-breath.webp"
+    },
+    {
+     "id": "paws",
+     "name": "Right and Left Claws",
+     "desc": "Strikes with his right and left foreclaws in sequence. Each claw hits its own area with a radius of 4.2 m; the base damage is listed per claw.",
+     "dmg": 6000,
+     "img": "bosses/viserion-paws.webp"
+    },
+    {
+     "id": "tail",
+     "name": "Tail Sweep",
+     "desc": "Sweeps troops away with his tail, knocking those hit back 12 m. A fire fan follows.",
+     "dmg": 8000,
+     "img": "bosses/viserion-tail.webp"
+    },
+    {
+     "id": "air",
+     "name": "Aerial Fire",
+     "desc": "Takes flight and burns the entire surviving army in one attack. Retreat does not protect against aerial fire; healing and defense remain effective.",
+     "dmg": 5000,
+     "img": "bosses/viserion-air.webp"
+    }
+   ]
+  },
+  {
+   "id": "arachnid",
+   "name": "Arachnid",
+   "img": "bosses/arachnid.webp",
+   "abilities": [
+    {
+     "id": "paws",
+     "name": "Paw Strike",
+     "desc": "Strikes the marked area with its front legs. Leave it before the blow lands.",
+     "img": "bosses/arachnid-paws.webp"
+    },
+    {
+     "id": "jump",
+     "name": "Crushing Leap",
+     "desc": "Leaps onto the marked cluster of troops and crushes it. The target is locked when the warning appears — you can still leave the circle.",
+     "img": "bosses/arachnid-jump.webp"
+    },
+    {
+     "id": "puddles",
+     "name": "Poison Puddles",
+     "desc": "Creates seven poison puddles. The poison deals damage on contact and then every second; leaving a puddle stops the damage over time.",
+     "img": "bosses/arachnid-puddles.webp"
+    },
+    {
+     "id": "eggs",
+     "name": "Egg Laying",
+     "desc": "Lays 30 eggs in random open spots. After 10 seconds, ordinary spiders hatch from the surviving eggs. The “EGGS / SPIDERS” button switches your troops to the eggs and spiders; press it again to send them back to the boss.",
+     "img": "bosses/arachnid-eggs.webp"
+    }
+   ]
+  }
+ ]
+}
