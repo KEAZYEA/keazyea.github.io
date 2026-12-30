@@ -1,4 +1,4 @@
-/* 📰 Game news on ⚔️ Adventures (2026-12-30, the user: "an ingame new section for the adventures … any balance changes/
+/* 📰 Game news (first on ⚔️ Adventures, now each game's 📰 News; 2026-12-30, the user: "an ingame new section for the adventures … any balance changes/
    changes that will happen and what will happen the following season etc... likewise the corresponding admin html that
    is able to send these changes to them"). Checks game-news-core.js (what may be posted, and how a post is drawn —
    nothing in it can become HTML) and api/games.js's gameNews / adminGameNewsPost / adminGameNewsDelete on an in-memory
@@ -32,7 +32,7 @@ describe("📰 game-news-core.js: what may be posted", () => {
         assert.equal(GN.clean({ ...good, title: 5 }).error, "Give it a title.");
     });
     test("every game and kind the user asked for is there", () => {
-        assert.deepEqual(GN.GAMES.map(g => g.id), ["all", "wb", "gk", "keep", "puzzle"]);
+        assert.deepEqual(GN.GAMES.map(g => g.id), ["all", "wb", "gk", "keep"]);
         assert.deepEqual(GN.KINDS.map(k => k.id), ["balance", "change", "coming", "season"]);
     });
 });
@@ -58,7 +58,7 @@ describe("📰 game-news-core.js: how a post is drawn", () => {
         assert.ok(GN.postHtml({ ...good, at, starts: "" }, { thisYear: 2026 }).indexOf("From") < 0);
         assert.equal(GN.dayText("2026-03-09", 2026), "9 Mar");
     });
-    test("a long post is folded on Adventures (gn-long) — a short one isn't", () => {
+    test("a long post is marked long (gn-long, folded in a closed .gn-box) — a short one isn't", () => {
         assert.ok(!GN.postHtml(good, {}).includes("gn-long"));
         assert.ok(GN.postHtml({ ...good, text: Array(9).fill("+ a").join("\n") }, {}).includes("gn-long"));
         assert.ok(GN.postHtml({ ...good, text: "x".repeat(500) }, {}).includes("gn-long"));
@@ -130,5 +130,49 @@ describe("📰 api/games.js: gameNews / adminGameNewsPost / adminGameNewsDelete"
         assert.ok(!left.some(p => ["old 0", "old 1", "old 2"].includes(p.title)));
         const r = await games({ action: "gameNews" });
         assert.equal(r.body.posts.length, 30);
+    });
+});
+
+/* 📰 inside each game (2026-12-31, the user: "put it somewhere inside the game … a dedicated ingame news section. do a !
+   or something when a new news come"): a game's 📰 News shows its own posts and the 🎮 all-games ones; the "!" counts
+   the ones after the last time you opened it (kept per game on the device). */
+describe("📰 game-news-core.js: a game's news and its \"!\"", () => {
+    const store = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), m }; };
+    const P = [
+        { id: "a", game: "wb", at: 500 }, { id: "b", game: "all", at: 400 }, { id: "c", game: "gk", at: 300 }, { id: "d", game: "keep", at: 200 }, { id: "e", game: "wb", at: 100 }
+    ];
+    test("forGame: its own posts and the all-games ones, in the order given; nothing else", () => {
+        assert.deepEqual(GN.forGame(P, "wb").map(p => p.id), ["a", "b", "e"]);
+        assert.deepEqual(GN.forGame(P, "gk").map(p => p.id), ["b", "c"]);
+        assert.deepEqual(GN.forGame(P, "keep").map(p => p.id), ["b", "d"]);
+        assert.deepEqual(GN.forGame(null, "wb"), []);
+        assert.deepEqual(GN.forGame([null, { game: "wb", at: 1 }], "wb").length, 1);
+    });
+    test("unread: every one of its posts the first time; after markSeen none — till a newer one comes", () => {
+        const s = store();
+        assert.equal(GN.unread(P, "wb", s), 3);
+        assert.equal(GN.unread(P, "gk", s), 2);
+        GN.markSeen(P, "wb", s);
+        assert.equal(s.m.get("kih_gn_seen_wb"), "500");
+        assert.equal(GN.unread(P, "wb", s), 0);
+        assert.equal(GN.unread(P, "gk", s), 2, "each game keeps its own");
+        assert.equal(GN.unread([{ game: "all", at: 501 }, ...P], "wb", s), 1, "a newer all-games post: 1");
+        assert.equal(GN.unread([{ game: "gk", at: 900 }, ...P], "wb", s), 0, "a newer post for another game: none");
+    });
+    test("markSeen never goes back (an older list, or none of its posts)", () => {
+        const s = store();
+        GN.markSeen(P, "gk", s); assert.equal(s.m.get("kih_gn_seen_gk"), "400");
+        GN.markSeen([{ game: "gk", at: 10 }], "gk", s); assert.equal(s.m.get("kih_gn_seen_gk"), "400");
+        GN.markSeen([], "gk", s); assert.equal(s.m.get("kih_gn_seen_gk"), "400");
+    });
+    test("a broken or missing store: no crash, everything unread", () => {
+        const bad = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+        assert.equal(GN.unread(P, "wb", bad), 3);
+        assert.doesNotThrow(() => GN.markSeen(P, "wb", bad));
+        assert.equal(GN.unread(P, "wb", undefined), 3);
+    });
+    test("the games: no 🎲 puzzle any more (it has no in-game place) — a puzzle post is refused", () => {
+        assert.equal(GN.gameOf("puzzle"), null);
+        assert.ok(GN.clean({ ...good, game: "puzzle" }).error);
     });
 });

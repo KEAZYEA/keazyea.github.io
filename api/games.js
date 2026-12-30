@@ -72,7 +72,7 @@
  *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's; wbAch: their 🏅 Warband achievements): ⚔️ Warband's tier and RP this
  *                                    season, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — and, for your
  *                                    own, The Keep's and Gatekeepers' achievements as they stand (paid in the games)
- *   gameNews    {}                -> 📰 Game news for ⚔️ Adventures (anyone, signed in or not): balance changes,
+ *   gameNews    {}                -> 📰 Game news for the games' 📰 News (anyone, signed in or not): balance changes,
  *                                    changes, what's coming, next season — api/_game-news.js
  *   adminGameNewsPost / adminGameNewsDelete -> the admin writes / edits / deletes them (api/_game-news.js)
  *   adminGameView / adminGameGive / adminKeepCancel

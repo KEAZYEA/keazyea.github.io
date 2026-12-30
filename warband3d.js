@@ -1528,13 +1528,13 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             const M = modelOf(k), mine = side !== "foe";
             const bar = document.createElement("div");
             bar.className = "w3-bar" + (mine ? " tw" : " foe") + (side === "helper" ? " sum" : "") + (extra && extra.boss ? " boss" : "");
-            bar.innerHTML = mine ? (side === "helper" ? "" : `<span class="w3-cd"></span><em class="w3-st"></em>`) : `<b></b>`;
+            bar.innerHTML = mine ? (side === "helper" ? "" : `<span class="w3-cd"></span><em class="w3-st"></em><i class="w3-up" hidden></i>`) : `<b></b>`;
             ov.appendChild(bar);
             const face = mine ? -Math.PI / 2 : Math.PI / 2;
             const u = units[id] = {
                 id, k, s: 1, side, mine, model: M, summoned: side === "helper", hp: 1, max: 1, x: p[0], z: p[1], fx: p[0], fz: p[1], tx: p[0], tz: p[1], mvAt: -9, mvDur: 0.1, leap: false,
                 face, faceTo: face, walk: 0, walkAmt: 0, seed: Number(String(id).replace(/[^0-9]/g, "")) * 1.7 || 1, atkAt: -9, castAt: -9, hitAt: -9, deadAt: null, bornAt: clock, flashCol: null, flashAt: -9,
-                stunUntil: 0, fearUntil: 0, shieldUntil: 0, rallyUntil: 0, blessUntil: 0, stunned: false, feared: false, bar, fill: bar.querySelector("b"), cdEl: bar.querySelector(".w3-cd"), stEl: bar.querySelector(".w3-st"), pending: 0, gone: false, ...(extra || {})
+                stunUntil: 0, fearUntil: 0, shieldUntil: 0, rallyUntil: 0, blessUntil: 0, stunned: false, feared: false, bar, fill: bar.querySelector("b"), cdEl: bar.querySelector(".w3-cd"), stEl: bar.querySelector(".w3-st"), upEl: bar.querySelector(".w3-up"), pending: 0, gone: false, ...(extra || {})
             };
             stats.models = Object.keys(models).length;
             return u;
@@ -1586,6 +1586,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                 u.rallyUntil = t.hasteT > 0 ? tick + t.hasteT : 0; u.blessUntil = t.blessT > 0 ? tick + t.blessT : 0;
                 const ready = t.ab <= 0, tap = ready && t.auto === false, txt = tap ? "✋ TAP" : ready ? "⚡" : String(Math.ceil(t.ab / 10));
                 if (u.cdEl && u.cdEl.textContent !== txt) { u.cdEl.textContent = txt; u.cdEl.classList.toggle("ready", ready); u.cdEl.classList.toggle("tap", tap); }
+                // ⬆ enough gold to upgrade it (the page says: opts.canUp) — tap it for its panel
+                const canUp = !!(opts.canUp && opts.canUp(t)); if (u.upEl && u.upEl.hidden === canUp) u.upEl.hidden = !canUp;
                 if (t.face != null && units["u" + t.face]) faceAt(u, units["u" + t.face]);
             });
             st.enemies.forEach(e => {

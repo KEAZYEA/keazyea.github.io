@@ -787,6 +787,7 @@
 <div class="toast" id="toast"></div>
 <script src="warband-core.js"></script>
 <script src="warband3d.js"></script>
+<script src="game-news-core.js"></script>
 <script type="module" src="appState.js"></script>
 <script>
 (function () {
@@ -877,6 +878,25 @@
                 return view({ results: res.results, over: st.over, place: st.over ? st.players[0].place : null });
             }
         };
+    }
+
+    /* 📰 Warband news (2026-12-31, the user: "a dedicated ingame news section. do a ! or something when a new news come"):
+       the admin's posts for ⚔️ Warband and 🎮 all games (game-news-core.js); a red "!" on 📰 News while one's unopened */
+    let news = null;
+    const newsAS = async () => { for (let i = 0; i < 60 && !window.AppState; i++) await new Promise(r => setTimeout(r, 100)); return window.AppState && typeof window.AppState.getGameNews === "function" ? window.AppState : null; };
+    const newsN = () => window.GameNewsCore && news ? window.GameNewsCore.unread(news, "wb", localStorage) : 0;
+    const newsExtra = () => { const n = newsN(); return { ready: n > 0, dot: n ? `<i class="dk-dot dot" id="newsDot">!</i>` : "" }; };
+    function paintNewsDot() {
+        const b = $("newsBtn"); if (!b) return;
+        const x = newsExtra(), d = $("newsDot");
+        b.classList.toggle("ready", x.ready);
+        if (x.dot && !d) b.insertAdjacentHTML("beforeend", x.dot); else if (!x.dot && d) d.remove();
+    }
+    async function loadNews() { try { const AS = await newsAS(); if (!AS) return; news = await AS.getGameNews(); } catch (e) { return; } paintNewsDot(); }
+    function openNews() {
+        if (!window.GameNewsCore) return;
+        window.GameNewsCore.openSheet(document, { game: "wb", store: localStorage, onSeen: paintNewsDot,
+            posts: async () => { const AS = await newsAS(); if (!AS) throw new Error("offline"); news = await AS.getGameNews(); return news; } });
     }
 
     /* ---------------- talking to the server ---------------- */
@@ -1285,14 +1305,15 @@
         }
         const s = seasonUnits(), nOn = LOCAL ? 0 : W.modesFor(myTop(), modeSeason()).length;
         const qn = LOCAL ? 0 : questsReadyN(), gift = !LOCAL && meta && W.shopGiftReady(meta, sgDayNow()), an = LOCAL || !meta ? 0 : W.achReady(meta);
-        // the buttons on the picture, neat: 📜 🏪 🏅 down the left, 🔄 🎲 📖 down the right (the same size)
+        // the buttons on the picture, neat: 📜 🏪 🏅 down the left, 🔄 🎲 📖 📰 down the right (the same size)
         const sb = (doIt, id, icon, label, extra, title) => `<button class="hm-sb${extra && extra.ready ? " ready" : ""}" data-do="${doIt}" id="${id}" title="${esc(title)}"><span>${icon}</span><b>${label}</b>${extra && extra.dot ? extra.dot : ""}</button>`;
         const left = LOCAL || !meta ? "" : `<div class="hm-side l" id="homeLeft">${quests ? sb("quests", "questsBtn", "📜", "Quests", { ready: qn, dot: qn ? `<i class="dk-dot dot" id="questDot">${qn}</i>` : "" }, "📜 Daily and weekly quests") : ""}`
             + sb("store", "storeBtn", "🏪", "Shop", { ready: gift, dot: gift ? `<i class="dk-dot dot" id="storeDot">🎁</i>` : "" }, "🏪 The shop: today's deals, heroes, skins")
             + sb("ach", "achBtn", "🏅", "Awards", { ready: an, dot: an ? `<i class="dk-dot dot" id="achDot">${an}</i>` : "" }, "🏅 Achievements") + `</div>`;
         const right = `<div class="hm-side r" id="homeRight">${s ? sb("troops", "troopsChip", "🔄", "Troops", { dot: `<i class="sb-tag">${esc(monthName(curSeasonKey()).slice(0, 3))}</i>` }, `🔄 ${monthName(curSeasonKey())}'s troops`) : ""}`
             + (LOCAL ? "" : sb("modes", "homeModes", "🎲", "Modes", { dot: `<i class="sb-tag">${nOn}/${W.MODE_ORDER.length}</i>` }, `🎲 ${nOn} of ${W.MODE_ORDER.length} trophy match modes open`))
-            + (LOCAL ? "" : sb("codex", "homeBook", "📖", "Book", null, "📖 The troop book: every unit, ability and team bonus")) + `</div>`; // (🧪 practice: 📖 Troops is in the dock)
+            + (LOCAL ? "" : sb("codex", "homeBook", "📖", "Book", null, "📖 The troop book: every unit, ability and team bonus"))
+            + sb("news", "newsBtn", "📰", "News", newsExtra(), "📰 Warband news: balance changes, what's new, next season") + `</div>`; // (🧪 practice: 📖 Troops is in the dock)
         const mid = `<div class="hm-mid" id="homeMid">${left}${right}</div>`;
         const card = `<div class="hm-cmd" id="homeCmd">${c ? cmdCardHtml() : `<p class="hm-tag">You and 3 rivals — buy, merge, fight. Last one standing wins.</p>`}</div>`;
         const scene = `<div class="hm-scene" id="homeScene" aria-hidden="true">${HOME_ART}</div>`;
@@ -2555,6 +2576,7 @@
             if (d === "quests") return questsSheet();
             if (d === "store") return openStore(b.dataset.stab, b.dataset.sk);
             if (d === "ach") return achSheet();
+            if (d === "news") return openNews();
             if (d === "nextseason") return nextSeasonSheet();
             if (d === "help") return helpSheet(b.dataset.tab);
             if (d === "forfeit") return forfeitSheet();
@@ -2687,6 +2709,7 @@
         get view3d() { return view3d; }, get preview() { return previewView; }, get today() { return today; }, get lastPay() { return lastPay; }, can3d: () => can3d(), codexSheet, boardSheet, offerSheet,
         get meta() { return meta; }, get rank() { return rank; }, get lastGot() { return lastGot; }, cmdSheet, myCmdSheet };
     boot();
+    loadNews(); // (📰 its own: no sign-in needed)
 })();
 </script>
 </body>

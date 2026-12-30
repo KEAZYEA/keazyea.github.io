@@ -146,7 +146,7 @@
            anything near the bottom. Open/closed state persists per section
            via localStorage (see the script below), so once you collapse
            something you don't use often, it stays collapsed next time. */
-        /* 📰 Game news (⚔️ Adventures) — the form; the posts' own look is game-news-core.js's */
+        /* 📰 Game news (in each game's 📰 News) — the form; the posts' own look is game-news-core.js's */
         .gna-form { display: flex; flex-direction: column; gap: 10px; text-align: left; }
         .gna-form label { display: flex; flex-direction: column; gap: 4px; color: #9a9ab0; font-size: 0.85rem; min-width: 0; }
         .gna-form input, .gna-form select, .gna-form textarea { width: 100%; box-sizing: border-box; padding: 10px; font-size: 1rem; border-radius: 6px; border: 1px solid gray; background: #2a2a4a; color: #fff; font-family: inherit; }
@@ -915,10 +915,10 @@
                 <hr style="border-color:#2a2a4a; margin:40px 0;">
 
                 <details class="admin-section" id="gameNewsSection">
-                <summary>📰 Game news (⚔️ Adventures)</summary>
-                <p class="promo-sub">Shown at the top of Games → ⚔️ Adventures, for every player (no sign-in needed): ⚖️ balance changes,
-                    🛠️ changes, 🔮 what's coming and 🗓️ the next season. The newest shows first; players see "NEW" on what's come since they last looked.
-                    The last 40 are kept.</p>
+                <summary>📰 Game news (in-game 📰 News)</summary>
+                <p class="promo-sub">Shown inside the game it's about — the 📰 News button in ⚔️ Warband, 🏯 Gatekeepers and 🏰 The Keep (☰ menu) —
+                    for every player (no sign-in needed); 🎮 All games shows in all three. ⚖️ balance changes, 🛠️ changes, 🔮 what's coming and 🗓️ the
+                    next season. The button gets a red "!" when there's a post they haven't opened; the newest shows first, with "NEW" on those. The last 40 are kept.</p>
                 <div class="gna-form">
                     <div class="gna-row">
                         <label>Game<select id="gnaGame"></select></label>
@@ -932,7 +932,7 @@
                         A blank line leaves a gap. No HTML — it's shown as typed. <span id="gnaCount"></span></div>
                     <div class="gna-prev-label">👀 Preview — as players see it</div>
                     <div class="gn-box open" id="gnaPreview"></div>
-                    <div class="gna-btns"><button class="btn-primary" id="gnaPostBtn" type="button">📰 Post to Adventures</button>
+                    <div class="gna-btns"><button class="btn-primary" id="gnaPostBtn" type="button">📰 Post it</button>
                         <button type="button" id="gnaCancelBtn" class="gna-cancel" hidden>Cancel edit</button></div>
                     <div id="gnaStatus" class="promo-sub" role="status"></div>
                 </div>
@@ -4227,7 +4227,7 @@ async function handleLookupUserByUid() {
             };
             document.getElementById("bugReportsSection").addEventListener("toggle", (e) => { if (e.target.open) loadBugReports(); });
 
-            /* 📰 Game news (⚔️ Adventures) — written here, saved by api/_game-news.js, shown on Games → ⚔️ Adventures.
+            /* 📰 Game news — written here, saved by api/_game-news.js, shown in each game's 📰 News (game-news-core.js openSheet).
                A live preview as players will see it (game-news-core.js draws both). */
             (function gameNewsAdmin() {
                 const GN = window.GameNewsCore, $g = (id) => document.getElementById(id);
@@ -4248,7 +4248,7 @@ async function handleLookupUserByUid() {
                 ["gnaGame", "gnaKind", "gnaStarts"].forEach(id => $g(id).addEventListener("change", preview));
                 function reset() {
                     editing = null; $g("gnaTitle").value = ""; $g("gnaText").value = ""; $g("gnaStarts").value = "";
-                    $g("gnaPostBtn").textContent = "📰 Post to Adventures"; $g("gnaCancelBtn").hidden = true; preview();
+                    $g("gnaPostBtn").textContent = "📰 Post it"; $g("gnaCancelBtn").hidden = true; preview();
                 }
                 async function load() {
                     $g("gnaList").innerHTML = `<p class="promo-sub">Loading…</p>`;
@@ -4265,7 +4265,7 @@ async function handleLookupUserByUid() {
                     const btn = $g("gnaPostBtn"), was = btn.textContent; btn.disabled = true; btn.textContent = editing ? "Saving…" : "Posting…";
                     try {
                         await AppState.adminGames("adminGameNewsPost", editing ? { ...c.post, id: editing } : c.post);
-                        $g("gnaStatus").textContent = editing ? "✅ Saved." : "✅ Posted — it's on ⚔️ Adventures now.";
+                        $g("gnaStatus").textContent = editing ? "✅ Saved." : "✅ Posted — it's in the game's 📰 News now.";
                         setTimeout(() => { $g("gnaStatus").textContent = ""; }, 4000);
                         reset(); await load();
                     } catch (e) { showInfoModal("Couldn't post it", e.message); btn.textContent = was; }
@@ -4282,7 +4282,7 @@ async function handleLookupUserByUid() {
                         return;
                     }
                     if (e.target.closest("[data-gna-del]")) {
-                        if (!await showConfirmModal("Delete it?", `Delete "${p.title}" from ⚔️ Adventures? Players won't see it any more.`)) return;
+                        if (!await showConfirmModal("Delete it?", `Delete "${p.title}" from the game news? Players won't see it any more.`)) return;
                         try { await AppState.adminGames("adminGameNewsDelete", { id: p.id }); if (editing === p.id) reset(); await load(); }
                         catch (err) { showInfoModal("Couldn't delete it", err.message); }
                     }

@@ -1274,7 +1274,7 @@ async function signOutUser() {
         }).finally(() => { claimsLoading = null; });
         return claimsLoading;
     }
-    /* 📰 Game news for ⚔️ Adventures (api/_game-news.js): balance changes, changes, what's coming, next season —
+    /* 📰 Game news for the games' 📰 News (api/_game-news.js): balance changes, changes, what's coming, next season —
        newest first. Read at most once a minute (force: now, e.g. the admin just posted). */
     let newsCache = null, newsAt = 0;
     async function getGameNews(force) {
