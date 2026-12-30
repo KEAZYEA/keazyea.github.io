@@ -182,6 +182,22 @@
         .slot { aspect-ratio: 1; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; position: relative; }
         .slot .u { width: 100%; height: 100%; }
         .slot.drop { border: 2px solid var(--green); }
+        /* 🕳️ 🌌 the match's tiles (nobody stands on one) · 🔮 Transmute's tile at the end of the bench (2026-12-30) */
+        .cell.tile-pit { background: radial-gradient(circle, #05040a 0 42%, #1b1526 62%, rgba(0, 0, 0, 0.25) 100%) !important; box-shadow: inset 0 0 10px #000; }
+        .cell.tile-portal { background: radial-gradient(circle, rgba(170, 120, 255, 0.55) 0 30%, rgba(80, 60, 200, 0.35) 55%, transparent 75%) !important; }
+        .cell .tl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: calc(var(--cell, 46px) * 0.42); pointer-events: none; opacity: .9; }
+        .cell.tile-portal .tl { animation: tlSpin 3s linear infinite; }
+        @keyframes tlSpin { to { transform: rotate(360deg); } }
+        .bench.sh { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+        .slot.shift-pad { flex-direction: column; gap: 1px; font-size: 1.15rem; line-height: 1; border: 2px solid rgba(190, 140, 255, 0.75); background: radial-gradient(circle, rgba(170, 120, 255, 0.35), rgba(60, 40, 120, 0.25)); cursor: pointer; }
+        .slot.shift-pad small { font-size: .5rem; font-weight: 800; color: #e6d6ff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .slot.shift-pad.used { opacity: .45; border-style: dashed; }
+        .slot.shift-pad.go { animation: eqGo 1.1s ease-in-out infinite; outline: 3px solid #c79bff; outline-offset: -2px; }
+        .tile-tag { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.9); z-index: 30; padding: 6px 12px; border-radius: 999px; background: rgba(12, 8, 24, 0.85); border: 1px solid rgba(200, 160, 255, 0.6); color: #fff; font-weight: 800; font-size: .85rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+        .tile-tag.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .fu.fell .fig { animation: tlFall .5s ease-in forwards; }
+        @keyframes tlFall { to { transform: scale(.15) rotate(200deg); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .cell.tile-portal .tl, .slot.shift-pad.go, .fu.fell .fig { animation: none; } }
         .info { min-height: 40px; padding: 5px 9px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: .72rem; color: var(--dim); display: flex; align-items: center; gap: 8px; }
         .info b { color: var(--ink); }
         .info .grow { flex: 1; min-width: 0; }
@@ -421,7 +437,7 @@
         .sk-t .sk-on { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: .58rem; color: #8ff0a4; font-weight: 800; }
         .sk-f { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; font-size: 1.8rem; }
         .sk-f .face { width: 52px; height: 52px; }
-        .st-tabs { position: sticky; top: 0; z-index: 2; }
+        .st-tabs { position: sticky; top: 0; z-index: 2; margin: 4px -4px 8px; padding: 6px 4px; background: rgba(13, 11, 26, 0.97); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.8); } /* (🏪 the tabs stay on top as you scroll — solid, so the rates don't show through them: the user, 2026-12-30) */
         .dl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
         .dl { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, 0.12); background: linear-gradient(180deg, rgba(60, 46, 110, 0.6), rgba(20, 16, 40, 0.7)); text-align: center; }
         .dl.ready { border-color: #ffd24a; animation: hmReady 1.6s ease-in-out infinite alternate; }
@@ -779,8 +795,8 @@
     // 🔄 after an update a browser can keep an old copy of warband-core.js for a while (and the Games page fetches it ahead
     // of time): too old for this page → fresh copies, then once more (tried in the last minute already: it says so, with ↻).
     // BUILD: what this page needs — raise it with warband-core.js's.
-    const BUILD = 14; // (14: 💎 rarities, ⚜️ Crests, 🏪 the shop, 🎨 skins, 🏅 achievements; 13: 📅 W.rulesOf — a season's own bonuses and road; 12: 🎯 one dummy, 🏕️ Rest Camps; 11: 🔄 W.seasonPool; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
-    if (!W || (W.BUILD | 0) < BUILD || (window.Warband3D && (window.Warband3D.BUILD | 0) < 9)) { // (warband3d.js 5: 👑 faces; 6: 🎯 dummies, ☠️🔥🌀 modes; 7: 👑 powers, 🐺 wolves; 8: 🏠 the home's live hero)
+    const BUILD = 15; // (15: 🎲 W.modeBands — modes drawn per season; 🕳️ 🌌 W.tileAt, 🔮 { t: "shift" }; 14: 💎 rarities, ⚜️ Crests, 🏪 the shop, 🎨 skins, 🏅 achievements; 13: 📅 W.rulesOf — a season's own bonuses and road; 12: 🎯 one dummy, 🏕️ Rest Camps; 11: 🔄 W.seasonPool; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own)
+    if (!W || (W.BUILD | 0) < BUILD || (window.Warband3D && (window.Warband3D.BUILD | 0) < 10)) { // (warband3d.js 10: 🕳️ 🌌 tiles, falls and portals; 5: 👑 faces; 6: 🎯 dummies, ☠️🔥🌀 modes; 7: 👑 powers, 🐺 wolves; 8: 🏠 the home's live hero)
         let tried = 0; try { tried = Number(sessionStorage.getItem("wb_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
             try { sessionStorage.setItem("wb_fresh", String(Date.now())); } catch (e) { }
@@ -921,11 +937,19 @@
         d.addEventListener("click", go); document.body.appendChild(d); setTimeout(go, 3200);
     }
     // 🎲 the mode, in a few words on its tile — and for 🎯 Training Dummies, when the next one comes
-    const MODE_NOW = { fair: "🎁 First buy free", bounty: "Merges pay 💰", armory: "🎒 Gear every round", mist: "☠️ Mist from 15 s", stand: "🔥 Last unit +60%", blink: "🌀 Teleports every 5 s", camps: "🏕️ Camps: 3, 7, 11…" };
+    const MODE_NOW = { fair: "🎁 First buy free", bounty: "Merges pay 💰", armory: "🎒 Gear every round", mist: "☠️ Mist from 15 s", stand: "🔥 Last unit +60%", blink: "🌀 Teleports every 5 s", camps: "🏕️ Camps: 3, 7, 11…", pit: "🕳️ Pits: out that fight", portal: "🌌 Portals to their half", shift: "🔮 Transmute once a round" };
     const armoryCap = (p) => Math.min(W.ARMORY_BAG, W.fieldMax(p)); // (🎒 Armory: a piece every round while you have fewer than this)
+    // 🕳️ 🌌 the match's tiles: on a half (x, y — the same on both halves), and on the fight's board (theirs mirrored)
+    const TILE_ICON = { pit: "🕳️", portal: "🌌" }, TILE_NAME = { pit: "Pit", portal: "Portal" };
+    const tileOf = (x, y) => (match && W.tileAt ? W.tileAt(match, x, y) : null);
+    const tileHtml = (k) => (k ? `<i class="tl ${k}" title="${TILE_NAME[k]}">${TILE_ICON[k]}</i>` : "");
+    const fightTiles = () => { const T = match && match.tl, out = []; if (!T) return out; const on = (s, x, y) => (s === 0 ? [x, 4 + y] : [W.COLS - 1 - x, 3 - y]); ["pit", "portal"].forEach(k => (T[k] || []).forEach(([x, y]) => [0, 1].forEach(s => { const q = on(s, x, y); out.push({ k, x: q[0], y: q[1] }); }))); return out; };
+    // 🎲 the season whose mode draw your 🏆 matches play
+    const modeSeason = () => (rank && rank.season) || monthNow();
     const dummiesOf = (p) => [...p.board, ...p.bench].filter(u => u && cat[u.k] && cat[u.k].dummy);
     function modeNow() {
         if (match && match.mode === "fair") return me().fp > 0 ? "🎁 Your next buy's free" : "🎁 Free again next round";
+        if (match && match.mode === "shift") return me().sh > 0 ? "🔮 Ready this round" : "🔮 Used — next round";
         if (match && match.mode === "armory") { const p = me(), cap = armoryCap(p); return `🎒 Gear ${W.gearCount(p)}/${cap}${W.gearCount(p) >= cap ? " · full" : ""}`; }
         if (!match || match.mode !== "dummies") return MODE_NOW[match && match.mode] || "🎲 Mode";
         const p = me(), next = W.DUMMY_ROUNDS.find(r => r > match.round), full = p.bench.slice(0, W.benchSize(p.level)).every(Boolean);
@@ -943,7 +967,9 @@
             const p = me(), mine = dummiesOf(p), next = W.DUMMY_ROUNDS.find(r => r > match.round), full = p.bench.slice(0, W.benchSize(p.level)).every(Boolean);
             now = `<p id="modeDummies">${mine.length ? `<b>Yours:</b> ${mine.map(u => { const c = cat[u.k]; return c.pair ? `${W.TRAITS[c.pair[0]].icon}${W.TRAITS[c.pair[1]].icon} ${esc(c.name)}` : `🎯 ${esc(c.name)}`; }).join(" · ")} — put ${mine.length === 1 ? "it" : "them"} on the board for the bonuses.` : "No dummy yet."}<br>${next ? `🎯 The next: <b>round ${next}</b>${full ? " — your bench is full: free a slot, or it's lost" : ""}.` : "That was the last one."}</p>`;
         }
-        sheet(`<h2 id="modeTitle">${M.icon} ${esc(M.name)}</h2><p id="modeDesc">🎲 This match's twist: ${esc(M.desc)}.</p>${now}<p><small>Every match has one: in a 🏆 trophy match, one of the modes your trophies have opened (2 more every 🏆 ${W.MODE_STEP}), at random; in ⚔️ practice, the one you picked — all ${W.MODE_KEYS.length} are in ❓ How to play.</small></p>`);
+        if (match.mode === "pit" || match.mode === "portal") now = `<p id="modeTiles">${match.mode === "pit" ? "🕳️ Your half's 2 pits are marked on the board, and theirs face you on the top half. Place your units so they won't walk into one — a unit only steps round a pit when a step as good is there." : "🌌 Your half's 2 portals are marked on the board; each leads to the one facing it on their half (and theirs to yours) — a unit walking onto one comes out over there."}</p>`;
+        if (match.mode === "shift") now = `<p id="modeShift">${me().sh > 0 ? "🔮 <b>Ready this round</b> — tap one of your units, then 🔮 at the end of your bench (or drag it there)." : "🔮 Used this round — it's back next round."}</p>`;
+        sheet(`<h2 id="modeTitle">${M.icon} ${esc(M.name)}</h2><p id="modeDesc">🎲 This match's twist: ${esc(M.desc)}.</p>${now}<p><small>Every match has one: in a 🏆 trophy match, one of the modes your trophies have opened (2 more every 🏆 ${W.MODE_STEP} — 🎲 drawn again every season), at random; in ⚔️ practice, the one you picked — all ${W.MODE_KEYS.length} are in ❓ How to play.</small></p>`);
     }
     // ⭐ your level (tap "Lv" at the top): what it gives you, and what the next one does
     function levelSheet() {
@@ -987,13 +1013,13 @@
     // starts the moment you tap ⚔️ Fight!, while the server plays the round (its answer is the one that counts).
     function myFightNow() {
         if (match.rest && match.camp) { // 🏕️ against the camp
-            const A2 = me().board.map(u => ({ ...u })), B2 = match.camp.board.map(u => ({ ...u })), seed = `${match.rk}:c0`, cmds = [me().cmd || null, null], f = W.fight(cat, A2, B2, seed, false, cmds, match.mode, match.season);
+            const A2 = me().board.map(u => ({ ...u })), B2 = match.camp.board.map(u => ({ ...u })), seed = `${match.rk}:c0`, cmds = [me().cmd || null, null], f = W.fight(cat, A2, B2, seed, false, cmds, match.mode, match.season, match.tl);
             return { a: 0, b: -1, camp: true, ghost: false, seed, winner: f.winner, dmg: [0, 0], boards: [A2, B2], cmds };
         }
         const n = (match.pairs || []).findIndex(p => p[0] === 0 || p[1] === 0);
         if (n < 0) return null;
         const [a, b, ghost] = match.pairs[n], A2 = match.players[a].board.map(u => ({ ...u })), B2 = W.fightBoard(match, b, ghost).map(u => ({ ...u }));
-        const cmds = [match.players[a].cmd || null, match.players[b].cmd || null], seed = `${match.rk}:f${n}`, f = W.fight(cat, A2, B2, seed, false, cmds, match.mode, match.season);
+        const cmds = [match.players[a].cmd || null, match.players[b].cmd || null], seed = `${match.rk}:f${n}`, f = W.fight(cat, A2, B2, seed, false, cmds, match.mode, match.season, match.tl);
         const dmgA = f.winner !== 0 ? W.lossFor(f.standing[1], cmds[0]) : 0, dmgB = f.winner !== 1 && !ghost ? W.lossFor(f.standing[0], cmds[1]) : 0; // ❤️ 1 for each of theirs still up
         return { a, b, ghost, seed, winner: f.winner, dmg: [dmgA, ghost ? 0 : dmgB], boards: [A2, B2], cmds };
     }
@@ -1203,10 +1229,12 @@
             <h3>🔄 Troops</h3><div class="st-list" id="nextTroops">${s ? seasonRowsHtml(s, nx) : "—"}</div>
             <h3>🛣️ Glory Road <small id="nextRoadOwn">${own ? "· its own" : "· the usual one (none built for this month yet)"}</small></h3><div class="nr-list" id="nextRoad">${roadRows}</div>`);
     }
-    // ⚔️ practice: a grid of the modes (🎲 Random first) — tap one to see what it does, then ⚔️ Play
-    function modeGrid(id, keys, isOpen, cur) {
-        return `<div class="mg" id="${id}">${keys.map(k => { const M = k === "random" ? { icon: "🎲", name: "Random" } : W.MODES[k], open = isOpen(k); return `<button class="mg-t${open ? "" : " lk"}${k === cur ? " on" : ""}" data-psel="${k}" data-mode="${k}" title="${esc(M.name)}"><span class="mi">${M.icon}</span>${open ? "" : `<i class="mg-lk">🔒</i>`}<b>${esc(M.name)}</b></button>`; }).join("")}</div>`;
+    // ⚔️ practice: a grid of the modes (🎲 Random first) — tap one to see what it does, then ⚔️ Play (at: 🔒 a locked one's 🏆)
+    function modeGrid(id, keys, isOpen, cur, at) {
+        return `<div class="mg" id="${id}">${keys.map(k => { const M = k === "random" ? { icon: "🎲", name: "Random" } : W.MODES[k], open = isOpen(k); return `<button class="mg-t${open ? "" : " lk"}${k === cur ? " on" : ""}" data-psel="${k}" data-mode="${k}" title="${esc(M.name)}"><span class="mi">${M.icon}</span>${open ? "" : `<i class="mg-lk">🔒${at ? ` ${fmt(at(k))}` : ""}</i>`}<b>${esc(M.name)}</b></button>`; }).join("")}</div>`;
     }
+    // 🎲 a mode's 🏆 this season (the band it was drawn into)
+    const modeAt = (k) => Math.max(0, W.modeBands(modeSeason()).findIndex(b => b.includes(k))) * W.MODE_STEP;
     let pmSel = "random";
     function modeDescHtml(k, extra) {
         const M = k === "random" ? { icon: "🎲", name: "Random", desc: `any of the ${W.MODE_ORDER.length} modes, a surprise each time` } : W.MODES[k];
@@ -1225,18 +1253,20 @@
         const d = $("pmDesc"), g = $("pmGo"); if (d) d.innerHTML = modeDescHtml(k);
         if (g) { g.dataset.pmode = k; g.textContent = `⚔️ Play · ${k === "random" ? "🎲 Random" : `${W.MODES[k].icon} ${W.MODES[k].name}`}`; }
     }
-    // 🎲 the modes trophy matches play: 2 more every MODE_STEP trophies (your best this season) — the same grid, 🔒 the rest
+    // 🎲 the modes trophy matches play: 2 more every MODE_STEP trophies (your best this season) — this season's draw, in its
+    // order (each band's 2 together), 🔒 the rest with the 🏆 they open at
     function modesSheet() {
-        const top = myTop(), on = W.modesFor(top), nextAt = W.modesNextAt(top), first = on[0];
-        sheet(`<h2 id="modesTitle">🎲 Trophy match modes</h2><p class="mg-sub"><small>Each 🏆 trophy match plays one you've opened, at random · 2 more open every 🏆 ${W.MODE_STEP} (your best this season)</small></p>
+        const ss = modeSeason(), top = myTop(), on = W.modesFor(top, ss), nextAt = W.modesNextAt(top, ss), first = on[0], order = W.modeBands(ss).flat();
+        const drawn = ss >= W.MODE_RANDOM_FROM;
+        sheet(`<h2 id="modesTitle">🎲 Trophy match modes</h2><p class="mg-sub"><small>Each 🏆 trophy match plays one you've opened, at random · 2 more open every 🏆 ${W.MODE_STEP} (your best this season)${drawn ? ` · <b id="modesDrawn">🎲 ${esc(W.seasonName(ss).label)}'s own draw — the same for everyone, new every season</b>` : ""}</small></p>
             <p id="modesNext" class="mg-next"><b>${nextAt ? `${on.length} of ${W.MODE_ORDER.length} open · the next 2 at 🏆 ${fmt(nextAt)} (${fmt(nextAt - top)} to go)` : `✅ All ${W.MODE_ORDER.length} open`}</b></p>
-            ${modeGrid("modesList", W.MODE_ORDER, (k) => on.includes(k), first)}
+            ${modeGrid("modesList", order, (k) => on.includes(k), first, modeAt)}
             <div class="mg-desc" id="modesDesc">${modeDescHtml(first)}</div>`);
     }
     function showTrophyMode(k) {
-        const top = myTop(), i = W.MODE_ORDER.indexOf(k), open = W.modesFor(top).includes(k);
+        const top = myTop(), open = W.modesFor(top, modeSeason()).includes(k);
         document.querySelectorAll("#modesList .mg-t").forEach(t => t.classList.toggle("on", t.dataset.mode === k));
-        const d = $("modesDesc"); if (d) d.innerHTML = modeDescHtml(k, open ? "" : ` · 🔒 opens at 🏆 ${fmt(Math.floor(i / 2) * W.MODE_STEP)}`);
+        const d = $("modesDesc"); if (d) d.innerHTML = modeDescHtml(k, open ? "" : ` · 🔒 opens at 🏆 ${fmt(modeAt(k))} this season`);
     }
     function homeHtml() {
         const c = LOCAL ? null : myCmd(), C = c && W.COMMANDERS[c.k], T = C && W.TRAITS[C.trait], days = LOCAL ? 0 : seasonDaysLeft(), ready = LOCAL ? 0 : roadReadyN(), on = live();
@@ -1253,7 +1283,7 @@
             roadStrip = `<button class="hm-road${ready ? " ready" : ""}" data-do="road" id="homeRoad"><span class="hr-ic">🛣️</span><span class="hr-mid"><span class="hr-bar"><b style="width:${pct}%"></b><em>🏆 ${fmt(tt)}${nx ? ` / ${fmt(nx.at)}` : ""}</em></span>`
                 + `<small id="roadNext">${ready ? `🎁 <b>${ready} to claim!</b> · ` : ""}${nx ? `Next: <b>${esc(roadWords(nx.r))}</b> (${fmt(nx.at - tt)} to go)` : "The end of the Glory Road — every reward reached!"}</small></span><span class="hr-rw">${nx ? rewardIcon(nx.r) : "🏁"}</span></button>`;
         }
-        const s = seasonUnits(), nOn = LOCAL ? 0 : W.modesFor(myTop()).length;
+        const s = seasonUnits(), nOn = LOCAL ? 0 : W.modesFor(myTop(), modeSeason()).length;
         const qn = LOCAL ? 0 : questsReadyN(), gift = !LOCAL && meta && W.shopGiftReady(meta, sgDayNow()), an = LOCAL || !meta ? 0 : W.achReady(meta);
         // the buttons on the picture, neat: 📜 🏪 🏅 down the left, 🔄 🎲 📖 down the right (the same size)
         const sb = (doIt, id, icon, label, extra, title) => `<button class="hm-sb${extra && extra.ready ? " ready" : ""}" data-do="${doIt}" id="${id}" title="${esc(title)}"><span>${icon}</span><b>${label}</b>${extra && extra.dot ? extra.dot : ""}</button>`;
@@ -1545,22 +1575,24 @@
         for (let row = 0; row < 4; row++) for (let col = 0; col < W.COLS; col++) {
             const ex = W.COLS - 1 - col, ey = 3 - row, i = foe.findIndex(u => u.x === ex && u.y === ey);
             const isSel = sel && sel.from === "enemy" && sel.i === i;
-            cells += `<div class="cell enemy" data-ex="${ex}" data-ey="${ey}">${i >= 0 ? figHtml(foe[i], isSel ? " sel" : "", true) : ""}</div>`;
+            const tk = tileOf(ex, ey);
+            cells += `<div class="cell enemy${tk ? " tile-" + tk : ""}" data-ex="${ex}" data-ey="${ey}">${i >= 0 ? figHtml(foe[i], isSel ? " sel" : "", true) : tileHtml(tk)}</div>`;
         }
         // the bottom half: yours (your front row on top)
         for (let y = 0; y < W.ROWS; y++) for (let x = 0; x < W.COLS; x++) {
             const i = p.board.findIndex(u => u.x === x && u.y === y);
             const isSel = sel && sel.from === "board" && sel.i === i;
-            const room = i < 0 && canField() && y === 0; // (room for more: a hint on the front row)
-            cells += `<div class="cell mine${room ? " room" : ""}${i >= 0 && sel && sel.from === "item" ? " eq" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", true, ["board", i]) : ""}</div>`;
+            const tk = tileOf(x, y), room = i < 0 && !tk && canField() && y === 0; // (room for more: a hint on the front row — 🕳️ 🌌 not on a tile)
+            cells += `<div class="cell mine${room ? " room" : ""}${tk ? " tile-" + tk : ""}${i >= 0 && sel && sel.from === "item" ? " eq" : ""}" data-x="${x}" data-y="${y}">${i >= 0 ? figHtml(p.board[i], isSel ? " sel" : "", true, ["board", i]) : tileHtml(tk)}</div>`;
         }
         return `<div class="stage${isWide() ? "" : " gut"}">${trSideHtml(p.board)}<div class="board plan" id="board">${cells}</div></div>`;
     }
     function benchHtml() {
         const p = me(), open = W.benchSize(p.level), lvAt = (i) => { for (let lv = p.level; lv <= 30; lv++) if (W.benchSize(lv) > i) return lv; return null; };
-        return `<div class="bench" id="bench">${p.bench.map((u, i) => { const on = sel && sel.from === "bench" && sel.i === i;
+        const sh = match.mode === "shift", pad = sh ? `<div class="slot shift-pad${p.sh > 0 ? "" : " used"}${p.sh > 0 && sel && (sel.from === "board" || sel.from === "bench") ? " go" : ""}" data-shift="1" id="shiftPad" title="🔮 Transmute — put a unit on it">🔮<small>${p.sh > 0 ? "Ready" : "Used"}</small></div>` : "";
+        return `<div class="bench${sh ? " sh" : ""}" id="bench">${p.bench.map((u, i) => { const on = sel && sel.from === "bench" && sel.i === i;
             if (i >= open && !u) { const lv = lvAt(i); return `<div class="slot shut" data-shut="${i}" title="Opens at level ${lv}">🔒<br>Lv ${lv}</div>`; }
-            return `<div class="slot${u && sel && sel.from === "item" ? " eq" : ""}" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "", true) + trBadge(cat[u.k]) + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}</div>`;
+            return `<div class="slot${u && sel && sel.from === "item" ? " eq" : ""}" data-slot="${i}">${u ? unitHtml(u, on ? " sel" : "", true) + trBadge(cat[u.k]) + itBadge(u) + delHtml(u, "bench", i) : ""}</div>`; }).join("")}${pad}</div>`;
     }
     // 🎒 your bag: equipment won at rest stages, not on anyone yet — tap one, then a unit to put it on
     // (📱 a phone: in the bonuses' row — one line less, a bigger board)
@@ -1580,7 +1612,7 @@
             if (sel.from === "enemy") { const u = foeBoard()[sel.i]; if (u) return `<div class="info">${unitInfo(u, false)}</div>`; }
             if (sel.from === "item") { const I = W.ITEMS[(p.items || [])[sel.n]]; if (I) return `<div class="info"><div class="grow">${I.icon} <b>${esc(I.name)}</b>: ${esc(I.desc)}<br><b>Now tap one of your units to put it on</b> (one each — tap it again to cancel).</div></div>`; }
             const u = sel.from === "board" ? p.board[sel.i] : sel.from === "bench" ? p.bench[sel.i] : null;
-            if (u) return `<div class="info">${unitInfo(u, true)}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>${sellFor(u) ? `+${sellFor(u)} 💰 back${me().free > 0 && !cat[u.k].dummy ? " · full price" : ""}` : "no 💰 back"}</small></button></div>`;
+            if (u) return `<div class="info">${unitInfo(u, true)}${match.mode === "shift" && p.sh > 0 && !cat[u.k].dummy ? `<button class="sell-btn shift-btn" data-do="shift" id="shiftBtn">🔮 Transmute<br><small>same cost, at random</small></button>` : ""}${u.it ? `<button class="sell-btn" data-do="unequip">🎒 Take off<br><small>${W.ITEMS[u.it] ? W.ITEMS[u.it].icon : ""} to your bag</small></button>` : ""}<button class="sell-btn" data-do="sell">🗑️ Delete<br><small>${sellFor(u) ? `+${sellFor(u)} 💰 back${me().free > 0 && !cat[u.k].dummy ? " · full price" : ""}` : "no 💰 back"}</small></button></div>`;
         }
         const room = Math.max(1, W.fieldMax(p) - W.boardUsed(cat, p.board));
         const more = canField();
@@ -1730,6 +1762,7 @@
         const b = document.createElement("div");
         b.className = "banner";
         b.innerHTML = bannerHtml(res, youA, foe);
+        document.querySelectorAll(".tile-tag.on").forEach(t => { clearTimeout(t._h); t.classList.remove("on"); }); // (🕳️ a fall at the very end: not over Victory/Defeat)
         $("app").appendChild(b);
     }
     // ⏩ overtime (past W.MAX_TICKS): no time limit — the fight's played 3× as fast till someone wins, and says so
@@ -1746,6 +1779,12 @@
     }
     // ☠️ Toxic Mist: a tag, and the board goes green
     function mistTag(host) { if (!host || host.querySelector(".mist-tag")) return; const t = document.createElement("div"); t.className = "mist-tag"; t.id = "mistTag"; t.textContent = "☠️ Toxic mist — everyone's hurt"; host.appendChild(t); host.classList.add("misty"); }
+    // 🕳️ 🌌 a unit fell into a pit / went through a portal: a short tag over the board
+    function tileTag(host, kind) {
+        if (!host) return; let t = host.querySelector(".tile-tag"); if (!t) { t = document.createElement("div"); t.className = "tile-tag"; t.id = "tileTag"; host.appendChild(t); }
+        t.textContent = kind === "fall" ? "🕳️ Into a pit — out of this fight" : "🌌 Through a portal"; t.dataset.k = kind;
+        t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1400);
+    }
     function otTag(host) { if (!host || host.querySelector(".ot-tag")) return; const t = document.createElement("div"); t.className = "ot-tag"; t.id = "otTag"; t.textContent = "⏩ Overtime — blows hit harder"; host.appendChild(t); }
     function play3d(v, f, res, youA, foe, done) {
         view3d = v;
@@ -1753,7 +1792,7 @@
         let t = 0, k = 0, finished = false;
         const step = () => {
             v.tick(t);
-            while (k < f.events.length && f.events[k][0] <= t) { const e = f.events[k++]; v.event(e); if (e[1] === "mist") mistTag($("w3")); else if (e[1] === "cmd") cmdTag($("w3"), e, youA, res.cmds); }
+            while (k < f.events.length && f.events[k][0] <= t) { const e = f.events[k++]; v.event(e); if (e[1] === "mist") mistTag($("w3")); else if (e[1] === "cmd") cmdTag($("w3"), e, youA, res.cmds); else if (e[1] === "fall" || e[1] === "portal") tileTag($("w3"), e[1]); }
             t++;
             if (t > f.ticks + 2) return end();
             const ot = t > W.MAX_TICKS;
@@ -1775,7 +1814,7 @@
     function playFight(before, res, done) {
         mode = "fight";
         const youA = res.a === 0, foeId = youA ? res.b : res.a, foe = res.camp ? { name: (before.camp && before.camp.name) || "the camp" } : before.players[foeId];
-        const cmds = res.cmds || [null, null], f = W.fight(cat, res.boards[0], res.boards[1], res.seed, true, cmds, match.mode, match.season);
+        const cmds = res.cmds || [null, null], f = W.fight(cat, res.boards[0], res.boards[1], res.seed, true, cmds, match.mode, match.season, match.tl);
         const flip = !youA; // you always at the bottom
         const vsLine = res.camp ? `🏕️ You vs ${esc(foe.name)}<small>A rest stage — no ❤️ lost</small>` : `⚔️ You vs ${esc(foe.name)}${res.ghost ? " (a copy)" : ""}<small>${esc(traitsLine(youA ? res.boards[0] : res.boards[1], cmds[youA ? 0 : 1]))}</small>`;
         if (can3d()) {
@@ -1787,7 +1826,7 @@
                 + `<div class="acts" style="grid-template-columns:1fr 2fr"><button data-do="speed" id="speedBtn" aria-label="Fight speed">${fightSpeed === 2 ? "⏩ 2×" : "▶️ 1×"}</button><button data-do="skip">⏭ Skip</button></div>`;
             let v = null;
             try {
-                v = window.Warband3D.fight($("w3"), { cat, start: f.start, flip, speed: fightSpeed, badge: (k) => (FACTION_ICON[cat[k].faction] || "") + roleIcon(cat[k]), abilityIconOf: (kind) => (W.ABILITIES[kind] || {}).icon || "✨", describe: describe3d,
+                v = window.Warband3D.fight($("w3"), { cat, start: f.start, flip, speed: fightSpeed, tiles: fightTiles(), badge: (k) => (FACTION_ICON[cat[k].faction] || "") + roleIcon(cat[k]), abilityIconOf: (kind) => (W.ABILITIES[kind] || {}).icon || "✨", describe: describe3d,
                     onLost: () => { gl3 = false; if (skipFight) skipFight(); } });
             } catch (e) { gl3 = false; v = null; }
             if (v) return play3d(v, f, res, youA, foe, done);
@@ -1795,7 +1834,8 @@
         const pos = (x, y) => (flip ? { x: W.COLS - 1 - x, y: 7 - y } : { x, y });
         const app = $("app");
         let cells = "";
-        for (let y = 0; y < 8; y++) for (let x = 0; x < W.COLS; x++) cells += `<div class="cell${y < 4 ? " enemy" : ""}"></div>`;
+        const tiles2 = {}; fightTiles().forEach(q => { const p = pos(q.x, q.y); tiles2[p.x + "," + p.y] = q.k; }); // (🕳️ 🌌 where they show, you at the bottom)
+        for (let y = 0; y < 8; y++) for (let x = 0; x < W.COLS; x++) { const tk = tiles2[x + "," + y]; cells += `<div class="cell${y < 4 ? " enemy" : ""}${tk ? " tile-" + tk : ""}">${tileHtml(tk)}</div>`; }
         app.dataset.layout = "fight";
         app.innerHTML = topHtml() + playersHtml() + `<div class="vs">${vsLine}</div>`
             + `<div class="stage"><div class="board" id="fboard">${cells}<div class="fx" id="fx" style="position:absolute;inset:0;transform-style:preserve-3d"></div></div></div>`
@@ -1862,6 +1902,8 @@
             else if (kind === "poison") { const h = els[e[2]]; if (!h) return; h.d.querySelector(".bar b").style.width = Math.max(0, 100 * e[4] / h.max) + "%"; if (!quiet) float(e[2], e[3], "poison"); }
             else if (kind === "stand") { if (!quiet) { label(e[2], "🔥 Last Stand", "talent"); flash(e[2], "cast", 600); } }
             else if (kind === "blink") { if (!quiet && els[e[2]]) { const c = centre(e[2]); fxAt("puff", c.x, c.y); label(e[2], "🌀 Blink"); } }
+            else if (kind === "fall") { const h = els[e[2]]; if (h) { h.d.classList.add("fell"); if (!quiet) { label(e[2], "🕳️ Fell in"); tileTag($("fboard") && $("fboard").parentNode, "fall"); } } }
+            else if (kind === "portal") { if (!quiet && els[e[2]]) { const c = centre(e[2]); fxAt("puff", c.x, c.y); label(e[2], "🌌 Portal"); tileTag($("fboard") && $("fboard").parentNode, "portal"); } }
         };
         // what wears off (shields, war cries, marks)
         const tickCountdowns = () => {
@@ -1884,10 +1926,7 @@
             if (finished) return;
             finished = true;
             clearTimeout(fightTimer); fightTimer = null; skipFight = null;
-            const b = document.createElement("div");
-            b.className = "banner";
-            b.innerHTML = bannerHtml(res, youA, foe);
-            app.appendChild(b);
+            fightBanner(res, youA, foe); // (the same as 3D's: 🕳️ a tag still up goes first)
             setTimeout(done, 1300);
         };
         // ⏩ straight to the end: everything that happened, at once
@@ -1954,7 +1993,10 @@
         charLib = (window.ProgressCore ? Promise.resolve() : one("progress-core.js")).then(() => one("character-core.js")).then(() => !!window.CharacterCore).catch(() => { charLib = null; return false; });
         return charLib;
     }
-    const canOpenProfiles = () => { try { return window.top !== window && typeof window.top.openViewProfileModalHome === "function"; } catch (e) { return false; } };
+    /* (not while Warband's the site's full screen — #keepOverlay: the site's profile opened under it, unseen, and was there
+       on the Games tab once you'd left Warband — the user, 2026-12-30: "it shows the profile after i exit warband on the
+       games tab. which dont make sense"; there it's this card, with its own ➕ / 💬) */
+    const canOpenProfiles = () => { try { const fe = window.frameElement; return window.top !== window && typeof window.top.openViewProfileModalHome === "function" && !(fe && fe.closest && fe.closest("#keepOverlay")); } catch (e) { return false; } };
     function charHtml(x, size) {
         const CC = window.CharacterCore;
         if (CC) { try { return CC.svg(x.outfit || CC.cleanOutfit({}, []), { size }); } catch (e) { /* drawn plain below */ } }
@@ -2143,7 +2185,7 @@
             ${tile("🎒", "Equipment", "Tap it in your bag, then one of your units — one each.", book("items", `All ${W.ITEM_KEYS.length} pieces`))}
             ${tile("⏱", "Abilities and ⭐ talents", "Every unit casts its own when its countdown ends; a hero's talent always works. Tap any unit to read it.", book("abilities", "What each ability does"))}
             ${tile("⏩", "No time limit", "A long fight goes into overtime: it plays faster and every blow hits harder till one side falls.")}`;
-        const modes = `<p class="hp-lead"><b>Every match has a twist</b> — it's at the top while you play (tap it). ${LOCAL ? "Pick one as you start, or 🎲 any." : `🏆 Trophy matches play one of the modes you've opened, at random: the first 2 at the start, 2 more every 🏆 ${W.MODE_STEP} (your best this season) — 🎲 on the home shows which. ⚔️ Practice: pick any, or 🎲 any.`}</p>
+        const modes = `<p class="hp-lead"><b>Every match has a twist</b> — it's at the top while you play (tap it). ${LOCAL ? "Pick one as you start, or 🎲 any." : `🏆 Trophy matches play one of the modes you've opened, at random: the first 2 at the start, 2 more every 🏆 ${W.MODE_STEP} (your best this season) — which 2 is drawn again every season, the same for everyone; 🎲 on the home shows them. ⚔️ Practice: pick any, or 🎲 any.`}</p>
             <div class="hp-modes" id="helpModes">${W.MODE_KEYS.map(k => { const M = W.MODES[k], now = match && match.mode === k && mode !== "start"; return `<div class="hp-tile${now ? " now" : ""}"><span class="hi">${M.icon}</span><div><b>${esc(M.name)}${now ? " · this match" : ""}</b><small>${esc(M.desc)}.</small></div></div>`; }).join("")}</div>`;
         const bonuses = `<p class="hp-lead"><b>Every unit has two roles</b>, shown over it — its faction and its class — and its frame wears both colours (faction left, class right). Both give team bonuses (each different unit counts once): yours are down the side of the board, in the same colours — 💀 3/4 = 3 now, the next step at 4.</p>
             <h3>Factions</h3>${Object.keys(W.TRAITS).filter(k => W.TRAITS[k].of === "faction" && TR(k)).map(trRow).join("")}
@@ -2252,8 +2294,17 @@
         if (en) { const i = foeBoard().findIndex(u => u.x === +en.dataset.ex && u.y === +en.dataset.ey); return i >= 0 ? { from: "enemy", i } : null; }
         return null;
     };
+    // 🔮 Transmute: the unit becomes another of the same cost (at random — the round's) — says which
+    function doShift(src) {
+        const list = src.from === "board" ? me().board : me().bench, u = list[src.i], was = u && cat[u.k] ? cat[u.k].name : "It";
+        if (!act({ t: "shift", from: src.from, i: src.i })) return false;
+        const now = (src.from === "board" ? me().board : me().bench)[src.i], c = now && cat[now.k]; // (read again: a merge makes a new list)
+        toast(c ? `🔮 ${was} turned into ${c.name}!` : `🔮 ${was} turned into another — and merged!`);
+        return true;
+    }
     function dropOn(src, el) {
         if (!el || src.from === "enemy") return false;
+        if (el.closest("#bench [data-shift]")) return doShift(src); // 🔮
         const cell = el.closest("#board [data-x]"), slot = el.closest("#bench [data-slot]"), shop = el.closest("#shop, .acts");
         if (cell) return act({ t: "move", from: src.from, i: src.i, to: "board", x: +cell.dataset.x, y: +cell.dataset.y });
         if (slot) return act({ t: "move", from: src.from, i: src.i, to: "bench", slot: +slot.dataset.slot });
@@ -2525,6 +2576,7 @@
             if (d === "speed") { fightSpeed = fightSpeed === 2 ? 1 : 2; try { localStorage.setItem("wbFightSpeed", String(fightSpeed)); } catch (e) { } if (view3d) view3d.setSpeed(fightSpeed * (view3d._ot ? OT_FAST : 1)); b.textContent = fightSpeed === 2 ? "⏩ 2×" : "▶️ 1×"; return; }
             if (d === "offer") return offerSheet();
             if (d === "unequip" && sel && (sel.from === "board" || sel.from === "bench")) { const it = (sel.from === "board" ? me().board : me().bench)[sel.i].it; if (act({ t: "unequip", from: sel.from, i: sel.i })) toast(`🎒 ${W.ITEMS[it] ? W.ITEMS[it].icon + " " + W.ITEMS[it].name : "It"} back in your bag`); return; }
+            if (d === "shift" && sel && (sel.from === "board" || sel.from === "bench")) return doShift(sel);
             if (d === "xp") return act({ t: "xp" });
             if (d === "fight") return fightNow();
             if (d === "sell" && sel && sel.from !== "enemy") return act({ t: "sell", from: sel.from, i: sel.i });
@@ -2554,7 +2606,8 @@
         const here = whereOf(el);
         // 🎒 a piece picked from the bag, then one of your units: on it goes
         if (sel && sel.from === "item") { if (here && (here.from === "board" || here.from === "bench")) { const it = (me().items || [])[sel.n]; if (act({ t: "equip", n: sel.n, from: here.from, i: here.i }) && W.ITEMS[it]) toast(`🎒 ${W.ITEMS[it].icon} ${W.ITEMS[it].name} on`); return; } if (here && here.from === "enemy") return toast("Put it on one of yours — on the bottom half or your bench"); sel = null; return render(); }
-        const spot = el.closest("#board [data-x], #bench [data-slot], #board [data-ex]");
+        if (el.closest("#bench [data-shift]") && !(sel && sel.from !== "enemy")) return toast(me().sh > 0 ? "🔮 Transmute: tap one of your units, then this tile (or drag it here) — it turns into a different one of the same cost. Once a round." : "🔮 Transmute's been used this round — it's back next round.");
+        const spot = el.closest("#board [data-x], #bench [data-slot], #bench [data-shift], #board [data-ex]");
         if (sel && here && here.from === sel.from && here.i === sel.i) { sel = null; return render(); } // (the one you'd picked: unpicked — yours or theirs)
         if (sel && sel.from !== "enemy" && spot) {
             if (here && here.from === "enemy") { sel = here; return render(); }

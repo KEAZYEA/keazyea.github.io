@@ -61,6 +61,11 @@
         .keep-name { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.02em; }
         .keep-sub { font-size: 0.8rem; color: #cfc6f5; margin-top: 2px; }
         .adv-note { margin: 0 0 12px; padding: 9px 12px; border-radius: 14px; border: 1px solid rgba(111, 227, 154, 0.4); background: rgba(111, 227, 154, 0.08); font-size: 0.84rem; line-height: 1.45; text-align: left; }
+        /* 🔴 things to claim inside: a red number at the card's corner, and what they are above its button */
+        .claim-n { position: absolute; top: 10px; right: 10px; z-index: 2; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 13px; background: #e53935; color: #fff; font-size: 0.86rem; font-weight: 900; line-height: 26px; text-align: center; box-shadow: 0 0 0 2px #1a1a2e, 0 2px 8px rgba(229, 57, 53, 0.6); }
+        .keep-card.has-claim .keep-new { right: 46px; }
+        .keep-card.has-claim .keep-top { padding-right: 46px; } /* (its words clear of the number) */
+        .claim-line { display: block; margin: 0 14px 8px; padding: 6px 10px; border-radius: 10px; background: rgba(229, 57, 53, 0.16); border: 1px solid rgba(255, 120, 110, 0.45); color: #ffd9d6; font-size: 0.8rem; font-weight: 800; line-height: 1.35; }
         .keep-new { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 900; color: #2a1200; background: linear-gradient(90deg, #ffe27a, #ff9f43); }
         .keep-stats { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
         .keep-stats span { padding: 4px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.76rem; font-weight: 800; white-space: nowrap; }
@@ -495,6 +500,18 @@
         .lb-how summary { cursor: pointer; font-weight: 700; color: #c8c8e0; }
         .lb-how ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.5; }
         .lb-chips span b { color: #ffd75e; }
+        /* 🏆 which game's board */
+        .rank-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 10px; }
+        .rank-pick button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 52px; padding: 6px 4px; border-radius: 12px; border: 1px solid #2f2f55; background: #20203a; color: #c8c8e0; font: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rank-pick button span { font-size: 1.2rem; line-height: 1.1; }
+        .rank-pick button.on { background: linear-gradient(180deg, #3a3a7a, #2a2a5a); border-color: #8b8bff; color: #fff; }
+        .lb-sub { display: block; font-size: 0.72rem; font-weight: 600; color: #9a9ab0; }
+        .lb-play { margin-top: 12px; }
+        /* 📱 phones: two by two, the icon beside the name (every name whole) */
+        @media (max-width: 480px) {
+            .rank-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .rank-pick button { flex-direction: row; justify-content: center; gap: 6px; min-height: 44px; font-size: 0.86rem; }
+        }
         @media (max-width: 380px) { .unitle-cell { font-size: 0.58rem; } .games-tabs .tab-btn { font-size: 0.78rem; letter-spacing: -0.01em; } }
         /* 📱 small phones: a run's bar on one line (score, best, tags), the leaderboard's title on one line */
         @media (max-width: 400px) {
@@ -509,7 +526,7 @@
     <h1>Games</h1>
     <div class="tabs games-tabs">
         <button class="tab-btn active" data-tab="today" onclick="switchTab('today')"><span class="tab-icon">🎲</span><span class="tab-label">Today's Puzzle</span><span class="tab-badge" id="todayBadge" style="display:none;">1</span></button>
-        <button class="tab-btn" data-tab="play" onclick="switchTab('play')"><span class="tab-icon">⚔️</span><span class="tab-label">Adventures</span></button>
+        <button class="tab-btn" data-tab="play" onclick="switchTab('play')"><span class="tab-icon">⚔️</span><span class="tab-label">Adventures</span><span class="tab-badge" id="advBadge" style="display:none;"></span></button>
         <button class="tab-btn" data-tab="ranks" onclick="switchTab('ranks')"><span class="tab-icon">🏆</span><span class="tab-label">Ranks</span></button>
     </div>
     <div class="games-wrap">
@@ -700,6 +717,7 @@
                 if (UNITS.length && valid && want !== tab) switchTab(want);
             } else if (e.data.kih === "keepClosed") {
                 if (tab === "play") renderPlay(); // your new stars
+                loadClaims(true); // (🔴 what's left to claim, after playing)
             }
         });
         function render() {
@@ -774,6 +792,7 @@
             prefetchGames();
             markKeepMaint();
             showGk();
+            paintClaims(); loadClaims();
         }
         // the big games' files, fetched while you look at the cards — so tapping one opens it sooner
         let prefetched = false;
@@ -832,8 +851,39 @@
             if (e.target.closest("#wbCard")) { openWarband(); return; }
             if (e.target.closest("#gkCard")) { openGatekeepers(); return; }
         });
+        /* 🔴 things waiting to be claimed (2026-12-30, the user: "for those things that have a daily thing to claim can u
+           add a sign 1,2 etc... to tell them that they have something to claim"): a red number on each game's card — its
+           🎁 gifts, quests, chests, rewards and achievements ready (AppState.gamesClaims) — and their sum on ⚔️ Adventures */
+        let claims = null;
+        const CLAIM_CARDS = { keepCard: "keep", wbCard: "wb", gkCard: "gk" };
+        const CLAIM_WORDS = {
+            wb: { road: "🛣️ Glory Road", quests: "📜 quests", gift: "🏪 free gift", ach: "🏅 achievements" },
+            gk: { gift: "🛒 free gift", missions: "📜 missions", chests: "🧰 chests", ach: "🏆 achievements" },
+            keep: { daily: "☀️ daily quests", week: "📅 weekly contract", codex: "🐾 codex", bonus: "🌟 big rewards", ach: "🏆 achievements" }
+        };
+        const claimText = (k, c) => Object.entries(CLAIM_WORDS[k]).filter(([w]) => c[w] > 0).map(([w, label]) => `${label} ${c[w]}`).join(" · ");
+        async function loadClaims(force) {
+            try { const A = await appStateReady(); if (typeof A.gamesClaims !== "function") return; claims = await A.gamesClaims(force); } catch (e) { return; }
+            paintClaims();
+        }
+        function paintClaims() {
+            const total = claims ? claims.total : 0, tb = $("advBadge");
+            if (tb) { tb.textContent = total > 9 ? "9+" : String(total); tb.style.display = total > 0 ? "block" : "none"; tb.title = total ? `${total} to claim in your games` : ""; }
+            Object.entries(CLAIM_CARDS).forEach(([id, k]) => {
+                const card = $(id); if (!card) return;
+                const c = claims && claims[k], n = c ? c.n : 0;
+                let b = card.querySelector(".claim-n");
+                if (!b) { b = document.createElement("span"); b.className = "claim-n"; card.appendChild(b); }
+                b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n);
+                card.classList.toggle("has-claim", n > 0);
+                let line = card.querySelector(".claim-line");
+                if (!line) { line = document.createElement("span"); line.className = "claim-line"; card.querySelector(".keep-go").before(line); }
+                line.hidden = !n; line.textContent = n ? `🎁 ${n} to claim — ${claimText(k, c)}` : "";
+                b.title = n ? `${n} to claim — ${claimText(k, c)}` : "";
+            });
+        }
         appStateReady().then(AS => {
-            const set = () => { const u = AS.getCurrentUser && AS.getCurrentUser(); keepUid = u ? u.uid : "guest"; if (tab === "play") renderPlay(); };
+            const set = () => { const u = AS.getCurrentUser && AS.getCurrentUser(); keepUid = u ? u.uid : "guest"; if (tab === "play") renderPlay(); loadClaims(true); };
             Promise.resolve(AS.waitForAuthReady && AS.waitForAuthReady()).then(set, set);
             if (AS.onAuthChange) AS.onAuthChange(set);
         }).catch(() => { });
@@ -2571,9 +2621,80 @@
             const m = Math.max(0, Math.floor(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
             return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
         }
+        /* 🏆 the other games' boards too (2026-12-30, the user: "can u add the leaderboards for the other games also? e.g.
+           gatekeepers"): 🎲 Weekly (the quick games, above) · ⚔️ Warband (this season's 🏆) · 🏯 Gatekeepers (★) ·
+           🏰 The Keep (hero level) — the same podium; the last one you looked at opens next time. */
+        const BOARDS = {
+            week: { icon: "🎲", name: "Weekly" },
+            wb: { icon: "⚔️", name: "Warband", title: "Warband", how: "This season · most 🏆 first", intro: "⚔️ Warband's best this season — by 🏆 trophies from trophy matches. A new season starts each month.",
+                score: (r) => `🏆 ${num(r.rp)}`, sub: (r) => `${num(r.played)} played`,
+                you: (d) => d.you && d.you.place ? `You're <b>#${d.you.place}</b> · 🏆 <b>${num(d.you.rank ? d.you.rank.rp : 0)}</b>` : "You're not on this season's board yet — play a 🏆 trophy match to get on it." },
+            gk: { icon: "🏯", name: "Gatekeepers", title: "Gatekeepers", how: "Most ★ first · then stages cleared", intro: "🏯 Gatekeepers' best — by ★ stars earned on its 60 stages, then stages cleared.",
+                score: (r) => `★ ${num(r.stars)}`, sub: (r) => `🗺️ ${num(r.cleared)} cleared`,
+                you: (d) => d.you && d.you.place ? `You're <b>#${d.you.place}</b> · ★ <b>${num(d.you.stars)}</b> · 🗺️ ${num(d.you.cleared)} cleared` : "You're not on the board yet — earn your first ★ to get on it." },
+            keep: { icon: "🏰", name: "The Keep", title: "The Keep", how: "Highest level first · then monsters beaten", intro: "🏰 The Keep's best heroes — by hero level, then monsters beaten.",
+                score: (r) => `⭐ Lv ${num(r.lv)}`, sub: (r) => `👹 ${num(r.kills)} beaten`,
+                you: (d) => d.you && d.you.place ? `You're <b>#${d.you.place}</b> · ⭐ Lv <b>${num(d.you.lv)}</b> · 👹 ${num(d.you.kills)} beaten` : "You're not on the board yet — level up or beat a monster in The Keep to get on it." }
+        };
+        const num = (n) => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString("en-US");
+        let rankBoard = (() => { try { const b = sessionStorage.getItem("kih_rank_board"); return BOARDS[b] ? b : "week"; } catch (e) { return "week"; } })();
+        const gbData = {}, gbAt = {}, gbErr = {};
+        let gbShowAll = false;
+        const rankPickHtml = () => `<div class="rank-pick" role="tablist" aria-label="Which game's board">${Object.entries(BOARDS).map(([k, B]) =>
+            `<button type="button" role="tab" class="${k === rankBoard ? "on" : ""}" aria-selected="${k === rankBoard}" data-board="${k}"><span>${B.icon}</span>${B.name}</button>`).join("")}</div>`;
+        function pickBoard(k) {
+            if (!BOARDS[k] || k === rankBoard) return;
+            rankBoard = k; gbShowAll = false;
+            try { sessionStorage.setItem("kih_rank_board", k); } catch (e) { }
+            renderRanks();
+        }
+        async function loadGameBoard(k, force) {
+            if (!force && gbData[k] && !gbData[k].signedOut && Date.now() - gbAt[k] < 30000) { renderGameBoard(); return; }
+            gbErr[k] = null;
+            let d = null;
+            try {
+                const AS = await appStateReady();
+                await AS.waitForAuthReady();
+                if (!AS.getCurrentUser()) d = { signedOut: true };
+                else d = k === "wb" ? await AS.warbandBoard("season") : await AS.gameBoard(k);
+                gbData[k] = d; gbAt[k] = Date.now();
+            } catch (e) { gbErr[k] = (e && e.message) || "try again in a bit."; }
+            if (rankBoard === k) renderGameBoard();
+        }
+        function renderGameBoard() {
+            const k = rankBoard, B = BOARDS[k], box = $("lbCard");
+            if (!box || k === "week") return;
+            const d = gbData[k];
+            const head = `<div class="lb-hero"><div class="lb-hero-title">${B.icon} ${B.title}</div><div class="lb-ends">${B.how}</div></div>`;
+            const play = `<button type="button" class="lb-more lb-play" data-open="${k}">${B.icon} Play ${B.title} ›</button>`;
+            if (!d) { box.innerHTML = head + `<div class="lb-empty">${gbErr[k] ? `Couldn't load the board — ${esc(gbErr[k])}` : "Loading the board…"}</div>`; return; }
+            if (d.signedOut) {
+                box.innerHTML = `${head}<div class="lb-signin"><p>Sign in to see who's on top in ${B.title}.</p><button class="btn-primary" onclick="signInForBoard(this)">Sign in</button></div>`;
+                return;
+            }
+            const top = Array.isArray(d.top) ? d.top : [], medals = ["🥇", "🥈", "🥉"];
+            const name = (r) => `<span class="${esc(r.nameFx || "")}">${esc(r.name || "Commander")}</span>${r.me ? " (you)" : ""}`;
+            const spot = (r, place) => r
+                ? `<div class="pod p${place} rk${Math.min(3, r.place)}${r.me ? " me" : ""}"><div class="pod-medal">${medals[Math.min(2, r.place - 1)]}</div><div class="pod-av">${lbAvatar(r)}</div><div class="pod-name"${whoAttrs(r)}>${name(r)}</div><div class="pod-score">${B.score(r)}</div>
+                    <div class="pod-block"><b>${r.place}</b><small>${B.sub(r)}</small></div></div>`
+                : `<div class="pod p${place} empty"><div class="pod-medal">${medals[place - 1]}</div><div class="pod-name">—</div><div class="pod-score">&nbsp;</div><div class="pod-block"><b>${place}</b></div></div>`;
+            const podium = `<div class="podium">${spot(top[1], 2)}${spot(top[0], 1)}${spot(top[2], 3)}</div>`;
+            const rest = top.slice(3), list = gbShowAll ? rest : rest.slice(0, 7);
+            const rows = list.map(r => `<div class="lb-row${r.me ? " me" : ""}"><span class="lb-rank">#${r.place}</span>${lbAvatar(r)}<span class="lb-name"${whoAttrs(r)}>${name(r)}<small class="lb-sub">${B.sub(r)}</small></span><span class="lb-total">${B.score(r)}</span></div>`).join("");
+            const more = rest.length > 7 ? `<button type="button" class="lb-more" data-more="1">${gbShowAll ? "Show fewer" : `Show all ${top.length}`}</button>` : "";
+            box.innerHTML = `${head}${top.length ? podium : `<div class="lb-empty">No one's on the board yet — be the first! 🚀</div>`}
+                <div class="lb-me">${B.you(d)}</div>${rows ? `<div class="lb-list">${rows}</div>` : ""}${more}${play}`;
+        }
         function renderRanks() {
+            if (rankBoard !== "week") {
+                setIntro(BOARDS[rankBoard].intro);
+                $("gameArea").innerHTML = `${rankPickHtml()}<div class="ranks" id="lbCard"></div>`;
+                renderGameBoard();
+                loadGameBoard(rankBoard);
+                return;
+            }
             setIntro(`This week's best players. 🎲 Today's Puzzle scores up to ${C.DAILY_LB_MAX} a day (your run ×2) — and your best run in each game counts on top, up to ${C.LB_CAP} points (${C.LB_GAME_MAX} on its double day).`);
-            $("gameArea").innerHTML = `<div class="ranks" id="lbCard"><div class="lb-empty">Loading the weekly leaderboard…</div></div>`;
+            $("gameArea").innerHTML = `${rankPickHtml()}<div class="ranks" id="lbCard"><div class="lb-empty">Loading the weekly leaderboard…</div></div>`;
             loadLeaderboard();
             renderLeaderboard();
         }
@@ -2617,9 +2738,19 @@
             }).join("");
             return `<div class="lb-section lb-records"><div class="lb-section-title">👑 All-time records</div>${rows}</div>`;
         }
+        // Their 🧍 character (or picture) in their border — on every board
+        const lbAvatar = (r) => {
+            // their 🧍 character, full body (the starter look until they dress up)
+            const img = window.CharacterCore
+                ? `<span class="lb-av lb-char">${CharacterCore.svg(r.outfit || CharacterCore.cleanOutfit({}, []), { size: 48 })}</span>`
+                : `<img class="lb-av" src="${esc(r.avatar || "images/KIH.jpg")}" alt="" loading="lazy" onerror="this.onerror=null; this.src='images/KIH.jpg'">`;
+            const pic = window.ProgressCore ? ProgressCore.withBorder(img, { border: r.border }) : img;
+            const who = whoAttrs(r);
+            return who ? `<span class="lb-who"${who}>${pic}</span>` : pic;
+        };
         function renderLeaderboard() {
             const box = $("lbCard");
-            if (!box) return;
+            if (!box || rankBoard !== "week") return; // (another board's showing)
             if (!lbData) {
                 box.innerHTML = lbError ? `<div class="lb-empty">The leaderboard isn't available right now — try again in a bit.</div>`
                     : `<div class="lb-empty">Loading the weekly leaderboard…</div>`;
@@ -2636,15 +2767,6 @@
             const medals = ["🥇", "🥈", "🥉"];
             // Their 🧍 character (head & shoulders) — or, without one, their picture — in
             // their border (so two players with the same name can be told apart).
-            const lbAvatar = (r) => {
-                // their 🧍 character, full body (the starter look until they dress up)
-                const img = window.CharacterCore
-                    ? `<span class="lb-av lb-char">${CharacterCore.svg(r.outfit || CharacterCore.cleanOutfit({}, []), { size: 48 })}</span>`
-                    : `<img class="lb-av" src="${esc(r.avatar || "images/KIH.jpg")}" alt="" loading="lazy" onerror="this.onerror=null; this.src='images/KIH.jpg'">`;
-                const pic = window.ProgressCore ? ProgressCore.withBorder(img, { border: r.border }) : img;
-                const who = whoAttrs(r);
-                return who ? `<span class="lb-who"${who}>${pic}</span>` : pic;
-            };
             // Ties share a place (r.rank): two on the same points are both 🥈, both get 2nd's prize.
             const spot = (r, place) => r
                 ? `<div class="pod p${place} rk${r.rank}${r.me ? " me" : ""}"><div class="pod-medal">${medals[Math.min(2, r.rank - 1)]}</div><div class="pod-av">${lbAvatar(r)}</div><div class="pod-name"${whoAttrs(r)}><span class="${esc(r.nameFx || "")}">${esc(r.name)}</span>${r.me ? " (you)" : ""}</div><div class="pod-score">${r.total}</div>
@@ -2686,9 +2808,19 @@
                 ${me}${rows ? `<div class="lb-list">${rows}</div>` : ""}${more}${last}${lbRecordsHtml(d, lbAvatar)}${lbRulesHtml(d.prizes, d.bonus)}`;
             box.onclick = (e) => { const el = e.target.closest("[data-uid]"); if (el) openPlayerProfile(el); };
         }
+        $("gameArea").addEventListener("click", (e) => {
+            if (tab !== "ranks") return;
+            const b = e.target.closest("[data-board]"); if (b) { pickBoard(b.dataset.board); return; }
+            if (rankBoard === "week") return;
+            const o = e.target.closest("[data-open]");
+            if (o) { if (o.dataset.open === "wb") openWarband(); else if (o.dataset.open === "gk") openGatekeepers(); else openKeep(); return; }
+            if (e.target.closest("[data-more]")) { gbShowAll = !gbShowAll; renderGameBoard(); return; }
+            const el = e.target.closest("[data-uid]"); if (el) openPlayerProfile(el);
+        });
         async function signInForBoard(btn) {
             try { btn.disabled = true; const AS = await appStateReady(); await AS.signIn(); } catch (e) { }
             if (btn) btn.disabled = false;
+            if (rankBoard !== "week") { delete gbData[rankBoard]; loadGameBoard(rankBoard, true); return; }
             loadLeaderboard(true);
         }
 

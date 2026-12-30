@@ -1256,6 +1256,24 @@ async function signOutUser() {
     const warbandAch = (id) => callGamesApi("wbAch", { id }); // 🏅 an achievement's next tier ("all": every one that's ready)
     // 🏆 the top 50 of 🏯 Gatekeepers ("gk": ★) or 🏰 The Keep ("keep": hero level), and your place
     const gameBoard = (game) => callGamesApi("gameBoard", { game });
+    /* 🔴 how many things wait to be claimed in ⚔️ Warband, 🏯 Gatekeepers and 🏰 The Keep ({ wb, gk, keep }: { n, … } or
+       null) — for the numbers on Games' cards and Home's 🎮 Games. Read at most once a minute (force: now, e.g. back
+       from a game); signed out: none. */
+    let claimsCache = null, claimsAt = 0, claimsUid = null, claimsLoading = null;
+    async function gamesClaims(force) {
+        await waitForAuthReady();
+        if (!currentUser) return { wb: null, gk: null, keep: null, total: 0 };
+        if (!force && claimsCache && claimsUid === currentUser.uid && Date.now() - claimsAt < 60000) return claimsCache;
+        if (claimsLoading) return claimsLoading;
+        const uid = currentUser.uid;
+        claimsLoading = callGamesApi("gamesClaims").then(r => {
+            const n = (x) => (x && Number.isFinite(x.n) ? Math.max(0, x.n) : 0);
+            claimsCache = { wb: r.wb || null, gk: r.gk || null, keep: r.keep || null, total: n(r.wb) + n(r.gk) + n(r.keep) };
+            claimsAt = Date.now(); claimsUid = uid;
+            return claimsCache;
+        }).finally(() => { claimsLoading = null; });
+        return claimsLoading;
+    }
     // 🎮 a player's ranks in the games (yours if no uid) — and for your own, The Keep's and Gatekeepers' achievements
     const getGamesProfile = (uid) => callGamesApi("gamesProfile", uid ? { uid } : {});
     // 🏯 Gatekeepers (your units and stars are kept on the server; a match is played again there from its moves)
@@ -3865,6 +3883,61 @@ async function getClanPostCooldownRemaining() {
     }
 
     // where: "worldChat" for a World Chat message (the admin's queue can delete it).
+    /* 🚩 Moderation (2026-12-30; api/chat.js → api/_moderation.js). A report goes through the server, counted once a
+       player against the thing's real writer; 3 different players' reports hide it — "🚩 Hidden after reports —
+       waiting for a check" — for everyone but its writer and the admin, till the admin deletes it (🗑️) or shows it
+       again. Pages ask what's hidden (modHidden) about once a minute while they're open, and whenever it's changed
+       here. path: worldChat/{id}, formationPosts/{id}, clanPosts/{uid}, tierLists/{id}, lorePosts/{id},
+       {formationPosts|tierLists|lorePosts}/{id}/comments/{id}, publicProfiles/{uid}. */
+    const MOD_REFRESH_MS = 60 * 1000;
+    let modHiddenMap = null, modHiddenAt = 0, modHiddenLoading = null, modTimer = null;
+    const modWatchers = new Set();
+    const sameModMap = (a, b) => !!a && !!b && a.size === b.size && [...a].every(([k, v]) => b.has(k) && b.get(k) === v);
+    function loadModHidden(force) {
+        if (!currentUser) return Promise.resolve(modHiddenMap || new Map());
+        if (!force && modHiddenMap && Date.now() - modHiddenAt < MOD_REFRESH_MS) return Promise.resolve(modHiddenMap);
+        if (modHiddenLoading) return modHiddenLoading;
+        modHiddenLoading = callChatApi("modHidden").then(r => {
+            const m = new Map(((r && r.items) || []).filter(x => x && typeof x.p === "string").map(x => [x.p, Number.isFinite(x.c) ? x.c : null]));
+            const changed = !sameModMap(m, modHiddenMap);
+            modHiddenMap = m; modHiddenAt = Date.now();
+            if (changed) modWatchers.forEach(fn => { try { fn(); } catch (e) { console.warn("moderation redraw:", e.message); } });
+            return m;
+        }).catch(e => { console.warn("Couldn't read what's hidden:", e.message); return modHiddenMap || new Map(); })
+            .finally(() => { modHiddenLoading = null; });
+        return modHiddenLoading;
+    }
+    // hidden now? (a clan post's document is reused for its writer's next post: hidden only while it's the same one)
+    function isModHidden(path, createdAt) {
+        const m = modHiddenMap; if (!m || !m.has(path)) return false;
+        const c = m.get(path);
+        return c == null || createdAt == null || Number(createdAt) === c;
+    }
+    // what this player sees: "fold" (the note in its place), "admin" (it, marked — with ↩️ / 🗑️), "mine" (theirs, marked), or null
+    function modView(path, authorUid, createdAt) {
+        if (!isModHidden(path, createdAt)) return null;
+        if (currentUser && currentUser.uid === ADMIN_UID) return "admin";
+        if (currentUser && authorUid && authorUid === currentUser.uid) return "mine";
+        return "fold";
+    }
+    // fn() whenever what's hidden changes (asked now, then about once a minute while the page is in view)
+    function onModHidden(fn) {
+        modWatchers.add(fn);
+        loadModHidden();
+        if (!modTimer && typeof setInterval === "function") modTimer = setInterval(() => { if (typeof document === "undefined" || document.visibilityState !== "hidden") loadModHidden(); }, MOD_REFRESH_MS);
+        return () => modWatchers.delete(fn);
+    }
+    // { path, text, evidenceUrls, evidencePaths } → { hidden, already }
+    async function reportContent(payload) {
+        const r = await callChatApi("modReport", payload);
+        if (r && r.hidden) await loadModHidden(true);
+        return r;
+    }
+    const adminOnly = () => { if (!currentUser || currentUser.uid !== ADMIN_UID) throw new Error("Not authorized."); };
+    async function adminModList() { await waitForAuthReady(); adminOnly(); return callChatApi("modList"); }
+    async function adminModDelete(path) { await waitForAuthReady(); adminOnly(); const r = await callChatApi("modDelete", { path }); await loadModHidden(true); return r; }
+    async function adminModUnhide(path) { await waitForAuthReady(); adminOnly(); const r = await callChatApi("modUnhide", { path }); await loadModHidden(true); return r; }
+
     async function submitReport(type, targetUid, targetName, contentId, contentText, evidenceUrls, evidencePaths, where) {
         await waitForAuthReady();
         if (!currentUser) throw new Error("You must sign in with Google first to report something.");
@@ -6290,7 +6363,7 @@ async function maybeRefreshAd(containerId) {
         uploadChatPhoto, copyChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, getGamesProfile, warbandCmd, warbandUpgrade, warbandRoad, getWeeklyTicketBreakdown, getMyGiveawayTickets, useGiveawayTickets, warbandQuest, warbandShop, warbandWear, warbandAch, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, gamesClaims, getGamesProfile, warbandCmd, warbandUpgrade, warbandRoad, getWeeklyTicketBreakdown, getMyGiveawayTickets, useGiveawayTickets, warbandQuest, warbandShop, warbandWear, warbandAch, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens, adminGames,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items
@@ -6339,6 +6412,8 @@ async function maybeRefreshAd(containerId) {
         postLore, updateLore, listenToLorePosts, deleteLore,
         addLoreComment, updateLoreComment, listenToLoreComments, deleteLoreComment,
         toggleLoreLike, hasLikedLore,
+        // 🚩 moderation
+        loadModHidden, isModHidden, modView, onModHidden, reportContent, adminModList, adminModDelete, adminModUnhide,
         // tier lists
         TIER_KEYS, postTierList, updateTierList, listenToTierLists, deleteTierList,
         voteOnTierList, getMyTierListVote,

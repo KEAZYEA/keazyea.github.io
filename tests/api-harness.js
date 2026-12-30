@@ -49,6 +49,8 @@ swapModule("firebase-admin/auth", {
         verifyIdToken: async (token) => {
             if (token === "player-token") return { uid: "player1" };
             if (token === "player2-token") return { uid: "player2" };
+            if (token === "player3-token") return { uid: "player3" }; // (🚩 3 players' reports)
+            if (token === "player4-token") return { uid: "player4" };
             if (token === "admin-token") return { uid: ADMIN_UID };
             const e = new Error("Decoding Firebase ID token failed."); e.code = "auth/argument-error"; throw e;
         },

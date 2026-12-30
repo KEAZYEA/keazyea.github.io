@@ -897,10 +897,14 @@
                 <hr style="border-color:#2a2a4a; margin:40px 0;">
 
                 <details class="admin-section">
-                <summary>🚩 Reports Queue</summary>
-                <p class="promo-sub">Reports from users about clan posts or DMs. Reviewing one shows the reported
+                <summary>🚩 Reports Queue <span class="promo-sub" id="modHiddenCount"></span></summary>
+                <p class="promo-sub">Reports from players about chat messages, posts, comments and profiles. Reviewing one shows the reported
                     content
-                    plus a shortcut to that account's name-change history before you act.</p>
+                    plus a shortcut to that account's name-change history before you act.
+                    3 different players' reports hide a thing for everyone else till you look — it's under 🚩 Hidden.</p>
+                <h3 style="text-align:left; margin:14px 0 6px;">🚩 Hidden after reports</h3>
+                <div id="modHiddenList" style="text-align:left;"></div>
+                <h3 style="text-align:left; margin:18px 0 6px;">📥 Open reports</h3>
                 <div id="reportsList" style="text-align:left;"></div>
 
                 </details>
@@ -2717,9 +2721,53 @@ window.handleEditNews = handleEditNews;
                 return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
             }
 
+            /* ---------------- 🚩 HIDDEN AFTER REPORTS (2026-12-30) ----------------
+               3 different players' reports hide a thing (api/_moderation.js) till the admin looks: ↩️ Show again (its
+               reports closed as kept) or 🗑️ Delete (with its comments and pictures; a profile: its bio cleared). */
+            const MOD_ICON = { chat: "🌍", formation: "⚔️", clan: "🛡️", tier: "📊", lore: "📜", comment: "💬", profile: "👤" };
+            async function refreshModHidden() {
+                const box = document.getElementById("modHiddenList"), count = document.getElementById("modHiddenCount");
+                if (!box || !AppState.adminModList) return;
+                let r;
+                try { r = await AppState.adminModList(); } catch (e) { box.innerHTML = `<p class="promo-sub">Couldn't load what's hidden — ${escapeHtml(e.message)}</p>`; return; }
+                const items = (r && r.items) || [];
+                if (count) count.textContent = items.length ? `· 🚩 ${items.length} hidden` : "";
+                if (!items.length) { box.innerHTML = '<p class="promo-sub">Nothing hidden. 🎉</p>'; return; }
+                box.innerHTML = items.map(i => `
+    <div class="mod-row" data-path="${escapeHtml(i.path)}" style="border:1px solid #5a2a2a; border-radius:10px; padding:12px 14px; margin-bottom:10px; background:rgba(255,90,90,0.05);">
+        <p style="margin:0 0 6px;"><strong>${MOD_ICON[i.kind] || "🚩"} ${escapeHtml(i.label || i.kind)}</strong> by
+            ${i.authorUid ? `<button class="uid-lookup-btn" data-uid="${escapeHtml(i.authorUid)}" data-label="${escapeHtml(i.authorName || "Unknown")}" style="background:none; border:none; color:#4169e1; text-decoration:underline; cursor:pointer; font-weight:700; padding:0; font-size:inherit;">${escapeHtml(i.authorName || "Unknown")}</button>` : escapeHtml(i.authorName || "Unknown")}
+            <span class="promo-sub">· 🚩 ${i.count} report${i.count === 1 ? "" : "s"}${i.hiddenAt ? ` · hidden ${new Date(i.hiddenAt).toLocaleString()}` : ""}</span></p>
+        <p class="promo-sub" style="white-space:pre-wrap; margin:0 0 8px; overflow-wrap:anywhere;">${escapeHtml(i.preview || "(no words)")}</p>
+        ${(i.media || []).length ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">${i.media.map(u => `<img src="${escapeHtml(u)}" class="evidence-img" data-url="${escapeHtml(u)}" style="width:72px; height:72px; object-fit:cover; border-radius:8px; cursor:pointer; border:1px solid #2a2a4a;">`).join("")}</div>` : ""}
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="mod-unhide-btn" data-path="${escapeHtml(i.path)}" style="background:#2e6b3a; color:white; border:none; border-radius:6px; padding:8px 12px; cursor:pointer;">↩️ Show again</button>
+            <button class="mod-del-btn" data-path="${escapeHtml(i.path)}" data-kind="${escapeHtml(i.kind)}" style="background:#aa3838; color:white; border:none; border-radius:6px; padding:8px 12px; cursor:pointer;">${i.kind === "profile" ? "🗑️ Clear bio" : "🗑️ Delete"}</button>
+        </div>
+    </div>`).join("");
+                box.querySelectorAll(".evidence-img").forEach(img => img.addEventListener("click", () => window.open(img.dataset.url, "_blank")));
+                box.querySelectorAll(".uid-lookup-btn").forEach(btn => btn.addEventListener("click", () => openUidLookup(btn.dataset.uid, btn.dataset.label)));
+            }
+            // ↩️ / 🗑️ — on a hidden one or a report (its reports close; both lists are read again)
+            async function modAct(btn) {
+                const path = btn.dataset.path, del = btn.classList.contains("mod-del-btn"), profile = /^publicProfiles\//.test(path);
+                if (del && !await showConfirmModal(profile ? "Clear bio" : "Delete it", profile ? "Clear this profile's bio for everyone? (The name stays.) Its reports are closed." : "Delete it for everyone — with its comments and pictures? Its reports are closed.")) return;
+                btn.disabled = true;
+                try {
+                    if (del) await AppState.adminModDelete(path); else await AppState.adminModUnhide(path);
+                    btn.textContent = del ? (profile ? "✓ Bio cleared" : "✓ Deleted") : "✓ Shown again"; // (then both lists are read again)
+                } catch (e) { btn.disabled = false; showInfoModal(del ? "Couldn't delete" : "Couldn't show it again", e.message); return; }
+                await refreshReports();
+            }
+            document.addEventListener("click", (e) => {
+                const b = e.target instanceof Element && e.target.closest(".mod-del-btn, .mod-unhide-btn");
+                if (b && !b.disabled) modAct(b);
+            });
+
             /* ---------------- REPORTS QUEUE ---------------- */
             async function refreshReports() {
                 if (!AppState.isAdmin()) return;
+                refreshModHidden();
                 let reports;
                 try {
                     reports = await AppState.getReports(50);
@@ -2759,8 +2807,9 @@ const targetBtn = r.targetUid
             <button class="view-history-btn" data-uid="${escapeHtml(r.targetUid || "")}" style="background:#4169e1; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">View Name History</button>
             <button class="timeout-report-btn" data-report-id="${escapeHtml(r.id)}" data-uid="${escapeHtml(r.targetUid || "")}" style="background:#aa7a1e; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">Timeout...</button>
             <button class="ban-report-btn" data-report-id="${escapeHtml(r.id)}" data-uid="${escapeHtml(r.targetUid || "")}" style="background:#aa3838; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">Ban Permanently</button>
-            ${r.where === "lore" && r.contentId ? `<button class="delete-lore-btn" data-post-id="${escapeHtml(r.contentId)}" style="background:#6c3fb5; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">🗑 Delete the 📜 story</button>` : ""}
-            ${r.where === "worldChat" && r.contentId ? `<button class="delete-chat-msg-btn" data-report-id="${escapeHtml(r.id)}" data-msg-id="${escapeHtml(r.contentId)}" style="background:#6c3fb5; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">🗑 Delete the 🌍 chat message</button>` : ""}
+            ${r.path ? `<button class="mod-del-btn" data-path="${escapeHtml(r.path)}" style="background:#6c3fb5; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">${/^publicProfiles\//.test(r.path) ? "🗑 Clear their bio" : "🗑 Delete it for everyone"}</button>` : ""}
+            ${!r.path && r.where === "lore" && r.contentId ? `<button class="delete-lore-btn" data-post-id="${escapeHtml(r.contentId)}" style="background:#6c3fb5; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">🗑 Delete the 📜 story</button>` : ""}
+            ${!r.path && r.where === "worldChat" && r.contentId ? `<button class="delete-chat-msg-btn" data-report-id="${escapeHtml(r.id)}" data-msg-id="${escapeHtml(r.contentId)}" style="background:#6c3fb5; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">🗑 Delete the 🌍 chat message</button>` : ""}
             <button class="dismiss-report-btn" data-report-id="${escapeHtml(r.id)}" style="background:#555; color:white; border:none; border-radius:6px; padding:6px 12px; cursor:pointer;">Dismiss</button>
         </div>
     </div>`;

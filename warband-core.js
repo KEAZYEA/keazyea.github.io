@@ -67,7 +67,7 @@
 
     /* ---------------- the rules' numbers ---------------- */
     // BUILD: which update of this file it is — warband.html checks it (an old copy kept by the browser → fresh ones)
-    const BUILD = 14; // (14: 💎 commander rarities and a chest every match, ⚜️ Crests, 🏪 the shop, 🎨 skins, 🏅 achievements; 13: 📅 a season's own rules — January 2027: 3 factions, 4 classes, 💰5 legends, its own Glory Road; 12: 🎯 one training dummy a match; 🏕️ rest stages only in the 🏕️ Rest Camps mode; 11: 🔄 the season's troops — the rest not in the game that month, and each big faction's 6th 🔒 only from 🎯 challenges; 2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds; 10: ⬆️ Level up (was ⬆️ XP) — straight to the next level, cheaper every round)
+    const BUILD = 15; // (15: 🎲 modes drawn at random for each 🏆 band every season (January 2027 on); 🕳️ Pits, 🌌 Portals, 🔮 Transmute; 14: 💎 commander rarities and a chest every match, ⚜️ Crests, 🏪 the shop, 🎨 skins, 🏅 achievements; 13: 📅 a season's own rules — January 2027: 3 factions, 4 classes, 💰5 legends, its own Glory Road; 12: 🎯 one training dummy a match; 🏕️ rest stages only in the 🏕️ Rest Camps mode; 11: 🔄 the season's troops — the rest not in the game that month, and each big faction's 6th 🔒 only from 🎯 challenges; 2: the classes; 3: 👑 commanders; 4: 4 players, ❤️ by commander, 🎲 modes; 5: 🎯 challenges; 6: 🎯 each commander its own; 7: 🎯 dummies with 2 bonuses; 8: no 🔄 refresh or 🔒 lock — buy and sell, nothing under 2 💰; 9: one 🎯 dummy on the board takes no spot, and the shop stays the same between rounds; 10: ⬆️ Level up (was ⬆️ XP) — straight to the next level, cheaper every round)
     const VERSION = 4; // a saved match from before this is ended, not carried on (3: 🏕️ rest stages, 🎒 items, ⏩ overtime; 4: 4 players, ❤️, modes)
     /* 2026-12-19: 4 players (you and 3 bots); ❤️ health set by your 👑 commander (START_HP without one); the shop and
        the bench grow with your level (shopSize / benchSize, up to SHOP and BENCH) */
@@ -103,14 +103,38 @@
         mist: { icon: "☠️", name: "Toxic Mist", desc: "after 15 seconds a fight's mist hurts every unit, more and more" },
         stand: { icon: "🔥", name: "Last Stand", desc: "the last unit standing on a side gets +60% attack, attacks faster and heals 30%" },
         blink: { icon: "🌀", name: "Blink", desc: "every 5 seconds a unit on each side teleports next to an enemy at the back" },
-        camps: { icon: "🏕️", name: "Rest Camps", desc: "round 3, then every 4th (7, 11…): no rival — everyone fights a bot camp, no ❤️ lost. Then 🎁 pick a reward: 🎒 equipment, a troop or hero, 👥 room for one more on the board, 💰 or ⬆️ XP" }
+        camps: { icon: "🏕️", name: "Rest Camps", desc: "round 3, then every 4th (7, 11…): no rival — everyone fights a bot camp, no ❤️ lost. Then 🎁 pick a reward: 🎒 equipment, a troop or hero, 👥 room for one more on the board, 💰 or ⬆️ XP" },
+        pit: { icon: "🕳️", name: "Pits", desc: "2 pits on each half of the board, the same for everyone all match: nobody can stand on one, and a unit that walks into a pit is out of that fight — back on your board next round" },
+        portal: { icon: "🌌", name: "Portals", desc: "2 portals on each half of the board, the same for everyone all match: a unit that steps on one comes out of the matching portal on the other half (if nobody's standing there). Nobody can stand on one to start" },
+        shift: { icon: "🔮", name: "Transmute", desc: "a 🔮 tile beside your bench: put a unit on it and it turns into a different troop or hero of the same cost, at random (its ★ and equipment kept) — once a round" }
     };
     const MODE_KEYS = Object.keys(MODES);
-    /* 🏆 trophy matches: 2 more modes every MODE_STEP trophies (your best this season) — 0–299: the first 2, 300–599: 4…
-       (2026-12-29, the user: "typically 2 modes every 300 trophies"); ⚔️ practice: any mode you pick, or 🎲 any at random */
-    const MODE_STEP = 300, MODE_ORDER = ["fair", "bounty", "armory", "dummies", "stand", "camps", "mist", "blink"];
-    const modesFor = (top) => MODE_ORDER.slice(0, Math.min(MODE_ORDER.length, 2 * (1 + Math.floor(Math.max(0, Number(top) || 0) / MODE_STEP))));
-    const modesNextAt = (top) => (modesFor(top).length >= MODE_ORDER.length ? null : (1 + Math.floor(Math.max(0, Number(top) || 0) / MODE_STEP)) * MODE_STEP);
+    /* 🏆 trophy matches: 2 more modes every MODE_STEP trophies (your best this season) — 0–299: its band's 2, 300–599: those
+       and the next band's 2… (2026-12-29, the user: "typically 2 modes every 300 trophies"); ⚔️ practice: any mode you pick, or 🎲 any.
+       🎲 From January 2027 (MODE_RANDOM_FROM) the bands are drawn at random every season — the same draw for everyone that
+       season (2026-12-30, the user: "each season the 0-300 trophies each tier will have 2 random modes so its not always the
+       same"; a band still plays the lower bands' too). Before it: MODE_ORDER as it stands. */
+    const MODE_STEP = 300, MODE_ORDER = ["fair", "bounty", "armory", "dummies", "stand", "camps", "mist", "blink", "pit", "portal", "shift"], MODE_RANDOM_FROM = "2027-01";
+    const modeBands = (season) => {
+        const keys = typeof season === "string" && /^\d{4}-\d{2}$/.test(season) && season >= MODE_RANDOM_FROM ? shuffle(rng("modes:" + season), MODE_ORDER) : MODE_ORDER.slice();
+        const out = [];
+        for (let i = 0; i < keys.length; i += 2) out.push(keys.slice(i, i + 2));
+        return out;
+    };
+    const bandOf = (top) => Math.floor(Math.max(0, Number(top) || 0) / MODE_STEP); // (0: 0–299, 1: 300–599…)
+    const modesFor = (top, season) => modeBands(season).slice(0, bandOf(top) + 1).flat();
+    const modesNextAt = (top, season) => (bandOf(top) + 1 >= modeBands(season).length ? null : (bandOf(top) + 1) * MODE_STEP);
+    /* 🕳️ 🌌 the match's tiles (made as it starts, kept all match): where on a half (x 0–6, y 0–3, your row 0 the front) —
+       the same on every half, so both sides of a fight have them (theirs mirrored, facing you). Nobody's placed on one. */
+    function makeTiles(r, mode) {
+        if (mode === "pit") { // (in the front two rows, in two columns apart from each other)
+            const cols = shuffle(r, [1, 2, 3, 4, 5]); const a = cols[0], b = cols.slice(1).find(c => Math.abs(c - a) > 1);
+            return { pit: [[a, Math.floor(r() * 2)], [b, Math.floor(r() * 2)]] };
+        }
+        if (mode === "portal") return { portal: [[Math.floor(r() * 3), 1 + Math.floor(r() * 2)], [4 + Math.floor(r() * 3), 1 + Math.floor(r() * 2)]] }; // (one each side, the middle rows)
+        return null;
+    }
+    const tileAt = (st, x, y) => { const T = st && st.tl; if (!T) return null; const at = (list) => (list || []).some(([a, b]) => a === x && b === y); return at(T.pit) ? "pit" : at(T.portal) ? "portal" : null; };
     const modeOf = (st) => (st && MODES[st.mode] ? st.mode : null);
     const MIST_AT = 150, STAND_ATK = 60, BLINK_EVERY = 50, ARMORY_BAG = 10, DUMMY_ROUNDS = [2]; // (🎯 one a match — BUILD 12; was rounds 2, 4, 6, 8 and 10)
     /* 🏕️ rest stages: round 3, then every 4th (7, 11, 15…) — only in 🏕️ Rest Camps (BUILD 12: st.rs). A match from before
@@ -1052,7 +1076,8 @@
         players.forEach(p => { p.hp = p.maxHp = hpOf(p.cmd, season); }); // ❤️ by commander
         const pool0 = Array.isArray(opts.modes) ? opts.modes.filter(k => MODES[k]) : [];
         const mode = opts.mode === "none" ? null : MODES[opts.mode] ? opts.mode : pick(r, pool0.length ? pool0 : MODE_KEYS); // ("none": the plain rules — for tests; opts.modes: 🏆 the ones your trophies have)
-        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: 1, rs: 1, ...(sp ? { season, open: sp.open.slice(), locked: { ...sp.locked } } : {}) }; // (ch: 🎯 challenges on — a match from before them has none)
+        const tl = makeTiles(rng("wbtiles:" + seed), mode); // 🕳️ 🌌 (its own: the rest of the match doesn't move)
+        const st = { v: VERSION, seed: String(seed), round: 0, rk: "", mode, ...(tl ? { tl } : {}), pool, players, pairs: [], rest: false, camp: null, over: false, log: [], ch: 1, rs: 1, ...(sp ? { season, open: sp.open.slice(), locked: { ...sp.locked } } : {}) }; // (ch: 🎯 challenges on — a match from before them has none)
         startRound(cat, st, opts.roundKey);
         return st;
     }
@@ -1107,6 +1132,7 @@
             const pay = st.round === 1 ? START_GOLD + cp("gold") + skinBuff(p.cmd, "gold") : ECON.base + ig + (cp("interest") ? 1 : 0) + streakGold(p.streak) + (p.streak >= 2 ? cp("spoils") : 0);
             p.gold += pay + (p.next || 0); p.next = 0; // (🎯 a challenge's "💰 next round")
             p.fp = st.mode === "fair" ? 1 : 0; // (🎁 Free Pick: your first buy this round is free)
+            p.sh = st.mode === "shift" ? 1 : 0; // (🔮 Transmute: once a round)
             if (st.mode === "armory" && st.round > 1 && gearCount(p) < Math.min(ARMORY_BAG, fieldMax(p))) (p.items = p.items || []).push(pick(rng(`armory:${st.rk}:${p.id}`), ITEM_KEYS)); // 🎒 (no more than you can field)
             if (st.mode === "dummies" && DUMMY_ROUNDS.includes(st.round)) giveDummy(cat, st, p); // 🎯
             if (st.round > 1) addXp(p, ECON.xpPerRound + (st.round % 3 === 0 ? cp("xp") : 0) + (cp("tutor") ? 2 : 0)); // (📚 Amsel: +2 every round)
@@ -1160,6 +1186,7 @@
         const keys = Object.values(cat).filter(c => !c.dummy && c.cost >= C.lo && c.cost <= C.hi && (!st.open || st.open.includes(c.key))).map(c => c.key).sort();
         const chosen = shuffle(r, keys).slice(0, C.n);
         const front = [3, 2, 4, 1, 5, 0, 6], used = new Set();
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (tileAt(st, x, y)) used.add(x + "," + y); // (🕳️ 🌌 not on a tile)
         const board = chosen.map((k, i) => {
             const s = i < C.three ? 3 : i < C.two ? 2 : 1;
             const rows = cat[k].attack === "Ranged" ? [3, 2, 1, 0] : [0, 1, 2, 3];
@@ -1357,7 +1384,8 @@
     const withIt = (u, it) => { if (it) u.it = it; return u; }; // (a unit moved keeps its 🎒 equipment)
     // one planning move; throws if it isn't allowed. a: { t: "buy", i } | { t: "sell", from, i } |
     // { t: "xp" } | { t: "move", from, i, to, x, y, slot } |
-    // { t: "pick", i } (🎁 a rest stage's reward) | { t: "equip", n, from, i } (🎒 the bag's n-th onto a unit) | { t: "unequip", from, i }
+    // { t: "pick", i } (🎁 a rest stage's reward) | { t: "equip", n, from, i } (🎒 the bag's n-th onto a unit) | { t: "unequip", from, i } |
+    // { t: "shift", from, i } (🔮 Transmute)
     function planAction(cat, st, pid, a) {
         if (st.over) throw new Error("The match is over.");
         const p = st.players[pid];
@@ -1424,6 +1452,20 @@
             u.it = it;
             return {};
         }
+        if (a.t === "shift") { // 🔮 Transmute: a different troop or hero of the same cost (from those left), its ★ and equipment kept — once a round
+            if (st.mode !== "shift") throw new Error("There's no 🔮 Transmute tile this match.");
+            if (!(p.sh > 0)) throw new Error("🔮 Transmute's been used this round — it's back next round.");
+            const list = a.from === "board" ? p.board : a.from === "bench" ? p.bench : null;
+            const u = list && Number.isInteger(a.i) ? list[a.i] : null;
+            if (!u) throw new Error("No unit there.");
+            if (cat[u.k].dummy) throw new Error("A training dummy can't be transmuted.");
+            const need = mergeNeed(p.cmd), n = copiesOf(u.s, need), was = u.k;
+            const keys = Object.values(cat).filter(c => !c.dummy && c.cost === cat[u.k].cost && c.key !== u.k && st.pool[c.key] >= n).map(c => c.key).sort();
+            if (!keys.length) throw new Error("No other unit of that cost is left to turn it into.");
+            const k = pick(rng(`shift:${st.rk}:${pid}`), keys); // (the round's: the page and the server get the same one)
+            toPool(cat, st, u, need); st.pool[k] -= n; u.k = k; p.sh = 0;
+            return { from: was, to: k, merged: mergeAll(p) };
+        }
         if (a.t === "reroll" || a.t === "lock") throw new Error("The shop changes with every buy now — buy and sell to see new units."); // (gone in BUILD 8)
         if (a.t === "xp") {
             if (p.level >= MAX_LEVEL) throw new Error("You're at the top level.");
@@ -1438,6 +1480,8 @@
             if (!u) throw new Error("Nothing there to move.");
             if (a.to === "board") {
                 if (!inHalf(a.x, a.y)) throw new Error("That's not your side of the board.");
+                const tk = tileAt(st, a.x, a.y);
+                if (tk) throw new Error(tk === "pit" ? "🕳️ That's a pit — nobody can stand on it." : "🌌 That's a portal — nobody can stand on it.");
                 const there = onBoard(p, a.x, a.y);
                 if (fromBench) {
                     if (there) { // swap (a 🎯 dummy's free spot can't be swapped for a unit when you're full)
@@ -1529,8 +1573,9 @@
     // [t, "miss", from, to] · [t, "die", id] · [t, "skill", id, kind, targetId] · [t, "heal", id, amount, hp] ·
     // [t, "shield", id, amount] · [t, "stun", id, untilTick] · [t, "fear", id, untilTick] · [t, "rally", id, untilTick] ·
     // [t, "summon", id, k, x, y, hp, side, fromId] · [t, "overtime"] · [t, "mist"] (☠️ it starts) · [t, "poison", id, dmg, hpLeft] ·
-    // [t, "stand", id] (🔥 the last of its side) · [t, "blink", id] (🌀 then a "move" with leap)
-    function fight(cat, boardA, boardB, seed, record, cmds, mode, season) { // (season: 📅 its team bonuses)
+    // [t, "stand", id] (🔥 the last of its side) · [t, "blink", id] (🌀 then a "move" with leap) ·
+    // [t, "fall", id] (🕳️ walked into a pit — then its "die") · [t, "portal", id] (🌌 stepped on one — then a "move" with leap to the other end)
+    function fight(cat, boardA, boardB, seed, record, cmds, mode, season, tiles) { // (season: 📅 its team bonuses; tiles: 🕳️ 🌌 the match's — st.tl)
         const ca = (cmds && cmds[0]) || null, cb = (cmds && cmds[1]) || null;
         const ta = traitsOf(boardA.map(u => cat[u.k]), cmdTrait(ca), season), tb = traitsOf(boardB.map(u => cat[u.k]), cmdTrait(cb), season);
         const all = [...fighters(cat, boardA, 0, ta, ca), ...fighters(cat, boardB, 1, tb, cb)];
@@ -1538,9 +1583,18 @@
         const start = record ? all.map(f => ({ id: f.id, k: f.k, s: f.s, side: f.side, x: f.x, y: f.y, hp: f.max, ab: f.ab, abName: f.abName, cdMax: f.cdMax, cdLeft: f.cdLeft, talent: f.talent, it: f.it })) : null;
         const r = rng("fight:" + seed);
         const ev = record ? [] : null, kills = [[], []];
-        const stats = [0, 1].map(() => ({ fire: 0, block: 0, heal: 0, raise: 0, wolfD: 0, storm: 0, frozeK: 0, pullK: 0, cryK: 0, eq: 0, mark: 0, mend: 0, stand: 0 })); // (🎯 what each side's commander and units did)
+        const stats = [0, 1].map(() => ({ fire: 0, block: 0, heal: 0, raise: 0, wolfD: 0, storm: 0, frozeK: 0, pullK: 0, cryK: 0, eq: 0, mark: 0, mend: 0, stand: 0, fell: 0, gate: 0 })); // (🎯 what each side's commander and units did)
         const alive = (side) => all.filter(f => f.hp > 0 && f.side === side);
-        const free = (x, y) => x >= 0 && x < COLS && y >= 0 && y < FIGHT_ROWS && !all.some(g => g.hp > 0 && g.x === x && g.y === y);
+        // 🕳️ 🌌 the match's tiles on both halves (a half's x, y → the fight's: yours as they are, theirs mirrored); a portal's other
+        // end: the same tile on the other half. Nothing's put on a tile (free) — but walking (open) can take a unit onto one
+        const onFight = (side, hx, hy) => (side === 0 ? [hx, 4 + hy] : [COLS - 1 - hx, 3 - hy]);
+        const pits = new Set(), gates = new Map(), T = tiles && (mode === "pit" || mode === "portal") ? tiles : null;
+        if (T) {
+            (T.pit || []).forEach(([hx, hy]) => [0, 1].forEach(s => pits.add(onFight(s, hx, hy).join(","))));
+            (T.portal || []).forEach(([hx, hy]) => { const a = onFight(0, hx, hy), b = onFight(1, hx, hy); gates.set(a.join(","), b); gates.set(b.join(","), a); });
+        }
+        const open = (x, y) => x >= 0 && x < COLS && y >= 0 && y < FIGHT_ROWS && !all.some(g => g.hp > 0 && g.x === x && g.y === y);
+        const free = (x, y) => open(x, y) && !pits.has(x + "," + y) && !gates.has(x + "," + y);
         const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]];
         let t = 0;
         if (ev) all.forEach(f => { if (f.shield > 0) ev.push([0, "shield", f.id, f.shield]); }); // 🧱🛡️ shielded from the start
@@ -1739,13 +1793,19 @@
                 // out of reach: a step towards it (to a free square that's closer)
                 if (f.moveT > 0) { f.moveT--; continue; }
                 let step = null, sd = best;
+                let onPit = false;
                 for (const [dx, dy] of DIRS) {
                     const nx = f.x + dx, ny = f.y + dy;
-                    if (!free(nx, ny)) continue;
-                    const d = Math.max(Math.abs(nx - target.x), Math.abs(ny - target.y));
-                    if (d < sd) { sd = d; step = [nx, ny]; }
+                    if (!open(nx, ny)) continue; // (🕳️ 🌌 a unit walks onto a tile like any other square —
+                    const d = Math.max(Math.abs(nx - target.x), Math.abs(ny - target.y)), pit = pits.has(nx + "," + ny);
+                    if (d < sd || (d === sd && step && onPit && !pit)) { sd = d; step = [nx, ny]; onPit = pit; } // — but round a 🕳️ pit when a step as good is there)
                 }
-                if (step) { f.x = step[0]; f.y = step[1]; f.moveT = MOVE_TICKS; if (ev) ev.push([t, "move", f.id, f.x, f.y]); }
+                if (step) {
+                    f.x = step[0]; f.y = step[1]; f.moveT = MOVE_TICKS; if (ev) ev.push([t, "move", f.id, f.x, f.y]);
+                    const here = f.x + "," + f.y, to = gates.get(here);
+                    if (pits.has(here)) { f.hp = 0; stats[f.side].fell++; if (ev) { ev.push([t, "fall", f.id]); ev.push([t, "die", f.id]); } } // 🕳️ out of this fight
+                    else if (to && open(to[0], to[1])) { f.x = to[0]; f.y = to[1]; stats[f.side].gate++; if (ev) { ev.push([t, "portal", f.id]); ev.push([t, "move", f.id, f.x, f.y, 1]); } } // 🌌
+                }
             }
         }
         const a = alive(0), b = alive(1);
@@ -1819,6 +1879,7 @@
         const field = [], rest = []; // (as many as it may field — 🎯 one dummy free)
         for (const u of pool) (boardUsed(cat, [...field, u]) <= fieldMax(p) ? field : rest).push(u);
         const used = new Set();
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (tileAt(st, x, y)) used.add(x + "," + y); // (🕳️ 🌌 not on a tile)
         const spot = (u, i) => {
             const c = cat[u.k];
             const rows = skill < 0.25 ? [Math.floor(r() * ROWS)] : c.attack === "Ranged" ? [3, 2, 1, 0] : [0, 1, 2, 3];
@@ -1852,7 +1913,7 @@
         live.forEach(p => { before[p.id] = p.hp; });
         // 🏕️ a rest stage: each against the camp — no ❤️ lost, no streak; then a reward to pick (next round)
         if (st.rest && st.camp) live.forEach(P => {
-            const seed = `${st.rk}:c${P.id}`, cmds = [P.cmd || null, null], res = fight(cat, P.board, st.camp.board, seed, false, cmds, st.mode, st.season);
+            const seed = `${st.rk}:c${P.id}`, cmds = [P.cmd || null, null], res = fight(cat, P.board, st.camp.board, seed, false, cmds, st.mode, st.season, st.tl);
             give(P, makeOffer(cat, st, P, res.winner === 0));
             tally(P.id, res, 0);
             results.push({ a: P.id, b: -1, camp: true, ghost: false, seed, winner: res.winner, dmg: [0, 0], boards: [P.board.map(u => ({ ...u })), st.camp.board.map(u => ({ ...u }))], cmds });
@@ -1860,7 +1921,7 @@
         pairs.forEach(([a, b, ghost], n) => {
             const A = st.players[a], B = st.players[b], Bb = fightBoard(st, b, ghost);
             const seed = `${st.rk}:f${n}`; // (from the round's key, never the match's seed: the page replays it)
-            const cmds = [A.cmd || null, B.cmd || null], res = fight(cat, A.board, Bb, seed, false, cmds, st.mode, st.season);
+            const cmds = [A.cmd || null, B.cmd || null], res = fight(cat, A.board, Bb, seed, false, cmds, st.mode, st.season, st.tl);
             const loseA = res.winner !== 0, loseB = res.winner !== 1 && !ghost;
             const dmgA = loseA ? lossFor(res.standing[1], A.cmd) : 0, dmgB = loseB ? lossFor(res.standing[0], B.cmd) : 0; // ❤️ 1 for each enemy still up
             A.hp -= dmgA; if (!ghost) B.hp -= dmgB;
@@ -1905,7 +1966,7 @@
     }
 
     return {
-        hashString, rng, fightBoard, QUESTS, QUEST_COUNT, QUEST_DAILY_FIRST, QUEST_DAILY, QUEST_WEEKLY, QUEST_PAY, QUEST_ALL, weekOf, questsFor, questsOf, bumpQuests, questCounts, claimQuest, questsReady, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, cmdHp, cmdGain, MODES, MODE_KEYS, modeOf, MODE_STEP, MODE_ORDER, modesFor, modesNextAt, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, gearCount, OWN_LEAN, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
+        hashString, rng, fightBoard, QUESTS, QUEST_COUNT, QUEST_DAILY_FIRST, QUEST_DAILY, QUEST_WEEKLY, QUEST_PAY, QUEST_ALL, weekOf, questsFor, questsOf, bumpQuests, questCounts, claimQuest, questsReady, BUILD, VERSION, PLAYERS, START_HP, shopSize, benchSize, hpOf, cmdHp, cmdGain, MODES, MODE_KEYS, modeOf, MODE_STEP, MODE_ORDER, MODE_RANDOM_FROM, modeBands, modesFor, modesNextAt, makeTiles, tileAt, MIST_AT, STAND_ATK, BLINK_EVERY, ARMORY_BAG, gearCount, OWN_LEAN, DUMMY_ROUNDS, DUMMY_F, DUMMY_C, MIN_PRICE, priceOf, paidFor, toPool, RANK_HARD, RANK_EVERY, RANK_STEP, START_LEVEL, START_GOLD, BENCH, SHOP, MAX_LEVEL, MAX_ROUNDS, COLS, ROWS, COST, POOL, ODDS, XP_TO_NEXT, ECON, STAR_MULT,
         REWARDS, FULL_PAY, PAY_STEP, PAY_FLOOR, TIER_PAY, payPct, tierPay, rewardFor, rewardText, RANK_POINTS, TIERS, tierOf, rpOf, seasonOf, rankPoints, rankFor, rankAfter, rankSkill, TRAITS,
         CMD_MAX, COMMANDERS, CMD_KEYS, CMD_TYPES, cmdType, perkOf, mergeNeed, xpCost, interestFor, BOT_POWERS, CMD_START, CMD_COST, CMD_DUPE, SHARD_CRESTS, CRESTS_MAX, cmdLevel, cmdOf, cmdPerk, cmdTrait, cmdText, lossFor, botCmdLevel,
         ROAD, ROAD_2027_01, ROAD_2027_02, ROAD_2027_03, ROAD_2027_04, ROADS, ROAD_CMDS, roadCmdFor, SEASON_TITLES, seasonName, SEASONS, CMD_OFF_HP, rulesOf, traitMap, traitOf, cmdOff, roadFor, CH_OFF, CHESTS, CHEST_LUCK, LUCK_ICON, chestLuck, MEDALS, CHESTS_A_DAY, medalsFor, chestFor, metaOf, roadOf, roadReady, newGot, grant, openChest, claimRoad, upgradeCmd, gotText, roadText, CLASS_HOW, CLASS_KEYS, classOf, ABILITIES, TALENTS, abilityKind, talentOf, traitsOf, catalog, sellValue, copiesOf, lossDamage, interest, streakGold, makePairs, opponentOf,

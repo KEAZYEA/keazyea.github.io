@@ -67,6 +67,8 @@
  *   gameBoard   { game }          -> 🏆 the top 50 of 🏯 Gatekeepers (game "gk": ★ earned, then stages cleared) or
  *                                    🏰 The Keep ("keep": hero level, then monsters beaten), and your place — equal
  *                                    scores share a place (gkPlayers.gkScore / keepSaves.keepScore, kept as they're saved)
+ *   gamesClaims {}                -> 🔴 how many things wait to be claimed in ⚔️ Warband, 🏯 Gatekeepers and 🏰 The Keep
+ *                                    ({ wb, gk, keep }: each { n, …what } or null — a game never opened)
  *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's; wbAch: their 🏅 Warband achievements): ⚔️ Warband's tier and RP this
  *                                    season, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — and, for your
  *                                    own, The Keep's and Gatekeepers' achievements as they stand (paid in the games)
@@ -130,6 +132,7 @@ const { gkAction, GK_ACTIONS } = require("./_gatekeepers");
 const { makeAdminGames, ADMIN_GAME_ACTIONS } = require("./_admin-games");
 const GK = require("../gatekeepers-core.js");
 const D = require("../dungeon-core.js");
+const KQ = require("../keep-quests.js");
 const P = require("../progress-core.js");
 const C = require("../character-core.js");
 const { loadUnits } = require("./_units");
@@ -686,7 +689,7 @@ function wbCleanActions(list) {
   if (list.length > WB_MAX_ACTIONS) throw new HttpError(400, "Too many moves in one round.");
   const int = (v) => (Number.isInteger(v) && v >= 0 && v < 100 ? v : undefined);
   return list.map(a => {
-    if (!a || typeof a !== "object" || !["buy", "sell", "reroll", "xp", "lock", "move", "pick", "equip", "unequip"].includes(a.t)) throw new HttpError(400, "Unknown move.");
+    if (!a || typeof a !== "object" || !["buy", "sell", "reroll", "xp", "lock", "move", "pick", "equip", "unequip", "shift"].includes(a.t)) throw new HttpError(400, "Unknown move.");
     const out = { t: a.t };
     if (a.i !== undefined) out.i = int(a.i);
     if (a.n !== undefined) out.n = int(a.n); // (🎒 which piece of equipment in your bag)
@@ -797,8 +800,8 @@ async function wbStart(db, uid, body, now) {
   // trophies (a practice match: as yours)
   const meta = r.meta, pick = typeof body.cmd === "string" && meta.cmds[body.cmd] ? body.cmd : meta.pick, cmd = W.myCmdFor(meta, pick); // (🎨 in the skin it wears)
   const runId = crypto.randomBytes(12).toString("hex");
-  // 🎲 the mode: 🏆 one of those your best this season has (2 more every W.MODE_STEP); ⚔️ practice: the one you picked (body.mode), or any
-  const modeOpts = ranked ? { modes: W.modesFor(Math.max(Number(r.rank.rp) || 0, Number(r.rank.top) || 0)) } : (typeof body.mode === "string" && W.MODES[body.mode] ? { mode: body.mode } : {});
+  // 🎲 the mode: 🏆 one of those your best this season has (2 more every W.MODE_STEP — 🎲 the season's own draw); ⚔️ practice: the one you picked (body.mode), or any
+  const modeOpts = ranked ? { modes: W.modesFor(Math.max(Number(r.rank.rp) || 0, Number(r.rank.top) || 0), W.seasonOf(dayKeyFor(now))) } : (typeof body.mode === "string" && W.MODES[body.mode] ? { mode: body.mode } : {});
   const st = W.newMatch(wbCatalog(), crypto.randomBytes(8).toString("hex"), { ...modeOpts, name, skill: ranked ? W.rankSkill(r.rank.rp) : WB_SKILL, roundKey: wbRoundKey(runId), season: W.seasonOf(dayKeyFor(now)), cmd, botLv: ranked ? W.botCmdLevel(r.rank.rp) : cmd.lv });
   const batch = db.batch();
   batch.set(db.collection("warbandRuns").doc(runId), { uid, state: JSON.stringify(st), round: st.round, over: false, ranked, createdAt: now, updatedAt: now });
@@ -1065,12 +1068,56 @@ async function gameBoard(db, uid, body) {
   const [snap, mine] = await Promise.all([db.collection(B.col).orderBy(B.field, "desc").limit(GAME_BOARD_SIZE).get(), db.collection(B.col).doc(uid).get()]);
   const rows = snap.docs.map(d => ({ uid: d.id, score: boardScore(d.data(), B), ...B.row(d.data()) })).filter(r => r.score > 0 && B.counts(r));
   rows.forEach((r, i) => { r.place = i && rows[i - 1].score === r.score ? rows[i - 1].place : i + 1; });
-  const names = await Promise.all(rows.map(r => playerName(db, r.uid)));
+  const [names, looks] = await Promise.all([Promise.all(rows.map(r => playerName(db, r.uid))), playerLooks(db, rows.map(r => r.uid), Date.now())]);
   const me = mine.exists ? mine.data() : null;
   return {
     ok: true, game: body.game,
-    top: rows.map((r, i) => { const o = { place: r.place, name: names[i], ...B.row(r) }; if (r.uid === uid) o.me = true; return o; }),
+    // (each one's look — character, border, name style — for Games' 🏆 Ranks; no uids)
+    top: rows.map((r, i) => { const L = looks[r.uid] || {}; const o = { place: r.place, name: names[i], ...B.row(r), nameFx: L.fx || "", avatar: L.avatar || "", border: L.border || null, outfit: L.outfit || null }; if (r.uid === uid) o.me = true; return o; }),
     you: me && B.counts(B.row(me)) ? { place: await boardPlace(db, B, me), ...B.row(me) } : null
+  };
+}
+/* 🔴 what's waiting to be claimed in the big games (2026-12-30, the user: "for those things that have a daily thing to
+   claim can u add a sign 1,2 etc... to tell them that they have something to claim") — counted from what each keeps on
+   your account, the way the game's own dots count it (nothing's written here):
+   ⚔️ Warband: 🛣️ Glory Road rewards reached, 📜 quests done (and the all-5 chests), 🏪 today's free gift, 🏅 achievements;
+   🏯 Gatekeepers: 📜 missions done (and the all-done chests), 🧰 chests, 🛒 today's free gift, 🏆 achievements;
+   🏰 The Keep: ☀️ daily quests done, 📅 the week's contract, 🐾 codex steps, 🌟 the big rewards, 🏆 achievement tiers.
+   A game you've never opened: null. */
+function wbClaims(d, now) {
+  const day = dayKeyFor(now), step = wbRankStep(d, now, null, []), q = W.questsOf(d.q, day);
+  const road = W.roadOf(step.meta, step.rank).filter(x => x.reached && !x.got).length, quests = W.questsReady(q);
+  const gift = W.shopGiftReady(step.meta, day) ? 1 : 0, ach = W.achReady(step.meta);
+  return { n: road + quests + gift + ach, road, quests, gift, ach };
+}
+function gkClaims(raw, now) {
+  const me = GK.view(GK.rollQuests(GK.cleanAccount(raw), now));
+  const missions = ["d", "w"].reduce((t, kind) => { const Q = me.q && me.q[kind]; if (!Q) return t; return t + GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0); }, 0);
+  const chests = (me.chests || []).length, gift = GK.giftReady(me, now) ? 1 : 0, ach = GK.achView(me).filter(a => a.ready).length;
+  return { n: missions + chests + gift + ach, missions, chests, gift, ach };
+}
+function keepClaims(save, claimed, paid, now) {
+  const Qs = KQ.clean(save.quests), day = KQ.bonusKey("day", now), S0 = Qs.daily && Qs.daily.day === day ? Qs.daily : { n: {}, paid: {} }, w = KQ.weekly(now);
+  const daily = KQ.dailies(day).filter(q => !S0.paid[q.id] && (S0.n[q.id] || 0) >= q.n).length;
+  const week = Qs.week && Qs.week.wk === w.wk && !Qs.week.paid && Qs.week.n >= w.c.n ? 1 : 0;
+  const kills = (Qs.codex && Qs.codex.kills) || {}, cpaid = (Qs.codex && Qs.codex.paid) || {};
+  const codex = Object.keys(kills).filter(k => KQ.codexKinds().includes(k)).reduce((n, k) => n + Math.max(0, KQ.codexTiers(kills[k] || 0) - (cpaid[k] || 0)), 0);
+  const bonus = ["day", "week"].filter(which => KQ.bonusReady(save, which, now) && paid[which] !== KQ.bonusKey(which, now)).length;
+  const prog = D.keepAchProgress(save), ach = D.KEEP_ACH.reduce((n, a) => n + Math.max(0, prog[a.id].tiers - D.keepAchClaimedOf(claimed, a)), 0);
+  return { n: daily + week + codex + bonus + ach, daily, week, codex, bonus, ach };
+}
+async function gamesClaims(db, uid, now) {
+  const [wb, gk, keep, keepAch, keepBonus] = await Promise.all(["warbandPlayers", "gkPlayers", "keepSaves", "keepAch", "keepBonus"].map(c => db.collection(c).doc(uid).get()));
+  const tryIt = (f) => { try { return f(); } catch (e) { console.warn("gamesClaims:", e.message); return null; } };
+  let gkRaw = null, save = null;
+  if (gk.exists) { try { gkRaw = JSON.parse(gk.data().data); } catch (e) { gkRaw = null; } }
+  if (keep.exists && typeof keep.data().json === "string") { try { save = JSON.parse(keep.data().json); } catch (e) { save = null; } }
+  const kb = keepBonus.exists ? keepBonus.data() : {};
+  return {
+    ok: true,
+    wb: wb.exists ? tryIt(() => wbClaims(wb.data(), now)) : null,
+    gk: gkRaw ? tryIt(() => gkClaims(gkRaw, now)) : null,
+    keep: save && typeof save === "object" && save.cls ? tryIt(() => keepClaims(save, (keepAch.exists && keepAch.data().claimed) || {}, { day: typeof kb.day === "string" ? kb.day : null, week: typeof kb.week === "string" ? kb.week : null }, now)) : null
   };
 }
 async function gamesProfile(db, uid, body, now) {
@@ -1154,6 +1201,7 @@ module.exports = async (req, res) => {
       case "wbAch": result = await wbAch(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "gameBoard": result = await gameBoard(db, await verifyCaller(admin, req, true, body), body); break;
       case "gamesProfile": result = await gamesProfile(db, await verifyCaller(admin, req, true, body), body, now); break;
+      case "gamesClaims": result = await gamesClaims(db, await verifyCaller(admin, req, true, body), now); break;
       default:
         if (ADMIN_GAME_ACTIONS.includes(body.action)) {
           const caller = await verifyCaller(admin, req, true, body);

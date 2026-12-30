@@ -374,6 +374,31 @@
             color: #ff8080;
         }
 
+        /* 🚩 moderation: hidden after reports (the note in its place), marked for its writer and the admin */
+        .mod-folded, .mod-fold {
+            color: #b9bdd6; font-size: 0.88rem; font-style: italic; text-align: center;
+            padding: 12px 14px; border: 1px dashed rgba(255, 128, 128, 0.45); border-radius: 12px;
+            background: rgba(255, 90, 90, 0.06); cursor: default;
+        }
+        .clan-post.mod-folded, .lore-card.mod-folded { display: block; min-height: 0; }
+        .formation-comment-item.mod-folded { display: block; padding: 8px 12px; margin: 6px 0; }
+        .wc-bubble.mod-fold { padding: 8px 12px; }
+        .mod-fold-box .mod-folded, .mod-fold-box.mod-folded { margin: 8px auto; max-width: 420px; }
+        .mod-mark {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px;
+            padding: 6px 10px; border-radius: 10px; background: rgba(255, 90, 90, 0.12);
+            border: 1px solid rgba(255, 128, 128, 0.4); color: #ffd0d0; font-size: 0.8rem; font-weight: 700; line-height: 1.3;
+        }
+        .mod-mark.mine { color: #ffe3b0; background: rgba(255, 170, 60, 0.12); border-color: rgba(255, 190, 90, 0.4); }
+        .mod-acts { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+        .mod-btn {
+            border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: #fff;
+            border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; min-height: 32px;
+        }
+        .mod-btn.del { background: #8a2b2b; border-color: #c25050; }
+        .mod-btn:disabled { opacity: 0.5; cursor: default; }
+        [data-mod-del].delete-post-link { margin-left: 10px; }
+
         .clan-empty {
             text-align: center;
             color: #9a9ab0;
@@ -4563,12 +4588,15 @@ window.removeClanIconPreview = function () {
             const myUid = AppState.getCurrentUser()?.uid;
             list.innerHTML = filtered.map(p => {
                 const isMine = p.uid === myUid;
+                const mpath = "clanPosts/" + p.id, mv = modView(mpath, p.uid, p.createdAt);
+                if (mv === "fold") return modFoldHtml("clan-post"); // 🚩
                 const footer = isMine
                     ? `<button class="edit-post-link" onclick="event.stopPropagation(); openEditClanModal('${p.id}')">✏️ Edit</button>
                        <button class="delete-post-link" onclick="event.stopPropagation(); deleteClanPostConfirm('${p.id}')">🗑️ Delete</button>`
-                    : `<button class="report-link" onclick="event.stopPropagation(); openReportModal('post', '${p.uid}', ${jsStr(p.name)}, '${p.id}', ${escapeHtml(JSON.stringify(p.description || ""))})">🚩 Report</button>`;
+                    : `<button class="report-link" onclick="event.stopPropagation(); openReportModal('post', '${p.uid}', ${jsStr(p.name)}, '${p.id}', ${escapeHtml(JSON.stringify(p.description || ""))}, 'clan', [], '${mpath}')">🚩 Report</button>${modDelBtn(mpath, p.uid)}`;
                 return `
                 <div class="clan-post${isMine ? " my-post" : ""}" data-uid="${p.uid}" data-name="${escapeHtml(p.name)}" data-id="${p.id}" onclick="openClanDetailModal('${p.id}')">
+                    ${modMarkHtml(mv, mpath)}
                     <div style="display:flex; align-items:center; gap:12px;">
                         <img class="clan-card-icon" src="${escapeHtml(p.iconUrl || 'images/KIH.jpg')}" onerror="this.src='images/KIH.jpg'">
                         <div style="flex:1; min-width:0;">
@@ -4603,6 +4631,7 @@ window.removeClanIconPreview = function () {
         window.openClanDetailModal = function (postId) {
             const p = allClanPosts.find(x => x.id === postId);
             if (!p) return;
+            if (modView("clanPosts/" + p.id, p.uid, p.createdAt) === "fold") { showToast(MOD_NOTE); return; } // 🚩
 
             document.getElementById("clanDetailIcon").src = p.iconUrl || "images/KIH.jpg";
             document.getElementById("clanDetailName").textContent = p.clanName || "Unnamed Clan";
@@ -4633,7 +4662,7 @@ window.removeClanIconPreview = function () {
                 reportBtn.textContent = "🚩 Report";
                 reportBtn.onclick = () => {
                     closeClanDetailModal();
-                    openReportModal("post", p.uid, p.name, p.id, p.description || "");
+                    openReportModal("post", p.uid, p.name, p.id, p.description || "", "clan", [], "clanPosts/" + p.id);
                 };
             }
 
@@ -5020,13 +5049,16 @@ window.removeClanIconPreview = function () {
             const myUid = AppState.getCurrentUser()?.uid;
             list.innerHTML = filtered.map(p => {
                 const isMine = p.uid === myUid;
+                const mpath = "formationPosts/" + p.id, mv = modView(mpath, p.uid, p.createdAt);
+                if (mv === "fold") return modFoldHtml("clan-post"); // 🚩
                 const awaitingFeedback = !(p.commentCount > 0);
                 const footer = isMine
                     ? `<button class="edit-post-link" onclick="event.stopPropagation(); openEditFormationModal('${p.id}')">✏️ Edit</button>
                        <button class="delete-post-link" onclick="event.stopPropagation(); deleteFormationPostConfirm('${p.id}')">🗑️ Delete</button>`
-                    : `<button class="report-link" onclick="event.stopPropagation(); openReportModal('post', '${p.uid}', ${jsStr(p.name)}, '${p.id}', ${escapeHtml(JSON.stringify(p.description || ""))})">🚩 Report</button>`;
+                    : `<button class="report-link" onclick="event.stopPropagation(); openReportModal('post', '${p.uid}', ${jsStr(p.name)}, '${p.id}', ${escapeHtml(JSON.stringify(p.description || ""))}, 'formation', [], '${mpath}')">🚩 Report</button>${modDelBtn(mpath, p.uid)}`;
                 return `
                 <div class="clan-post${isMine ? " my-post" : ""}" onclick="openFormationDetailModal('${p.id}')">
+                    ${modMarkHtml(mv, mpath)}
                     <div class="formation-card-images${(p.imageUrls || []).length === 1 ? " single" : ""}">
                         ${(p.imageUrls || []).map((u, idx) => `<img src="${escapeHtml(u)}" onerror="this.style.opacity='0.2'" onclick="event.stopPropagation(); openFormationDetailModal('${p.id}', ${idx})">`).join("")}
                     </div>
@@ -5088,7 +5120,7 @@ window.removeClanIconPreview = function () {
                 reportBtn.style.display = "inline-block";
                 reportBtn.onclick = () => {
                     closeFormationDetailModal();
-                    openReportModal("post", p.uid, p.name, p.id, p.description || "");
+                    openReportModal("post", p.uid, p.name, p.id, p.description || "", "formation", [], "formationPosts/" + p.id);
                 };
             }
         }
@@ -5096,6 +5128,7 @@ window.removeClanIconPreview = function () {
         window.openFormationDetailModal = function (postId, startIndex) {
             const p = allFormationPosts.find(x => x.id === postId);
             if (!p) return;
+            if (modView("formationPosts/" + p.id, p.uid, p.createdAt) === "fold") { showToast(MOD_NOTE); return; } // 🚩
             currentFormationDetailId = postId;
             AppState.reportQuestProgress("viewFormation", postId);
             renderFormationDetailStatic(p);
@@ -5460,19 +5493,22 @@ window.removeClanIconPreview = function () {
                 listId: "formationCommentsList", close: "closeFormationDetailModal", reply: "startReplyFormationComment",
                 edit: "startEditFormationComment", del: "deleteFormationCommentConfirm", viewImg: "openImageViewerForComment",
                 empty: "No comments yet — be the first to help!",
-                target: (id) => ({ kind: "formation", postId: currentFormationDetailId, commentId: id })
+                target: (id) => ({ kind: "formation", postId: currentFormationDetailId, commentId: id }),
+                path: (id) => `formationPosts/${currentFormationDetailId}/comments/${id}` // 🚩
             },
             tierList: {
                 listId: "tierListCommentsList", close: "closeTierListDetailModal", reply: "startReplyTierListComment",
                 edit: "startEditTierListComment", del: "deleteTierListCommentConfirm", viewImg: "openImageViewerForTierListComment",
                 empty: "No comments yet — be the first to give feedback!",
-                target: (id) => ({ kind: "tierList", tierListId: currentTierListDetailId, commentId: id })
+                target: (id) => ({ kind: "tierList", tierListId: currentTierListDetailId, commentId: id }),
+                path: (id) => `tierLists/${currentTierListDetailId}/comments/${id}`
             },
             lore: {
                 listId: "loreCommentsList", close: "closeLoreDetailModal", reply: "startReplyLoreComment",
                 edit: "startEditLoreComment", del: "deleteLoreCommentConfirm", viewImg: "openImageViewerForComment",
                 empty: "No comments yet — tell the writer what you think!",
-                target: (id) => ({ kind: "lore", postId: currentLoreDetailId, commentId: id })
+                target: (id) => ({ kind: "lore", postId: currentLoreDetailId, commentId: id }),
+                path: (id) => `lorePosts/${currentLoreDetailId}/comments/${id}`
             }
         };
         const commentState = { formation: { comments: [], byId: {} }, tierList: { comments: [], byId: {} }, lore: { comments: [], byId: {} } };
@@ -5633,11 +5669,14 @@ window.removeClanIconPreview = function () {
             const nameArg = jsStr(c.name);
             const parent = isReply && c.parentId !== rootId ? byId[c.parentId] : null;
             const at = parent ? `<span class="cmt-at">@${escapeHtml(parent.name)}</span> ` : "";
+            const mpath = cfg.path(c.id), mv = modView(mpath, c.uid, c.createdAt);
+            if (mv === "fold") return `<div class="formation-comment-item${isReply ? " reply" : ""} mod-folded" id="cmt_${kind}_${c.id}" role="note">${MOD_NOTE}</div>`; // 🚩
             return `
                 <div class="formation-comment-item${isReply ? " reply" : ""}" id="cmt_${kind}_${c.id}">
                     ${bordered(c.uid, `<img class="clan-post-avatar" src="${escapeHtml(avatarOf(c.uid, c.avatar))}" onerror="this.style.visibility='hidden'"
                         style="cursor:pointer;" onclick="${cfg.close}(); onPosterClick('${c.uid}', ${nameArg});">`)}
                     <div style="flex:1; min-width:0;">
+                        ${modMarkHtml(mv, mpath)}
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                             <span class="clan-post-name" style="cursor:pointer;" onclick="${cfg.close}(); onPosterClick('${c.uid}', ${nameArg});"><span class="${nameFx(c.uid)}">${escapeHtml(c.name)}</span></span>
                             <span class="clan-post-time" style="margin-left:0;">${timeAgo(c.createdAt)}</span>
@@ -5651,7 +5690,7 @@ window.removeClanIconPreview = function () {
                             ${c.uid === myUid
                                 ? `<button class="edit-post-link" onclick="${cfg.edit}('${c.id}')">✏️ Edit</button>
                                    <button class="delete-post-link" onclick="${cfg.del}('${c.id}')">🗑️ Delete</button>`
-                                : `<button class="report-link" onclick="openReportModal('post', '${c.uid}', ${nameArg}, '${c.id}', ${escapeHtml(JSON.stringify(c.text || ""))})">🚩 Report</button>`}
+                                : `<button class="report-link" onclick="openReportModal('comment', '${c.uid}', ${nameArg}, '${c.id}', ${escapeHtml(JSON.stringify(c.text || ""))}, 'comment', [], '${escapeHtml(mpath)}')">🚩 Report</button>${modDelBtn(mpath, c.uid)}`}
                         </div>
                     </div>
                 </div>`;
@@ -6496,12 +6535,15 @@ window.removeClanIconPreview = function () {
                 const isMine = t.uid === myUid;
                 const score = (t.upvotes || 0) - (t.downvotes || 0);
                 const nameArg = jsStr(t.name);
+                const mpath = "tierLists/" + t.id, mv = modView(mpath, t.uid, t.createdAt);
+                if (mv === "fold") return modFoldHtml("clan-post"); // 🚩
                 const footer = isMine
                     ? `<button class="edit-post-link" onclick="event.stopPropagation(); openEditTierListModal('${t.id}')">✏️ Edit</button>
                        <button class="delete-post-link" onclick="event.stopPropagation(); deleteTierListConfirm('${t.id}')">🗑️ Delete</button>`
-                    : `<button class="report-link" onclick="event.stopPropagation(); openReportModal('post', '${t.uid}', ${nameArg}, '${t.id}', ${escapeHtml(JSON.stringify(t.description || t.title || ""))})">🚩 Report</button>`;
+                    : `<button class="report-link" onclick="event.stopPropagation(); openReportModal('post', '${t.uid}', ${nameArg}, '${t.id}', ${escapeHtml(JSON.stringify(t.description || t.title || ""))}, 'tier', [], '${mpath}')">🚩 Report</button>${modDelBtn(mpath, t.uid)}`;
                 return `
                 <div class="clan-post${isMine ? " my-post" : ""}" onclick="openTierListDetailModal('${t.id}')">
+                    ${modMarkHtml(mv, mpath)}
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                         <span style="font-weight:800; font-size:1.1rem;">${escapeHtml(t.title || "Untitled")}</span>
                         <span class="clan-card-server-badge badge-both">${escapeHtml(tierListTypeLabel(t.unitType))}</span>
@@ -6580,7 +6622,7 @@ window.removeClanIconPreview = function () {
                 reportBtn.style.display = "inline-block";
                 reportBtn.onclick = () => {
                     closeTierListDetailModal();
-                    openReportModal("post", t.uid, t.name, t.id, t.description || t.title || "");
+                    openReportModal("post", t.uid, t.name, t.id, t.description || t.title || "", "tier", [], "tierLists/" + t.id);
                 };
             }
         }
@@ -6592,6 +6634,7 @@ window.removeClanIconPreview = function () {
 
         window.openTierListDetailModal = async function (tierListId) {
             const t = allTierListPosts.find(x => x.id === tierListId);
+            if (t && modView("tierLists/" + t.id, t.uid, t.createdAt) === "fold") { showToast(MOD_NOTE); return; } // 🚩
             if (!t) return;
             currentTierListDetailId = tierListId;
             AppState.reportQuestProgress("viewTierList", tierListId);
@@ -6982,6 +7025,15 @@ window.removeClanIconPreview = function () {
 
             // their bio and game stats, drawn as on their own Profile page (profile-card.js)
             document.getElementById("friendProfileBio").textContent = String(profile.bio || "").trim();
+            // 🚩 a profile hidden after reports: its name and bio aren't shown (the admin: marked, with ↩️ / 🗑️ clear bio)
+            const ppath = "publicProfiles/" + profile.uid, pmv = profile.uid ? modView(ppath, profile.uid, null) : null;
+            let modBox = document.getElementById("friendProfileMod");
+            if (!modBox) { modBox = document.createElement("div"); modBox.id = "friendProfileMod"; document.getElementById("friendProfileBio").after(modBox); }
+            if (pmv === "fold") {
+                document.getElementById("friendProfileName").textContent = "🚩 Hidden";
+                document.getElementById("friendProfileBio").textContent = "";
+                modBox.innerHTML = modFoldHtml("mod-fold-box");
+            } else modBox.innerHTML = modMarkHtml(pmv, ppath) + (pmv ? "" : modDelBtn(ppath, profile.uid, "🗑️ Clear bio (admin)"));
             document.getElementById("friendProfileFacts").innerHTML = ProfileCard.facts(profile);
             ProfileCard.fillRanks(document.getElementById("friendProfileRanks"), profile.uid); // 🎮 their ranks in the games
             const msgBtn = document.getElementById("friendProfileMessageBtn");
@@ -6991,12 +7043,12 @@ window.removeClanIconPreview = function () {
 
             msgBtn.style.display = isFriend ? "block" : "none";
             unfriendBtn.style.display = isFriend ? "block" : "none";
-            reportBtn.style.display = isFriend ? "block" : "none";
+            reportBtn.style.display = "block"; // (🚩 anyone's profile — a spammer's needn't be a friend)
             addBtn.style.display = isFriend ? "none" : "block";
+            reportBtn.onclick = () => { closeFriendProfileModal(); openReportModal("profile", profile.uid, profile.name, profile.uid, String(profile.bio || ""), "profile", [], "publicProfiles/" + profile.uid); };
 
             if (isFriend) {
                 msgBtn.onclick = () => { closeFriendProfileModal(); openDmWith(profile.uid, profile.name, profile.avatar); };
-                reportBtn.onclick = () => { closeFriendProfileModal(); openReportModal("profile", profile.uid, profile.name, profile.uid, ""); };
                 unfriendBtn.onclick = () => confirmUnfriend(profile.uid, profile.name);
             } else {
                 addBtn.onclick = () => { closeFriendProfileModal(); sendFriendReqTo(profile.uid, profile.name); };
@@ -7600,13 +7652,78 @@ window.removeClanIconPreview = function () {
             }
         };
 
+        /* ---------------- 🚩 MODERATION (2026-12-30) ----------------
+           The user: "allow the admin to delete messages it feels as spam, and if more than X number of people reported
+           that message, auto hide it till admin is back to see. this applies both to random spam formations etc..."
+           3 different players' reports hide a thing (api/_moderation.js): everyone else sees MOD_NOTE in its place; its
+           writer sees it marked; the admin sees it marked with ↩️ Show again / 🗑️ Delete, and a 🗑️ on everyone's. */
+        const MOD_NOTE = "🚩 Hidden after reports — waiting for a check";
+        const modView = (path, uid, createdAt) => (AppState.modView ? AppState.modView(path, uid, createdAt) : null);
+        const modAdmin = () => !!(AppState.isAdmin && AppState.isAdmin());
+        // in place of a hidden card / row (nothing of it shown — not even who wrote it)
+        const modFoldHtml = (cls) => `<div class="${cls} mod-folded" role="note">${MOD_NOTE}</div>`;
+        // over one that's hidden: the admin's ↩️ / 🗑️, or its writer's note
+        function modMarkHtml(view, path) {
+            if (view === "admin") return `<div class="mod-mark" onclick="event.stopPropagation()">🚩 Hidden for others after reports <span class="mod-acts"><button type="button" class="mod-btn" data-mod-unhide="${escapeHtml(path)}">↩️ Show again</button><button type="button" class="mod-btn del" data-mod-del="${escapeHtml(path)}">🗑️ Delete</button></span></div>`;
+            if (view === "mine") return `<div class="mod-mark mine">🚩 Hidden for others after reports — waiting for a check</div>`;
+            return "";
+        }
+        // the admin's 🗑️ on someone else's (theirs have their own 🗑️)
+        function modDelBtn(path, authorUid, label) {
+            if (!modAdmin() || (authorUid && authorUid === AppState.getCurrentUser()?.uid)) return "";
+            return `<button type="button" class="delete-post-link" data-mod-del="${escapeHtml(path)}" title="Delete it for everyone (admin)">${label || "🗑️ Delete (admin)"}</button>`;
+        }
+        const modDeleteWords = (path) => /^publicProfiles\//.test(path) ? "Clear their profile's bio for everyone? (Their name stays.) Its reports are closed."
+            : /\/comments\//.test(path) ? "Delete this comment for everyone? Its reports are closed."
+            : /^worldChat\//.test(path) ? "Delete this message for everyone? Its reports are closed."
+            : "Delete this post for everyone — with its comments and pictures? Its reports are closed.";
+        // everything that shows posts, comments or chat, drawn again (what's hidden changed)
+        function modRedraw() {
+            const tryIt = (f) => { try { f(); } catch (e) { console.warn("redraw:", e.message); } };
+            tryIt(() => applyClanFiltersAndRender());
+            tryIt(() => applyFormationFiltersAndRender());
+            tryIt(() => applyTierListFiltersAndRender());
+            tryIt(() => renderLore());
+            tryIt(() => renderWorldChat());
+            ["formation", "tierList", "lore"].forEach(k => tryIt(() => { if (commentState[k].comments.length) renderCommentList(k, commentState[k].comments); }));
+        }
+        // ↩️ / 🗑️ (captured first: they sit on cards that open when tapped)
+        document.addEventListener("click", async (e) => {
+            const b = e.target instanceof Element && e.target.closest("[data-mod-del], [data-mod-unhide]");
+            if (!b) return;
+            e.stopPropagation(); e.preventDefault();
+            if (b.disabled) return;
+            const del = !!b.dataset.modDel, path = del ? b.dataset.modDel : b.dataset.modUnhide;
+            if (del && !await showConfirmModal(/^publicProfiles\//.test(path) ? "Clear their bio?" : "Delete it for everyone?", modDeleteWords(path), /^publicProfiles\//.test(path) ? "Clear bio" : "Delete")) return;
+            b.disabled = true;
+            try {
+                if (del) {
+                    const r = await AppState.adminModDelete(path);
+                    if (r && r.files && r.files.length) console.info("🗑️ files removed:", r.files.length);
+                    const id = path.split("/")[1];
+                    if (/^formationPosts\/[^/]+$/.test(path) && currentFormationDetailId === id) closeFormationDetailModal();
+                    if (/^tierLists\/[^/]+$/.test(path) && currentTierListDetailId === id) closeTierListDetailModal();
+                    if (/^lorePosts\/[^/]+$/.test(path) && currentLoreDetailId === id) closeLoreDetailModal();
+                    if (/^worldChat\//.test(path)) worldOlder = worldOlder.filter(x => x.id !== id); // (the live ones go by themselves)
+                    if (/^publicProfiles\//.test(path)) { const bio = document.getElementById("friendProfileBio"); if (bio) bio.textContent = ""; }
+                    showToast(/^publicProfiles\//.test(path) ? "🗑️ Their bio's cleared." : "🗑️ Deleted for everyone.");
+                } else {
+                    await AppState.adminModUnhide(path);
+                    showToast("↩️ Shown again — its reports are closed.");
+                }
+                modRedraw();
+                if (/^publicProfiles\//.test(path)) { const box = document.getElementById("friendProfileMod"); if (box) box.innerHTML = ""; }
+            } catch (err) { b.disabled = false; showInfoModal(del ? "Couldn't delete" : "Couldn't show it again", err.message); }
+        }, true);
+
         /* ---------------- REPORT MODAL ---------------- */
 
         // where: "worldChat" for a World Chat message; photos: a chat photo's link, shown to the admin with the report
-        window.openReportModal = function (type, targetUid, targetName, contentId, contentText, where, photos) {
+        // path: the thing's own (worldChat/{id}, formationPosts/{id}, …/comments/{id}, publicProfiles/{uid}) — 🚩 counted on the server
+        window.openReportModal = function (type, targetUid, targetName, contentId, contentText, where, photos, path) {
             const user = AppState.getCurrentUser();
             if (!user) { showInfoModal("Sign in required", "Sign in with Google first to report something."); return; }
-            currentReportContext = { type, targetUid, targetName, contentId, contentText, where: where || "", photos: Array.isArray(photos) ? photos : [] };
+            currentReportContext = { type, targetUid, targetName, contentId, contentText, where: where || "", photos: Array.isArray(photos) ? photos : [], path: typeof path === "string" ? path : "" };
             document.getElementById("reportReasonInput").value = "";
             document.getElementById("reportEvidenceInput").value = "";
             reportEvidenceFiles = [];
@@ -7679,10 +7796,16 @@ window.removeClanIconPreview = function () {
                 }
                 submitBtn.textContent = "Submitting...";
                 const ctx = currentReportContext;
-                const fullText = `[Reason: ${reason}]\n\nOriginal content: ${ctx.contentText || ""}`;
-                await AppState.submitReport(ctx.type, ctx.targetUid, ctx.targetName, ctx.contentId, fullText, [...ctx.photos, ...evidenceUrls].slice(0, 5), evidencePaths, ctx.where);
-                closeReportModal();
-                showToast("Thanks — this has been reported.");
+                if (ctx.path && AppState.reportContent) { // 🚩 through the server: once a player; 3 players' hide it
+                    const r = await AppState.reportContent({ path: ctx.path, text: reason, evidenceUrls, evidencePaths });
+                    closeReportModal();
+                    showToast(r && r.already ? "You've reported this already — thanks." : "Thanks — this has been reported.");
+                } else {
+                    const fullText = `[Reason: ${reason}]\n\nOriginal content: ${ctx.contentText || ""}`;
+                    await AppState.submitReport(ctx.type, ctx.targetUid, ctx.targetName, ctx.contentId, fullText, [...ctx.photos, ...evidenceUrls].slice(0, 5), evidencePaths, ctx.where);
+                    closeReportModal();
+                    showToast("Thanks — this has been reported.");
+                }
             } catch (e) {
                 showInfoModal("Couldn't submit report", e.message);
             }
@@ -7945,12 +8068,15 @@ window.removeClanIconPreview = function () {
             if (list.innerHTML !== html) list.innerHTML = html;
         }
         function loreCardHtml(p, myUid) {
+            const mpath = "lorePosts/" + p.id, mv = modView(mpath, p.uid, p.createdAt);
+            if (mv === "fold") return modFoldHtml("lore-card"); // 🚩
             const c = loreCat(p.category);
             const excerpt = String(p.text || "").replace(/\s+/g, " ").slice(0, 220);
             const likes = Math.max(0, p.likeCount || 0), comments = Math.max(0, p.commentCount || 0);
             return `<div class="lore-card${p.uid === myUid ? " mine" : ""}" data-lore="${escapeHtml(p.id)}" role="button" tabindex="0">
                 ${p.coverUrl ? `<img class="lore-thumb" src="${escapeHtml(p.coverUrl)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
                 <div class="lore-card-main">
+                    ${modMarkHtml(mv, mpath)}
                     <div class="lore-card-top"><span class="lore-cat lore-cat-${escapeHtml(c.id)}">${c.icon} ${escapeHtml(c.label)}</span><span>${readMinutes(p.text)} min read</span></div>
                     <div class="lore-card-title">${escapeHtml(p.title || "Untitled")}</div>
                     <div class="lore-card-excerpt">${escapeHtml(excerpt)}</div>
@@ -8121,7 +8247,7 @@ window.removeClanIconPreview = function () {
             delBtn.onclick = () => deleteLoreConfirm(p.id);
             reportBtn.onclick = () => {
                 closeLoreDetailModal();
-                openReportModal("post", p.uid, p.name, p.id, `📜 ${p.title}\n\n${p.text || ""}`.slice(0, 1800), "lore", p.coverUrl ? [p.coverUrl] : []);
+                openReportModal("post", p.uid, p.name, p.id, `📜 ${p.title}\n\n${p.text || ""}`.slice(0, 1800), "lore", p.coverUrl ? [p.coverUrl] : [], "lorePosts/" + p.id);
             };
         }
         function updateLoreLikeUI(liked) {
@@ -8131,6 +8257,7 @@ window.removeClanIconPreview = function () {
         window.openLoreDetailModal = function (postId) {
             const p = loreById(postId);
             if (!p) return;
+            if (modView("lorePosts/" + p.id, p.uid, p.createdAt) === "fold") { showToast(MOD_NOTE); return; } // 🚩
             currentLoreDetailId = postId;
             renderLoreDetailStatic(p);
             loreEl("loreDetailScroll").scrollTop = 0;
@@ -8288,6 +8415,11 @@ window.removeClanIconPreview = function () {
             for (const m of list) {
                 const day = dmDayKey(m.createdAt);
                 if (day !== lastDay) { html += `<div class="dm-date-separator">${formatDmDateSeparator(m.createdAt)}</div>`; push("d:" + day); lastDay = day; prev = null; }
+                const mpath = "worldChat/" + m.id, mv = modView(mpath, m.uid, m.createdAt);
+                if (mv === "fold") { // 🚩 hidden after reports: just the note (no name, picture or words)
+                    html += `<div class="wc-msg mod-folded-msg" id="wcMsg_${escapeHtml(m.id)}" data-id="${escapeHtml(m.id)}"><div class="wc-av"></div><div class="wc-main"><div class="wc-bubble mod-fold" role="note">${MOD_NOTE}</div></div></div>`;
+                    push("w:" + m.id); prev = null; continue;
+                }
                 // the same person again within 5 minutes: no repeated name and picture
                 const cont = prev && prev.uid === m.uid && m.createdAt - prev.createdAt < 5 * 60000 && (prev.tag || "general") === (m.tag || "general") && !m.replyTo;
                 prev = m;
@@ -8307,6 +8439,7 @@ window.removeClanIconPreview = function () {
                     <div class="wc-av">${cont ? "" : `<span class="wc-av-tap" data-profile="1">${bordered(m.uid, worldAvatar(m))}</span>`}</div>
                     <div class="wc-main">
                         ${cont ? "" : `<div class="wc-meta"><span class="poster-name wc-name ${nameFx(m.uid)}" data-profile="1">${escapeHtml(m.name || "Commander")}</span><span class="wc-time">${formatDmTime(m.createdAt)}</span></div>`}
+                        ${modMarkHtml(mv, mpath)}
                         <div class="wc-bubble${bubbleFx ? " " + bubbleFx : ""}" title="${escapeHtml(formatFullTime(m.createdAt))}">${quote}${chatPhotoHtml(m.image, m.createdAt)}${chatVideoHtml(m.video, m.createdAt)}${m.text ? `<span class="dm-msg-text">${emojify(escapeHtml(m.text))}</span>` : ""}${trBlockHtml("world", m.id)}</div>
                         ${reactionsHtml("world", m)}
                         <div class="wc-actions">${actions}</div>
@@ -8451,7 +8584,7 @@ window.removeClanIconPreview = function () {
             } else if (kind === "report") {
                 openReportModal("message", m.uid, m.name || "Commander", m.id,
                     (m.text || "") + (m.image ? (m.text ? "\n" : "") + "📷 Photo: " + m.image.url : "") + (m.video ? (m.text ? "\n" : "") + "🎬 Video: " + m.video.url : ""),
-                    "worldChat", m.image ? [m.image.url] : m.video && m.video.posterUrl ? [m.video.posterUrl] : []);
+                    "worldChat", m.image ? [m.image.url] : m.video && m.video.posterUrl ? [m.video.posterUrl] : [], "worldChat/" + m.id);
             } else if (kind === "delete") {
                 const mine = m.uid === AppState.getCurrentUser()?.uid;
                 if (!await showConfirmModal("Delete message", mine ? "Delete your message for everyone?" : `Delete ${m.name}'s message for everyone?`, "Delete")) return;
@@ -9212,7 +9345,7 @@ window.removeClanIconPreview = function () {
 
         window.dmReportCurrentFriend = function () {
             document.getElementById("dmActionsMenu").classList.remove("open");
-            openReportModal("profile", currentDmOtherUid, currentDmOtherName, currentDmOtherUid, "");
+            openReportModal("profile", currentDmOtherUid, currentDmOtherName, currentDmOtherUid, "", "profile", [], "publicProfiles/" + currentDmOtherUid);
         };
         window.dmBlockCurrentFriend = async function () {
             document.getElementById("dmActionsMenu").classList.remove("open");
@@ -9924,7 +10057,9 @@ function dmPendingAction(kind, id) {
             lorePosts = null; loreFailed = false;
             unsubLore = typeof AppState.listenToLorePosts === "function"
                 ? AppState.listenToLorePosts(onLorePosts, LORE_PAGE, () => { loreFailed = true; renderLore(); }) : null;
+            if (AppState.onModHidden && AppState.getCurrentUser() && !modWatching) { modWatching = true; AppState.onModHidden(modRedraw); } // 🚩 what's hidden (now, then each minute)
         }
+        let modWatching = false;
         AppState.onAuthChange(async () => {
             await refreshComposeBox();
             startPostListeners();

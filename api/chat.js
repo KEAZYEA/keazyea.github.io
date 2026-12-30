@@ -39,6 +39,8 @@
  *                                     character cap (TRANSLATE_MONTHLY_CHARS, default 450,000 —
  *                                     Google's free 500,000 a month) so it can't run up a bill.
  *   adminStatus                    -> { translate: { month, chars, limit, configured } }
+ *   modReport / modHidden / modList / modDelete / modUnhide -> 🚩 reports, what's hidden after 3 players'
+ *                                     reports, the admin's 🗑️ and un-hide (api/_moderation.js)
  *
  * Data:
  *   worldChat/{msgId}    { uid, name, avatar, text, tag, createdAt, image: { url, path, w, h } | null,
@@ -57,6 +59,7 @@ const crypto = require("crypto");
 const { getFirebaseAdmin, isBannedNow } = require("./_lib");
 const { FieldValue } = require("firebase-admin/firestore");
 const { videoDurationSeconds } = require("./_media");
+const MOD = require("./_moderation"); // 🚩 reports, auto-hide, the admin's 🗑️ (2026-12-30)
 
 const ADMIN_UID = "Ts92RY0ipMYDRJa2s5toQfDYxtp1"; // same as tokens.js and appState.js
 const TAGS = ["general"]; // same as social.html WORLD_TAGS
@@ -429,6 +432,12 @@ module.exports = async (req, res) => {
       case "translate": result = await translate(db, uid, body, now); break;
       case "limits": result = await limits(admin, db, uid, now); break;
       case "adminStatus": assertAdmin(uid); result = await adminStatus(db, now); break;
+      // 🚩 moderation (api/_moderation.js): a report, what's hidden, and the admin's list / 🗑️ / un-hide
+      case "modReport": result = await MOD.modReport(db, uid, body, now); break;
+      case "modHidden": result = await MOD.modHidden(db, now); break;
+      case "modList": assertAdmin(uid); result = await MOD.modList(db); break;
+      case "modDelete": assertAdmin(uid); result = await MOD.modDelete(db, body, now); break;
+      case "modUnhide": assertAdmin(uid); result = await MOD.modUnhide(db, body, now); break;
       default: throw new HttpError(400, "Unknown action.");
     }
     res.status(200).json(result);

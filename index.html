@@ -1243,6 +1243,11 @@ body {
         #newsModalOverlay.mini-modal-overlay { align-items: flex-end; padding: 0; }
         /* a player's profile, opened from a poll answer, sits above the News sheet */
         #viewProfileModalOverlayHome.mini-modal-overlay { z-index: 110; }
+        .mod-note-home { margin: 8px auto; max-width: 420px; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(255, 128, 128, 0.45); background: rgba(255, 90, 90, 0.08); color: #ffd0d0; font-size: 0.86rem; font-weight: 700; text-align: center; }
+        .mod-note-home.admin { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; border-style: solid; }
+        .mod-note-home.admin span { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+        .mod-note-home button { border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: #fff; border-radius: 8px; padding: 6px 10px; font-weight: 700; cursor: pointer; min-height: 32px; }
+        .mod-note-home button[data-mod-home="del"] { background: #8a2b2b; border-color: #c25050; }
         @media (min-width: 640px) { #newsModalOverlay.mini-modal-overlay { align-items: center; padding: 16px; } }
         .mini-modal-box.news-sheet { max-width: 600px; width: 100%; height: min(88vh, 860px); display: flex; flex-direction: column; text-align: left; padding: 0; overflow: hidden; border-radius: 18px 18px 0 0; }
         @media (min-width: 640px) { .mini-modal-box.news-sheet { border-radius: 18px; } }
@@ -5821,6 +5826,7 @@ function getNewsTypeInfo(type) {
             document.getElementById("viewProfileNameHome").textContent = fallbackName || "Commander";
             document.getElementById("viewProfileAvatarHome").src = fallbackAvatar || "images/KIH.jpg";
             document.getElementById("viewProfileBioHome").textContent = "";
+            { const mb = document.getElementById("viewProfileModHome"); if (mb) mb.innerHTML = ""; } // (🚩 the last one's note)
             document.getElementById("viewProfileFactsHome").innerHTML = "";
             ProfileCard.fillRanks(document.getElementById("viewProfileRanksHome"), uid); // 🎮 their ranks in the games (none for no one)
             document.getElementById("viewProfileItemsHome").hidden = true;
@@ -5850,7 +5856,40 @@ function getNewsTypeInfo(type) {
             document.getElementById("viewProfileBioHome").textContent = String(profile.bio || "").trim();
             document.getElementById("viewProfileFactsHome").innerHTML = ProfileCard.facts(profile);
             profileActionsWho = { uid, name: profile.name || fallbackName || "Commander", avatar: profile.avatar || fallbackAvatar || "" };
+            paintProfileModHome(uid);
         };
+        /* 🚩 a profile hidden after 3 players' reports (api/_moderation.js, 2026-12-30): its name and bio aren't shown —
+           "🚩 Hidden after reports — waiting for a check"; the admin sees them, marked, with ↩️ Show again / 🗑️ Clear bio */
+        async function paintProfileModHome(uid) {
+            let box = document.getElementById("viewProfileModHome");
+            if (!box) { box = document.createElement("div"); box.id = "viewProfileModHome"; document.getElementById("viewProfileBioHome").after(box); }
+            box.innerHTML = "";
+            if (!uid || !AppState.modView) return;
+            try { await AppState.loadModHidden(); } catch (e) { return; }
+            if (profileActionsWho && profileActionsWho.uid !== uid) return; // (someone else's open now)
+            const path = "publicProfiles/" + uid, view = AppState.modView(path, uid, null);
+            if (view === "fold") {
+                document.getElementById("viewProfileNameHome").textContent = "🚩 Hidden";
+                document.getElementById("viewProfileBioHome").textContent = "";
+                box.innerHTML = `<div class="mod-note-home" role="note">🚩 Hidden after reports — waiting for a check</div>`;
+            } else if (view === "admin") {
+                box.innerHTML = `<div class="mod-note-home admin">🚩 Hidden for others after reports<span><button type="button" data-mod-home="unhide">↩️ Show again</button><button type="button" data-mod-home="del">🗑️ Clear bio</button></span></div>`;
+            } else if (view === "mine") {
+                box.innerHTML = `<div class="mod-note-home">🚩 Hidden for others after reports — waiting for a check</div>`;
+            }
+        }
+        document.addEventListener("click", async (e) => {
+            const b = e.target instanceof Element && e.target.closest("[data-mod-home]"), who = profileActionsWho;
+            if (!b || !who || b.disabled) return;
+            const del = b.dataset.modHome === "del", path = "publicProfiles/" + who.uid;
+            if (del && !(await KihDialog.confirm({ icon: "🗑️", title: "Clear their bio?", message: "Clear their profile's bio for everyone? (Their name stays.) Its reports are closed.", ok: "Clear bio", cancel: "Not now" }))) return;
+            b.disabled = true;
+            try {
+                if (del) { await AppState.adminModDelete(path); document.getElementById("viewProfileBioHome").textContent = ""; }
+                else await AppState.adminModUnhide(path);
+                paintProfileModHome(who.uid);
+            } catch (err) { b.disabled = false; KihDialog.alert({ icon: "⚠️", title: del ? "Couldn't clear it" : "Couldn't show it again", message: err.message }); }
+        });
         // 💬 Message (friends) · ➕ Add friend · ⏳ Request sent · ✅ Accept — under
         // whoever's profile you've opened (from a leaderboard, a poll, a request).
         let profileActionsWho = null, profileActionsToken = 0;
@@ -5924,6 +5963,7 @@ function getNewsTypeInfo(type) {
             if (fromBack !== true) leavePopupStep();
             const g = document.querySelector("#page-games iframe");
             try { if (g && g.contentWindow) g.contentWindow.postMessage({ kih: "keepClosed" }, window.location.origin); } catch (e) { }
+            if (window.refreshHomeClaims) window.refreshHomeClaims(true); // (🔴 what's left to claim, after playing)
         };
         window.addEventListener("message", (e) => {
             const box = document.getElementById("keepOverlay"), f = box.querySelector("iframe");
@@ -6779,6 +6819,23 @@ window.closeInboxItemModal = closeInboxItemModal;
                 <p class="quest-streak">${streak}</p>`;
         }
 
+        /* 🎮 the Games tile's number: 1 for 🎲 today's puzzle not played yet, plus everything waiting to be claimed in
+           ⚔️ Warband, 🏯 Gatekeepers and 🏰 The Keep (2026-12-30, the user: "for those things that have a daily thing to
+           claim can u add a sign 1,2 etc... to tell them that they have something to claim") — AppState.gamesClaims */
+        let homePuzzlePending = false, homeClaims = null;
+        function paintGamesBadgeHome() {
+            const b = document.getElementById("gamesBadgeHome"); if (!b) return;
+            const signedIn = !!AppState.getCurrentUser(), claimN = signedIn && homeClaims ? homeClaims.total : 0, n = (homePuzzlePending ? 1 : 0) + claimN;
+            b.textContent = n > 9 ? "9+" : String(n);
+            b.style.display = n > 0 ? "flex" : "none";
+            b.title = [homePuzzlePending ? "🎲 Today's puzzle is waiting" : "", claimN ? `🎁 ${claimN} to claim in your games` : ""].filter(Boolean).join(" · ");
+        }
+        async function refreshHomeClaims(force) {
+            if (!AppState.getCurrentUser() || typeof AppState.gamesClaims !== "function") { homeClaims = null; paintGamesBadgeHome(); return; }
+            try { homeClaims = await AppState.gamesClaims(force); } catch (e) { return; }
+            paintGamesBadgeHome();
+        }
+        window.refreshHomeClaims = refreshHomeClaims;
         function renderQuests() {
             const signedIn = !!AppState.getCurrentUser();
             document.getElementById("questsSignedOut").style.display = signedIn ? "none" : "block";
@@ -6799,9 +6856,9 @@ window.closeInboxItemModal = closeInboxItemModal;
             });
             // Today's Puzzle not played yet: a "1" on the home Games tile until
             // its token is collected (the claim shows up in questProgress).
-            const puzzlePending = signedIn && questProgressLoaded && !questProgress.dailyPuzzle;
-            const gamesBadge = document.getElementById("gamesBadgeHome");
-            if (gamesBadge) gamesBadge.style.display = puzzlePending ? "flex" : "none";
+            homePuzzlePending = signedIn && questProgressLoaded && !questProgress.dailyPuzzle;
+            paintGamesBadgeHome();
+            refreshHomeClaims(); // (🔴 at most once a minute)
 
             const list = document.getElementById("questList");
             if (!signedIn) { list.innerHTML = ""; return; }
@@ -7005,15 +7062,17 @@ window.closeInboxItemModal = closeInboxItemModal;
             }
             const sets = setsOnSale();
             if (!sets.length) return;
-            const o = progressStatus && progressStatus.outfit && progressStatus.outfit.base ? progressStatus.outfit : { base: CCa.DEFAULT_BASE, wear: CCa.DEFAULT_WEAR };
             const fmt = (n) => n.toLocaleString("en-US");
             const until = (d) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+            // each set, all of it, on the plain starter character — never on your own look, or a set would show the rest of what
+            // you wear (2026-12-30, the user: "my celestial set shows the santa set of what im wearing" — the Profile's and
+            // the Store's were drawn plain already; this popup still drew on you)
             const card = (set) => {
-                const wear = { ...(o.wear || {}) };
+                const wear = { ...CCa.DEFAULT_WEAR };
                 set.pieces.forEach(p => { const w = CCa.wearOf(p); if (w) wear[w.slot] = p; });
                 const own = ownsSet(set);
                 return `<div class="hso-card${set.until ? " seasonal" : ""}${own ? " own" : ""}" data-set="${set.id}">
-                    <span class="hso-fig">${CCa.svg({ base: o.base, wear }, { size: 110, animate: true })}</span>
+                    <span class="hso-fig">${CCa.svg({ base: { ...CCa.DEFAULT_BASE }, wear }, { size: 110, animate: true })}</span>
                     <div class="hso-info">
                         <span class="hset-tag">${set.until ? `🎄 Limited · until ${until(set.until)}` : "👘 Outfit Set"}</span>
                         <b>${set.icon} ${escapeHomeHtml(set.name)}</b>

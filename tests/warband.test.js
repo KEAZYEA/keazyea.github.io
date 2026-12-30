@@ -743,8 +743,8 @@ describe("🎯 challenges: each 👑 commander its own, 3 steps — every step, 
         assert.match(html, /#board \.u, #bench \.u \{ touch-action: none; \}/);
         assert.match(html, /\.cmd-model \.w3-canvas, \.cx-model \.w3-canvas \{ touch-action: pan-y; \}/);
         assert.match(html, /function playerSheet\(id\)[\s\S]*?cmdModelBox\(p\.cmd\.k, p\.cmd\.sk \|\| ""\)[\s\S]*?id="plCh"[\s\S]*?if \(K\) cmdModelStart\(p\.cmd\.k, false, p\.cmd\.sk \|\| ""\);/); // (🎨 in the skin it wears — theirs, never yours)
-        assert.match(html, /const BUILD = 14;/);
-        assert.equal(W.BUILD, 14); // (BUILD 14: 💎 rarities, a chest every match, ⚜️ Crests, 🏪 the shop, 🎨 skins, 🏅 achievements — 13: 📅 season rules)
+        assert.match(html, /const BUILD = 15;/);
+        assert.equal(W.BUILD, 15); // (BUILD 15: 🎲 modes drawn per season, 🕳️ 🌌 tiles, 🔮 Transmute — 14: 💎 rarities, a chest every match, ⚜️ Crests, 🏪 the shop, 🎨 skins, 🏅 achievements — 13: 📅 season rules)
         assert.ok(/⬆️ Level up/.test(html) && !/⬆️ XP<small>/.test(html), "⬆️ Level up (BUILD 10), not ⬆️ XP");
         assert.ok(!/data-do="reroll"|data-do="lock"|🔄 Refresh/.test(html), "no 🔄 Refresh or 🔒 lock button (BUILD 8)");
     });
@@ -1515,13 +1515,13 @@ describe("🎲 modes, 🛒 the shop and bench by level, 🎯 dummies", () => {
         const was = p.shop.slice(); p.gold = 50; W.planAction(cat, st, 0, { t: "buy", i: 1 });
         assert.notDeepEqual(p.shop, was); assert.deepEqual(p.shop, W.rollShop(cat, st, 0, p.rolls));
     });
-    test("🎲 every match has a mode, picked at random (the same seed, the same mode) — all eight come up; \"none\" is the plain rules", () => {
-        assert.deepEqual(W.MODE_KEYS, ["fair", "bounty", "armory", "dummies", "mist", "stand", "blink", "camps"]);
+    test("🎲 every match has a mode, picked at random (the same seed, the same mode) — all eleven come up; \"none\" is the plain rules", () => {
+        assert.deepEqual(W.MODE_KEYS, ["fair", "bounty", "armory", "dummies", "mist", "stand", "blink", "camps", "pit", "portal", "shift"]);
         W.MODE_KEYS.forEach(k => { const M = W.MODES[k]; assert.ok(M.icon && M.name && M.desc.length > 20, k); });
-        assert.equal(new Set(W.MODE_KEYS.map(k => W.MODES[k].icon)).size, 8, "each its own icon");
+        assert.equal(new Set(W.MODE_KEYS.map(k => W.MODES[k].icon)).size, 11, "each its own icon");
         const seen = new Set();
-        for (let i = 0; i < 80; i++) { const st = W.newMatch(cat, "md" + i); assert.ok(W.MODES[st.mode]); seen.add(st.mode); }
-        assert.equal(seen.size, 8);
+        for (let i = 0; i < 120; i++) { const st = W.newMatch(cat, "md" + i); assert.ok(W.MODES[st.mode]); seen.add(st.mode); }
+        assert.equal(seen.size, 11);
         assert.equal(W.newMatch(cat, "md3").mode, W.newMatch(cat, "md3").mode);
         assert.deepEqual([W.newMatch(cat, "x", { mode: "mist" }).mode, W.newMatch(cat, "x", { mode: "none" }).mode, W.newMatch(cat, "x", { mode: "junk" }).mode in W.MODES], ["mist", null, true]);
         assert.equal(W.forPlayer(W.newMatch(cat, "x", { mode: "blink" })).mode, "blink", "the page knows it");
@@ -1684,7 +1684,7 @@ describe("🎲 modes, 🛒 the shop and bench by level, 🎯 dummies", () => {
             const st = W.newMatch(cat, "all-" + mode, { mode, skill: 0.6 }), rk = st.rk;
             me(st).bot = { skill: 0.6, style: "Human" };
             let g = 0, checked = 0;
-            while (!st.over && g++ < 40) { W.botPlan(cat, st, 0); const r = W.endRound(cat, st); r.results.slice(0, 1).forEach(x => { const f = W.fight(cat, x.boards[0], x.boards[1], x.seed, false, x.cmds, st.mode); assert.equal(f.winner, x.winner, mode); checked++; }); }
+            while (!st.over && g++ < 40) { W.botPlan(cat, st, 0); const r = W.endRound(cat, st); r.results.slice(0, 1).forEach(x => { const f = W.fight(cat, x.boards[0], x.boards[1], x.seed, false, x.cmds, st.mode, st.season, st.tl); assert.equal(f.winner, x.winner, mode); checked++; }); }
             assert.ok(st.over && checked > 0 && rk, mode);
             assert.deepEqual(st.players.map(p => p.place).sort(), [1, 2, 3, 4], mode);
         });
@@ -2482,11 +2482,12 @@ describe("🛣️ February–April 2027's own Glory Roads, and January's (anothe
 });
 
 describe("🎲 modes by trophies (2 more every 300), ⚔️ practice picks one", () => {
-    test("modesFor: 2 at 0–299, 4 from 300, 6 from 600, all 8 from 900; when the next 2 come", () => {
+    test("modesFor (no season, or before January 2027: MODE_ORDER as it stands): 2 at 0–299, 4 from 300 … all 11 from 1,500; when the next 2 come", () => {
         assert.deepEqual(W.MODE_ORDER.slice().sort(), W.MODE_KEYS.slice().sort(), "every mode, once");
-        assert.deepEqual([0, 299, 300, 599, 600, 900, 5000, -5, "x"].map(t => W.modesFor(t).length), [2, 2, 4, 4, 6, 8, 8, 2, 2]);
+        assert.deepEqual([0, 299, 300, 599, 600, 900, 1200, 1500, 5000, -5, "x"].map(t => W.modesFor(t).length), [2, 2, 4, 4, 6, 8, 10, 11, 11, 2, 2]);
         assert.deepEqual(W.modesFor(0), ["fair", "bounty"]);
-        assert.deepEqual([0, 450, 899, 900].map(W.modesNextAt), [300, 600, 900, null]);
+        assert.deepEqual(W.modesFor(0, "2026-12"), ["fair", "bounty"], "December 2026: as it was");
+        assert.deepEqual([0, 450, 899, 900, 1499, 1500].map(t => W.modesNextAt(t)), [300, 600, 900, 1200, 1500, null]);
     });
     test("newMatch: opts.modes — only those; opts.mode — that one; neither — any", () => {
         const seen = new Set(), any = new Set();
@@ -2504,20 +2505,32 @@ describe("🎲 on the server: 🏆 a trophy match plays a mode your trophies hav
     const act = (body, token = "player-token") => call("games.js", { token, body });
     const season = () => W.seasonOf(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10));
     beforeEach(() => { db = memoryFirestore(); db._data.set("users/player1", { name: "Ezra" }); db._data.set("publicProfiles/player1", { name: "Ezra" }); state.db = db; });
-    test("🏆 at 0 trophies: 🎁 or ✨ only; at a best of 650: one of the first 6", async () => {
-        const seen = new Set();
+    test("🏆 at 0 trophies: this season's first band (its 2) only; at a best of 650: one of the first 3 bands (6)", async () => {
+        const seen = new Set(), first = W.modesFor(0, season());
+        assert.equal(first.length, 2);
         for (let i = 0; i < 10; i++) { const r = await act({ action: "wbStart", ranked: true, fresh: true }); assert.equal(r.status, 200, JSON.stringify(r.body)); seen.add(r.body.match.mode); }
-        assert.ok([...seen].every(m => ["fair", "bounty"].includes(m)), [...seen].join());
+        assert.ok([...seen].every(m => first.includes(m)), [...seen].join());
         db._data.set("warbandPlayers/player1", { ...(db._data.get("warbandPlayers/player1") || {}), active: null, rank: { season: season(), rp: 120, best: 2, top: 650, played: 30 } });
         const six = new Set();
         for (let i = 0; i < 14; i++) { const r = await act({ action: "wbStart", ranked: true, fresh: true }); six.add(r.body.match.mode); }
-        assert.ok([...six].every(m => W.modesFor(650).includes(m)), [...six].join());
-        assert.ok([...six].some(m => !["fair", "bounty"].includes(m)), "your best (650), not where you are (120): " + [...six]);
+        assert.ok([...six].every(m => W.modesFor(650, season()).includes(m)), [...six].join());
+        assert.ok([...six].some(m => !first.includes(m)), "your best (650), not where you are (120): " + [...six]);
+    });
+    test("🎲 January 2027: the first band is that season's own draw, not December's order", async () => {
+        const realNow = Date.now; Date.now = () => Date.UTC(2027, 0, 10, 4);
+        try {
+            const jan = W.modesFor(0, "2027-01"), dec = W.modesFor(0, "2026-12");
+            assert.notDeepEqual(jan.slice().sort(), dec.slice().sort(), "(the draw differs from fair + bounty)");
+            const seen = new Set();
+            for (let i = 0; i < 10; i++) { const r = await act({ action: "wbStart", ranked: true, fresh: true }); assert.equal(r.status, 200, JSON.stringify(r.body)); seen.add(r.body.match.mode); }
+            assert.ok([...seen].every(m => jan.includes(m)), "January's band: " + [...seen] + " of " + jan);
+        } finally { Date.now = realNow; }
     });
     test("⚔️ practice: the mode you pick (one that's real), any if not", async () => {
         const r = await act({ action: "wbStart", mode: "mist" }); assert.equal(r.body.match.mode, "mist");
         const b = await act({ action: "wbStart", fresh: true, mode: "nope" }); assert.ok(W.MODES[b.body.match.mode]);
-        const c = await act({ action: "wbStart", fresh: true, ranked: true, mode: "blink" }); assert.ok(["fair", "bounty"].includes(c.body.match.mode), "🏆 can't pick: " + c.body.match.mode);
+        const no = W.MODE_KEYS.find(k => !W.modesFor(0, season()).includes(k));
+        const c = await act({ action: "wbStart", fresh: true, ranked: true, mode: no }); assert.ok(W.modesFor(0, season()).includes(c.body.match.mode), "🏆 can't pick: " + c.body.match.mode);
     });
 });
 
@@ -2953,5 +2966,229 @@ describe("🏷️ season names, 🏅 the achievements count, and rewards scaled 
         assert.match(html, /index\.html\?dm=\$\{encodeURIComponent\(x\.uid\)\}/);
         assert.match(html, /if \(r\.match\) take\(r\); else takeRank\(r\);\s*mode = "start";/);
         assert.ok(!/Nobody's on the lbData/.test(html));
+    });
+});
+
+describe("🎲 BUILD 15 (2026-12-30): modes drawn for each 🏆 band every season · 🕳️ Pits · 🌌 Portals · 🔮 Transmute", () => {
+    // the user: "each season the 0-300 trophies each tier will have 2 random modes so its not always the same" — a band plays
+    // its own 2 and every lower band's; "if ur troop walk into a marked tile they disappear" (out for that fight only);
+    // "entering a tile allows them to teleport"; "a tile on your bench that transforms it into a different troop of the same cost"
+    test("🎲 a season's draw: every mode once, in bands of 2 (the last 1); the same each time it's asked, another next season; December 2026 as it was", () => {
+        assert.equal(W.MODE_RANDOM_FROM, "2027-01");
+        assert.deepEqual(W.modeBands("2026-12"), [["fair", "bounty"], ["armory", "dummies"], ["stand", "camps"], ["mist", "blink"], ["pit", "portal"], ["shift"]]);
+        const seasons = ["2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2028-01"], draws = seasons.map(s => W.modeBands(s));
+        draws.forEach((b, i) => {
+            assert.deepEqual(b.map(x => x.length), [2, 2, 2, 2, 2, 1], seasons[i]);
+            assert.deepEqual(b.flat().slice().sort(), W.MODE_ORDER.slice().sort(), seasons[i] + ": every mode once");
+            assert.deepEqual(W.modeBands(seasons[i]), b, seasons[i] + ": the same draw for everyone");
+        });
+        assert.ok(new Set(draws.map(b => b[0].slice().sort().join())).size >= 4, "the first band isn't the same every season: " + draws.map(b => b[0].join("+")).join(" | "));
+        assert.notDeepEqual(draws[0], draws[1]);
+        assert.deepEqual(W.modeBands("junk"), W.modeBands(null), "no real season: the order as it stands");
+    });
+    test("🎲 a band plays its own 2 and every lower band's; when the next 2 come — this season's", () => {
+        const s = "2027-01", b = W.modeBands(s);
+        assert.deepEqual(W.modesFor(0, s), b[0]);
+        assert.deepEqual(W.modesFor(299, s), b[0]);
+        assert.deepEqual(W.modesFor(300, s), [...b[0], ...b[1]]);
+        assert.deepEqual(W.modesFor(1499, s), b.slice(0, 5).flat());
+        assert.deepEqual(W.modesFor(1500, s).slice().sort(), W.MODE_ORDER.slice().sort());
+        assert.deepEqual([0, 300, 1200, 1500, 9000].map(t => W.modesNextAt(t, s)), [300, 600, 1500, null, null]);
+        const seen = new Set(); for (let i = 0; i < 40; i++) seen.add(W.newMatch(cat, "sd" + i, { modes: W.modesFor(0, s), season: s }).mode);
+        assert.deepEqual([...seen].sort(), b[0].slice().sort(), "a 🏆 match at 0: its band's 2 only");
+    });
+    test("🕳️ 🌌 the tiles: made as the match starts and kept all match — pits in the front two rows, two columns apart; portals one each side, the middle rows; none in the other modes", () => {
+        for (let i = 0; i < 60; i++) {
+            const st = W.newMatch(cat, "tp" + i, { mode: "pit" }), P = st.tl.pit;
+            assert.equal(P.length, 2); P.forEach(([x, y]) => assert.ok(x >= 1 && x <= 5 && (y === 0 || y === 1), JSON.stringify(P)));
+            assert.ok(Math.abs(P[0][0] - P[1][0]) > 1, "apart: " + JSON.stringify(P));
+            const q = W.newMatch(cat, "tq" + i, { mode: "portal" }).tl.portal;
+            assert.equal(q.length, 2); assert.ok(q[0][0] <= 2 && q[1][0] >= 4 && q.every(([, y]) => y === 1 || y === 2), JSON.stringify(q));
+        }
+        assert.deepEqual(W.newMatch(cat, "tp1", { mode: "pit" }).tl, W.newMatch(cat, "tp1", { mode: "pit" }).tl, "the same seed, the same tiles");
+        ["fair", "mist", "shift", "none"].forEach(m => assert.equal(W.newMatch(cat, "tn", { mode: m }).tl, undefined, m));
+        const st = W.newMatch(cat, "tp2", { mode: "pit" }), before = JSON.stringify(st.tl);
+        assert.deepEqual(W.forPlayer(st).tl, st.tl, "the page gets them");
+        st.players.forEach(p => { p.bot = p.bot || { skill: 0.6, style: "Human" }; });
+        for (let g = 0; g < 5 && !st.over; g++) { st.players.forEach(p => { if (p.alive) W.botPlan(cat, st, p.id); }); W.endRound(cat, st); }
+        assert.equal(JSON.stringify(st.tl), before, "kept all match");
+        const [x, y] = st.tl.pit[0];
+        assert.equal(W.tileAt(st, x, y), "pit"); assert.equal(W.tileAt(st, 0, 3), null); assert.equal(W.tileAt({}, x, y), null);
+    });
+    test("🕳️ 🌌 nobody's put on a tile: your moves (it says why), the bots, a 🏕️ camp", () => {
+        ["pit", "portal"].forEach(mode => {
+            const st = W.newMatch(cat, "tl-" + mode, { mode }), p = me(st), [x, y] = st.tl[mode][0];
+            W.planAction(cat, st, 0, { t: "buy", i: 0 });
+            assert.throws(() => W.planAction(cat, st, 0, { t: "move", from: "bench", i: 0, to: "board", x, y }), mode === "pit" ? /🕳️ That's a pit — nobody can stand on it\./ : /🌌 That's a portal — nobody can stand on it\./);
+            const free = [[0, 3], [6, 3], [3, 3]].find(([a, b]) => !W.tileAt(st, a, b));
+            W.planAction(cat, st, 0, { t: "move", from: "bench", i: 0, to: "board", x: free[0], y: free[1] });
+            assert.throws(() => W.planAction(cat, st, 0, { t: "move", from: "board", i: 0, to: "board", x, y }), /nobody can stand on it/, "nor moved there from the board");
+            assert.equal(p.board.length, 1);
+        });
+        for (let i = 0; i < 12; i++) ["pit", "portal"].forEach(mode => {
+            const st = W.newMatch(cat, "tb" + i + mode, { mode, skill: 0.9 });
+            st.players[0].bot = { skill: i % 2 ? 0.1 : 0.9, style: "Undead" };
+            for (let g = 0; g < 8 && !st.over; g++) {
+                st.players.forEach(p => { if (p.alive) W.botPlan(cat, st, p.id); });
+                st.players.forEach(p => p.board.forEach(u => assert.equal(W.tileAt(st, u.x, u.y), null, `${mode} round ${st.round}: a bot on a tile`)));
+                W.endRound(cat, st);
+            }
+            const camp = W.makeCamp ? W.makeCamp(cat, st) : null;
+            if (camp) camp.board.forEach(u => assert.equal(W.tileAt(st, u.x, u.y), null, "a camp on a tile"));
+        });
+    });
+    // fights in every match of a mode, recorded: what the tiles did
+    function tileFights(mode, n) {
+        const out = [];
+        for (let i = 0; i < n; i++) {
+            const st = W.newMatch(cat, `tf-${mode}-${i}`, { mode, skill: 0.6 });
+            st.players[0].bot = { skill: 0.6, style: "Human" };
+            for (let g = 0; g < 5 && !st.over; g++) {
+                st.players.forEach(p => { if (p.alive) W.botPlan(cat, st, p.id); });
+                (st.pairs || []).forEach(([a, b, gh], k) => {
+                    const A = st.players[a].board, B = W.fightBoard(st, b, gh), cmds = [st.players[a].cmd, st.players[b].cmd], seed = st.rk + ":f" + k;
+                    const was = JSON.stringify([A, B]);
+                    out.push({ st: JSON.parse(JSON.stringify({ tl: st.tl })), A, B, cmds, seed, f: W.fight(cat, A, B, seed, true, cmds, mode, st.season, st.tl), plain: W.fight(cat, A, B, seed, false, cmds, mode, st.season, null) });
+                    assert.equal(JSON.stringify([A, B]), was, "🕳️ out for that fight only: the boards as they were (back next round)");
+                });
+                W.endRound(cat, st);
+            }
+        }
+        return out;
+    }
+    const onFight = (side, [hx, hy]) => (side === 0 ? [hx, 4 + hy] : [W.COLS - 1 - hx, 3 - hy]);
+    test("🕳️ a unit that walks into a pit is out of that fight (\"fall\", then \"die\") — and does nothing after; nothing's put on one; it steps round one when a step as good is there", () => {
+        const fights = tileFights("pit", 14);
+        let falls = 0;
+        fights.forEach(({ st, f }) => {
+            const pits = new Set(); st.tl.pit.forEach(t => [0, 1].forEach(s => pits.add(onFight(s, t).join(","))));
+            const at = {}; f.start.forEach(s => { at[s.id] = [s.x, s.y]; assert.ok(!pits.has(s.x + "," + s.y), "started on a pit"); });
+            const gone = new Set();
+            f.events.forEach((e, i) => {
+                if (gone.has(e[2]) && ["move", "hit", "skill", "heal"].includes(e[1]) && e[1] !== "hit") assert.fail(`${e[1]} from a unit that fell`);
+                if (e[1] === "hit" && gone.has(e[2])) assert.fail("a hit from a unit that fell");
+                if (e[1] === "summon") at[e[2]] = [e[4], e[5]];
+                if (e[1] === "move") at[e[2]] = [e[3], e[4]];
+                if (e[1] === "move" && e[5]) assert.ok(!pits.has(e[3] + "," + e[4]), "a leap or a teleport never lands on a pit");
+                if (e[1] === "fall") {
+                    falls++;
+                    assert.ok(pits.has(at[e[2]].join(",")), "it fell where a pit is: " + at[e[2]]);
+                    assert.deepEqual(f.events[i + 1].slice(1), ["die", e[2]], "then it's out");
+                    assert.deepEqual(f.events[i - 1].slice(1, 3), ["move", e[2]], "it walked there");
+                    gone.add(e[2]);
+                }
+            });
+        });
+        assert.ok(falls > 5, "pits do catch units: " + falls);
+        assert.ok(falls < fights.length * 3, `not every fight's a massacre (${falls} in ${fights.length} fights)`);
+        assert.equal(fights.reduce((n, x) => n + (x.plain.stats[0].fell + x.plain.stats[1].fell), 0), 0, "without the tiles: no pits");
+        assert.ok(fights.some(x => x.f.winner !== x.plain.winner || x.f.ticks !== x.plain.ticks), "the pits change fights");
+        // round one: a unit two squares from a pit's front, a step to either side as good — it goes round
+        const T = { pit: [[3, 1]] }, A = [{ k: Object.values(cat).find(c => !c.dummy && c.range === 1 && c.cost === 1).key, s: 1, x: 3, y: 2 }], B = [{ k: Object.values(cat).find(c => !c.dummy && c.cost === 5).key, s: 3, x: 3, y: 0 }];
+        const r = W.fight(cat, A, B, "round-a-pit", true, [null, null], "pit", null, T);
+        assert.equal(r.events.filter(e => e[1] === "fall").length, 0, "went round the pit");
+        const first = r.events.find(e => e[1] === "move" && e[2] === 0);
+        assert.ok(first && first[4] === 5 && first[3] !== 3, "a step beside it: " + JSON.stringify(first));
+    });
+    test("🌌 a unit that steps on a portal comes out of the one facing it on the other half (\"portal\", then a leap there); nobody starts on one", () => {
+        const fights = tileFights("portal", 14);
+        let trips = 0;
+        fights.forEach(({ st, f }) => {
+            const link = {}; st.tl.portal.forEach(t => { const a = onFight(0, t).join(","), b = onFight(1, t).join(","); link[a] = b; link[b] = a; });
+            const at = {}; f.start.forEach(s => { at[s.id] = [s.x, s.y]; assert.ok(!link[s.x + "," + s.y], "started on a portal"); });
+            f.events.forEach((e, i) => {
+                if (e[1] === "summon") at[e[2]] = [e[4], e[5]];
+                if (e[1] === "portal") {
+                    trips++;
+                    const from = at[e[2]].join(","), nx = f.events[i + 1];
+                    assert.ok(link[from], "it stood on a portal: " + from);
+                    assert.deepEqual([nx[1], nx[2], nx[3] + "," + nx[4], nx[5]], ["move", e[2], link[from], 1], "out of the other one");
+                }
+                if (e[1] === "move") at[e[2]] = [e[3], e[4]];
+            });
+        });
+        assert.ok(trips > 5, "portals get used: " + trips);
+        assert.equal(fights.reduce((n, x) => n + x.plain.stats[0].gate + x.plain.stats[1].gate, 0), 0, "without the tiles: none");
+    });
+    test("🕳️ 🌌 the page replays a fight the same — it's given the tiles (and the page passes match.tl every time)", () => {
+        ["pit", "portal"].forEach(mode => {
+            const st = W.newMatch(cat, "rp-" + mode, { mode, skill: 0.6 }); st.players[0].bot = { skill: 0.6, style: "Mage" };
+            let n = 0;
+            while (!st.over && n < 30) { W.botPlan(cat, st, 0); const r = W.endRound(cat, st); r.results.forEach(x => { const f = W.fight(cat, x.boards[0], x.boards[1], x.seed, true, x.cmds, st.mode, st.season, W.forPlayer(st).tl); assert.equal(f.winner, x.winner, mode); n++; }); }
+            assert.ok(n > 3, mode);
+        });
+        const html = require("fs").readFileSync(require("path").join(__dirname, "..", "warband.html"), "utf8");
+        assert.equal((html.match(/W\.fight\(cat, [^;]*?match\.mode, match\.season, match\.tl\)/g) || []).length, 3, "all three of the page's fights");
+        assert.equal((html.match(/W\.fight\(/g) || []).length, 3);
+        assert.match(html, /window\.Warband3D\.fight\(\$\("w3"\), \{ cat, start: f\.start, flip, speed: fightSpeed, tiles: fightTiles\(\),/);
+    });
+    test("🔮 Transmute: a unit becomes a different one of the same cost (from those left), its ★ and equipment kept — once a round; the pool stays whole", () => {
+        const st = W.newMatch(cat, "sh1", { mode: "shift" }), p = me(st);
+        assert.equal(p.sh, 1, "round 1: one");
+        W.planAction(cat, st, 0, { t: "buy", i: 0 });
+        const u = p.bench[0], was = u.k, cost = cat[was].cost, poolWas = st.pool[was];
+        u.it = "blade";
+        const r = W.planAction(cat, st, 0, { t: "shift", from: "bench", i: 0 });
+        assert.notEqual(p.bench[0].k, was); assert.equal(cat[p.bench[0].k].cost, cost, "the same cost");
+        assert.deepEqual([r.from, r.to], [was, p.bench[0].k]);
+        assert.equal(p.bench[0].it, "blade", "its equipment kept"); assert.equal(p.bench[0].s, 1);
+        assert.equal(st.pool[was], poolWas + 1, "the old one back in the pool");
+        poolAdds(st);
+        assert.equal(p.sh, 0);
+        assert.throws(() => W.planAction(cat, st, 0, { t: "shift", from: "bench", i: 0 }), /🔮 Transmute's been used this round — it's back next round\./);
+        const page = W.newMatch(cat, "sh1", { mode: "shift" }); W.planAction(cat, page, 0, { t: "buy", i: 0 }); W.planAction(cat, page, 0, { t: "shift", from: "bench", i: 0 });
+        assert.equal(page.players[0].bench[0].k, p.bench[0].k, "the page gets the same one (the round's key)");
+        p.bot = { skill: 0.6, style: "Human" }; W.botPlan(cat, st, 0); W.endRound(cat, st);
+        assert.equal(p.sh, 1, "next round: one again");
+    });
+    test("🔮 a ★2 takes its 3 copies from the pool (👯 Twins: 2); a dummy can't; nothing left of that cost: it says so; not in another mode", () => {
+        const st = W.newMatch(cat, "sh2", { mode: "shift" }), p = me(st);
+        const k = Object.values(cat).find(c => !c.dummy && c.cost === 2).key;
+        p.bench[0] = { k, s: 2 }; st.pool[k] -= 3;
+        W.planAction(cat, st, 0, { t: "shift", from: "bench", i: 0 });
+        assert.equal(p.bench[0].s, 2); assert.equal(cat[p.bench[0].k].cost, 2); poolAdds(st);
+        const s3 = W.newMatch(cat, "sh3", { mode: "shift" }), q = me(s3), d = Object.values(cat).find(c => c.dummy);
+        q.bench[0] = { k: d.key, s: 1 };
+        assert.throws(() => W.planAction(cat, s3, 0, { t: "shift", from: "bench", i: 0 }), /A training dummy can't be transmuted\./);
+        const one = Object.values(cat).find(c => !c.dummy && c.cost === 1).key;
+        q.bench[1] = { k: one, s: 1 }; st.pool && Object.values(cat).forEach(c => { if (c.cost === 1 && c.key !== one) s3.pool[c.key] = 0; });
+        assert.throws(() => W.planAction(cat, s3, 0, { t: "shift", from: "bench", i: 1 }), /No other unit of that cost is left to turn it into\./);
+        assert.equal(q.sh, 1, "a refused one doesn't use it up");
+        assert.throws(() => W.planAction(cat, s3, 0, { t: "shift", from: "bench", i: 5 }), /No unit there\./);
+        const plain = W.newMatch(cat, "sh4", { mode: "fair" }); W.planAction(cat, plain, 0, { t: "buy", i: 0 });
+        assert.throws(() => W.planAction(cat, plain, 0, { t: "shift", from: "bench", i: 0 }), /There's no 🔮 Transmute tile this match\./);
+        assert.ok(plain.players.every(p => p.sh === 0), "no 🔮 to use in another mode (the page's panel and pad read it)");
+    });
+    test("🔮 turned into one you have two of: they merge", () => {
+        for (let i = 0; i < 40; i++) {
+            const st = W.newMatch(cat, "shm" + i, { mode: "shift" }), p = me(st), one = Object.values(cat).find(c => !c.dummy && c.cost === 1).key;
+            p.bench = Array(W.BENCH).fill(null); p.bench[0] = { k: one, s: 1 };
+            const peek = W.newMatch(cat, "shm" + i, { mode: "shift" }); peek.players[0].bench = [{ k: one, s: 1 }, null, null, null, null, null, null, null];
+            const to = W.planAction(cat, peek, 0, { t: "shift", from: "bench", i: 0 }).to;
+            if (to === one) continue;
+            p.bench[1] = { k: to, s: 1 }; p.bench[2] = { k: to, s: 1 }; st.pool[to] -= 2;
+            const r = W.planAction(cat, st, 0, { t: "shift", from: "bench", i: 0 });
+            assert.equal(r.to, to); assert.equal(r.merged.length, 1); assert.equal(W.units(p).filter(u => u.k === to && u.s === 2).length, 1);
+            return;
+        }
+        assert.fail("never found one to merge");
+    });
+    describe("🔮 on the server: a ⚔️ practice match in Transmute — the move replayed there", () => {
+        luckOff();
+        let db;
+        const act = (body, token = "player-token") => call("games.js", { token, body });
+        beforeEach(() => { db = memoryFirestore(); db._data.set("users/player1", { name: "Ezra" }); db._data.set("publicProfiles/player1", { name: "Ezra" }); state.db = db; });
+        test("the page's 🔮 and the server's are the same unit; a 🕳️ match's tiles reach the page", async () => {
+            const start = await act({ action: "wbStart", mode: "shift" });
+            assert.equal(start.status, 200, JSON.stringify(start.body)); assert.equal(start.body.match.mode, "shift");
+            const page = start.body.match, moves = [{ t: "buy", i: 0 }, { t: "shift", from: "bench", i: 0 }];
+            moves.forEach(a => W.planAction(cat, page, 0, a));
+            const r = await act({ action: "wbRound", runId: start.body.runId, round: 1, actions: moves });
+            assert.equal(r.status, 200, JSON.stringify(r.body));
+            const mine = W.units(r.body.match.players[0]).map(u => u.k), want = W.units(page.players[0]).map(u => u.k);
+            assert.deepEqual(mine.sort(), want.sort(), "the same one");
+            const pit = await act({ action: "wbStart", fresh: true, mode: "pit" });
+            assert.equal(pit.body.match.mode, "pit"); assert.equal(pit.body.match.tl.pit.length, 2);
+        });
     });
 });
