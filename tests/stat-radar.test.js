@@ -142,6 +142,9 @@ test("names are escaped in the chart, its label and its tips", () => {
 test("the chart sits on the unit card under its badges, in Compare under both badges, and under one side picked alone", () => {
     assert.match(PAGE, /renderRoleBadges\(selectTroop\.key, selectTroop\.meta\)\}\s*\$\{renderStatRadar\(\[\{ unit: selectTroop, level: parseInt\(troopsLevel\) \}\]\)\}/);
     // Compare with only one side picked: its chart, in that side's colour
-    assert.match(PAGE, /renderRoleBadges\(selected\.key, selected\.meta\)\}<\/td><\/tr>\s*<tr><td colspan="2">\$\{renderStatRadar\(\[\{ unit: selected, level: parseInt\(level\), slot: isLeft \? 0 : 1 \}\]\)\}/);
-    assert.match(PAGE, /renderRoleBadges\(selectright\.key, selectright\.meta\)\}<\/td>\s*<\/tr>\s*<tr><td colspan="3">\$\{renderStatRadar\(\[\{ unit: selectleft, level: parseInt\(leftLevel\) \}, \{ unit: selectright, level: parseInt\(rightLevel\) \}\]\)\}/);
+    assert.match(PAGE, /renderRoleBadges\(selected\.key, selected\.meta\)\}<\/td><\/tr>\s*<tr><td colspan="2">\$\{radarFold\(renderStatRadar\(\[\{ unit: selected, level: parseInt\(level\), slot: isLeft \? 0 : 1 \}\]\)\)\}/);
+    assert.match(PAGE, /renderRoleBadges\(selectright\.key, selectright\.meta\)\}<\/td>\s*<\/tr>\s*<tr><td colspan="3">\$\{radarFold\(renderStatRadar\(\[\{ unit: selectleft, level: parseInt\(leftLevel\) \}, \{ unit: selectright, level: parseInt\(rightLevel\) \}\]\)\)\}/);
+    // 📱 a phone opens Compare with the chart folded (stats first); a computer with it open; a tap is remembered
+    assert.match(PAGE, /const open = radarOpen === null \? !window\.matchMedia\("\(max-width: 700px\)"\)\.matches : radarOpen;/);
+    assert.match(PAGE, /<details class="radar-fold"\$\{open \? " open" : ""\} ontoggle="radarOpen = this\.open">/);
 });

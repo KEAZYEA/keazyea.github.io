@@ -75,14 +75,6 @@
         .bc-same { font-size: 13px; color: #9a9ab0; font-weight: normal; }
         #bossCard .bc-skill-img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 12px; margin: 0 auto 8px; border: 2px solid #3a3a66; }
         #bossCard td.bc-sub { font-size: 16px; font-weight: bold; color: #c8b6ff; padding-top: 12px; }
-        /* Compare: Troops & Heroes | Bosses */
-        .cmp-mode { display: flex; justify-content: center; gap: 6px; padding: 8px 0 10px; }
-        .cmp-mode-btn { flex: 0 1 170px; padding: 7px 12px; border-radius: 999px; border: 1px solid #4a4a7a; background: #1c1c38; color: #dcdcf2;
-            font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer; }
-        .cmp-mode-btn.active { background: linear-gradient(135deg, #4169e1, #8a4dff); border-color: transparent; color: #fff; }
-        #unitPickers[hidden], #bossPickers[hidden] { display: none !important; }
-        #comparePage .bcc-side { flex: 1; padding: 0 60px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-        .bcc-select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid gray; background: #2a2a4a; color: #fff; font-family: inherit; font-size: 16px; font-weight: bold; }
         .bcc-slider-row { margin-bottom: 4px; flex-wrap: wrap; gap: 6px; }
         .bcc-slider-row input[type="range"] { flex: 1 1 110px; min-width: 0; }
         .bcc-slider-row .bc-num-input { width: 64px; }
@@ -90,13 +82,72 @@
         #compareCard .bc-skill-img { display: block; width: 72px; height: 72px; object-fit: cover; border-radius: 12px; margin: 0 auto 6px; border: 2px solid #3a3a66; }
         #compareCard .bcc-pic { display: flex; justify-content: center; }
         #compareCard .bcc-pic img { border-radius: 10px; }
+        /* Compare: a boss beside a troop or hero — each its own column, side by side */
+        #compareCard .cmp-sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+        #compareCard .cmp-sides.one { grid-template-columns: minmax(0, 560px); justify-content: center; }
+        #compareCard .cs-col { min-width: 0; text-align: center; }
+        #compareCard .cs-col .flex-center-gap10 { margin-top: 6px; font-weight: bold; font-size: 18px; justify-content: center; }
+        #compareCard .cs-head { color: #4169e1; font-weight: bold; font-size: 17px; border-top: 1px solid #444; padding: 10px 0 4px; margin-top: 8px; }
+        #compareCard .cs-ab { color: #ffd75e; font-weight: bold; font-size: 16px; padding: 14px 0 4px; }
+        #compareCard .cs-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 8px; padding: 6px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); text-align: left; }
+        #compareCard .cs-label { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; color: #dcdcf2; }
+        #compareCard .cs-label .stat-icon { width: 24px; height: 24px; border-radius: 5px; flex-shrink: 0; }
+        #compareCard .cs-val { margin-left: auto; font-size: 16px; font-variant-numeric: tabular-nums; text-align: right; }
+        /* the unit's card in its half: one short line a stat (a small icon, the name, the number at the right) */
+        #compareCard .cs-unit table.single-card { width: 100%; table-layout: auto; }
+        #compareCard .cs-unit table.single-card td, #compareCard .cs-unit table.single-card th { padding: 5px 4px; font-size: 15px; line-height: 1.25; }
+        #compareCard .cs-unit table.single-card td[colspan] { overflow-wrap: break-word; }
+        #compareCard .cs-unit table.single-card tr > td:not([colspan]):first-child { text-align: left; }
+        #compareCard .cs-unit table.single-card tr > td:not([colspan]):last-child:not(:first-child) { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+        #compareCard .cs-unit table.single-card tr:not(.desc-row) > td:not([colspan]) { border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+        #compareCard .cs-unit table.single-card td:not([colspan]) .stat-name { flex-direction: row; justify-content: flex-start; align-items: center; gap: 5px; text-align: left; }
+        #compareCard .cs-unit table.single-card td:not([colspan]) .stat-name > .stat-icon { order: -1; width: 22px; height: 22px; border-radius: 5px; flex-shrink: 0; }
+        #compareCard .cs-unit table.single-card td:not([colspan]) .stat-name > span { display: inline !important; width: auto !important; text-align: left !important; min-width: 0; }
+        #compareCard .cs-unit table.single-card .info-btn-block { margin: 0; }
+        #compareCard .cs-unit table.single-card .troop-img { max-width: 100%; height: auto; }
+        #loadingMsg:empty { display: none; }
+        #compareCard .radar-fold > summary { cursor: pointer; color: #9fb4ff; font-weight: bold; font-size: 15px; padding: 6px 0; text-align: center; list-style-position: inside; }
         @media (max-width: 700px) {
-            #comparePage .bcc-side { flex: 1 1 calc(50% - 6px); max-width: calc(50% - 6px); padding: 0; box-sizing: border-box; }
+            /* 📱 the most on screen before scrolling (2026-12-30): a smaller title, each side's level on one line,
+               small pictures and pills, the chart folded — the numbers start on the first screen */
+            body > #pageScroll > h1 { font-size: 22px; margin: 6px 0 8px; }
+            #unitPickers .bcc-slider-row { flex-wrap: nowrap; margin-bottom: 2px; gap: 4px; }
+            #unitPickers .bcc-slider-row .bc-level-label { font-size: 13px; gap: 3px; }
+            #unitPickers .bcc-slider-row .bc-num-input { width: 46px; padding: 4px 2px; font-size: 15px; }
+            #comparePage .search-row input[type="text"] { padding: 6px 6px; }
+            #compareCard { margin-top: 6px; }
+            #compareCard th { padding: 2px 3px; }
+            #compareCard .troop-img, #compareCard .bcc-pic img { width: 60px; height: 76px; object-fit: cover; border-radius: 8px; }
+            #compareCard .bcc-pic img { height: 60px; }
+            #compareCard .video-play-overlay { width: 28px; height: 28px; }
+            #compareCard th .flex-center-gap10 { font-size: 14px; line-height: 1.2; margin-top: 2px; }
+            #compareCard .role-pills { gap: 3px !important; margin-top: 3px !important; }
+            #compareCard .role-pill, #compareCard .bc-pill { font-size: 11px !important; padding: 2px 7px !important; }
+            #compareCard .cmp-sides { gap: 8px; }
+            #compareCard .cs-col .flex-center-gap10 { font-size: 15px; }
+            #compareCard .cs-head { font-size: 15px; }
+            #compareCard .cs-ab { font-size: 14px; }
+            #compareCard .cs-row { padding: 5px 2px; }
+            #compareCard .cs-label { font-size: 13px; gap: 4px; }
+            #compareCard .cs-label .stat-icon { width: 20px; height: 20px; }
+            #compareCard .cs-val { font-size: 14px; }
+            #compareCard .cs-unit table.single-card td, #compareCard .cs-unit table.single-card th { padding: 5px 2px; font-size: 13px; }
+            #compareCard .cs-unit table.single-card td:not([colspan]) .stat-name > .stat-icon { width: 18px; height: 18px; }
+            #compareCard .cs-unit table.single-card .info-btn { transform: scale(.8); }
+            /* a troop beside a boss: the same small picture as troop vs troop (style.css gives a lone card 150px) */
+            #compareCard .cs-unit table.single-card .troop-img { width: 60px; height: 76px; }
             /* the units' slider + "Level 10" in half a small phone (it ran 10px off a 320px one) */
             #unitPickers .slider-row { gap: 6px; }
             #unitPickers .slider-row input[type="range"] { flex: 1 1 60px; min-width: 0; width: auto; }
             #unitPickers .slider-row span { flex: none; white-space: nowrap; }
             #compareCard .bc-skill-img { width: 56px; height: 56px; }
+        }
+        @media (max-width: 340px) {
+            /* a troop beside a boss on a 320px phone: icon, name and ⓘ a little smaller, so the number stays in its half */
+            #compareCard .cs-unit table.single-card td { font-size: 12px; }
+            #compareCard .cs-unit table.single-card td:not([colspan]) .stat-name { gap: 3px; }
+            #compareCard .cs-unit table.single-card td:not([colspan]) .stat-name > .stat-icon { width: 16px; height: 16px; }
+            #compareCard .cs-unit table.single-card .info-btn { width: 16px; height: 16px; font-size: 10px; transform: none; }
         }
         /* 🕸️ the stat hexagon: where a unit stands among all troops (or heroes) at its level */
         .th-radar { max-width: 380px; margin: 10px auto 4px; text-align: center; }
@@ -193,50 +244,29 @@
 
         <div id="comparePage" class="page">
     <div class="sticky-controls">
-        <!-- What to compare: units (any two troops/heroes) or two bosses -->
-        <div class="cmp-mode" role="group" aria-label="What to compare">
-            <button type="button" class="cmp-mode-btn active" data-cmp-mode="units" aria-pressed="true" onclick="setCompareMode('units')">Troops &amp; Heroes</button>
-            <button type="button" class="cmp-mode-btn" data-cmp-mode="bosses" aria-pressed="false" onclick="setCompareMode('bosses')">Bosses</button>
-        </div>
+        <!-- each side: any troop, hero or boss — type to find it; a boss's level goes to 300 -->
         <div class="container" id="unitPickers">
             <div id="left">
                 <div class="search-row">
-                    <input type="text" id="leftSearch" placeholder="Search Troop/Hero" />
+                    <input type="text" id="leftSearch" placeholder="Search Troop/Hero/Boss" />
                     <button type="button" class="clear-btn" onclick="clearSearch('leftSearch')">Clear</button>
                 </div>
-                <div class="slider-row">
-                    <input type="range" min="1" max="10" value="1" id="leftSlider" />
-                    <span id="leftLevel">Level 1</span>
+                <div class="slider-row bcc-slider-row">
+                    <input type="range" min="1" max="10" value="1" id="leftSlider" aria-label="Left level" />
+                    <span class="bc-level-label" id="leftLevel">Lvl <input type="number" id="leftLevelBox" class="bc-num-input" min="1" max="10" value="1" inputmode="numeric" aria-label="Left level (type it)" /></span>
                 </div>
                 <div id="leftResults"></div>
             </div>
             <div id="right">
                 <div class="search-row">
-                    <input type="text" id="rightSearch" placeholder="Search Troop/Hero" />
+                    <input type="text" id="rightSearch" placeholder="Search Troop/Hero/Boss" />
                     <button type="button" class="clear-btn" onclick="clearSearch('rightSearch')">Clear</button>
                 </div>
-                <div class="slider-row">
-                    <input type="range" min="1" max="10" value="1" id="rightSlider" />
-                    <span id="rightLevel">Level 1</span>
+                <div class="slider-row bcc-slider-row">
+                    <input type="range" min="1" max="10" value="1" id="rightSlider" aria-label="Right level" />
+                    <span class="bc-level-label" id="rightLevel">Lvl <input type="number" id="rightLevelBox" class="bc-num-input" min="1" max="10" value="1" inputmode="numeric" aria-label="Right level (type it)" /></span>
                 </div>
                 <div id="rightResults"></div>
-            </div>
-        </div>
-        <!-- two bosses, each at its own level (boss-calc.js draws the table into #compareCard) -->
-        <div class="container" id="bossPickers" hidden>
-            <div class="bcc-side">
-                <select id="bccSelL" class="bcc-select" aria-label="Left boss"></select>
-                <div class="slider-row bcc-slider-row">
-                    <input type="range" min="1" max="300" value="1" id="bccSliderL" aria-label="Left boss level" />
-                    <span class="bc-level-label">Lvl <input type="number" id="bccLevelL" class="bc-num-input" min="1" value="1" inputmode="numeric" aria-label="Left boss level (type any level)" /></span>
-                </div>
-            </div>
-            <div class="bcc-side">
-                <select id="bccSelR" class="bcc-select" aria-label="Right boss"></select>
-                <div class="slider-row bcc-slider-row">
-                    <input type="range" min="1" max="300" value="1" id="bccSliderR" aria-label="Right boss level" />
-                    <span class="bc-level-label">Lvl <input type="number" id="bccLevelR" class="bc-num-input" min="1" value="1" inputmode="numeric" aria-label="Right boss level (type any level)" /></span>
-                </div>
             </div>
         </div>
     </div>
@@ -716,7 +746,7 @@ let troopsCameFromCompare = false;
             function renderFactionBadge(meta) {
                 if (!meta || !meta.factionId) return "";
                 let color = factionColorMap[meta.factionId] || "gray";
-                return `<span style="background:${color}; color:white; padding:4px 12px; border-radius:12px; font-size:14px; font-weight:bold; white-space:nowrap;">${meta.factionId}</span>`;
+                return `<span class="role-pill" style="background:${color}; color:white; padding:4px 12px; border-radius:12px; font-size:14px; font-weight:bold; white-space:nowrap;">${meta.factionId}</span>`;
             }
 
             const roleColorMap = {
@@ -932,6 +962,8 @@ let troopsCameFromCompare = false;
     if (percentageKeys.has(key) && typeof val === "number") {
         return parseFloat((val * 100).toFixed(2)) + "%";
     }
+    // big numbers with their commas (17634 → 17,634 — the same number, easier to read and compare on a phone)
+    if (typeof val === "number" && Number.isFinite(val) && Math.abs(val) >= 1000) return val.toLocaleString("en-US", { maximumFractionDigits: 6 });
     return val;
 }
 
@@ -1378,9 +1410,9 @@ function unlockBackgroundScroll() {
                 let roles = getTroopRoles(troopKey);
                 let factionBadge = renderFactionBadge(meta);
                 if (!roles.length && !factionBadge) return "";
-                return `<div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; margin-top:6px; width:100%;">
+                return `<div class="role-pills" style="display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; margin-top:6px; width:100%;">
         ${factionBadge}
-        ${roles.map(r => `<span style="background:${roleColorMap[r.id] || "gray"}; color:${r.id === "Support" ? "black" : "white"}; padding:4px 12px; border-radius:12px; font-size:14px; font-weight:bold; white-space:nowrap;">${r.displayName}</span>`).join("")}
+        ${roles.map(r => `<span class="role-pill" style="background:${roleColorMap[r.id] || "gray"}; color:${r.id === "Support" ? "black" : "white"}; padding:4px 12px; border-radius:12px; font-size:14px; font-weight:bold; white-space:nowrap;">${r.displayName}</span>`).join("")}
     </div>`;
             }
 
@@ -1728,20 +1760,19 @@ window.addEventListener("DOMContentLoaded", () => {
         if (q.get("boss")) openBoss(q.get("boss")); else switchTab("bosses");
     }
 });
-// Compare: two units (troops and heroes, mixed or not) or two bosses.
-let compareMode = "units";
+// Compare: each side any troop, hero or boss (its search finds all three; a boss's level goes to 300).
+// The bosses' names come with their data, loaded the first time Compare opens.
+function loadCompareBosses() {
+    if (!window.BossCalc) return Promise.resolve();
+    return window.BossCalc.load({ loadJSON }).then(() => {
+        // a search typed before the bosses were in: show them in its list now
+        ["left", "right"].forEach(side => { const i = document.getElementById(side + "Search"); if (i.value && document.getElementById(side + "Results").innerHTML) searchCompare(side); });
+    }, () => { });
+}
+// The daily quest compares two units: a boss on a side is taken off it.
 function setCompareMode(mode) {
-    compareMode = mode === "bosses" ? "bosses" : "units";
-    document.querySelectorAll(".cmp-mode-btn").forEach(b => {
-        const on = b.dataset.cmpMode === compareMode;
-        b.classList.toggle("active", on);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-    document.getElementById("unitPickers").hidden = compareMode !== "units";
-    document.getElementById("bossPickers").hidden = compareMode !== "bosses";
-    if (compareMode === "bosses") { if (window.BossCalc) window.BossCalc.mountCompare({ loadJSON }); }
-    else updateCards();
-    if (typeof updateStickyControlsHeight === "function") updateStickyControlsHeight();
+    if (mode !== "units") return;
+    ["left", "right"].forEach(side => { const sel = side === "left" ? selectleft : selectright; if (sel && sel.isBoss) clearSearch(side + "Search"); });
 }
 // The Bosses tab on one boss's page — the first time, once its data has loaded.
 // Like tapping it in the gallery: Back goes to the gallery.
@@ -1785,7 +1816,7 @@ function switchTab(tab) {
         document.getElementById("comparePage").classList.add("active");
         document.querySelectorAll(".tab-btn")[1].classList.add("active");
         window.scrollTo(0, compareScrollY);
-        if (compareMode === "bosses" && window.BossCalc) window.BossCalc.mountCompare({ loadJSON });
+        loadCompareBosses();
     }
     moveSharedAdBlock(tab);
     recordTroopsView();
@@ -1952,10 +1983,7 @@ function switchTab(tab) {
                 const type = troop ? "troop" : "hero";
                 if (p.get("compare")) {
                     switchTab("compare");
-                    selectleft = unit;
-                    leftType = type;
-                    document.getElementById("leftSearch").value = unit.displayName;
-                    updateCards();
+                    pickCompare("left", unit, type);
                 } else {
                     galleryScrollY = 0;
                     selectTroop = unit;
@@ -2947,7 +2975,34 @@ let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "
                 return html;
             }
 
+            // Compare with a boss on a side: boss-calc.js draws it — two bosses paired up; a boss beside a troop or
+            // hero, each its own column (the unit's column is its card, as Compare draws it for one unit)
+            function drawBossCompare() {
+                const card = document.getElementById("compareCard");
+                if (!window.BossCalc) return;
+                const unitOn = selectleft && !selectleft.isBoss ? "left" : selectright && !selectright.isBoss ? "right" : null;
+                let unitHtml = null;
+                if (unitOn) {
+                    // the unit's card alone (the boss off its side for a moment)
+                    const keepL = selectleft, keepR = selectright;
+                    if (unitOn === "left") selectright = null; else selectleft = null;
+                    try { updateCards(); unitHtml = card.innerHTML; } finally { selectleft = keepL; selectright = keepR; }
+                }
+                const side = (sel, level) => (!sel ? null : sel.isBoss ? { boss: sel.bossId, level: Number(level) } : { html: unitHtml });
+                const draw = () => window.BossCalc.drawSides(card, side(selectleft, leftLevel), side(selectright, rightLevel));
+                if (!draw()) window.BossCalc.load({ loadJSON }).then(draw, () => { card.innerHTML = "<p class=\"bc-none\">Couldn't load the boss data — check your connection and try again.</p>"; });
+            }
+
+            // Compare's chart: open on a computer; on a phone a one-line "📈 Chart" to tap, so the numbers come first
+            let radarOpen = null;
+            function radarFold(html) {
+                if (!html) return "";
+                const open = radarOpen === null ? !window.matchMedia("(max-width: 700px)").matches : radarOpen;
+                return `<details class="radar-fold"${open ? " open" : ""} ontoggle="radarOpen = this.open"><summary>📈 Chart: where they stand</summary>${html}</details>`;
+            }
+
             function updateCards() {
+                if ((selectleft && selectleft.isBoss) || (selectright && selectright.isBoss)) { drawBossCompare(); return; }
                 // Daily quest: compare two units (a troop with a hero counts too).
                 if (window.AppState && selectleft && selectright) {
                     AppState.reportQuestProgress("compareUnits", selectleft.key + "_" + selectright.key);
@@ -2997,7 +3052,7 @@ let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "
         <td></td>
         <td class="ta-center">${renderRoleBadges(selectright.key, selectright.meta)}</td>
       </tr>
-      <tr><td colspan="3">${renderStatRadar([{ unit: selectleft, level: parseInt(leftLevel) }, { unit: selectright, level: parseInt(rightLevel) }])}</td></tr>
+      <tr><td colspan="3">${radarFold(renderStatRadar([{ unit: selectleft, level: parseInt(leftLevel) }, { unit: selectright, level: parseInt(rightLevel) }]))}</td></tr>
   `;
 
                     // FIX: keys that are metadata, not real stats — skip them in the table
@@ -3209,7 +3264,7 @@ ${desc ? `
       </tr>
       
       <tr><td colspan="2" style="text-align:center; padding-bottom:8px;">${renderRoleBadges(selected.key, selected.meta)}</td></tr>
-      <tr><td colspan="2">${renderStatRadar([{ unit: selected, level: parseInt(level), slot: isLeft ? 0 : 1 }])}</td></tr>
+      <tr><td colspan="2">${radarFold(renderStatRadar([{ unit: selected, level: parseInt(level), slot: isLeft ? 0 : 1 }]))}</td></tr>
   `;
 
                     // stat rows
@@ -3446,112 +3501,57 @@ ${desc ? `
                 }
             }
 
-           // left search — searches both troops and heroes
-            document.getElementById("leftSearch").addEventListener("input", function () {
-                if (this.value === "") {
-                    selectleft = null;
-                    leftType = null;
-                    document.getElementById("leftResults").innerHTML = "";
+            // Compare's search (each side): troops, heroes and bosses whose name has what's typed
+            function pickCompare(side, sel, type) {
+                if (side === "left") { selectleft = sel; leftType = type; } else { selectright = sel; rightType = type; }
+                document.getElementById(side + "Search").value = sel.displayName;
+                document.getElementById(side + "Results").innerHTML = "";
+                // a boss's level goes to 300, a troop's or hero's to its last (10)
+                const max = sel.isBoss ? window.BossCalc.MAX_LEVEL : Math.max(1, sel.levels.length);
+                const slider = document.getElementById(side + "Slider"), box = document.getElementById(side + "LevelBox");
+                slider.max = box.max = String(max);
+                setCompareLevel(side, side === "left" ? leftLevel : rightLevel);
+                window.scrollTo(0, 0);
+            }
+            function searchCompare(side) {
+                const input = document.getElementById(side + "Search"), resultsDiv = document.getElementById(side + "Results");
+                if (input.value === "") {
+                    if (side === "left") { selectleft = null; leftType = null; } else { selectright = null; rightType = null; }
+                    resultsDiv.innerHTML = "";
                     updateCards();
                     return;
                 }
-                let query = this.value.toLowerCase();
-                let troopMatches = troopList.filter((troop) => troop.displayName.toLowerCase().includes(query));
-                let heroMatches = heroList.filter((hero) => hero.displayName.toLowerCase().includes(query));
-                let resultsDiv = document.getElementById("leftResults");
+                const query = input.value.toLowerCase();
                 resultsDiv.innerHTML = "";
-
-                troopMatches.forEach(function (troop) {
-                    let item = document.createElement("div");
-                    item.innerHTML = `<img src="images/thumbs/${troop.key.toUpperCase()}.jpg" class="stat-icon" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')"> ${troop.displayName}`;
-                    item.classList.add(troop.rarity.toLowerCase());
-                    item.classList.add("search-result-item");
-                    item.addEventListener("click", function () {
-                        selectleft = troop;
-                        leftType = "troop";
-                        document.getElementById("leftSearch").value = troop.displayName;
-                        resultsDiv.innerHTML = "";
-                        updateCards();
-                        window.scrollTo(0, 0);
-                    });
+                const add = (img, name, cls, onPick) => {
+                    const item = document.createElement("div");
+                    item.innerHTML = `<img src="images/thumbs/${img}.jpg" class="stat-icon" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')"> ${name}`;
+                    item.classList.add(cls, "search-result-item");
+                    item.addEventListener("click", onPick);
                     resultsDiv.appendChild(item);
-                });
-
-                heroMatches.forEach(function (hero) {
-                    let item = document.createElement("div");
-                    item.innerHTML = `<img src="images/thumbs/${hero.key.toUpperCase()}.jpg" class="stat-icon" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')"> ${hero.displayName}`;
-                    item.classList.add(hero.rarity.toLowerCase());
-                    item.classList.add("search-result-item");
-                    item.addEventListener("click", function () {
-                        selectleft = hero;
-                        leftType = "hero";
-                        document.getElementById("leftSearch").value = hero.displayName;
-                        resultsDiv.innerHTML = "";
-                        updateCards();
-                        window.scrollTo(0, 0);
-                    });
-                    resultsDiv.appendChild(item);
-                });
-            });
-
-            // right search — searches both troops and heroes
-            document.getElementById("rightSearch").addEventListener("input", function () {
-                if (this.value === "") {
-                    selectright = null;
-                    rightType = null;
-                    document.getElementById("rightResults").innerHTML = "";
-                    updateCards();
-                    return;
-                }
-                let query = this.value.toLowerCase();
-                let troopMatches = troopList.filter((troop) => troop.displayName.toLowerCase().includes(query));
-                let heroMatches = heroList.filter((hero) => hero.displayName.toLowerCase().includes(query));
-                let resultsDiv = document.getElementById("rightResults");
-                resultsDiv.innerHTML = "";
-
-                troopMatches.forEach(function (troop) {
-                    let item = document.createElement("div");
-                    item.innerHTML = `<img src="images/thumbs/${troop.key.toUpperCase()}.jpg" class="stat-icon" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')"> ${troop.displayName}`;
-                    item.classList.add(troop.rarity.toLowerCase());
-                    item.classList.add("search-result-item");
-                    item.addEventListener("click", function () {
-                        selectright = troop;
-                        rightType = "troop";
-                        document.getElementById("rightSearch").value = troop.displayName;
-                        resultsDiv.innerHTML = "";
-                        updateCards();
-                        window.scrollTo(0, 0);
-                    });
-                    resultsDiv.appendChild(item);
-                });
-
-                heroMatches.forEach(function (hero) {
-                    let item = document.createElement("div");
-                    item.innerHTML = `<img src="images/thumbs/${hero.key.toUpperCase()}.jpg" class="stat-icon" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')"> ${hero.displayName}`;
-                    item.classList.add(hero.rarity.toLowerCase());
-                    item.classList.add("search-result-item");
-                    item.addEventListener("click", function () {
-                        selectright = hero;
-                        rightType = "hero";
-                        document.getElementById("rightSearch").value = hero.displayName;
-                        resultsDiv.innerHTML = "";
-                        updateCards();
-                        window.scrollTo(0, 0);
-                    });
-                    resultsDiv.appendChild(item);
-                });
-            });
-
-            document.getElementById("leftSlider").addEventListener("input", function () {
-                leftLevel = this.value;
-                document.getElementById("leftLevel").textContent = "Level " + leftLevel;
+                };
+                [["troop", troopList], ["hero", heroList]].forEach(([type, list]) => list.filter(u => u.displayName.toLowerCase().includes(query))
+                    .forEach(u => add(u.key.toUpperCase(), u.displayName, u.rarity.toLowerCase(), () => pickCompare(side, u, type))));
+                const bosses = window.BossCalc && window.BossCalc.names ? window.BossCalc.names() : [];
+                if (!bosses.length) loadCompareBosses();
+                bosses.filter(b => b.name.toLowerCase().includes(query) || b.title.toLowerCase().includes(query))
+                    .forEach(b => add(b.img, `${b.name} <small>(Boss)</small>`, "boss-result", () => pickCompare(side, { isBoss: true, bossId: b.id, key: "boss_" + b.id, displayName: b.name }, "boss")));
+            }
+            // a side's level: the slider and the box, kept to 1 … its last level
+            function setCompareLevel(side, v, from) {
+                const slider = document.getElementById(side + "Slider"), box = document.getElementById(side + "LevelBox");
+                const lv = Math.min(Number(slider.max) || 10, Math.max(1, Math.floor(Number(v) || 1)));
+                if (side === "left") leftLevel = lv; else rightLevel = lv;
+                slider.value = String(lv);
+                if (from !== "box") box.value = String(lv);
                 updateCards();
-            });
-
-            document.getElementById("rightSlider").addEventListener("input", function () {
-                rightLevel = this.value;
-                document.getElementById("rightLevel").textContent = "Level " + rightLevel;
-                updateCards();
+            }
+            ["left", "right"].forEach(side => {
+                document.getElementById(side + "Search").addEventListener("input", () => searchCompare(side));
+                const slider = document.getElementById(side + "Slider"), box = document.getElementById(side + "LevelBox");
+                slider.addEventListener("input", () => setCompareLevel(side, slider.value, "slider"));
+                box.addEventListener("input", () => { if (box.value !== "") setCompareLevel(side, box.value, "box"); });
+                box.addEventListener("change", () => setCompareLevel(side, box.value));
             });
 
         </script>

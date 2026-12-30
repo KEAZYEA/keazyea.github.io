@@ -19,9 +19,9 @@ const row = (r, label) => (r.rows.find(x => x.label === label) || {}).value;
 const ability = (bossId, level, name) => B.bossAt(DATA, bossId, level).abilities.find(a => a.name === name);
 
 describe("the bosses", () => {
-    test("7 bosses, as the game names them (the second Shai-Khold marked II), each ability with English text", () => {
+    test("6 bosses, as the game names them (one Shai-Khold since 2026-12-30), each ability with English text", () => {
         assert.deepEqual(B.BOSSES.map(b => `${B.text(DATA, b.name)} — ${B.text(DATA, b.title)}`),
-            ["Balthazar — Fire Dragon", "Ashira — Spider Queen", "Dagon — Ancient Kraken", "Kalidor — Lord of the Dunes", "Goltharax — Gold Keeper", "Shai-Khold — Ice Snake", "Shai-Khold II — Ice Snake (second version)"]);
+            ["Balthazar — Fire Dragon", "Ashira — Spider Queen", "Dagon — Ancient Kraken", "Kalidor — Lord of the Dunes", "Goltharax — Gold Keeper", "Shai-Khold — Ice Snake"]);
         for (const b of B.BOSSES) for (const a of b.abilities) {
             assert.ok(B.text(DATA, a.name), `${b.id}: ${JSON.stringify(a.name)}`);
             assert.ok(B.text(DATA, a.desc).length > 15, `${b.id}: ${JSON.stringify(a.desc)}`);
@@ -50,7 +50,7 @@ describe("the bosses", () => {
         const r = B.bossAt(DATA, "iceSnake", 300);
         assert.deepEqual(r.abilities.map(a => a.name), ["Frost Needles", "Summon Ice Guardians"]);
         // nobody shows another boss's text
-        const own = { dragon: /^boss_dragon_/, gold: /^boss_dragon_gold_|^boss_dragon_/, spiderQueen: /^boss_spiderQueen_/, kraken: /^boss_kraken_/, sand: /^bossSand_/, iceSnake: /^boss_IceSnake_/, iceSnake2: /^boss_IceSnake_/ };
+        const own = { dragon: /^boss_dragon_/, gold: /^boss_dragon_gold_|^boss_dragon_/, spiderQueen: /^boss_spiderQueen_/, kraken: /^boss_kraken_/, sand: /^bossSand_/, iceSnake: /^boss_IceSnake_/ };
         for (const b of B.BOSSES) for (const a of b.abilities) {
             if (typeof a.desc === "string") assert.match(a.desc, own[b.id], `${b.id}: ${a.desc}`);
         }
@@ -101,27 +101,32 @@ describe("the game's numbers", () => {
         const q = ability("sand", 1, "Quicksand");
         assert.deepEqual([row(q, "Quicksand areas"), row(q, "Attacks that miss"), row(q, "Reduced Movement Speed")], [5, "100%", "30%"]);
     });
-    test("Shai-Khold: 7 needles; Ice Guardians with their own stats", () => {
-        const n = ability("iceSnake", 1, "Frost Needles");
-        assert.deepEqual([row(n, "Needles"), row(n, "Damage per needle"), row(n, "Shard burst when blocked")], [7, 10000, 5000]);
-        const g = ability("iceSnake", 300, "Summon Ice Guardians");
-        assert.deepEqual([row(g, "Guardian health"), row(g, "Guardian damage (per strike)"), row(g, "Hits up to (enemies)")], [17634, 16224, 9]);
-        assert.deepEqual([row(g, "Guardians summoned"), row(g, "Cooldown")], [14, "4s"]);
-        assert.deepEqual([row(n, "Needle area radius"), row(n, "Shard burst area (wide × deep)"), row(n, "Shard burst offset"), row(n, "Immune to the shard burst")], [1.15, "6.3 × 2.3", 3.85, undefined]);
-        assert.equal(B.bossAt(DATA, "iceSnake", 1).fight, null);
-    });
-    test("the second Shai-Khold (the game's update 7): bigger first and last needles, a bigger shard burst A.D.E.P.T. is immune to, its own layout", () => {
-        const n = ability("iceSnake2", 1, "Frost Needles"), top = ability("iceSnake2", 300, "Frost Needles");
+    test("Shai-Khold: 7 needles (bigger first and last), a shard burst A.D.E.P.T. is immune to; Ice Guardians with their own stats", () => {
+        const n = ability("iceSnake", 1, "Frost Needles"), top = ability("iceSnake", 300, "Frost Needles");
         assert.deepEqual([row(n, "Needles"), row(n, "Damage per needle"), row(top, "Damage per needle"), row(n, "Shard burst when blocked")], [7, 10000, 600000, 5000]);
         assert.equal(row(n, "Needle area radius"), "2.25 first & last · 1.5 the rest");
         assert.deepEqual([row(n, "Shard burst area (wide × deep)"), row(n, "Shard burst offset"), row(n, "Immune to the shard burst")], ["7 × 3", 2.5, "A.D.E.P.T."]);
         assert.deepEqual(DATA.bosses.abilities.bossIceSnake2_defaultAoe.fixed.hitRadii, [2.25, 1.5, 1.5, 1.5, 1.5, 1.5, 2.25]);
-        // the same guardians and health bar as the first
-        assert.deepEqual(ability("iceSnake2", 300, "Summon Ice Guardians").rows, ability("iceSnake", 300, "Summon Ice Guardians").rows);
-        assert.deepEqual(B.bossAt(DATA, "iceSnake2", 300).levelUp, B.bossAt(DATA, "iceSnake", 300).levelUp);
-        const fight = B.bossAt(DATA, "iceSnake2", 1).fight;
-        assert.equal(fight.length, 4);
+        const g = ability("iceSnake", 300, "Summon Ice Guardians");
+        assert.deepEqual([row(g, "Guardian health"), row(g, "Guardian damage (per strike)"), row(g, "Hits up to (enemies)")], [17634, 16224, 9]);
+        assert.deepEqual([row(g, "Guardians summoned"), row(g, "Cooldown")], [14, "4s"]);
+        const fight = B.bossAt(DATA, "iceSnake", 1).fight;
+        assert.equal(fight.length, 3);
         assert.match(fight.join(" "), /fixed layout[\s\S]*zig-zag[\s\S]*set zone/);
+    });
+    // 2026-12-30, the user: "i dont think shakhold the first one is used right, so can we delete the previous one and rename the new one"
+    test("one Shai-Khold: the second version's rows, named plain Shai-Khold; old links and saved picks (iceSnake2) open it", () => {
+        const snakes = B.BOSSES.filter(b => b.img === "BOSSICESNAKE");
+        assert.deepEqual(snakes.map(b => b.id), ["iceSnake"]);
+        const r = B.bossAt(DATA, "iceSnake", 300);
+        assert.deepEqual([r.name, r.title], ["Shai-Khold", "Ice Snake"]);
+        assert.ok(!/\bII\b|second/i.test(r.name + " " + r.title + " " + r.fight.join(" ")), "no \"II\" / second version any more");
+        assert.ok(r.abilities.every(a => !/bossIceSnake_/.test(JSON.stringify(a))), "not the first version's rows");
+        assert.equal(B.BOSSES.find(b => b.id === "iceSnake").abilities[0].data, "bossIceSnake2_defaultAoe");
+        assert.equal(B.BOSSES.find(b => b.id === "iceSnake").levelUp, "bossIceSnake2_DmgLvlUp");
+        assert.deepEqual(B.bossAt(DATA, "iceSnake2", 300), r, "an old link to the second one");
+        assert.equal(B.idOf("iceSnake2"), "iceSnake"); assert.equal(B.idOf("dragon"), "dragon"); assert.equal(B.idOf("constructor"), "constructor");
+        assert.equal(B.bossAt(DATA, "constructor", 1), null);
     });
     test("resistance passives: 30% less damage", () => {
         assert.equal(row(ability("dragon", 1, "Sharp Growths"), "Damage taken from melee"), "−30%");
@@ -224,13 +229,19 @@ describe("on the Troops, Heroes & Bosses page", () => {
         const tabs = [...page.match(/<div class="tabs">([\s\S]*?)<\/div>/)[1].matchAll(/<button class="tab-btn[^"]*" onclick="switchTab\('(\w+)'\)">([^<]*)<\/button>/g)].map(m => [m[1], m[2]]);
         assert.deepEqual(tabs, [["troops", "Troops & Heroes"], ["compare", "Compare"], ["bosses", "Bosses"]]);
     });
-    test("Compare: any two units (a troop with a hero too), or two bosses", () => {
+    test("Compare: one place, each side any troop, hero or boss — type to find it; a boss's level goes to 300 (2026-12-30)", () => {
         assert.doesNotMatch(page, /Cannot compare a Troop with a Hero/);
-        assert.match(page, /data-cmp-mode="units"[^>]*>Troops &amp; Heroes<[\s\S]*data-cmp-mode="bosses"[^>]*>Bosses</);
-        assert.match(page, /id="unitPickers"[\s\S]*id="bossPickers" hidden[\s\S]*id="bccSelL"[\s\S]*id="bccSliderL"[\s\S]*id="bccLevelL"[\s\S]*id="bccSelR"[\s\S]*id="bccSliderR"[\s\S]*id="bccLevelR"/);
-        assert.match(page, /function setCompareMode\(mode\)[\s\S]{0,600}BossCalc\.mountCompare\(\{ loadJSON \}\)/);
-        assert.match(page, /Object\.keys\(rightData \|\| \{\}\)\.forEach/, "every stat either side has");
+        assert.doesNotMatch(page, /cmp-mode|bossPickers|vsPickers|bccSel/, "no buttons to choose what to compare");
+        assert.equal((page.match(/placeholder="Search Troop\/Hero\/Boss"/g) || []).length, 2);
+        assert.match(page, /id="leftSlider"[^>]*>\s*<span class="bc-level-label" id="leftLevel">Lvl <input type="number" id="leftLevelBox"/);
+        assert.match(page, /id="rightSlider"[^>]*>\s*<span class="bc-level-label" id="rightLevel">Lvl <input type="number" id="rightLevelBox"/);
+        assert.match(page, /function searchCompare\(side\)[\s\S]{0,1600}\[\["troop", troopList\], \["hero", heroList\]\][\s\S]{0,600}BossCalc\.names\(\)[\s\S]{0,400}isBoss: true, bossId: b\.id/);
+        assert.match(page, /const max = sel\.isBoss \? window\.BossCalc\.MAX_LEVEL : Math\.max\(1, sel\.levels\.length\);/);
+        assert.match(page, /function updateCards\(\) \{\s*if \(\(selectleft && selectleft\.isBoss\) \|\| \(selectright && selectright\.isBoss\)\) \{ drawBossCompare\(\); return; \}/);
+        assert.match(page, /BossCalc\.drawSides\(card, side\(selectleft, leftLevel\), side\(selectright, rightLevel\)\)/);
+        assert.match(page, /Object\.keys\(rightData \|\| \{\}\)\.forEach/, "two units: every stat either side has");
         assert.match(index, /setCompareMode\("units"\)/, "the compare quest opens on units");
+        assert.match(page, /function setCompareMode\(mode\) \{\s*if \(mode !== "units"\) return;[\s\S]{0,200}sel\.isBoss\) clearSearch\(side \+ "Search"\)/, "…a boss on a side is taken off for it");
     });
     test("the boss gallery and card share the troop gallery's and card's styles", () => {
         const css = fs.readFileSync(path.join(ROOT, "style.css"), "utf8");
@@ -287,11 +298,17 @@ describe("the Troops, Heroes & Bosses guide (units/)", () => {
             if (r.fight) r.fight.forEach(t => assert.ok(html.includes(`<li>${t.replace(/'/g, "&#39;")}</li>`), `${b.id}: ${t}`));
             else assert.doesNotMatch(html, /🗺️ The fight/, b.id);
         }
-        const snake2 = page("boss-shai-khold-ii.html");
-        assert.match(snake2, /<h2>🗺️ The fight<\/h2>/);
-        assert.match(snake2, /<td>Needle area radius<\/td>(<td>2\.25 first &amp; last · 1\.5 the rest<\/td>){7}/);
-        assert.match(snake2, /<td>Immune to the shard burst<\/td>(<td>A\.D\.E\.P\.T\.<\/td>){7}/);
-        assert.match(page("boss-shai-khold.html"), /<td>Shard burst area \(wide × deep\)<\/td>(<td>6\.3 × 2\.3<\/td>){7}/);
+        const snake = page("boss-shai-khold.html");
+        assert.match(snake, /<h2>🗺️ The fight<\/h2>/);
+        assert.match(snake, /<td>Needle area radius<\/td>(<td>2\.25 first &amp; last · 1\.5 the rest<\/td>){7}/);
+        assert.match(snake, /<td>Immune to the shard burst<\/td>(<td>A\.D\.E\.P\.T\.<\/td>){7}/);
+        assert.match(snake, /<td>Shard burst area \(wide × deep\)<\/td>(<td>7 × 3<\/td>){7}/);
+        // no second Shai-Khold page — an old link to it goes on to Shai-Khold's (kept out of search: noindex, canonical)
+        const old = page("boss-shai-khold-ii.html");
+        assert.match(old, /<meta http-equiv="refresh" content="0; url=boss-shai-khold\.html">/);
+        assert.match(old, /<meta name="robots" content="noindex">/); assert.match(old, /rel="canonical" href="https:\/\/keazyea\.github\.io\/units\/boss-shai-khold\.html"/);
+        assert.doesNotMatch(old, /<h1>/);
+        assert.ok(!fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8").includes("shai-khold-ii"), "not in the sitemap");
     });
     test("the guide's index lists the bosses (with a Bosses filter); the sitemap has their pages", () => {
         const index = page("index.html");

@@ -685,11 +685,11 @@
     // (2026-12-30, the user: "remove those 200, 300 etc from warband … i dont think that many people has played that many games,
     // so i think u can scrap those items" — the 🎩 Top Hat (400 matches), 🎟️ Golden Ticket (200 wins) and 🪙 Jackpot Medallion
     // (every commander) tiers are gone: no weekly giveaway ticket items from Warband (never live, so nobody had them))
-    const SITE_ITEMS = { clover: { icon: "🍀", name: "Clover Hairpin" } }; // (progress-core.js ITEMS)
+    const SITE_ITEMS = { clover: { icon: "🍀", name: "Clover Hairpin" } }; // the site items a tier may give (progress-core.js ITEMS) — none does since 2026-12-30; kept for later ones
     const ACHS = [
-        { id: "play", icon: "⚔️", name: "Veteran", stat: "pl", text: (n) => `Play ${n} matches to the end`, tiers: [[10, { tokens: 1 }], [50, { tickets: 1 }], [150, { tokens: 3 }], [1000, { tokens: 5, tickets: 2 }]] },
+        { id: "play", icon: "⚔️", name: "Veteran", stat: "pl", text: (n) => `Play ${n} matches to the end`, tiers: [[10, { tokens: 1 }], [50, { tickets: 1 }], [150, { tokens: 3 }]] }, // 1,000 dropped 2026-12-30 (too far off)
         { id: "win", icon: "🏆", name: "Conqueror", stat: "wn", text: (n) => `Win ${n} matches (1st)`, tiers: [[5, { stardust: 100 }], [25, { tokens: 2 }], [75, { tickets: 2 }]] },
-        { id: "merge", icon: "⭐", name: "Merger", stat: "mg", text: (n) => `Merge units ${n} times`, tiers: [[50, { stardust: 150 }], [250, { draws: 1 }], [1000, { item: "clover" }]] },
+        { id: "merge", icon: "⭐", name: "Merger", stat: "mg", text: (n) => `Merge units ${n} times`, tiers: [[50, { stardust: 150 }], [250, { draws: 1 }]] }, // 1,000 → 🍀 dropped 2026-12-30 (too far off)
         { id: "star3", icon: "🌟", name: "Star Maker", stat: "s3", text: (n) => `Make ${n} ★3 units`, tiers: [[3, { hearts: 3 }], [15, { draws: 1 }], [50, { tokens: 3 }]] },
         { id: "chests", icon: "📦", name: "Treasure Hunter", stat: "ch", text: (n) => `Open ${n} chests`, tiers: [[10, { crests: 20 }], [50, { tickets: 1 }], [200, { tokens: 5 }]] },
         { id: "collect", icon: "👑", name: "Collector", stat: "own", text: (n) => (n >= CMD_KEYS.length ? `Have every commander (${n})` : `Have ${n} commanders`), tiers: [[5, { crests: 30 }], [10, { tokens: 2 }], [20, { tickets: 2 }]] },

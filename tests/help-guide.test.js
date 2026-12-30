@@ -186,9 +186,9 @@ describe("🐉 the bosses as pictures to tap", () => {
     test("a question that names one boss opens that boss", () => {
         const one = { "how strong is shai-khold": "iceSnake", "shai khold level 100": "iceSnake", "the ice snake": "iceSnake", "balthazar abilities": "dragon",
             "how strong is the kraken at level 50": "kraken", "ashira spiders": "spiderQueen", "kalidor": "sand", "goltharax": "gold", "Dagon!": "kraken",
-            "shai khold 2": "iceSnake2", "Shai-Khold II needles": "iceSnake2", "the new shai-khold": "iceSnake2", "ice snake 2 level 300": "iceSnake2" };
+            "shai khold 2": "iceSnake", "Shai-Khold II needles": "iceSnake", "the new shai-khold": "iceSnake", "ice snake 2 level 300": "iceSnake" }; // (one Shai-Khold since 2026-12-30)
         for (const [q, id] of Object.entries(one)) assert.equal(H.bossIn(q) && H.bossIn(q).id, id, q);
-        ["where are the bosses", "boss calculator", "compare balthazar and dagon", "compare shai khold 2 and the ice snake"].forEach(q => assert.equal(H.bossIn(q), null, q));
+        ["where are the bosses", "boss calculator", "compare balthazar and dagon", "compare shai khold and dagon"].forEach(q => assert.equal(H.bossIn(q), null, q));
     });
     test("a picture opens Troops, Heroes & Bosses on that boss", () => {
         const guide = read("help-guide.js"), troops = read("troopsandheroes.html");

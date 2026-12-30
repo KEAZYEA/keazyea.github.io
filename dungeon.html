@@ -58,6 +58,19 @@
         @media (prefers-reduced-motion: reduce) { .tag.quest.nudge { animation: none; } }
         .big-btn.claim-all { margin: 4px 0 8px; } /* 🎁 Claim all */
         .tag.quest.done { color: #7ddc92; border-color: rgba(125, 220, 146, 0.7); }
+        /* ☀️ today's daily quests, always in sight (2026-12-30, the user: "make it like warband/gatekeepers where the daily missions
+           isnt hidden and can be seen easily"): how many are done, 🎁 when something's waiting, one tap → the daily list */
+        .tag.daily { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 6px 4px 9px; font: inherit; font-size: .72rem; font-weight: 900;
+            color: #ffe9a8; background: linear-gradient(180deg, rgba(64, 44, 96, 0.94), rgba(34, 24, 56, 0.94)); border: 1.5px solid rgba(255, 196, 92, 0.75); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+            -webkit-tap-highlight-color: transparent; user-select: none; transition: transform .08s; white-space: nowrap; }
+        .tag.daily:active { transform: translateY(2px); box-shadow: 0 0 0 rgba(0, 0, 0, 0.5); }
+        .tag.daily[hidden] { display: none; } /* (its display: inline-flex beat [hidden] — an empty pill before you'd picked a class) */
+        .tag.daily .dq-bar { width: 44px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+        .tag.daily .dq-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd24a, #ff9f3d); }
+        .tag.daily .dq-go { padding: 2px 7px; border-radius: 999px; background: #ffd24a; color: #2a1d00; font-size: .66rem; font-weight: 900; }
+        .tag.daily.all-done { color: #9fe0a8; border-color: rgba(125, 220, 146, 0.7); }
+        .tag.daily.has-claim { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 210, 74, 0.55); animation: achGlow 1.8s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .tag.daily.has-claim { animation: none; } }
         #mini { position: absolute; top: calc(62px + env(safe-area-inset-top, 0px)); right: 8px; width: 108px; height: 108px; border-radius: 10px; background: rgba(10, 9, 20, 0.7); border: 1px solid var(--line); cursor: pointer; } /* (tap: around you ⇄ the whole world) */
         /* 🏘️ Head home: once the road's boss is down (no long walk back to the gate) */
         #homeBtn { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(184px + env(safe-area-inset-bottom, 0px)); height: 48px; padding: 0 20px; border-radius: 16px; border: 2px solid #ffd24a; background: linear-gradient(180deg, #5ccf6e, #2e9a4a); color: #fff; font-weight: 900; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); touch-action: manipulation; z-index: 6; white-space: nowrap; animation: homePulse 1.6s ease-in-out infinite; }
@@ -262,6 +275,19 @@
         .qcard { text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 8px 0; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; gap: 3px; }
         .qcard small { color: var(--dim); font-weight: 800; font-size: .7rem; } .qcard b { font-size: 1rem; } .qcard span { font-size: .8rem; color: var(--dim); } .qcard p { margin: 2px 0; font-size: .85rem; overflow-wrap: anywhere; }
         .qcard .qstep { color: #ffe27a; font-weight: 800; } .qcard .big-btn { margin-top: 6px; }
+        /* ☀️ the daily quests as short rows (all of them in sight) */
+        .qrows { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+        .qrow { display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 7px 10px; background: rgba(255, 255, 255, 0.04); }
+        .qrow.ready { border-color: rgba(255, 210, 74, .7); background: linear-gradient(160deg, rgba(255, 210, 74, .14), rgba(255, 255, 255, .03)); }
+        .qrow.paid { opacity: .62; }
+        .qrow .qr-ic { font-size: 1.35rem; width: 30px; text-align: center; flex-shrink: 0; }
+        .qrow .qr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+        .qrow .qr-main b { font-size: .9rem; overflow-wrap: anywhere; }
+        .qrow .qr-main small { font-size: .72rem; color: var(--dim); font-weight: 700; } .qrow .qr-main em { font-style: normal; color: #ffe27a; font-weight: 900; }
+        .qrow .xpbar { margin: 0; }
+        .qrow .qr-claim { flex-shrink: 0; padding: 8px 12px; border-radius: 999px; border: 0; background: linear-gradient(180deg, #ffe27a, #ffb84a); color: #2a1d00; font: inherit; font-size: .8rem; font-weight: 900; cursor: pointer; box-shadow: 0 3px 0 #b3741f; }
+        .qrow .qr-claim:active { transform: translateY(2px); box-shadow: 0 1px 0 #b3741f; }
+        .qrow .qr-done { flex-shrink: 0; font-size: 1.1rem; }
         .qact { font-size: .9rem; margin: 12px 0 4px; text-align: left; } .qact small { color: var(--dim); font-weight: 700; }
         .qlist { margin: 0; padding-left: 22px; text-align: left; font-size: .82rem; columns: 2; column-gap: 14px; } .qlist li { margin: 2px 0; color: var(--dim); break-inside: avoid; } .qlist li.done { color: var(--ink); } .qlist li.now { color: #ffe27a; font-weight: 800; }
         .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
@@ -495,7 +521,7 @@
         <button type="button" class="hud-btn" id="achBtn" aria-label="Achievements" title="🏆 Achievements">🏆<i id="achN" hidden></i></button>
         <button type="button" class="hud-btn" id="pauseBtn" aria-label="Pause">⏸</button>
     </div>
-    <div class="tags"><div class="tag" id="floorTag"></div><div class="tag quest" id="questTag"></div><div class="tag" id="bagTag" hidden></div></div>
+    <div class="tags"><div class="tag" id="floorTag"></div><div class="tag quest" id="questTag"></div><button type="button" class="tag daily" id="dailyTag" hidden aria-label="Today's daily quests"></button><div class="tag" id="bagTag" hidden></div></div>
     <canvas id="mini" width="168" height="168"></canvas>
     <button type="button" id="homeBtn" hidden aria-label="Head home">🏘️ Head home</button>
     <div class="boss-bar" id="bossBar" hidden><b id="bossName"></b><div><i id="bossFill"></i></div></div>
@@ -1106,6 +1132,26 @@
         let n = 0; try { n = questClaims().n; } catch (e) { }
         b.classList.toggle("has-claim", n > 0); $("questN").hidden = !n; $("questN").textContent = n > 9 ? "9+" : String(n);
         b.title = n ? `📜 Quests — ${n} to claim` : "📜 Quests"; b.setAttribute("aria-label", n ? `Quests — ${n} to claim` : "Quests");
+        paintDailyTag();
+    }
+    // ☀️ the daily quests on the screen (under your 📜 quest): "☀️ Daily 2/5", a bar, 🎁 N when one's done and not claimed
+    // (or the 🌟 big reward / 📅 the week's contract is waiting) — tap: 📜 Quests on its ☀️ tab
+    let dailyTagWas = "";
+    function paintDailyTag() {
+        const t = $("dailyTag"); if (!t) return;
+        let html = "", show = false, claim = 0, allDone = false, label = "";
+        try {
+            if (save && cls()) {
+                const S0 = dailyState(), ds = Q.dailies(S0.day), done = ds.filter(q => (S0.n[q.id] || 0) >= q.n).length, C = questClaims();
+                claim = C.daily + C.week + C.bonus; allDone = done === ds.length && !claim; show = true;
+                label = `Today's daily quests: ${done} of ${ds.length} done${claim ? `, ${claim} to claim` : ""}`;
+                html = `<span>☀️ Daily ${done}/${ds.length}</span><span class="dq-bar"><i style="width:${Math.round(100 * done / Math.max(1, ds.length))}%"></i></span>${claim ? `<span class="dq-go">🎁 ${claim}</span>` : allDone ? "<span>✅</span>" : ""}`;
+            }
+        } catch (e) { show = false; }
+        t.hidden = !show; if (!show) return;
+        if (html !== dailyTagWas) { dailyTagWas = html; t.innerHTML = html; }
+        t.classList.toggle("has-claim", claim > 0); t.classList.toggle("all-done", allDone);
+        t.title = label; t.setAttribute("aria-label", label);
     }
     setInterval(paintQuestDot, 2000); // (and at once when something's done or claimed — a new day clears the dailies)
     // 🐾 the codex: every kind of monster you beat
@@ -1246,8 +1292,10 @@
             const bigCard = (which, title, have, of) => { const R = Q.BONUS[which], paidB = bonusPaid[which] === Q.bonusKey(which, Date.now()), due = bonusDue(which);
                 return `<div class="qcard big-reward${due ? " due" : ""}" id="${which}Bonus"><small>🌟 ${title}</small><b>${[R.tokens ? `🪙 ${R.tokens}` : "", `✨ ${R.stardust}`, `💗 ${R.hearts}`].filter(Boolean).join(" · ")} <span class="sub">on your account</span></b><div class="xpbar"><i style="width:${Math.round(Math.min(have, of) / of * 100)}%"></i></div>
                     <p class="qstep">${paidB ? "✅ Claimed" : `${Math.min(have, of)} / ${of} done`}</p>${(Q.BONUS_LUCK && Q.BONUS_LUCK[which] || []).map(([, , pct]) => `<p class="sub luck-line" id="${which}Luck">🍀 and a ${pct}% chance of a 🎟️ weekly giveaway ticket</p>`).join("")}${due ? `<button type="button" class="big-btn" data-qbonus="${which}" id="${which}BonusGo">🌟 Claim the big reward</button>` : ""}</div>`; };
-            const daily = allBtn + bigCard("day", `Finish all ${ds.length} of today's daily quests`, dDone, ds.length) + `<h2 class="qact">☀️ Today's daily quests <small>new in ${hrs}h</small></h2>${ds.map(q => { const n = Math.min(q.n, S0.n[q.id] || 0), paid = !!S0.paid[q.id];
-                return `<div class="qcard"><b>${q.icon} ${esc(q.name)}</b><p class="qstep">${n} / ${q.n}</p><div class="xpbar"><i style="width:${Math.round(n / q.n * 100)}%"></i></div><p>Pays 🔶 ${q.pay.gold} · ⭐ ${q.pay.xp} XP</p>${paid ? `<p class="sub">✅ Claimed</p>` : n >= q.n ? `<button type="button" class="big-btn" data-qdaily="${q.id}">🎁 Claim</button>` : ""}</div>`; }).join("")}<h2 class="qact">📅 This week</h2>`;
+            // ☀️ today's dailies first, one short row each — all 5 in sight at once (2026-12-30: "the daily missions isnt hidden and can be
+            // seen easily"); then the 🌟 big reward for finishing them all
+            const daily = allBtn + `<h2 class="qact" id="dailyHead">☀️ Today's daily quests <small>${dDone}/${ds.length} done · new in ${hrs}h</small></h2><div class="qrows" id="dailyRows">${ds.map(q => { const n = Math.min(q.n, S0.n[q.id] || 0), paid = !!S0.paid[q.id];
+                return `<div class="qrow${paid ? " paid" : n >= q.n ? " ready" : ""}"><span class="qr-ic">${q.icon}</span><span class="qr-main"><b>${esc(q.name)}</b><span class="xpbar"><i style="width:${Math.round(n / q.n * 100)}%"></i></span><small><em>${n} / ${q.n}</em> · 🔶 ${q.pay.gold} · ⭐ ${q.pay.xp} XP</small></span>${paid ? `<span class="qr-done">✅</span>` : n >= q.n ? `<button type="button" class="qr-claim" data-qdaily="${q.id}">🎁 Claim</button>` : ""}</div>`; }).join("")}</div>` + bigCard("day", `Finish all ${ds.length} of today's daily quests`, dDone, ds.length) + `<h2 class="qact">📅 This week</h2>`;
             const w = Q.weekly(Date.now()), st = Qs.week && Qs.week.wk === w.wk ? Qs.week : { n: 0, paid: false }, left = 7 - (((Math.floor(Date.now() / 86400000) + 3) % 7 + 7) % 7);
             body = daily + `<div class="qcard"><small>📅 This week's contract · new in ${left} day${left === 1 ? "" : "s"}</small><b>${w.c.icon} ${esc(w.c.name)}</b><p class="qstep">${Math.min(st.n, w.c.n)} / ${w.c.n}</p><div class="xpbar"><i style="width:${Math.min(100, Math.round(st.n / w.c.n * 100))}%"></i></div>
                 <p>Pays 🔶 ${Q.WEEKLY_PAY.gold} · ⭐ ${Q.WEEKLY_PAY.xp} XP · a piece of gear (its own roll)</p>${st.paid ? `<p class="sub">✅ Claimed — a new one next week</p>` : st.n >= w.c.n ? `<button type="button" class="big-btn" data-qweek="1">🎁 Claim</button>` : ""}</div>` + bigCard("week", "Finish the week's contract", st.n, w.c.n);
@@ -5467,6 +5515,7 @@
     function questTapped() { try { localStorage.setItem(QUEST_TAPPED, "1"); } catch (e) { } $("questTag").classList.remove("nudge"); }
     try { if (!localStorage.getItem(QUEST_TAPPED)) $("questTag").classList.add("nudge"); } catch (e) { }
     $("questBtn").addEventListener("click", () => { if (running && !G.over) { if (!$("pauseScreen").hidden) resume(); openPanel("quests"); } }); // 📜 the quest log
+    $("dailyTag").addEventListener("click", (e) => { e.stopPropagation(); if (running && !G.over) { if (!$("pauseScreen").hidden) resume(); questTab = "week"; openPanel("quests"); } }); // ☀️ straight to today's dailies
     $("achBtn").addEventListener("click", () => { if (running && !G.over) { if (!$("pauseScreen").hidden) resume(); openPanel("ach"); } }); // 🏆 the cup: your achievements
     /* 🚪 leaving The Keep (☰ → Exit: back to Games, or Home): everything you have goes with you — what's in your bag is
        already kept, the shards from this trip go in your pouch, and how full your HP and mana are. (Only falling
