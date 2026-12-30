@@ -172,6 +172,44 @@
         .th-radar-legend i.dash { border-top-style: dashed; }
         .th-radar-cap { font-size: 13px; color: #b9b9d0; line-height: 1.4; margin: 6px auto 0; max-width: 360px; min-height: 2.8em; }
         .th-radar-cap b { color: #f2f2f7; }
+        /* 💎 the gallery's sort, and its rarity headings */
+        .th-filters { box-sizing: border-box; width: 100%; max-width: 900px; margin: 6px auto 0; padding: 10px 12px; border-radius: 14px; background: #1c1c34; border: 1px solid #30305a; display: flex; flex-direction: column; gap: 8px; }
+        .th-frow { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
+        .th-flabel { flex: 0 0 56px; line-height: 36px; text-align: left; color: #9a9ab8; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+        .th-fchips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+        .th-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 12px; border-radius: 999px; border: 1px solid #3a3a66; background: #24243f; color: #d6d6ea; font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s; }
+        .th-chip small { font-size: 0.72rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #c8c8de; }
+        .th-chip.on { background: #4169e1; border-color: #7d9bff; color: #fff; box-shadow: 0 0 0 2px rgba(65, 105, 225, 0.25); }
+        .th-chip.on small { background: rgba(255, 255, 255, 0.22); color: #fff; }
+        .th-chip.mythic.on { background: #a51d3d; border-color: #ff5a7a; } .th-chip.legendary.on { background: #b8922a; border-color: #ffd54a; color: #1a1300; } .th-chip.legendary.on small { color: #1a1300; background: rgba(0, 0, 0, 0.15); }
+        .th-chip.epic.on { background: #6a2a8c; border-color: #c77dff; } .th-chip.rare.on { background: #3557c4; border-color: #6d9bff; } .th-chip.common.on { background: #5f5f6e; border-color: #b8b8c8; }
+        .th-chip:disabled { opacity: 0.35; cursor: default; }
+        @media (hover: hover) { .th-chip:not(.on):not(:disabled):hover { border-color: #6d8cff; background: #2c2c4c; } }
+        .th-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+        .th-dot.mythic { background: #ff3d63; } .th-dot.legendary { background: #ffd23a; } .th-dot.epic { background: #b05cff; } .th-dot.rare { background: #4f7dff; } .th-dot.common { background: #a0a0b0; }
+        .th-count { margin: 6px 0 0; color: #9a9ab8; font-size: 0.85rem; font-weight: 700; text-align: center; }
+        .th-rar-head { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 900px; margin: 12px auto 8px; font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; }
+        .th-rar-head::before, .th-rar-head::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: currentColor; opacity: 0.35; }
+        .th-rar-head small { font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #d0d0e6; letter-spacing: 0; }
+        .th-rar-head.mythic { color: #ff5a7a; } .th-rar-head.legendary { color: #ffd54a; } .th-rar-head.epic { color: #c77dff; } .th-rar-head.rare { color: #6d9bff; } .th-rar-head.common { color: #b8b8c8; }
+        /* Compare: two abilities side by side, one row across in two halves (their stats under them as rows) */
+        #compareCard td.ab-pair-cell { padding: 10px 0; text-align: center; }
+        .ab-pair { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } /* (thirds: over the numbers below) */
+        .ab-side { min-width: 0; padding: 0 10px; text-align: center; }
+        @media (max-width: 700px) { .ab-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 10px; } .ab-mid { display: none; } .ab-side { padding: 0 2px; } }
+        /* ⚔️ Compare with… (a unit's card), and the similar ones on Compare */
+        .th-cmp-jump { display: flex; justify-content: center; margin: 10px 0 4px; }
+        .th-cmp-btn { min-height: 42px; padding: 8px 20px; border-radius: 999px; border: 2px solid #6d8cff; background: linear-gradient(180deg, #4f74f0, #3655c8); color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; box-shadow: 0 2px 10px rgba(65, 105, 225, 0.4); }
+        .th-suggest { max-width: 760px; margin: 12px auto; padding: 14px; border-radius: 14px; background: #1f1f38; border: 1px solid #34345e; text-align: center; }
+        .th-suggest h4 { margin: 0 0 4px; font-size: 1.1rem; }
+        .th-suggest-sub { margin: 0 0 12px; color: #a8a8c0; font-size: 0.88rem; }
+        .th-sug-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .th-sug { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 6px 10px; border-radius: 12px; border: 2px solid transparent; color: #fff; font: inherit; cursor: pointer; }
+        .th-sug img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+        .th-sug-name { font-weight: 800; font-size: 0.95rem; line-height: 1.2; overflow-wrap: anywhere; }
+        .th-sug-why { font-size: 0.74rem; line-height: 1.3; opacity: 0.92; overflow-wrap: anywhere; }
+        .th-sug.common { background: #5f5f6e; } .th-sug.rare { background: #3557c4; } .th-sug.epic { background: #6a2a8c; } .th-sug.legendary { background: #b8922a; color: #1a1300; } .th-sug.mythic { background: #a51d3d; }
+        @media (max-width: 520px) { .th-sug-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .th-filters { padding: 8px; gap: 6px; } .th-frow { flex-direction: column; align-items: stretch; gap: 4px; } .th-flabel { flex: none; line-height: 1.2; text-align: center; } .th-fchips { justify-content: center; gap: 5px; } .th-chip { min-height: 34px; padding: 4px 10px; font-size: 0.82rem; } }
     </style>
 </head>
 
@@ -2096,63 +2134,99 @@ function goBackToCompareTab() {
     switchTab("compare");
 }
             // troops page search — searches both troops and heroes together
+            /* 💎 the gallery, sorted (2026-12-30, the user: "can u have a sort by rarity or something to make it look
+               neater and improve the overall experience for newbies"): 💎 Rarity — grouped, Mythic first (the default),
+               🔤 A–Z, or 📋 the game's order; the choice is kept on this device */
+            const RARITY_ORDER = ["mythic", "legendary", "epic", "rare", "common"];
+            const RARITY_NAME = { mythic: "Mythic", legendary: "Legendary", epic: "Epic", rare: "Rare", common: "Common" };
+            const rarityRank = (r) => { const i = RARITY_ORDER.indexOf(r); return i < 0 ? RARITY_ORDER.length : i; };
+            let gallerySort = (() => { try { const v = localStorage.getItem("kih_th_sort"); return ["rarity", "az", "game"].includes(v) ? v : "rarity"; } catch (e) { return "rarity"; } })();
+            function setGallerySort(v) {
+                gallerySort = v;
+                try { localStorage.setItem("kih_th_sort", v); } catch (e) { }
+                showTroopsGallery();
+            }
+            function galleryItem(unit, type, resultsDiv) {
+                let item = document.createElement("div");
+                item.className = "gallery-item " + unit.rarity;
+                item.innerHTML = `<img src="images/thumbs/${unit.key.toUpperCase()}.jpg" alt="${unit.displayName}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')"><span>${unit.displayName}</span>`;
+                item.addEventListener("click", function () {
+                    galleryScrollY = window.scrollY;
+                    troopNavStack = [];
+                    troopsCameFromCompare = false;
+                    selectTroop = unit;
+                    troopType = type;
+                    resultsDiv.innerHTML = "";
+                    updateTroopsCard();
+                    window.scrollTo(0, 0);
+                });
+                return item;
+            }
+            /* 🔎 filters (2026-12-30, the user: "for rarity, can u do it such that it looks nicer, e.g. filers and all that.
+               show all troops by default as the first thing to click"): Show All · Troops · Heroes, Rarity All · Mythic …
+               Common (each with how many), "All" first and on every visit; the sort as before (kept) */
+            let galleryKind = "all", galleryRarity = "all";
             function showTroopsGallery() {
                 let resultsDiv = document.getElementById("troopsResults");
                 resultsDiv.classList.remove("floating-results");
                 resultsDiv.innerHTML = "";
-                if (troopList.length > 0) {
-                    let troopLabel = document.createElement("div");
-                    troopLabel.className = "gallery-section-label";
-                    troopLabel.textContent = "Troops";
-                    resultsDiv.appendChild(troopLabel);
-
-                    let troopRow = document.createElement("div");
-                    troopRow.className = "unit-gallery";
-                    troopList.forEach(function (troop) {
-                        let item = document.createElement("div");
-                        item.className = "gallery-item " + troop.rarity;
-                        item.innerHTML = `<img src="images/thumbs/${troop.key.toUpperCase()}.jpg" alt="${troop.displayName}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')"><span>${troop.displayName}</span>`;
-                        item.addEventListener("click", function () {
-                            galleryScrollY = window.scrollY;
-                            troopNavStack = [];
-                            troopsCameFromCompare = false;
-                            selectTroop = troop;
-                            troopType = "troop";
-                            resultsDiv.innerHTML = "";
-                            updateTroopsCard();
-                            window.scrollTo(0, 0);
-                        });
-                        troopRow.appendChild(item);
+                const kinds = [["all", "All", troopList.concat(heroList)], ["troop", "⚔️ Troops", troopList], ["hero", "🦸 Heroes", heroList]];
+                const inKind = (kinds.find(k => k[0] === galleryKind) || kinds[0])[2];
+                const rarities = RARITY_ORDER.filter(r => troopList.concat(heroList).some(u => u.rarity === r));
+                const chip = (attr, v, label, n, on, cls) => `<button type="button" class="th-chip${on ? " on" : ""}${cls ? " " + cls : ""}" data-${attr}="${v}" aria-pressed="${on}"${n === 0 ? " disabled" : ""}>${label}${n === undefined ? "" : `<small>${n}</small>`}</button>`;
+                // (a nav of p's and buttons, not divs: every div in here is drawn as a unit's box)
+                const bar = document.createElement("nav");
+                bar.className = "th-filters"; bar.setAttribute("aria-label", "Filter and sort");
+                bar.innerHTML =
+                    `<p class="th-frow"><span class="th-flabel">Show</span><span class="th-fchips">${kinds.map(([v, label, list]) => chip("kind", v, label, list.length, v === galleryKind)).join("")}</span></p>` +
+                    `<p class="th-frow"><span class="th-flabel">Rarity</span><span class="th-fchips">${chip("rar", "all", "All", inKind.length, galleryRarity === "all")}${rarities.map(r => chip("rar", r, `<i class="th-dot ${r}"></i>${RARITY_NAME[r] || r}`, inKind.filter(u => u.rarity === r).length, galleryRarity === r, r)).join("")}</span></p>` +
+                    `<p class="th-frow"><span class="th-flabel">Sort</span><span class="th-fchips">${[["rarity", "💎 Rarity"], ["az", "🔤 A–Z"], ["game", "📋 Game order"]].map(([v, label]) => chip("sort", v, label, undefined, v === gallerySort)).join("")}</span></p>`;
+                bar.addEventListener("click", (e) => {
+                    const b = e.target.closest("button"); if (!b || b.disabled) return;
+                    if (b.dataset.sort) { if (b.dataset.sort !== gallerySort) setGallerySort(b.dataset.sort); return; }
+                    if (b.dataset.kind) galleryKind = b.dataset.kind;
+                    if (b.dataset.rar) galleryRarity = b.dataset.rar;
+                    // a rarity the new kind hasn't got (e.g. Mythic, then Troops): back to All
+                    const now = (kinds.find(k => k[0] === galleryKind) || kinds[0])[2];
+                    if (galleryRarity !== "all" && !now.some(u => u.rarity === galleryRarity)) galleryRarity = "all";
+                    showTroopsGallery();
+                });
+                resultsDiv.appendChild(bar);
+                const shown = inKind.filter(u => galleryRarity === "all" || u.rarity === galleryRarity).length;
+                const count = document.createElement("p");
+                count.className = "th-count";
+                count.textContent = `${shown} ${galleryKind === "troop" ? (shown === 1 ? "troop" : "troops") : galleryKind === "hero" ? (shown === 1 ? "hero" : "heroes") : (shown === 1 ? "unit" : "troops & heroes")}${galleryRarity === "all" ? "" : " · " + (RARITY_NAME[galleryRarity] || galleryRarity)}`;
+                resultsDiv.appendChild(count);
+                const sorted = (list) => {
+                    const l = list.slice();
+                    if (gallerySort === "az") l.sort((a, b) => a.displayName.localeCompare(b.displayName));
+                    else if (gallerySort === "rarity") l.sort((a, b) => rarityRank(a.rarity) - rarityRank(b.rarity) || (a.meta.order || 99) - (b.meta.order || 99));
+                    return l;
+                };
+                [["Troops", troopList, "troop"], ["Heroes", heroList, "hero"]].forEach(([label, all, type]) => {
+                    if (galleryKind !== "all" && galleryKind !== type) return;
+                    const list = all.filter(u => galleryRarity === "all" || u.rarity === galleryRarity);
+                    if (!list.length) return;
+                    let sectionLabel = document.createElement("div");
+                    sectionLabel.className = "gallery-section-label";
+                    sectionLabel.textContent = label;
+                    resultsDiv.appendChild(sectionLabel);
+                    const groups = gallerySort === "rarity"
+                        ? RARITY_ORDER.concat(list.map(u => u.rarity).filter(r => !RARITY_ORDER.includes(r))).filter((r, i, all) => all.indexOf(r) === i).map(r => [r, sorted(list).filter(u => u.rarity === r)]).filter(g => g[1].length)
+                        : [[null, sorted(list)]];
+                    groups.forEach(([r, units]) => {
+                        if (r) {
+                            const h = document.createElement("h4");
+                            h.className = "th-rar-head " + r;
+                            h.innerHTML = `<span>${RARITY_NAME[r] || r}</span><small>${units.length}</small>`;
+                            resultsDiv.appendChild(h);
+                        }
+                        let row = document.createElement("div");
+                        row.className = "unit-gallery";
+                        units.forEach(u => row.appendChild(galleryItem(u, type, resultsDiv)));
+                        resultsDiv.appendChild(row);
                     });
-                    resultsDiv.appendChild(troopRow);
-                }
-
-                if (heroList.length > 0) {
-                    let heroLabel = document.createElement("div");
-                    heroLabel.className = "gallery-section-label";
-                    heroLabel.textContent = "Heroes";
-                    resultsDiv.appendChild(heroLabel);
-
-                    let heroRow = document.createElement("div");
-                    heroRow.className = "unit-gallery";
-                    heroList.forEach(function (hero) {
-    let item = document.createElement("div");
-    item.className = "gallery-item " + hero.rarity;
-    item.innerHTML = `<img src="images/thumbs/${hero.key.toUpperCase()}.jpg" alt="${hero.displayName}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')"><span>${hero.displayName}</span>`;
-    item.addEventListener("click", function () {
-        galleryScrollY = window.scrollY;
-        troopNavStack = [];
-        troopsCameFromCompare = false;
-        selectTroop = hero;
-        troopType = "hero";
-        resultsDiv.innerHTML = "";
-        updateTroopsCard();
-        window.scrollTo(0, 0);
-    });
-    heroRow.appendChild(item);
-});
-                    resultsDiv.appendChild(heroRow);
-                }
+                });
             }
 
            document.getElementById("troopsSearch").addEventListener("input", function () {
@@ -2274,6 +2348,7 @@ function goBackToCompareTab() {
       ` : ""}
     </h3>
         ${renderRoleBadges(selectTroop.key, selectTroop.meta)}
+        <div class="th-cmp-jump"><button type="button" class="th-cmp-btn" onclick="compareFromCard()">⚔️ Compare with…</button></div>
         ${renderStatRadar([{ unit: selectTroop, level: parseInt(troopsLevel) }])}
     <table>
   `;
@@ -2558,19 +2633,57 @@ ${effectDesc ? `<tr id="${effectDescId}" style="display:none;"><td colspan="2" c
 
             // builds ability/talent compare rows for the side-by-side compare table
             // shows images side by side with names below, then stat rows with green/red colouring
+            /* 2026-12-30 (the user: "for adepts the damage taken piercing should be formatted under adepts and not the
+               other thing when im comparing 2 troops … check that the format for similar things like that is fixed too"):
+               abilities (and talents) were lined up by place — A.D.E.P.T.'s 1st ability beside Monk's 1st — so two
+               different ones shared a heading and each one's rows sat under both. Now two share a row only when they're
+               the same one (`same`), or have something to compare (`shared` > 0, the most first); the rest stand alone,
+               under their own side, the other side "—". Left's order kept; the right's unmatched ones after.
+               Abilities (the user, next: "can u format it such that both abilities are side by side? so theres no awkward
+               big gap"): the rest pair up too, side by side, and a stat only one of the two has is listed in that
+               ability's own column, under its picture — only what both have gets a row across. */
+            function pairCompare(left, right, same, shared, restSideBySide) {
+                left = left || []; right = right || [];
+                const match = left.map(() => -1), used = new Set();
+                left.forEach((l, i) => { const j = right.findIndex((r, j) => !used.has(j) && same(l, r)); if (j >= 0) { match[i] = j; used.add(j); } });
+                left.forEach((l, i) => {
+                    if (match[i] >= 0) return;
+                    let best = -1, most = 0;
+                    right.forEach((r, j) => { if (used.has(j)) return; const n = shared(l, r); if (n > most) { most = n; best = j; } });
+                    if (best >= 0) { match[i] = best; used.add(best); }
+                });
+                // the rest, side by side in their order (when asked: `restSideBySide`) — no half-empty rows
+                const rest = right.map((r, j) => j).filter(j => !used.has(j));
+                if (restSideBySide) left.forEach((l, i) => { if (match[i] < 0 && rest.length) { match[i] = rest.shift(); used.add(match[i]); } });
+                const pairs = left.map((l, i) => [l, match[i] >= 0 ? right[match[i]] : null]);
+                right.forEach((r, j) => { if (!used.has(j)) pairs.push([null, r]); });
+                return pairs;
+            }
+            // Compare's colours for an ability stat both sides have (lower is better for the cooldowns and speeds)
+            const ABILITY_LOWER_BETTER = ["cooldown", "attackCooldown", "aspd", "attackSpeed", "attack_speed", "interval", "tickPeriod", "flameTick", "flameInterval", "regenerationDelay", "abilitiesCooldownMultiplier"];
+            function abilityStatColors(key, leftVal, rightVal) {
+                if (ABILITY_LOWER_BETTER.some(k => key.toLowerCase().includes(k.toLowerCase())))
+                    return { left: leftVal < rightVal ? "stat-better" : leftVal > rightVal ? "stat-worse" : "stat-neutral", right: rightVal < leftVal ? "stat-better" : rightVal > leftVal ? "stat-worse" : "stat-neutral" };
+                if (typeof leftVal === "number" && typeof rightVal === "number")
+                    return { left: leftVal > rightVal ? "stat-better" : leftVal < rightVal ? "stat-worse" : "stat-neutral", right: rightVal > leftVal ? "stat-better" : rightVal < leftVal ? "stat-worse" : "stat-neutral" };
+                return { left: "stat-neutral", right: "stat-neutral" };
+            }
+            const abilityStatKeys = (a) => Object.keys(a).filter(k => k !== "name" && k !== "abilityInfoId" && k !== "summonedTroopId" && !abilityIgnoreKeys.includes(k));
+
             function buildAbilityCompareRows(leftAbilities, rightAbilities) {
                 if ((!leftAbilities || leftAbilities.length === 0) && (!rightAbilities || rightAbilities.length === 0)) return "";
 
                 let html = "";
 
-                let maxCount = Math.max(
-                    leftAbilities ? leftAbilities.length : 0,
-                    rightAbilities ? rightAbilities.length : 0
-                );
+                const pairs = pairCompare(leftAbilities, rightAbilities,
+                    (l, r) => !!l.abilityInfoId && l.abilityInfoId === r.abilityInfoId,
+                    (l, r) => { const rk = abilityStatKeys(r); return abilityStatKeys(l).filter(k => rk.includes(k)).length; }, true);
 
-                for (let i = 0; i < maxCount; i++) {
-                    let leftAbility = leftAbilities && leftAbilities[i] ? leftAbilities[i] : {};
-                    let rightAbility = rightAbilities && rightAbilities[i] ? rightAbilities[i] : {};
+                for (let i = 0; i < pairs.length; i++) {
+                    let leftAbility = pairs[i][0] || {};
+                    let rightAbility = pairs[i][1] || {};
+                    // a side's first ability: its picture and description (as before, when only the 1st row had them)
+                    const firstL = !!pairs[i][0] && pairs[i][0] === leftAbilities[0], firstR = !!pairs[i][1] && pairs[i][1] === rightAbilities[0];
 
                     if (!leftAbility.abilityInfoId && !rightAbility.abilityInfoId) continue;
 
@@ -2579,10 +2692,8 @@ ${effectDesc ? `<tr id="${effectDescId}" style="display:none;"><td colspan="2" c
                     let leftAbilityDesc = getAbilityDescription(leftAbility.abilityInfoId || "");
                     let rightAbilityDesc = getAbilityDescription(rightAbility.abilityInfoId || "");
 
-                    html += `
-    <tr>
-        <td class="vtop-center">
-            ${i === 0 ? `
+                    const lHtml = `
+            ${firstL ? `
                 <div class="ability-image-slot">
                     ${leftImgSrc ? `<img class="troop-img" src="${leftImgSrc}" alt="${leftAbility.name}" />` : ""}
                 </div>
@@ -2593,10 +2704,8 @@ ${effectDesc ? `<tr id="${effectDescId}" style="display:none;"><td colspan="2" c
             ` : leftAbility.abilityInfoId ? `
                 <div class="ability-name">${getAbilityTitle(leftAbility.abilityInfoId) || formatKey(leftAbility.name)}${basicAttackAbilities[leftAbility.abilityInfoId] ? "<br><span style='font-size:16px; color:gray;'>(Basic Attack)</span>" : ""}</div>
             ` : ""}
-        </td>
-        <td></td>
-        <td class="vtop-center">
-            ${i === 0 ? `
+        `, rHtml = `
+            ${firstR ? `
                 <div class="ability-image-slot">
                     ${rightImgSrc ? `<img class="troop-img" src="${rightImgSrc}" alt="${rightAbility.name}" />` : ""}
                 </div>
@@ -2607,11 +2716,25 @@ ${effectDesc ? `<tr id="${effectDescId}" style="display:none;"><td colspan="2" c
             ` : rightAbility.abilityInfoId ? `
                 <div class="ability-name">${getAbilityTitle(rightAbility.abilityInfoId) || formatKey(rightAbility.name)}${basicAttackAbilities[rightAbility.abilityInfoId] ? "<br><span style='font-size:16px; color:gray;'>(Basic Attack)</span>" : ""}</div>
             ` : ""}
-        </td>
+        `;
+                    if (leftAbility.abilityInfoId && rightAbility.abilityInfoId) {
+                        // both: one row across in two halves (no empty middle — the halves get the room); their stats under them
+                        // as rows like every other stat in Compare
+                        html += `<tr class="ab-pair-row"><td colspan="3" class="ab-pair-cell"><div class="ab-pair"><div class="ab-side">${lHtml}</div><div class="ab-mid" aria-hidden="true"></div><div class="ab-side">${rHtml}</div></div></td></tr>`;
+                    } else {
+                        html += `
+    <tr>
+        <td class="vtop-center">${lHtml}</td>
+        <td></td>
+        <td class="vtop-center">${rHtml}</td>
     </tr>
 `;
+                    }
 
-                    let allKeys = new Set([...Object.keys(leftAbility), ...Object.keys(rightAbility)]);
+                    // the rows (the user: "can u do it in the previous format … standardise it throughout … also on phone"):
+                    // first what both have (coloured: that's the compare), then the left one's own, then the right one's
+                    const lks = abilityStatKeys(leftAbility), rks = abilityStatKeys(rightAbility);
+                    let allKeys = new Set([...lks.filter(k => rks.includes(k)), ...lks, ...rks]);
 
                     allKeys.forEach(function (key) {
                         if (key === "name" || key === "abilityInfoId" || key === "summonedTroopId" || abilityIgnoreKeys.includes(key)) return;
@@ -2621,16 +2744,7 @@ ${effectDesc ? `<tr id="${effectDescId}" style="display:none;"><td colspan="2" c
 
                         let leftColor = "stat-neutral";
                         let rightColor = "stat-neutral";
-                        if (leftVal !== "—" && rightVal !== "—") {
-                            let lowerIsBetter = ["cooldown", "attackCooldown", "aspd", "attackSpeed", "attack_speed", "interval", "tickPeriod", "flameTick", "flameInterval", "regenerationDelay", "abilitiesCooldownMultiplier"];
-                            if (lowerIsBetter.some(k => key.toLowerCase().includes(k.toLowerCase()))) {
-                                leftColor = leftVal < rightVal ? "stat-better" : leftVal > rightVal ? "stat-worse" : "stat-neutral";
-                                rightColor = rightVal < leftVal ? "stat-better" : rightVal > leftVal ? "stat-worse" : "stat-neutral";
-                            } else if (typeof leftVal === "number" && typeof rightVal === "number") {
-                                leftColor = leftVal > rightVal ? "stat-better" : leftVal < rightVal ? "stat-worse" : "stat-neutral";
-                                rightColor = rightVal > leftVal ? "stat-better" : rightVal < leftVal ? "stat-worse" : "stat-neutral";
-                            }
-                        }
+                        if (leftVal !== "—" && rightVal !== "—") ({ left: leftColor, right: rightColor } = abilityStatColors(key, leftVal, rightVal));
 
                         let leftDisplay = leftVal === "—" ? "—" : formatStatValue(key, leftVal, "left");
 let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "right");
@@ -2699,9 +2813,14 @@ ${abilityDesc ? `
         `;
                 }
 
+                // (lined up only when it's the same talent or the same effect — see pairCompare)
+                const talentPairs = pairCompare(leftTalents, rightTalents,
+                    (l, r) => !!l.name && l.name === r.name,
+                    (l, r) => (l.type && l.type === r.type ? 1 : 0));
+                maxCount = talentPairs.length;
                 for (let i = 0; i < maxCount; i++) {
-                    let lt = leftTalents && leftTalents[i] ? leftTalents[i] : {};
-                    let rt = rightTalents && rightTalents[i] ? rightTalents[i] : {};
+                    let lt = talentPairs[i][0] || {};
+                    let rt = talentPairs[i][1] || {};
 
                     // talent name row
                     // only show name row if no icon header was shown above
@@ -2753,26 +2872,31 @@ ${abilityDesc ? `
                             // otherwise the shared label would misdescribe one of them.
                             if (lt.type && lt.type === rt.type) {
                                 labelText = formatTalentEffect({ type: lt.type, value: leftVal, format: lt.valueFormat }).label;
+                            } else if (lt.type && !rt.type && rightVal === "—") {
+                                labelText = formatTalentEffect({ type: lt.type, value: leftVal, format: lt.valueFormat }).label; // one side's alone: its own name
+                            } else if (rt.type && !lt.type && leftVal === "—") {
+                                labelText = formatTalentEffect({ type: rt.type, value: rightVal, format: rt.valueFormat }).label;
                             }
                         } else {
                             leftDisplay = leftVal === "—" ? "—" : formatStatValue(key, leftVal, "left");
                             rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "right");
                         }
 
-                        let desc = statDescriptions[key] || (key === "value" && lt.type && lt.type === rt.type ? statDescriptions[lt.type] : undefined);
+                        let oneType = lt.type && rt.type ? (lt.type === rt.type ? lt.type : undefined) : (lt.type || rt.type);
+                        let desc = statDescriptions[key] || (key === "value" && oneType ? statDescriptions[oneType] : undefined);
                         html += `
       <tr>
         <td class="${leftColor}">${leftDisplay}</td>
         <td class="stat-label">
           ${labelText}${desc ? ` <button onclick="
-            let d = document.getElementById('desc-cmp-talent-${key}');
+            let d = document.getElementById('desc-cmp-talent-${i}-${key}');
             d.style.display = d.style.display === 'none' ? 'table-row' : 'none';
           " class="info-btn">i</button>` : ""}
         </td>
         <td class="${rightColor}">${rightDisplay}</td>
       </tr>
       ${desc ? `
-      <tr id="desc-cmp-talent-${key}" class="desc-row" style="display:none;">
+      <tr id="desc-cmp-talent-${i}-${key}" class="desc-row" style="display:none;">
         <td colspan="3" class="desc-text">${desc}</td>
       </tr>` : ""}
     `;
@@ -3009,6 +3133,7 @@ let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "
             window.addEventListener("scroll", closeCsPop, true);
             window.addEventListener("resize", closeCsPop);
 
+            let bossDrawing = false; // (drawing a unit's card beside a boss: no suggestions in it)
             function drawBossCompare() {
                 closeCsPop();
                 const card = document.getElementById("compareCard");
@@ -3019,7 +3144,8 @@ let rightDisplay = rightVal === "—" ? "—" : formatStatValue(key, rightVal, "
                     // the unit's card alone (the boss off its side for a moment)
                     const keepL = selectleft, keepR = selectright;
                     if (unitOn === "left") selectright = null; else selectleft = null;
-                    try { updateCards(); unitHtml = card.innerHTML; } finally { selectleft = keepL; selectright = keepR; }
+                    bossDrawing = true;
+                    try { updateCards(); unitHtml = card.innerHTML; } finally { selectleft = keepL; selectright = keepR; bossDrawing = false; }
                 }
                 const side = (sel, level) => (!sel ? null : sel.isBoss ? { boss: sel.bossId, level: Number(level) } : { html: unitHtml });
                 const draw = () => window.BossCalc.drawSides(card, side(selectleft, leftLevel), side(selectright, rightLevel));
@@ -3522,7 +3648,8 @@ ${desc ? `
 
 
                     html += `</table>`;
-                    compareCard.innerHTML = html;
+                    // one side picked: similar ones to tap for the other, above its card
+                    compareCard.innerHTML = (bossDrawing ? "" : compareSuggestHtml()) + html;
                     persistedOpenDescs.forEach(id => {
                         let el = document.getElementById(id);
                         if (el) el.style.display = "table-row";
@@ -3533,6 +3660,61 @@ ${desc ? `
                     compareCard.innerHTML = "";
                 }
             }
+
+            /* ⚔️ + Compare (2026-12-30, the user: "for troops and heroes can u somehow link it to compare as in there is a
+               + compare button somewhere and if it clicks it then it auto goes to the compare page and suggests which
+               troop/hero to compare with e.g. if its similar to it"): a unit's card → Compare, it on the left (at the
+               card's level), and the most similar troops / heroes to tap for the right — the same kind (troop or hero),
+               then a shared role, the same attack type, a near rarity, the same faction, and stats shaped alike (where
+               each ranks among its kind at that level, as the stat hexagon draws it). */
+            function similarUnits(unit, type, level, n) {
+                const list = type === "hero" ? heroList : troopList, pool = list;
+                const lv = (u) => Math.max(1, Math.min(u.levels.length, level));
+                const shape = (u) => RADAR_AXES.map(a => radarRank(u, lv(u), a, pool).score);
+                const mine = shape(unit), myRoles = getTroopRoles(unit.key), myRoleIds = myRoles.map(r => r.id);
+                return list.filter(u => u.key !== unit.key).map(u => {
+                    const roles = getTroopRoles(u.key).filter(r => myRoleIds.includes(r.id));
+                    const sameAtk = !!unit.meta.attackType && u.meta.attackType === unit.meta.attackType;
+                    const rd = Math.abs(rarityRank(u.rarity) - rarityRank(unit.rarity));
+                    const sameFaction = !!unit.meta.factionId && u.meta.factionId === unit.meta.factionId;
+                    const sh = shape(u), close = 1 - sh.reduce((t, v, i) => t + Math.abs(v - mine[i]), 0) / sh.length;
+                    const score = roles.length * 3 + (sameAtk ? 3 : 0) + (rd === 0 ? 2 : rd === 1 ? 1 : 0) + (sameFaction ? 1 : 0) + close * 4;
+                    const why = [];
+                    if (roles.length) why.push(`same role: ${roles.map(r => r.displayName).join(", ")}`);
+                    if (sameAtk) why.push(unit.meta.attackType === "Range" ? "also ranged" : "also melee");
+                    if (rd === 0) why.push(`also ${RARITY_NAME[u.rarity] || u.rarity}`);
+                    if (sameFaction) why.push(`also ${unit.meta.factionId}`);
+                    if (close >= 0.8) why.push("similar stats");
+                    return { u, score, why };
+                }).sort((a, b) => b.score - a.score || a.u.displayName.localeCompare(b.u.displayName)).slice(0, n);
+            }
+            function compareSuggestHtml() {
+                const leftOnly = selectleft && !selectright, rightOnly = selectright && !selectleft;
+                if (!leftOnly && !rightOnly) return "";
+                const sel = leftOnly ? selectleft : selectright, type = leftOnly ? leftType : rightType, level = leftOnly ? leftLevel : rightLevel;
+                // (a boss never gets here: updateCards draws any boss with drawBossCompare, a unit beside one with bossDrawing on)
+                const other = leftOnly ? "right" : "left";
+                const tiles = similarUnits(sel, type, level, 6).map(x => `<button type="button" class="th-sug ${x.u.rarity}" data-sug="${x.u.key}" data-side="${other}" data-type="${type}">
+                    <img src="images/thumbs/${x.u.key.toUpperCase()}.jpg" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.src.replace('/thumbs/','/')">
+                    <span class="th-sug-name">${x.u.displayName}</span><span class="th-sug-why">${x.why.slice(0, 3).join(" · ") || "same kind"}</span></button>`).join("");
+                return `<section class="th-suggest" aria-label="Similar to compare with"><h4>⚔️ Compare <b>${sel.displayName}</b> with…</h4>
+                    <p class="th-suggest-sub">Similar ${type === "hero" ? "heroes" : "troops"} — tap one, or search any troop, hero or boss above.</p>
+                    <div class="th-sug-grid">${tiles}</div></section>`;
+            }
+            document.getElementById("compareCard").addEventListener("click", (e) => {
+                const b = e.target.closest("[data-sug]"); if (!b) return;
+                const list = b.dataset.type === "hero" ? heroList : troopList, u = list.find(x => x.key === b.dataset.sug);
+                if (u) pickCompare(b.dataset.side, u, b.dataset.type);
+            });
+            window.compareFromCard = function () {
+                if (!selectTroop) return;
+                const unit = selectTroop, type = heroList.includes(unit) ? "hero" : "troop";
+                switchTab("compare");
+                document.getElementById("rightSearch").value = ""; document.getElementById("rightResults").innerHTML = "";
+                selectright = null; rightType = null;
+                leftLevel = Math.max(1, Math.min(unit.levels.length, parseInt(troopsLevel) || 1));
+                pickCompare("left", unit, type); // (draws Compare: the suggestions under it)
+            };
 
             // Compare's search (each side): troops, heroes and bosses whose name has what's typed
             function pickCompare(side, sel, type) {

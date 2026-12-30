@@ -83,7 +83,10 @@ async function renderUnitCards(ROOT) {
                 for (let L = 1; L <= u.levels.length; L++) {
                     troopsLevel = L;
                     updateTroopsCard();
-                    out.push(document.getElementById("troopsCard").innerHTML);
+                    // (not the app's "⚔️ Compare with…" button: it opens the app's own Compare tab, which a guide page hasn't got)
+                    const card = document.getElementById("troopsCard").cloneNode(true);
+                    card.querySelectorAll(".th-cmp-jump").forEach(e => { const n = e.nextSibling; if (n && n.nodeType === 3 && !n.textContent.trim()) n.remove(); e.remove(); });
+                    out.push(card.innerHTML);
                 }
                 return out;
             })()`);

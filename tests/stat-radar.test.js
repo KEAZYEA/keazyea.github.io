@@ -140,7 +140,8 @@ test("names are escaped in the chart, its label and its tips", () => {
 });
 
 test("the chart sits on the unit card under its badges, in Compare under both badges, and under one side picked alone", () => {
-    assert.match(PAGE, /renderRoleBadges\(selectTroop\.key, selectTroop\.meta\)\}\s*\$\{renderStatRadar\(\[\{ unit: selectTroop, level: parseInt\(troopsLevel\) \}\]\)\}/);
+    // (between them since 2026-12-30: the card's "⚔️ Compare with…" button)
+    assert.match(PAGE, /renderRoleBadges\(selectTroop\.key, selectTroop\.meta\)\}\s*<div class="th-cmp-jump"><button type="button" class="th-cmp-btn" onclick="compareFromCard\(\)">⚔️ Compare with…<\/button><\/div>\s*\$\{renderStatRadar\(\[\{ unit: selectTroop, level: parseInt\(troopsLevel\) \}\]\)\}/);
     // Compare with only one side picked: its chart, in that side's colour
     assert.match(PAGE, /renderRoleBadges\(selected\.key, selected\.meta\)\}<\/td><\/tr>\s*<tr><td colspan="2">\$\{radarFold\(renderStatRadar\(\[\{ unit: selected, level: parseInt\(level\), slot: isLeft \? 0 : 1 \}\]\)\)\}/);
     assert.match(PAGE, /renderRoleBadges\(selectright\.key, selectright\.meta\)\}<\/td>\s*<\/tr>\s*<tr><td colspan="3">\$\{radarFold\(renderStatRadar\(\[\{ unit: selectleft, level: parseInt\(leftLevel\) \}, \{ unit: selectright, level: parseInt\(rightLevel\) \}\]\)\)\}/);
