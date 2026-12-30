@@ -560,6 +560,7 @@
     <script src="character-core.js"></script>
     <script src="kih-dialog.js"></script>
     <script src="games-core.js"></script>
+    <script src="game-news-core.js"></script>
     <script type="module" src="appState.js"></script>
     <script>
         /* ================================================================
@@ -774,6 +775,7 @@
             const k = keepProgress();
             setIntro("");
             $("gameArea").innerHTML = `<p class="adv-note" id="advNote">🎁 <b>Adventures are an extra way to earn more</b> — 🪙 tokens and gear, on top of 🎲 Today's Puzzle and your daily quests.</p>
+                <section class="gn-box" id="gnBox" aria-label="Game news" hidden></section>
                 <button type="button" class="keep-card" id="keepCard">
                     <span class="keep-new" hidden></span>
                     <div class="keep-top"><div class="keep-art">🏰</div><div><div class="keep-name">The Keep</div><div class="keep-sub">An open-world adventure, as your own character — 📜 the Hollow Crown saga</div></div></div>
@@ -793,6 +795,7 @@
             markKeepMaint();
             showGk();
             paintClaims(); loadClaims();
+            paintNews(); loadNews();
         }
         // the big games' files, fetched while you look at the cards — so tapping one opens it sooner
         let prefetched = false;
@@ -845,8 +848,44 @@
             try { if (window.top !== window && typeof window.top.openKeepHome === "function") { window.top.openKeepHome("gatekeepers"); return; } } catch (e) { }
             location.href = "gatekeepers.html";
         }
+        /* 📰 Game news (2026-12-30, the user: "an ingame new section for the adventures … any balance changes/ changes that
+           will happen and what will happen the following season"): the admin posts them (admin.html → api/_game-news.js);
+           the newest shows here, folded if long, with ▾ See all, and chips for each kind there is. "NEW": posted since you
+           last looked. */
+        let newsPosts = null, newsKind = "all", newsOpen = false, newsSeen = null;
+        async function loadNews() {
+            try { const A = await appStateReady(); if (typeof A.getGameNews !== "function") return; newsPosts = await A.getGameNews(); } catch (e) { return; }
+            if (tab === "play") paintNews();
+        }
+        function paintNews() {
+            const box = $("gnBox"), GN = window.GameNewsCore; if (!box || !GN) return;
+            GN.css(document);
+            const posts = newsPosts || [];
+            box.hidden = !posts.length;
+            if (!posts.length) { box.innerHTML = ""; return; }
+            if (newsSeen === null) {
+                try { newsSeen = Number(localStorage.getItem("kih_gn_seen")) || 0; localStorage.setItem("kih_gn_seen", String(Math.max(newsSeen, ...posts.map(p => p.at || 0)))); } catch (e) { newsSeen = 0; }
+            }
+            const kinds = GN.KINDS.filter(k => posts.some(p => p.kind === k.id));
+            if (newsKind !== "all" && !kinds.some(k => k.id === newsKind)) newsKind = "all";
+            const list = posts.filter(p => newsKind === "all" || p.kind === newsKind);
+            const fresh = posts.filter(p => (p.at || 0) > newsSeen).length, y = new Date().getFullYear();
+            const shown = newsOpen ? list : list.slice(0, 1), more = list.length > 1 || (list[0] && GN.isLong(list[0]));
+            box.classList.toggle("open", newsOpen);
+            box.innerHTML = `<div class="gn-head"><span class="gn-hd">📰 Game news</span>${fresh ? `<span class="gn-fresh">${fresh} new</span>` : ""}</div>
+                ${kinds.length > 1 ? `<div class="gn-chips" role="group" aria-label="Show">${[{ id: "all", icon: "", name: "All" }, ...kinds].map(k => `<button type="button" class="gn-chip" data-gn-kind="${k.id}" aria-pressed="${newsKind === k.id}">${k.icon ? k.icon + " " : ""}${k.name}</button>`).join("")}</div>` : ""}
+                <div class="gn-posts">${shown.map(p => GN.postHtml(p, { thisYear: y, isNew: (p.at || 0) > newsSeen })).join("")}</div>
+                ${more ? `<button type="button" class="gn-more" data-gn-more aria-expanded="${newsOpen}">${newsOpen ? "▴ Show less" : list.length > 1 ? `▾ See all ${list.length}` : "▾ Read more"}</button>` : ""}`;
+        }
         $("gameArea").addEventListener("click", (e) => {
             if (tab !== "play") return;
+            const chip = e.target.closest("[data-gn-kind]");
+            if (chip) { newsKind = chip.dataset.gnKind; paintNews(); return; }
+            if (e.target.closest("[data-gn-more]")) {
+                newsOpen = !newsOpen; paintNews();
+                if (!newsOpen) { const b = $("gnBox"); if (b && b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: "start" }); }
+                return;
+            }
             if (e.target.closest("#keepCard")) { openKeep(); return; }
             if (e.target.closest("#wbCard")) { openWarband(); return; }
             if (e.target.closest("#gkCard")) { openGatekeepers(); return; }

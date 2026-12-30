@@ -118,13 +118,16 @@
             display: flex;
         }
 
+        /* (2026-12-30, the user: "this close sign is weird looks wrong" — the Close button had no style of its own here;
+           the box now looks like the app's other popups, kih-dialog.js) */
         .processing-modal-box {
-            background: var(--kih-panel);
-            border: 1px solid var(--kih-border);
-            border-radius: 14px;
-            padding: 28px 24px;
+            background: linear-gradient(170deg, #26244f, #1a1936);
+            border: 1px solid rgba(160, 150, 255, 0.28);
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+            border-radius: 22px;
+            padding: 22px 20px 18px;
             width: 100%;
-            max-width: 380px;
+            max-width: 360px;
             max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; box-sizing: border-box;
             color: var(--kih-text);
             text-align: center;
@@ -145,16 +148,29 @@
         }
 
         .processing-modal-title {
-            font-size: 1.15rem;
-            font-weight: 700;
-            margin-bottom: 8px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            line-height: 1.25;
+            margin-bottom: 6px;
         }
+        .processing-modal-overlay.open .processing-modal-box { animation: pmPop 0.2s cubic-bezier(.2, 1.3, .4, 1); }
+        @keyframes pmPop { from { opacity: 0; transform: scale(0.92); } }
+        /* what you got, drawn (our own drawing — CharacterCore.itemPic) */
+        .processing-modal-art { display: flex; justify-content: center; margin-bottom: 10px; }
+        .processing-modal-art[hidden] { display: none; }
+        .processing-modal-art > * { width: 84px; height: 84px; border-radius: 18px; background: radial-gradient(circle, rgba(255, 215, 94, 0.22), rgba(255, 255, 255, 0.05) 70%); border: 1px solid rgba(255, 215, 94, 0.35); box-shadow: 0 0 24px rgba(255, 215, 94, 0.18); }
+        .processing-modal-art > span { display: grid; place-items: center; font-size: 2.6rem; }
+        .pm-close { display: block; width: 100%; margin: 0; padding: 13px 16px; border: none; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 900; font-size: 1rem; color: #fff;
+            background: linear-gradient(135deg, #8a7dff, #6c63ff); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25); transition: transform 0.08s; }
+        .pm-close:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+        .pm-close:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.7); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .processing-modal-overlay.open .processing-modal-box { animation: none; } }
 
         .processing-modal-body {
-            color: #d0d0da;
+            color: #c4c0e6;
             font-size: 0.95rem;
             line-height: 1.5;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         /* Where a plan's PayPal button goes. Holds its height while the
@@ -950,11 +966,12 @@
     <div class="processing-modal-overlay" id="processingModalOverlay">
         <div class="processing-modal-box">
             <div class="processing-modal-spinner" id="processingModalSpinner"></div>
+            <div class="processing-modal-art" id="processingModalArt" hidden></div>
             <div class="processing-modal-title" id="processingModalTitle">Activating your subscription...</div>
             <div class="processing-modal-body" id="processingModalBody">
                 This can take a few minutes to process. Please be patient — you can close this and refresh the page later, and your plan and tokens will be ready once PayPal confirms the payment.
             </div>
-            <button class="btn-settings-action" id="processingModalCloseBtn" style="width:100%;">Close</button>
+            <button type="button" class="pm-close" id="processingModalCloseBtn">Close</button>
         </div>
     </div>
 
@@ -1005,12 +1022,19 @@
             document.getElementById("processingModalBody").textContent =
                 body || "This can take a few minutes to process. Please be patient — you can close this and refresh the page later, and your plan and tokens will be ready once PayPal confirms the payment.";
             document.getElementById("processingModalSpinner").style.display = "block";
+            const art = document.getElementById("processingModalArt"); art.hidden = true; art.innerHTML = "";
             document.getElementById("processingModalOverlay").classList.add("open");
         }
-        // Same box, finished: no spinner, just the outcome and Close.
-        function showResultModal(title, body) {
+        // Same box, finished: no spinner, just the outcome and Close. `artHtml`: what you got, drawn — our own
+        // drawing (CharacterCore.itemPic) or an emoji, never anything a player typed.
+        function showResultModal(title, body, artHtml) {
             showProcessingModal(title, body);
             document.getElementById("processingModalSpinner").style.display = "none";
+            if (artHtml) {
+                const art = document.getElementById("processingModalArt");
+                art.innerHTML = /^\s*</.test(artHtml) ? artHtml : `<span aria-hidden="true">${artHtml}</span>`;
+                art.hidden = false;
+            }
         }
         function hideProcessingModal() {
             document.getElementById("processingModalOverlay").classList.remove("open");
@@ -1523,7 +1547,7 @@
                 const r = await AppState.buyItem(id, true);
                 chestState.stardust = r.stardust; chestState.items = r.items; chestState.perks = r.perks;
                 renderChestCard();
-                showResultModal(`${it.icon} ${it.name} is yours!`, `${fmtN(r.price)} ✨ — a Daily Deal. Its bonus is on now; tap 🧍 Wear it to put it on.`);
+                showResultModal(`${it.icon} ${it.name} is yours!`, `${fmtN(r.price)} ✨ — a Daily Deal. Its bonus is on now; tap 🧍 Wear it to put it on.`, thingPic(it, 84));
             } catch (e) {
                 b.disabled = false; b.textContent = `✨ ${fmtN(d.price)}`;
                 showResultModal("Couldn't buy it", e.message);
@@ -1815,7 +1839,7 @@
                 const r = await AppState.buyHeartItem(id);
                 chestState.hearts = r.hearts; chestState.items = r.items; chestState.perks = r.perks;
                 renderChestCard();
-                showResultModal(`${it.icon} ${it.name} is yours!`, "Its bonus is on now. Tap 🧍 Wear it to put it on.");
+                showResultModal(`${it.icon} ${it.name} is yours!`, "Its bonus is on now. Tap 🧍 Wear it to put it on.", thingPic(it, 84));
             } catch (e) {
                 b.disabled = false;
                 b.dataset.armed = "";

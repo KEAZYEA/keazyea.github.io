@@ -72,6 +72,9 @@
  *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's; wbAch: their 🏅 Warband achievements): ⚔️ Warband's tier and RP this
  *                                    season, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — and, for your
  *                                    own, The Keep's and Gatekeepers' achievements as they stand (paid in the games)
+ *   gameNews    {}                -> 📰 Game news for ⚔️ Adventures (anyone, signed in or not): balance changes,
+ *                                    changes, what's coming, next season — api/_game-news.js
+ *   adminGameNewsPost / adminGameNewsDelete -> the admin writes / edits / deletes them (api/_game-news.js)
  *   adminGameView / adminGameGive / adminKeepCancel
  *                                 -> 🎮 the admin's tools: what a player has in each game, and giving them 🏯 Gatekeepers
  *                                    👑 ✴️ units and chests, ⚔️ Warband 🎖️ commanders, shards and chests, 🏰 The Keep's
@@ -130,6 +133,7 @@ const G = require("../games-core.js");
 const W = require("../warband-core.js");
 const { gkAction, GK_ACTIONS } = require("./_gatekeepers");
 const { makeAdminGames, ADMIN_GAME_ACTIONS } = require("./_admin-games");
+const { makeGameNews, GAME_NEWS_ADMIN } = require("./_game-news");
 const GK = require("../gatekeepers-core.js");
 const D = require("../dungeon-core.js");
 const KQ = require("../keep-quests.js");
@@ -1164,6 +1168,8 @@ async function gamesProfile(db, uid, body, now) {
 }
 
 let adminGames = null; // (🎮 made on first use)
+let gameNews = null; // (📰 Game news, made on first use)
+const news = () => gameNews || (gameNews = makeGameNews(HttpError));
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -1202,7 +1208,14 @@ module.exports = async (req, res) => {
       case "gameBoard": result = await gameBoard(db, await verifyCaller(admin, req, true, body), body); break;
       case "gamesProfile": result = await gamesProfile(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "gamesClaims": result = await gamesClaims(db, await verifyCaller(admin, req, true, body), now); break;
+      case "gameNews": result = await news().list(db, now); break; // 📰 for everyone, signed in or not
       default:
+        if (GAME_NEWS_ADMIN.includes(body.action)) {
+          const caller = await verifyCaller(admin, req, true, body);
+          if (caller !== ADMIN_UID) throw new HttpError(403, "Not authorized.");
+          result = body.action === "adminGameNewsPost" ? await news().post(db, caller, body, now) : await news().del(db, body);
+          break;
+        }
         if (ADMIN_GAME_ACTIONS.includes(body.action)) {
           const caller = await verifyCaller(admin, req, true, body);
           if (caller !== ADMIN_UID) throw new HttpError(403, "Not authorized.");
@@ -1223,5 +1236,5 @@ module.exports = async (req, res) => {
 
 // For tests.
 module.exports._internals = { weekOf, weekEndsAt, weeksBefore, finalizeWeek, rescoreWeek, WEEKLY_PRIZES, saveRecord, allRecords, memDeckFor,
-  resetMemKey: () => { memKey = null; },
+  resetMemKey: () => { memKey = null; }, resetGameNews: () => { if (gameNews) gameNews.resetCache(); },
   resetRecordCache: () => { recordsCache = null; for (const k in recordSeen) delete recordSeen[k]; } };

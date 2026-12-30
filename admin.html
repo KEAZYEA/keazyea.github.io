@@ -146,6 +146,24 @@
            anything near the bottom. Open/closed state persists per section
            via localStorage (see the script below), so once you collapse
            something you don't use often, it stays collapsed next time. */
+        /* 📰 Game news (⚔️ Adventures) — the form; the posts' own look is game-news-core.js's */
+        .gna-form { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+        .gna-form label { display: flex; flex-direction: column; gap: 4px; color: #9a9ab0; font-size: 0.85rem; min-width: 0; }
+        .gna-form input, .gna-form select, .gna-form textarea { width: 100%; box-sizing: border-box; padding: 10px; font-size: 1rem; border-radius: 6px; border: 1px solid gray; background: #2a2a4a; color: #fff; font-family: inherit; }
+        .gna-form textarea { font-size: 0.95rem; line-height: 1.4; resize: vertical; }
+        .gna-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .gna-help { font-size: 0.8rem; color: #9a9ab0; line-height: 1.5; }
+        .gna-prev-label { font-size: 0.8rem; font-weight: 800; color: #c9c4ee; margin-top: 4px; }
+        .gna-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+        #gnaPostBtn { padding: 12px 28px; font-size: 1rem; min-height: 44px; }
+        .gna-cancel { padding: 12px 20px; background: #555; color: #fff; border: none; border-radius: 8px; cursor: pointer; }
+        .gna-item { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px; margin-bottom: 8px; border-radius: 10px; background: #22223e; border: 1px solid #34345a; }
+        .gna-item-t { min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
+        .gna-item-t small { display: block; color: #9a9ab0; margin-top: 2px; }
+        .gna-item-b { display: flex; gap: 6px; flex-shrink: 0; }
+        .gna-item-b button { padding: 7px 10px; border-radius: 8px; border: none; cursor: pointer; font: inherit; font-size: 0.85rem; background: #3a3a66; color: #fff; }
+        .gna-item-b button.del { background: #7a2632; }
+        @media (max-width: 420px) { .gna-row { grid-template-columns: 1fr; } .gna-item { flex-direction: column; } }
         .admin-section {
             text-align: left;
         }
@@ -896,6 +914,34 @@
 
                 <hr style="border-color:#2a2a4a; margin:40px 0;">
 
+                <details class="admin-section" id="gameNewsSection">
+                <summary>📰 Game news (⚔️ Adventures)</summary>
+                <p class="promo-sub">Shown at the top of Games → ⚔️ Adventures, for every player (no sign-in needed): ⚖️ balance changes,
+                    🛠️ changes, 🔮 what's coming and 🗓️ the next season. The newest shows first; players see "NEW" on what's come since they last looked.
+                    The last 40 are kept.</p>
+                <div class="gna-form">
+                    <div class="gna-row">
+                        <label>Game<select id="gnaGame"></select></label>
+                        <label>Kind<select id="gnaKind"></select></label>
+                    </div>
+                    <label>Title<input type="text" id="gnaTitle" maxlength="100" placeholder="e.g. Warband — January balance changes"></label>
+                    <label>Starts (optional) — the day it happens, shown as "⏳ From 5 Jan"<input type="date" id="gnaStarts"></label>
+                    <label>What's changing — a line each
+                        <textarea id="gnaText" rows="9" placeholder="# Troops&#10;+ Archer: damage 120 → 135&#10;- Stone Golem: health 2,400 → 2,200&#10;* Rest camps show up a round earlier&#10;Anything else is a line of its own."></textarea></label>
+                    <div class="gna-help">Start a line with <b>+&nbsp;</b> for ⬆️ a buff (green), <b>-&nbsp;</b> for ⬇️ a nerf (red), <b>*&nbsp;</b> for • a point, <b>#&nbsp;</b> for a small heading.
+                        A blank line leaves a gap. No HTML — it's shown as typed. <span id="gnaCount"></span></div>
+                    <div class="gna-prev-label">👀 Preview — as players see it</div>
+                    <div class="gn-box open" id="gnaPreview"></div>
+                    <div class="gna-btns"><button class="btn-primary" id="gnaPostBtn" type="button">📰 Post to Adventures</button>
+                        <button type="button" id="gnaCancelBtn" class="gna-cancel" hidden>Cancel edit</button></div>
+                    <div id="gnaStatus" class="promo-sub" role="status"></div>
+                </div>
+                <h3 style="text-align:left; margin:18px 0 6px;">Posted</h3>
+                <div id="gnaList" style="text-align:left;"></div>
+                </details>
+
+                <hr style="border-color:#2a2a4a; margin:40px 0;">
+
                 <details class="admin-section">
                 <summary>🚩 Reports Queue <span class="promo-sub" id="modHiddenCount"></span></summary>
                 <p class="promo-sub">Reports from players about chat messages, posts, comments and profiles. Reviewing one shows the reported
@@ -976,6 +1022,7 @@
 
         <script src="prize.js"></script>
         <script src="progress-core.js"></script>
+        <script src="game-news-core.js"></script>
     <script type="module" src="appState.js"></script>
         <script type="module">
             // Remember each collapsible section's open/closed state across
@@ -1665,7 +1712,7 @@
                             } else if (r.kind === "item") {
                                 inputs = `<select onchange="${name}.set(${i}, 'itemId', this.value)" style="width:100%; padding:10px; font-size:1rem; border-radius:6px; border:1px solid gray; background:#2a2a4a; color:white; box-sizing:border-box;">${itemOptionsHtml(r.itemId)}</select>`;
                             } else {
-                                inputs = field(i, "amount", r.amount, r.kind === "tokens" ? "How many tokens" : r.kind === "draws" ? "How many free draws (1–100)" : r.kind === "stardust" ? "How much ✨ Stardust (up to 100,000)" : r.kind === "hearts" ? "How many 💗 hearts (up to 1,000)" : r.kind === "tickets" ? "How many 🎟️ tickets (1–100)" : "How much — e.g. 1000000", "number");
+                                inputs = field(i, "amount", r.amount, r.kind === "tokens" ? "How many tokens" : r.kind === "draws" ? "How many free draws (1–100)" : r.kind === "stardust" ? "How much ✨ Stardust (up to 100,000)" : r.kind === "hearts" ? "How many 💗 hearts (up to 100,000)" : r.kind === "tickets" ? "How many 🎟️ tickets (1–100)" : "How much — e.g. 1000000", "number");
                             }
                             // the reward's name and ✕ on top, its boxes full width below (room on a phone)
                             return `<div style="display:flex; flex-direction:column; gap:8px; padding:8px 10px 10px; border:1px solid #34345e; border-radius:10px; background:#20203a;">
@@ -3881,7 +3928,7 @@ async function handleLookupUserByUid() {
                 if (!Number.isInteger(amount) || amount < 0) { showInfoModal("Tokens each", "Enter a whole number, 0 or more."); return; }
                 if (!Number.isInteger(draws) || draws < 0 || draws > 100) { showInfoModal("Chest draws each", "Enter a whole number from 0 to 100."); return; }
                 if (!Number.isInteger(stardust) || stardust < 0 || stardust > 100000) { showInfoModal("✨ Stardust each", "Enter a whole number from 0 to 100,000."); return; }
-                if (!Number.isInteger(hearts) || hearts < 0 || hearts > 1000) { showInfoModal("💗 Hearts each", "Enter a whole number from 0 to 1,000."); return; }
+                if (!Number.isInteger(hearts) || hearts < 0 || hearts > 100000) { showInfoModal("💗 Hearts each", "Enter a whole number from 0 to 100,000."); return; }
                 if (!amount && !draws && !itemId && !stardust && !hearts) { showInfoModal("Empty gift", "Put tokens, ✨ Stardust, 💗 hearts, chest draws or an item in it."); return; }
                 const x = itemId && window.ProgressCore.BY_ID[itemId];
                 const what = [amount ? `${amount} tokens` : "", stardust ? `${stardust.toLocaleString("en-US")} ✨ Stardust` : "", hearts ? `${hearts} 💗 hearts` : "", draws ? `${draws} free chest draw${draws === 1 ? "" : "s"}` : "", x ? `${x.icon} ${x.name}` : ""].filter(Boolean).join(" + ");
@@ -4179,6 +4226,71 @@ async function handleLookupUserByUid() {
                 }
             };
             document.getElementById("bugReportsSection").addEventListener("toggle", (e) => { if (e.target.open) loadBugReports(); });
+
+            /* 📰 Game news (⚔️ Adventures) — written here, saved by api/_game-news.js, shown on Games → ⚔️ Adventures.
+               A live preview as players will see it (game-news-core.js draws both). */
+            (function gameNewsAdmin() {
+                const GN = window.GameNewsCore, $g = (id) => document.getElementById(id);
+                if (!GN || !$g("gameNewsSection")) return;
+                GN.css(document);
+                let editing = null, posts = [];
+                $g("gnaGame").innerHTML = GN.GAMES.map(g => `<option value="${g.id}">${g.icon} ${g.name}</option>`).join("");
+                $g("gnaKind").innerHTML = GN.KINDS.map(k => `<option value="${k.id}">${k.icon} ${k.name}</option>`).join("");
+                $g("gnaGame").value = "wb";
+                const form = () => ({ game: $g("gnaGame").value, kind: $g("gnaKind").value, title: $g("gnaTitle").value, text: $g("gnaText").value, starts: $g("gnaStarts").value });
+                function preview() {
+                    const f = form(), y = new Date().getFullYear();
+                    $g("gnaPreview").innerHTML = `<div class="gn-head"><span class="gn-hd">📰 Game news</span></div><div class="gn-posts">${GN.postHtml({ ...f, title: f.title.trim() || "(your title)", text: f.text.trim() ? f.text : "(what's changing)", at: Date.now() }, { thisYear: y, isNew: true })}</div>`;
+                    const n = f.text.length, lines = f.text ? f.text.split("\n").length : 0;
+                    $g("gnaCount").textContent = `· ${n.toLocaleString("en-US")} / ${GN.LIMITS.text.toLocaleString("en-US")} letters, ${lines} / ${GN.LIMITS.lines} lines`;
+                }
+                ["gnaGame", "gnaKind", "gnaTitle", "gnaText", "gnaStarts"].forEach(id => $g(id).addEventListener("input", preview));
+                ["gnaGame", "gnaKind", "gnaStarts"].forEach(id => $g(id).addEventListener("change", preview));
+                function reset() {
+                    editing = null; $g("gnaTitle").value = ""; $g("gnaText").value = ""; $g("gnaStarts").value = "";
+                    $g("gnaPostBtn").textContent = "📰 Post to Adventures"; $g("gnaCancelBtn").hidden = true; preview();
+                }
+                async function load() {
+                    $g("gnaList").innerHTML = `<p class="promo-sub">Loading…</p>`;
+                    try { posts = await AppState.getGameNews(true); } catch (e) { $g("gnaList").innerHTML = `<p class="promo-sub">Couldn't load them: ${GN.esc(e.message)}</p>`; return; }
+                    const y = new Date().getFullYear();
+                    $g("gnaList").innerHTML = posts.length ? posts.map(p => { const g = GN.gameOf(p.game), k = GN.kindOf(p.kind);
+                        return `<div class="gna-item" data-gna-id="${GN.esc(p.id)}"><div class="gna-item-t"><b>${GN.esc(p.title)}</b><small>${k ? k.icon + " " + k.name : ""} · ${g ? g.icon + " " + g.name : ""} · posted ${GN.esc(new Date(p.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }))}${p.starts ? " · ⏳ from " + GN.esc(GN.dayText(p.starts, y)) : ""}${p.edited ? " · edited" : ""}</small></div>
+                            <div class="gna-item-b"><button type="button" data-gna-edit>✏️ Edit</button><button type="button" class="del" data-gna-del>🗑️ Delete</button></div></div>`; }).join("")
+                        : `<p class="promo-sub">Nothing posted yet.</p>`;
+                }
+                $g("gnaPostBtn").addEventListener("click", async () => {
+                    const c = GN.clean(form());
+                    if (c.error) { showInfoModal("Not yet", c.error); return; }
+                    const btn = $g("gnaPostBtn"), was = btn.textContent; btn.disabled = true; btn.textContent = editing ? "Saving…" : "Posting…";
+                    try {
+                        await AppState.adminGames("adminGameNewsPost", editing ? { ...c.post, id: editing } : c.post);
+                        $g("gnaStatus").textContent = editing ? "✅ Saved." : "✅ Posted — it's on ⚔️ Adventures now.";
+                        setTimeout(() => { $g("gnaStatus").textContent = ""; }, 4000);
+                        reset(); await load();
+                    } catch (e) { showInfoModal("Couldn't post it", e.message); btn.textContent = was; }
+                    btn.disabled = false;
+                });
+                $g("gnaCancelBtn").addEventListener("click", reset);
+                $g("gnaList").addEventListener("click", async (e) => {
+                    const row = e.target.closest("[data-gna-id]"); if (!row) return;
+                    const p = posts.find(x => x.id === row.dataset.gnaId); if (!p) return;
+                    if (e.target.closest("[data-gna-edit]")) {
+                        editing = p.id; $g("gnaGame").value = p.game; $g("gnaKind").value = p.kind; $g("gnaTitle").value = p.title; $g("gnaText").value = p.text; $g("gnaStarts").value = p.starts || "";
+                        $g("gnaPostBtn").textContent = "💾 Save changes"; $g("gnaCancelBtn").hidden = false; preview();
+                        $g("gnaTitle").scrollIntoView({ behavior: "smooth", block: "center" });
+                        return;
+                    }
+                    if (e.target.closest("[data-gna-del]")) {
+                        if (!await showConfirmModal("Delete it?", `Delete "${p.title}" from ⚔️ Adventures? Players won't see it any more.`)) return;
+                        try { await AppState.adminGames("adminGameNewsDelete", { id: p.id }); if (editing === p.id) reset(); await load(); }
+                        catch (err) { showInfoModal("Couldn't delete it", err.message); }
+                    }
+                });
+                preview();
+                $g("gameNewsSection").addEventListener("toggle", (e) => { if (e.target.open) load(); });
+                if ($g("gameNewsSection").open) load();
+            })();
 
             // 🌍 World Chat: slow mode and pause (live, so it shows what players have now)
             let wcCfgUnsub = null;

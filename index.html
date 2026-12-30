@@ -796,7 +796,10 @@ body {
         .ch-random { background: #34345e; color: #fff; }
         .ch-wearing { color: #7ddc92; font-weight: 800; font-size: 0.85rem; }
         /* 👘 your outfit sets: each on you, one tap puts it all on (Wardrobe and Profile) — in rows, nothing to scroll sideways */
-        .ch-sets-title { margin: 12px 0 6px; font-size: 0.82rem; font-weight: 900; color: var(--kih-text); }
+        .ch-sets-title { margin: 12px 0 6px; font-size: 0.82rem; font-weight: 900; color: var(--kih-text); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+        .ch-set-body { display: inline-flex; padding: 2px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--kih-border); flex-shrink: 0; }
+        .ch-set-body button { min-height: 30px; padding: 3px 11px; border: none; border-radius: 999px; background: none; color: var(--kih-text-dim); font: inherit; font-size: 0.76rem; font-weight: 900; cursor: pointer; }
+        .ch-set-body button[aria-pressed="true"] { background: #4169e1; color: #fff; }
         .ch-sets-title small { font-weight: 700; color: var(--kih-text-dim); }
         .ch-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
         .ch-set { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 6px 7px; border-radius: 12px; border: 1px solid var(--kih-border);
@@ -4422,32 +4425,55 @@ window.closeLegalModal = closeLegalModal;
            one tile each — and each drawn as the whole set on the plain starter
            character (like the Store's), never on your own look. */
         var pfSetSaving = null; // the set being put on from your Profile (till it's saved) — (var: the Profile can draw before this line's run)
+        /* 2026-12-31 (the user: "fix it such that i will wear what is on here and i can select the male version or the
+           female version to wear. meaning that there should be no hat on me since im equipping only the celestial set"):
+           a set goes on as you see it on its tile — its pieces, the starter pieces where it has none, nothing else (no
+           hat, glasses, held thing or pet from before) — on the 🧑 Guy or 👩 Girl picked above the sets (at first: the
+           look's own), in your own skin. */
+        var setBodyPick = null; // 🧑 "guy" / 👩 "girl" picked for the sets (null: the look's own)
+        function setBodyFor(o) { return setBodyPick || (o && o.base && CC.BASE.body.includes(o.base.body) ? o.base.body : CC.DEFAULT_BASE.body); }
+        // a set exactly, on that body in your skin: the pieces of it in `owned` (all of them for its picture)
+        function setOutfit(s, o, owned) {
+            const wear = { ...CC.DEFAULT_WEAR };
+            s.pieces.forEach(p => { const w = CC.wearOf(p); if (w && (owned || []).includes(p)) wear[w.slot] = p; });
+            const skin = o && o.base && Number.isInteger(o.base.skin) ? o.base.skin : CC.DEFAULT_BASE.skin;
+            return { base: { body: setBodyFor(o), skin }, wear };
+        }
         function setsOwned(owned) {
             const have = new Set(owned || []);
             return PC.SETS.filter(s => s.pieces.every(p => have.has(p))).map(s => ({ s, got: s.pieces.filter(p => CC.wearOf(p)) })).filter(x => x.got.length);
         }
-        // a set, all of it, on the plain starter character (the Store's figure) — its picture
-        function setFigure(s, size) {
-            const wear = { ...CC.DEFAULT_WEAR };
-            s.pieces.forEach(p => { const w = CC.wearOf(p); if (w) wear[w.slot] = p; });
-            return CC.svg({ base: { ...CC.DEFAULT_BASE }, wear }, { size, bust: true });
+        // a set, all of it, on the body picked, in your skin — its picture, and just what you'll wear
+        function setFigure(s, size, o) { return CC.svg(setOutfit(s, o, s.pieces), { size, bust: true }); }
+        // wearing it: exactly it (every slot), on the body picked
+        function setIsOn(s, o, owned) {
+            const want = CC.cleanOutfit(setOutfit(s, o, owned), owned), have = CC.cleanOutfit(o, owned);
+            return have.base.body === want.base.body && CC.SLOTS.every(x => (have.wear[x.id] || "") === (want.wear[x.id] || ""));
         }
-        function setIsOn(got, o) { return got.every(p => (o.wear || {})[CC.wearOf(p).slot] === p); }
         function setsRowHtml(o, owned, where) {
             const sets = setsOwned(owned);
             if (!sets.length) return `<div class="ch-sets-none"><span>👘 An outfit set puts a whole look on in one tap</span><button type="button" class="ch-random" data-ch-set="1">🛒 See sets</button></div>`;
-            return `<div class="ch-sets-title">👘 Your sets <small>· one tap puts the whole set on</small></div><div class="ch-sets">${sets.map(({ s, got }) => {
-                const busy = where === "pf" && pfSetSaving === s.id, on = busy || setIsOn(got, o);
-                return `<button type="button" class="ch-set" data-ch-wearset="${s.id}" aria-pressed="${on}" aria-label="${escText(s.name)}: ${on ? "wearing it" : "put it on"}">${setFigure(s, 56)}<b>${s.icon} ${escText(s.name)}</b><small>${busy ? "Saving…" : on ? "✓ Wearing" : "👘 Put on"}</small></button>`;
+            const body = setBodyFor(o);
+            const pick = `<span class="ch-set-body" role="group" aria-label="Wear sets as">${[["guy", "🧑 Guy"], ["girl", "👩 Girl"]].map(([v, t]) => `<button type="button" data-ch-setbody="${v}" aria-pressed="${body === v}">${t}</button>`).join("")}</span>`;
+            return `<div class="ch-sets-title"><span>👘 Your sets <small>· one tap puts the whole set on</small></span>${pick}</div><div class="ch-sets">${sets.map(({ s }) => {
+                const busy = where === "pf" && pfSetSaving === s.id, on = busy || setIsOn(s, o, owned);
+                return `<button type="button" class="ch-set" data-ch-wearset="${s.id}" aria-pressed="${on}" aria-label="${escText(s.name)}: ${on ? "wearing it" : "put it on"}">${setFigure(s, 56, o)}<b>${s.icon} ${escText(s.name)}</b><small>${busy ? "Saving…" : on ? "✓ Wearing" : "👘 Put on"}</small></button>`;
             }).join("")}</div>`;
         }
-        // the pieces of a set you've got, on an outfit (the rest of it as it was)
+        // a set on an outfit: just the set (the pieces you've got of it), on the body picked, in its skin
         function withSet(o, set, owned) {
             const got = set.pieces.filter(p => owned.includes(p) && CC.wearOf(p));
-            const wear = { ...o.wear };
-            got.forEach(p => { wear[CC.wearOf(p).slot] = p; });
-            return { got, outfit: CC.cleanOutfit({ base: { ...o.base }, wear }, owned) };
+            return { got, outfit: CC.cleanOutfit(setOutfit(set, o, owned), owned) };
         }
+        // 🧑 / 👩 picked: the sets drawn on it (and put on as it) — on your Profile and in the Wardrobe
+        document.addEventListener("click", (e) => {
+            const t = e.target instanceof Element && e.target.closest("#pfSets [data-ch-setbody], #pfCharBody [data-ch-setbody]");
+            if (!t || !progressStatus) return;
+            setBodyPick = t.dataset.chSetbody === "girl" ? "girl" : "guy";
+            if (document.getElementById("pfCharBody")) renderCharacter();
+            const setsEl = document.getElementById("pfSets"), m = myLooksNow();
+            if (setsEl && !setsEl.hidden && m) setsEl.innerHTML = setsRowHtml(m.looks[m.equipped], progressStatus.items || [], "pf");
+        });
         // 👘 on your Profile: on the look you wear, saved
         document.addEventListener("click", (e) => {
             const t = e.target instanceof Element && e.target.closest("#pfSets [data-ch-wearset], #pfSets [data-ch-set]");
@@ -4720,8 +4746,8 @@ window.closeLegalModal = closeLegalModal;
                 if (!set) return;
                 const w = withSet(o, set, owned);
                 if (!w.got.length) return;
-                if (setIsOn(w.got, o)) { charSavedText = `Wearing the ${set.name} ✓`; renderCharacter(); return; }
-                w.got.forEach(p => { delete charPreview[CC.wearOf(p).slot]; });
+                if (setIsOn(set, o, owned)) { charSavedText = `Wearing the ${set.name} ✓`; renderCharacter(); return; }
+                charPreview = {}; // (what you were trying on goes: you wear the set as it is)
                 charDraft = w.outfit;
                 charChanged();
                 return;
