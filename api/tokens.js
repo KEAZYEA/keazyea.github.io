@@ -1213,7 +1213,7 @@ async function adminAdjust(db, adminUid, body, now) {
 
 // "50 tokens + 2 chest draws + 👑 Royal Crown"
 // The most ✨ / 💗 one gift, prize or grant holds.
-const MAX_GIFT_STARDUST = 100000, MAX_GIFT_HEARTS = 1000, MAX_GIFT_TICKETS = 100;
+const MAX_GIFT_STARDUST = 100000, MAX_GIFT_HEARTS = 100000, MAX_GIFT_TICKETS = 100;
 const wholeOf = (v) => (v == null || v === "" ? 0 : Number(v));
 function checkSdHearts(stardust, hearts) {
   if (!Number.isInteger(stardust) || stardust < 0 || stardust > MAX_GIFT_STARDUST) throw new HttpError(400, `Stardust: a whole number from 0 to ${MAX_GIFT_STARDUST.toLocaleString("en-US")}.`);

@@ -20,7 +20,7 @@ const ADMIN_ONLY = [
     ["tokens.js", ["adminUserTokens", "adminAdjust", "adminSendGift", "adminPaySecretPrize", "adminGrantItems",
         "adminListGifts", "adminEndGift", "adminListAlerts", "adminResolveAlert",
         "adminFindUsers", "adminBuyers", "adminTopWallets", "adminFillPayerEmails"]],
-    ["games.js", ["adminGameView", "adminGameGive", "adminKeepCancel"]],
+    ["games.js", ["adminGameView", "adminGameGive", "adminKeepCancel", "adminGameNewsPost", "adminGameNewsDelete"]],
     ["bug-reports.js", ["adminList", "adminUpdate"]],
     ["push.js", ["adminAnnounce"]]
 ];

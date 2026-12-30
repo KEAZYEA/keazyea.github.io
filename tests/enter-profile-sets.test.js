@@ -80,9 +80,10 @@ describe("👀 your Profile: your saved card, as everyone sees it", () => {
 
 describe("👘 Your sets: one tap puts a whole set on", () => {
   const make = new Function("PC", "CC", "escText",
-    fn(index, "        function setsOwned(owned) {") + "\n" + fn(index, "        function setFigure(s, size) {") + "\n" + fn(index, "        function setIsOn(got, o) {").replace(/\n        }\n$/, "\n") + "\n"
+    "var setBodyPick = null;\n" + fn(index, "        function setBodyFor(o) {").replace(/\n        }\n$/, "\n") + "\n" + fn(index, "        function setOutfit(s, o, owned) {") + "\n"
+    + fn(index, "        function setsOwned(owned) {") + "\n" + fn(index, "        function setFigure(s, size, o) {").replace(/\n        }\n$/, "\n") + "\n" + fn(index, "        function setIsOn(s, o, owned) {") + "\n"
     + fn(index, "        function setsRowHtml(o, owned, where) {") + "\n" + fn(index, "        function withSet(o, set, owned) {")
-    + "\nvar pfSetSaving = null; return { setsOwned, setIsOn, setsRowHtml, withSet, saving: (id) => { pfSetSaving = id; } };");
+    + "\nvar pfSetSaving = null; return { setsOwned, setIsOn, setsRowHtml, withSet, saving: (id) => { pfSetSaving = id; }, body: (b) => { setBodyPick = b; } };");
   const S = make(P, C, (s) => String(s));
   const santa = P.SET_BY_ID.santa.pieces, cel3 = ["cs_hair", "cs_eyes", "cs_top"];
   const me = { base: { body: "girl", skin: 3 }, wear: { hat: "xs_hat" } }; // (the Santa hat: the Celestial Set has no hat)
@@ -95,29 +96,45 @@ describe("👘 Your sets: one tap puts a whole set on", () => {
     assert.doesNotMatch(html, /celestial|countdown/, "3 of 7, 1 of 9: not on the row");
     assert.equal((html.match(/data-ch-wearset=/g) || []).length, 1);
   });
-  test("each drawn as the whole set on the plain starter character — the Store's figure, never your own look", () => {
+  test("each drawn as just the set — on the 🧑 / 👩 picked (at first the look's own), in your skin; never what you wear (2026-12-31)", () => {
     const cel = P.SET_BY_ID.celestial.pieces, wear = { ...C.DEFAULT_WEAR };
     cel.forEach(p => { const w = C.wearOf(p); if (w) wear[w.slot] = p; });
     const norm = (h) => String(h).replace(/kc[0-9a-z]+-/g, "kc-");
-    const want = norm(C.svg({ base: { ...C.DEFAULT_BASE }, wear }, { size: 56, bust: true }));
+    const want = (body, skin) => norm(C.svg({ base: { body, skin }, wear }, { size: 56, bust: true }));
     const tile = (o) => norm(S.setsRowHtml(o, cel, "ch").match(/data-ch-wearset="celestial"[^>]*>([^]*?)<b>/)[1]);
-    assert.equal(tile(me), want);
-    assert.equal(tile({ base: { body: "guy", skin: 5 }, wear: { hat: "xs_hat", glasses: "ny_glasses" } }), want, "whoever you are, whatever you wear");
+    assert.equal(tile(me), want("girl", 3), "the girl look: the girl version, her skin — and no Santa hat");
+    assert.equal(tile({ base: { body: "guy", skin: 5 }, wear: { hat: "xs_hat", glasses: "ny_glasses" } }), want("guy", 5), "no hat, no glasses: only the set");
+    S.body("guy");
+    assert.equal(tile(me), want("guy", 3), "🧑 Guy picked: the guy version");
+    const row = S.setsRowHtml(me, cel, "ch");
+    assert.match(row, /data-ch-setbody="guy" aria-pressed="true">🧑 Guy<\/button><button type="button" data-ch-setbody="girl" aria-pressed="false">👩 Girl/);
+    S.body(null);
+    assert.match(S.setsRowHtml(me, cel, "ch"), /data-ch-setbody="girl" aria-pressed="true"/, "nothing picked: the look's own");
   });
   test("none yet: a way to them in the Store", () => {
     const html = S.setsRowHtml(me, [], "pf");
     assert.match(html, /data-ch-set="1">🛒 See sets/);
     assert.doesNotMatch(html, /data-ch-wearset/);
   });
-  test("putting one on: every piece you own of it, your body and the rest kept; then ✓ Wearing", () => {
-    const w = S.withSet(me, P.SET_BY_ID.celestial, [...cel3, "xs_hat"]);
-    assert.deepEqual(w.got, cel3);
-    assert.deepEqual(w.outfit.base, me.base);
-    for (const p of cel3) assert.equal(w.outfit.wear[C.wearOf(p).slot], p);
-    assert.equal(w.outfit.wear.hat, "xs_hat", "what the set has nothing for stays on");
-    assert.ok(S.setIsOn(w.got, w.outfit) && !S.setIsOn(w.got, me));
-    const cel = P.SET_BY_ID.celestial.pieces, all = S.withSet(me, P.SET_BY_ID.celestial, cel);
-    assert.match(S.setsRowHtml(all.outfit, cel, "ch"), /aria-pressed="true"[^]*✓ Wearing<\/small>/);
+  test("putting one on: just the set — no hat, glasses, held thing or pet from before — on the body picked, your skin; then ✓ Wearing (2026-12-31)", () => {
+    const cel = P.SET_BY_ID.celestial.pieces, set = P.SET_BY_ID.celestial;
+    const dressed = { base: { body: "girl", skin: 3 }, wear: { hat: "xs_hat", glasses: "ny_glasses", held: "xs_present", pet: "xs_reindeer", top: "ny_jacket" } };
+    const owned = [...cel, "xs_hat", "ny_glasses", "xs_present", "xs_reindeer", "ny_jacket"];
+    const w = S.withSet(dressed, set, owned);
+    assert.deepEqual(w.got, cel);
+    assert.deepEqual(w.outfit.base, { body: "girl", skin: 3 });
+    for (const p of cel) assert.equal(w.outfit.wear[C.wearOf(p).slot], p);
+    for (const slot of ["hat", "glasses", "held", "pet"]) assert.equal(w.outfit.wear[slot], undefined, `no ${slot} (the Celestial Set has none)`);
+    assert.equal(w.outfit.wear.bg, C.DEFAULT_WEAR.bg, "its background: the starter's, as on its tile");
+    assert.ok(S.setIsOn(set, w.outfit, owned), "✓ Wearing");
+    assert.ok(!S.setIsOn(set, { ...w.outfit, wear: { ...w.outfit.wear, hat: "xs_hat" } }, owned), "the set and a Santa hat: not wearing the set (the screenshot)");
+    assert.match(S.setsRowHtml(w.outfit, owned, "ch"), /data-ch-wearset="celestial" aria-pressed="true"[^]*✓ Wearing<\/small>/);
+    S.body("guy");
+    assert.equal(S.withSet(dressed, set, owned).outfit.base.body, "guy", "🧑 picked: the guy version");
+    assert.ok(!S.setIsOn(set, w.outfit, owned), "the girl version on, 🧑 picked: Put on (the guy one)");
+    S.body(null);
+    const part = S.withSet(me, set, cel3);
+    assert.deepEqual(part.got, cel3, "only the pieces you've got");
   });
   test("tapped on your Profile: Saving… till it's saved", () => {
     S.saving("santa");

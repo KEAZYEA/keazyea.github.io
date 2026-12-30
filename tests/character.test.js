@@ -1325,7 +1325,7 @@ describe("🎁 admin gives ✨ Stardust and 💗 hearts — gifts, direct, polls
         const c = await call("tokens.js", { token: "player-token", body: { action: "claimGift", giftId: r.body.giftId } });
         assert.equal(c.status, 200, JSON.stringify(c.body));
         assert.deepEqual([c.body.stardust, c.body.hearts, inv().stardust, inv().hearts, db._data.get("tokenWallets/player1").balance], [500, 20, 510, 21, 5]);
-        for (const bad of [{ stardust: 100001 }, { hearts: 1001 }, { stardust: -1 }, { hearts: 1.5 }]) {
+        for (const bad of [{ stardust: 100001 }, { hearts: 100001 }, { stardust: -1 }, { hearts: 1.5 }]) {
             r = await admin({ action: "adminSendGift", target: "player1", amount: 1, expiresInHours: 24, ...bad });
             assert.equal(r.status, 400, JSON.stringify(bad));
         }
@@ -1338,6 +1338,18 @@ describe("🎁 admin gives ✨ Stardust and 💗 hearts — gifts, direct, polls
         assert.deepEqual([inv().stardust, inv().hearts], [310, 8]);
         const log = db._docs("tokenAdjustments").find(x => x.mode === "grant");
         assert.deepEqual([log.stardust, log.hearts, log.amount], [300, 7, 0]);
+    });
+    test("💗 more than 1,000 at once (2026-12-30, the user: \"increase the heart limit to more than 1000\"): up to 100,000", async () => {
+        let r = await admin({ action: "adminGrantItems", uid: "player1", hearts: 5000, reason: "prize" });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        r = await admin({ action: "adminGrantItems", uid: "player1", hearts: 100000, reason: "prize" });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.equal(inv().hearts, 1 + 5000 + 100000);
+        r = await admin({ action: "adminGrantItems", uid: "player1", hearts: 100001, reason: "prize" });
+        assert.equal(r.status, 400); assert.equal(r.body.error, "Hearts: a whole number from 0 to 100,000.");
+        r = await admin({ action: "adminSendGift", target: "player1", amount: 0, hearts: 2500, expiresInHours: 24 });
+        assert.equal(r.status, 200, JSON.stringify(r.body));
+        assert.equal(db._docs("tokenGifts")[0].hearts, 2500);
     });
     test("a Secret Giveaway prize with ✨ and 💗: paid straight in", async () => {
         db._data.set("secretGiveaways/g1", { title: "Big one", winners: [{ uid: "player1" }] });
