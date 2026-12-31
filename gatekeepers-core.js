@@ -51,7 +51,7 @@
     const VERSION = 2;
     // 🔄 which update of this file it is: gatekeepers.html checks it (a browser can keep an old copy for a while
     // after an update). Raise it — and the page's BUILD — whenever the page needs something new from here.
-    const BUILD = 4;
+    const BUILD = 6;
     const COLS = 13, ROWS = 7, TPS = 10;          // the map, in tiles; ticks a second
     const START_LIVES = 20, SQUAD = 6, START_GOLD = 250, DAILY_GOLD = 270;
     const TIER_MULT = [0, 1, 1.8, 3.24];          // a unit's damage at ▲1, ▲2, ▲3 (upgraded in the match)
@@ -94,6 +94,20 @@
         summon: { icon: "👻", desc: "calls up a helper on the road: it holds back the enemies there for 6 s", cd: 2.5, aim: true }
     };
     const NEAR = 2.2;                 // "the units near it" (bless, rally, heal)
+    /* 🦸 a hero you move, and 🚩 a hut's rally flag (2026-12-31, the user: "the rally flag will be for each hut, to tell that
+       unit where to go else it will stay there/ walk to enemies in their rnage"): a placed HERO walks where you tap it to
+       (anywhere on the map) and fights from there; a placed MELEE TROOP is a hut — its soldiers stand by it, or at its 🚩
+       flag if you put one on the road near it (at most FLAG_R from its pad). On the way they don't fight; once there they
+       hold and hit as before, from that spot (before the first wave: there at once). Never moved: everything just as it
+       was (an old match plays out the same). */
+    const HERO_SPD = 1.8, SOLDIER_SPD = 2.4;  // tiles a second
+    const FLAG_R = 2.2;                       // how far from its hut a flag can go
+    const canWalk = (c) => !!c && c.type === "hero";
+    const hasFlag = (c) => !!c && c.type !== "hero" && c.attack === "Melee";
+    // a spot on the map as one whole number (what a move carries): x, y in hundredths of a tile (+1, so the map's edge,
+    // half a tile out, is never below 0)
+    const packSpot = (x, y) => Math.round((x + 1) * 100) * 1000 + Math.round((y + 1) * 100);
+    const unpackSpot = (n) => [(Math.floor(n / 1000) - 100) / 100, (n % 1000 - 100) / 100];
 
     /* ---------------- your units: levels, ★, perks ---------------- */
     const MAX_LV = 100;
@@ -266,6 +280,22 @@
             if (d <= A[i]) { const k = (d - A[i - 1]) / (A[i] - A[i - 1]); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; }
         }
         const L = P[P.length - 1]; return [L[0], L[1]];
+    }
+    // 🚩 the nearest spot on a road (any of them, on the map) to p: [x, y, how far] — where a tap on the map sends a
+    // hero or puts a flag
+    function nearRoad(map, p) {
+        let best = null;
+        const lo = [-0.4, -0.4], hi = [map.cols - 0.6, map.rows - 0.6];
+        (map.roads || [map]).forEach(R => {
+            const P = R.route;
+            for (let i = 1; i < P.length; i++) {
+                const a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+                const k = L2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+                const x = Math.max(lo[0], Math.min(hi[0], a[0] + dx * k)), y = Math.max(lo[1], Math.min(hi[1], a[1] + dy * k)), d = Math.hypot(p[0] - x, p[1] - y);
+                if (!best || d < best[2]) best = [x, y, d];
+            }
+        });
+        return best;
     }
 
     /* ---------------- 👹 the monsters: the road's own enemies (never your troops and heroes) ---------------- */
@@ -466,6 +496,8 @@
     const towerOn = (st, pad) => st.towers.find(t => t.pad === pad) || null;
     const towerById = (st, id) => st.towers.find(t => t.id === id) || null;
     const tilePos = (st, pad) => st.L.map.pads[pad];
+    // where a unit stands: its pad — or where it walked to (🦸 a hero; 🚩 a hut's soldiers)
+    const spotOf = (st, t) => t.at || tilePos(st, t.pad);
     const over = (st) => st.phase === "won" || st.phase === "lost";
     // a unit's ability countdown (in ticks), with its perks
     const abCd = (c, asc) => Math.round((Math.max(4 * TPS, Math.round(c.ability.cd * ABILITIES[c.ability.kind].cd * TPS)) + (c.ability.kind === "summon" ? 6 * TPS : 0)) * ((asc | 0) >= 2 ? 0.8 : 1));
@@ -522,6 +554,28 @@
     // 🤖 / ✋: every unit (and the ones placed after), or one
     function setAuto(st, on) { st.auto = !!on; st.towers.forEach(t => { t.auto = !!on; }); }
     function setMode(st, id, on) { const t = towerById(st, id); if (!t) throw new Error("No such unit."); t.auto = !!on; return t; }
+    // 🦸 a hero: walk there (spot: packSpot) · 🚩 a hut: its soldiers' flag there (near it, on the map)
+    function walkTo(cat, st, id, spot, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        const t = towerById(st, id); if (!t) throw new Error("No such unit.");
+        const c = cat[t.k], hero = canWalk(c);
+        if (!hero && !hasFlag(c)) throw new Error("Only heroes walk, and only melee troops have a flag.");
+        if (!(Number.isInteger(spot) && spot >= 0)) throw new Error("No such spot.");
+        const q = unpackSpot(spot), map = st.L.map, pad = tilePos(st, t.pad);
+        if (!(q[0] >= -0.5 && q[0] <= map.cols - 0.5 && q[1] >= -0.5 && q[1] <= map.rows - 0.5)) throw new Error("That's off the map.");
+        if (!hero && dist(q, pad) > FLAG_R + 0.01) throw new Error("Put the flag on the road near its hut.");
+        if (!t.at) t.at = [pad[0], pad[1]];
+        if (Math.abs(t.at[0] - q[0]) < 1e-9 && Math.abs(t.at[1] - q[1]) < 1e-9) { t.to = null; return t; }
+        t.walks = (t.walks | 0) + 1;
+        // (before the first wave: no time passes — it's there at once)
+        if (st.phase === "build") { t.at = [q[0], q[1]]; t.to = null; if (ev) ev.push(["walk", t.id, q[0], q[1]], ["there", t.id]); return t; }
+        t.to = q;
+        // (off they go: whoever they held walks on)
+        st.enemies.forEach(e => { if (e.holdBy === t.id) { e.holdBy = null; e.holdT = 0; } });
+        t.holding = [];
+        if (ev) ev.push(["walk", t.id, q[0], q[1]]);
+        return t;
+    }
 
     /* ---------------- a tick ---------------- */
     const facts = (cat, st, t) => {
@@ -552,14 +606,14 @@
     }
     // who it'd aim at now: one it's holding, else the enemy in reach furthest down the road
     function aimOf(cat, st, t) {
-        const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range, f.air);
+        const f = facts(cat, st, t), p = spotOf(st, t), reach = inReach(st, p, f.range, f.air);
         const target = (f.melee && t.holding.length ? st.enemies.find(e => e.id === t.holding[0] && e.hp > 0) : null) || firstOf(reach);
         return { f, p, reach, target };
     }
     // ✨ its ability, now (it was ready)
     function useAbility(cat, st, t, ev, a) {
         const { f, p, reach, target } = a || aimOf(cat, st, t), kind = f.c.ability.kind, K = f.ab, T = st.tick, map = st.L.map;
-        const hits = [], ally = st.towers.filter(o => dist(tilePos(st, o.pad), p) <= NEAR + 0.01);
+        const hits = [], ally = st.towers.filter(o => dist(spotOf(st, o), p) <= NEAR + 0.01);
         let tgt = target, extra = null;
         const h2 = (e, x) => hurt(st, ev, t, e, f.dmg * x * K, "s", hits);
         if (kind === "blast") inReach(st, target.pos, 1.2, f.air).forEach(e => h2(e, 2));
@@ -589,6 +643,7 @@
         if (st.phase !== "wave") throw new Error(over(st) ? "This level is over." : "Start the first wave first.");
         const t = towerById(st, id); if (!t) throw new Error("No such unit.");
         if (t.ab > 0) throw new Error(`Not ready — ${Math.ceil(t.ab / TPS)} s`);
+        if (t.to) throw new Error("It's on its way — once it's there");
         const a = aimOf(cat, st, t);
         if (ABILITIES[a.f.c.ability.kind].aim && !a.target) throw new Error("No enemy in reach yet");
         useAbility(cat, st, t, ev, a);
@@ -691,12 +746,20 @@
         });
         if (out.length) st.enemies = st.enemies.filter(e => e.d < e.len);
         if (st.lives <= 0) { st.phase = "lost"; if (ev) ev.push(["over", false]); return st; }
+        // 🦸 🚩 the ones on their way
+        st.towers.forEach(t => {
+            if (!t.to) return;
+            const v = (canWalk(cat[t.k]) ? HERO_SPD : SOLDIER_SPD) / TPS, dx = t.to[0] - t.at[0], dy = t.to[1] - t.at[1], d = Math.hypot(dx, dy);
+            if (d <= v) { t.at = [t.to[0], t.to[1]]; t.to = null; if (ev) ev.push(["there", t.id]); }
+            else t.at = [t.at[0] + dx / d * v, t.at[1] + dy / d * v];
+        });
         // ⚔️ the units
         st.towers.forEach(t => {
             if (t.blessT > 0) t.blessT--; if (t.hasteT > 0) t.hasteT--;
             if (t.cd > 0) t.cd--; if (t.ab > 0) t.ab--;
             t.holding = t.holding.filter(id => st.enemies.some(e => e.id === id && e.holdBy === t.id && e.hp > 0));
-            const f = facts(cat, st, t), p = tilePos(st, t.pad), reach = inReach(st, p, f.range, f.air);
+            if (t.to) return; // (on its way: it fights once it's there)
+            const f = facts(cat, st, t), p = spotOf(st, t), reach = inReach(st, p, f.range, f.air);
             // 🛑 a melee unit holds who reaches it (one at a time; two at ▲2, three at ▲3; each once — 🪽 a flying one: only
             // if it flies itself)
             if (f.melee) reach.filter(e => !e.boss && !e.holdBy && !e.held.includes(t.id) && e.backT <= 0).sort(byFirst).forEach(e => {
@@ -756,6 +819,14 @@
         if (st.nextAt != null && T >= st.nextAt && !st.queue.length) startWave(st, ev);
         return st;
     }
+    // 👀 the next wave (before you call it): who's in it, in the order they come — [{ k, n, boss, fly }]
+    function nextWave(st) {
+        const list = st.L.waves[st.wave];
+        if (!list || st.queue.length) return null;
+        const out = [];
+        list.forEach(x => { const last = out[out.length - 1]; if (last && last.k === x.k && last.boss === !!x.boss) last.n++; else out.push({ k: x.k, n: 1, boss: !!x.boss, fly: has(MONSTERS[x.k], "flying") }); });
+        return out;
+    }
     // ★ for a won level
     const starsFor = (st) => (st.phase !== "won" ? 0 : st.lives >= START_LIVES ? 3 : st.lives >= START_LIVES - 5 ? 2 : 1);
 
@@ -773,20 +844,581 @@
             case "mode": return setMode(st, a | 0, b === true);
             case "auto": return setAuto(st, a === true);
             case "grab": return grab(st, a | 0, ev);
+            case "go": return walkTo(cat, st, a | 0, b, ev);
             default: throw new Error("Unknown move.");
         }
     }
     const cleanLog = (log) => (Array.isArray(log) ? log : []).slice(0, MAX_INPUTS).filter(m => Array.isArray(m) && m.length <= 4 && Number.isInteger(m[0]) && m[0] >= 0 && typeof m[1] === "string" && m.slice(2).every(x => typeof x === "number" || typeof x === "boolean"));
     // plays a match from its start with these moves, to its end (no moves left: it carries on by itself)
+    // (o.v 3: 🏯 Gatekeepers 2's rules — huts, units that walk, buildings with health; else the old ones)
     function replay(cat, levelId, squad, log, o) {
-        const st = newGame(cat, levelId, squad, o), list = cleanLog(log);
+        const v3 = !!o && o.v === V3, st = v3 ? newGame3(cat, levelId, squad, o) : newGame(cat, levelId, squad, o), list = cleanLog(log);
+        const doIt = v3 ? input3 : input, tick = v3 ? step3 : step;
         let i = 0;
         for (let n = 0; n < MAX_TICKS && !over(st); n++) {
-            while (i < list.length && list[i][0] <= st.tick) { try { input(cat, st, list[i]); } catch (e) { /* (the page didn't make it either) */ } i++; }
+            while (i < list.length && list[i][0] <= st.tick) { try { doIt(cat, st, list[i]); } catch (e) { /* (the page didn't make it either) */ } i++; }
             if (st.phase === "build") { if (i >= list.length) callWave(st); else if (list[i][0] > st.tick) callWave(st); continue; }
-            if (!over(st)) step(cat, st);
+            if (!over(st)) tick(cat, st);
         }
         return st;
+    }
+
+    /* ================= 🏯 Gatekeepers 2: huts, units that walk, buildings with health (match v: 3) =================
+       (2027-01-01, the user: no pads — "they can place these tiles on places that are green, if its red then they cant
+       put it down"; "they all should be in huts. some special troops are just normal defensive buildings … each hut has
+       healths, huts can be destroyed … huts can be dismanteled"; "archers all the way at the end can still walk to the
+       front, they can awalk anywhere"; "repair costs gold and is instantaneous"; "destroyed hut need to pay more gold …
+       u cannot dismantle huts that died"; "some troops/heroes can heal the huts and troops"; "each tap can be of a radius,
+       that groups them up"; "monsters attack the troops first then the huts"; gather: "soldiers follow the hero")
+       - Build on any 🟩 green tile: not the road, not a tree or rock, not another building. A war machine takes 2 tiles.
+       - Each troop is a 🛖 hut: it sends out its units (3 at ▲1, 4 at ▲2, 5 at ▲3 — the first lot at once, then one at a
+         time, quicker at ▲2/▲3). Unmoved, they stand by their hut and go after the monsters that come near, then walk back.
+         Tap an area: your units in it are one group — tap a spot and off they go, together. Anywhere on the map.
+       - 🏹 War machines (Catapult, Cursed Catapult) have no units: they shoot from where they stand.
+       - 🦸 Heroes: put down once each, walk where you send them, fight, use their ability (🤖 / ✋); 📯 Gather: every
+         hut's units follow that hero. A hero that falls gets up again after HERO_BACK.
+       - ❤️ Everything has health. Monsters fight the units in their way first, then hit the buildings beside the road.
+         A destroyed hut sends no one (its units are gone); a destroyed machine stops. 🔧 Repair: instant, to full, for
+         gold; a ruin can be rebuilt for half of what went into it (more than a repair); dismantling a standing one (any
+         health) gives half back — a ruin can't be dismantled.
+       Never in a match from before (v 2): those play out by the old rules. */
+    const V3 = 3;
+    const MACHINES = ["catapult", "damnCatapult"];
+    const isMachine = (c) => !!c && MACHINES.includes(c.key);
+    const footOf = (c) => (isMachine(c) ? [[0, 0], [1, 0]] : [[0, 0]]);
+    const HUT_CAP = [0, 3, 4, 5];
+    const SPAWN_T = [0, 8 * TPS, Math.round(6.5 * TPS), 5 * TPS];
+    // (tuned with the campaign bot against the old rules — see TUNE)
+    const TUNE = { unitK: 1, monK: 0.45, hutHpK: 1.3, siegeK: 0.25, unitHpK: 1.6 };
+    const UNIT_K = TUNE.unitK;            // a unit's blows, next to what the whole unit did on its pad before
+    const REACH_M = 0.55, AGGRO = 1.6, LEASH = 2.4;
+    const SPD = { Melee: 1.6, Ranged: 1.4, hero: 1.8 };
+    const REPAIR_K = 0.4, REBUILD_K = 0.5, DISMANTLE_K = 0.5;
+    const HERO_BACK = 15 * TPS, SEL_R = 1.3, SUMMON_LIFE = 8 * TPS;
+    const MON_REACH = 0.6, MON_BUILD_R = 1.1;
+    const MACHINE_RANGE = 1.25;           // × a ranged unit's reach
+    // the formation round a spot (a group, a hut's own, the hero's escort)
+    const FORM = [[0, 0], [0.32, 0.22], [-0.32, 0.22], [0.3, -0.28], [-0.3, -0.28], [0, 0.45], [0.6, 0], [-0.6, 0], [0, -0.55], [0.6, 0.45], [-0.6, 0.45], [0.6, -0.5], [-0.6, -0.5]];
+    const formAt = (p, i) => { const f = FORM[i % FORM.length], ring = Math.floor(i / FORM.length); return [p[0] + f[0] * (1 + 0.5 * ring), p[1] + f[1] * (1 + 0.5 * ring)]; };
+    const monAtk = (m, boss, mul) => Math.max(1, Math.round((20 + 10 * m.tier) * (mul || 0.3) / 0.3 * (boss ? 3 : 1) * (m.child ? 0.6 : 1) * TUNE.monK));
+    // 🌳 the trees and rocks on a map (where nothing can be built): mostly away from the road
+    function blocksOf(map, seed) {
+        const r = rng("blocks:" + seed), road = new Set(map.tiles.map(p => p + "")), out = [];
+        const near = (c, rr) => map.tiles.reduce((a, q) => Math.min(a, Math.max(Math.abs(q[0] - c), Math.abs(q[1] - rr))), 99);
+        const first = map.path[0], last = map.path[map.path.length - 1];
+        for (let c = 0; c < map.cols; c++) for (let rr = 0; rr < map.rows; rr++) {
+            if (road.has(c + "," + rr)) continue;
+            if ((c <= 1 && Math.abs(rr - first[1]) <= 1) || (c >= map.cols - 2 && Math.abs(rr - last[1]) <= 1)) continue; // (the portal, the gate)
+            const d = near(c, rr), x = r();
+            if ((d >= 2 && x < 0.34) || (d === 1 && x < 0.06)) out.push([c, rr]);
+        }
+        return out;
+    }
+    // a building's stats: its health (by its unit's level and ★, and ▲ in the match), its units' and its own blows
+    const tierHp = (star) => 1 + 0.5 * (star - 1);
+    const talOf = (c) => (c.talent && c.talent.kind === "atk" ? 1 + c.talent.val / 100 : 1);
+    function hutFacts(cat, st, b) {
+        const c = cat[b.k], s = st.squad[b.slot] || { lv: 1, asc: 0 }, pw = power(s.lv, s.asc), bless = b.blessT > 0 ? 1 + b.bless : 1;
+        const towerDmg = c.atk * TIER_MULT[b.star] * talOf(c) * pw * bless;
+        return {
+            c, s, asc: s.asc, melee: c.attack === "Melee", air: hitsAir(c), ab: s.asc >= AWAKENED ? 1.5 : 1,
+            max: Math.round((500 + 150 * c.cost) * pw * tierHp(b.star) * TUNE.hutHpK),
+            unitHp: Math.round(c.hp * pw * tierHp(b.star) * (s.asc >= 3 && c.attack === "Melee" ? 1.25 : 1) * TUNE.unitHpK),
+            unitDmg: towerDmg * TUNE.unitK, towerDmg,
+            reach: c.attack === "Melee" ? REACH_M : RANGE.Ranged * (s.asc >= 1 ? 1.15 : 1) * (isMachine(c) ? MACHINE_RANGE : 1),
+            period: Math.round(TPS / c.aspd * (b.hasteT > 0 ? 2 / 3 : 1)),
+            cap: HUT_CAP[b.star], spawn: Math.round(SPAWN_T[b.star] * (s.asc >= 2 ? 0.85 : 1)), spd: SPD[c.attack] || 1.5
+        };
+    }
+    function heroFacts(cat, st, u) {
+        const c = cat[u.k], s = st.squad[u.slot] || { lv: 1, asc: 0 }, pw = power(s.lv, s.asc), bless = u.blessT > 0 ? 1 + u.bless : 1;
+        return {
+            c, s, asc: s.asc, melee: c.attack === "Melee", air: hitsAir(c), ab: s.asc >= AWAKENED ? 1.5 : 1,
+            max: Math.round(c.hp * 2.5 * pw * tierHp(u.star)), towerDmg: c.atk * TIER_MULT[u.star] * talOf(c) * pw * bless,
+            reach: c.attack === "Melee" ? REACH_M : RANGE.Ranged * (s.asc >= 1 ? 1.15 : 1),
+            period: Math.round(TPS / c.aspd * (u.hasteT > 0 ? 2 / 3 : 1)), spd: SPD.hero
+        };
+    }
+    function newGame3(cat, id, squad, o) {
+        const st = newGame(cat, id, squad, o);
+        st.v = V3; st.buildings = []; st.units = []; st.gather = null; st.grp = []; st.lost = 0; st.fixes = 0;
+        st.L.map.blocks = blocksOf(st.L.map, levelInfo(id).seed);
+        return st;
+    }
+    const isV3 = (st) => !!st && st.v === V3;
+    const bById = (st, id) => st.buildings.find(b => b.id === id) || null;
+    const uById = (st, id) => st.units.find(u => u.id === id) || null;
+    // 🟩 can this go here (its top-left tile c, r)? — a sentence why not, or null
+    function whyNot(cat, st, c, r, k) {
+        const map = st.L.map, foot = footOf(cat[k]);
+        for (const [dc, dr] of foot) {
+            const x = c + dc, y = r + dr;
+            if (!(x >= 0 && x < map.cols && y >= 0 && y < map.rows)) return "That's off the map.";
+            if (map.tiles.some(q => q[0] === x && q[1] === y)) return "Not on the road.";
+            if (map.blocks.some(q => q[0] === x && q[1] === y)) return "There's a tree or a rock there.";
+            if (st.buildings.some(b => b.tiles.some(q => q[0] === x && q[1] === y))) return "There's a building there already.";
+        }
+        return null;
+    }
+    const canBuild = (cat, st, c, r, k) => !whyNot(cat, st, c, r, k);
+    // where its units stand when they're not sent anywhere: by the hut, a step towards the road (🏹 ranged: half a
+    // step — just off the hut's own tile, so a tap on them isn't a tap on the hut; they shoot from there)
+    function homeOf(st, b, cat) {
+        const ranged = !!(cat && cat[b.k] && cat[b.k].attack !== "Melee");
+        const near = nearRoad(st.L.map, b.pos), d = near ? near[2] : 0;
+        if (!near || d < 0.01) return [b.pos[0], b.pos[1]];
+        const k = Math.min(1, (ranged ? 0.6 : 0.75) / d);
+        return [b.pos[0] + (near[0] - b.pos[0]) * k, b.pos[1] + (near[1] - b.pos[1]) * k];
+    }
+    // ⚒️ put a hut or a machine down (spot: packSpot(c, r) — its top-left tile), or a hero (anywhere off the trees)
+    function build3(cat, st, spot, slot, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        const s = st.squad[slot];
+        if (!s) throw new Error("That unit isn't in your squad.");
+        if (!(Number.isInteger(spot) && spot >= 0)) throw new Error("No such spot.");
+        const c = cat[s.k], q = unpackSpot(spot), cost = placeCost(c);
+        if (c.type === "hero") {
+            if (st.units.some(u => u.hero && u.slot === slot)) throw new Error("That hero's on the map already.");
+            const map = st.L.map;
+            if (!(q[0] >= -0.5 && q[0] <= map.cols - 0.5 && q[1] >= -0.5 && q[1] <= map.rows - 0.5)) throw new Error("That's off the map.");
+            if (st.gold < cost) throw new Error(`Not enough gold (it costs ${cost}).`);
+            st.gold -= cost;
+            const u = { id: st.nextId++, k: s.k, from: null, hero: true, slot, star: 1, spent: cost, def: c.def, pos: [q[0], q[1]], post: [q[0], q[1]], hp: 0, max: 0, cd: 0, tgt: null, dead: false, back: 0, ab: 0, auto: st.auto, dmg: 0, blessT: 0, bless: 0, hasteT: 0, i: 0 };
+            const f = heroFacts(cat, st, u); u.hp = u.max = f.max; u.ab = Math.round(abCd(c, s.asc) / 2);
+            st.units.push(u);
+            if (ev) ev.push(["hero", u.id, u.k]);
+            return u;
+        }
+        const cc = Math.round(q[0]), rr = Math.round(q[1]);
+        const why = whyNot(cat, st, cc, rr, s.k); if (why) throw new Error(why);
+        if (st.gold < cost) throw new Error(`Not enough gold (it costs ${cost}).`);
+        st.gold -= cost;
+        const tiles = footOf(c).map(([dc, dr]) => [cc + dc, rr + dr]);
+        const pos = [tiles.reduce((a, t) => a + t[0], 0) / tiles.length, tiles.reduce((a, t) => a + t[1], 0) / tiles.length];
+        const b = { id: st.nextId++, kind: isMachine(c) ? "machine" : "hut", k: s.k, slot, tiles, pos, star: 1, spent: cost, hp: 0, max: 0, dead: false, spawnT: 0, batch: 0, cd: 0, ab: 0, auto: st.auto, dmg: 0, blessT: 0, bless: 0, hasteT: 0, face: null, made: 0 };
+        const f = hutFacts(cat, st, b); b.hp = b.max = f.max; b.ab = Math.round(abCd(c, s.asc) / 2);
+        if (b.kind === "hut") { b.batch = f.cap; b.post = homeOf(st, b, cat); }
+        st.buildings.push(b);
+        if (ev) ev.push(["build", b.id, b.k]);
+        // (before the first wave: its first lot's out at once, in their places)
+        if (b.kind === "hut" && st.phase === "build") { for (let i = 0; i < f.cap; i++) { const u = spawnUnit(cat, st, b, f, ev, i); u.pos = [u.post[0], u.post[1]]; } b.batch = 0; b.spawnT = f.spawn; }
+        return b;
+    }
+    // ⬆ a building (or a hero): ▲2, ▲3
+    function upgrade3(cat, st, id, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        const x = bById(st, id) || uById(st, id);
+        if (!x || (x.from != null && !x.hero)) throw new Error("No such building.");
+        if (x.dead && !x.hero) throw new Error("Rebuild it first.");
+        const c = cat[x.k], cost = upgradeCost(c, x.star);
+        if (cost == null) throw new Error("It's ▲3 already.");
+        if (st.gold < cost) throw new Error(`Not enough gold (it costs ${cost}).`);
+        st.gold -= cost; x.spent += cost;
+        const before = x.max; x.star++; st.ups++;
+        const f = x.hero ? heroFacts(cat, st, x) : hutFacts(cat, st, x);
+        x.max = f.max; if (!x.dead) x.hp = Math.min(x.max, x.hp + (x.max - before));
+        if (!x.hero) st.units.forEach(u => { if (u.from === x.id && !u.dead) { const m0 = u.max; u.max = f.unitHp; u.hp = Math.min(u.max, u.hp + (u.max - m0)); } });
+        if (x.kind === "hut") x.spawnT = Math.min(x.spawnT, f.spawn); // (the next one: no later than ▲'s own wait)
+        if (ev) ev.push(["up", x.id, x.star]);
+        return x;
+    }
+    const repairCost = (b) => (b.dead ? Math.max(1, Math.round(b.spent * REBUILD_K)) : b.hp >= b.max ? 0 : Math.max(1, Math.ceil(b.spent * REPAIR_K * (b.max - b.hp) / b.max)));
+    const dismantleBack = (b) => Math.floor(b.spent * DISMANTLE_K);
+    // 🔧 repair (to full, now) — or rebuild a ruin
+    function fix3(cat, st, id, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        const b = bById(st, id); if (!b) throw new Error("No such building.");
+        const cost = repairCost(b);
+        if (!cost) throw new Error("It's at full health.");
+        if (st.gold < cost) throw new Error(`Not enough gold (it costs ${cost}).`);
+        st.gold -= cost; st.fixes++;
+        const was = b.dead;
+        b.hp = b.max; b.dead = false;
+        if (was) { b.spawnT = hutFacts(cat, st, b).spawn; b.batch = 0; } // (rebuilt: its units come one at a time)
+        if (ev) ev.push([was ? "rebuilt" : "fixed", b.id, cost]);
+        return cost;
+    }
+    // 💰 dismantle a standing building (any health): half of what went in back; its units go with it
+    function sell3(cat, st, id, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        const b = bById(st, id);
+        if (!b) { const u = uById(st, id); if (u && u.hero) throw new Error("Heroes stay to the end."); throw new Error("No such building."); }
+        if (b.dead) throw new Error("A ruin can't be dismantled — rebuild it or leave it.");
+        const back = dismantleBack(b);
+        st.gold += back;
+        dropUnitsOf(st, b, ev);
+        st.buildings = st.buildings.filter(x => x !== b);
+        if (ev) ev.push(["sold", b.id, back]);
+        return back;
+    }
+    function dropUnitsOf(st, b, ev) {
+        st.units.filter(u => u.from === b.id).forEach(u => { freeFoe(st, u); if (ev) ev.push(["gone", u.id]); });
+        st.units = st.units.filter(u => u.from !== b.id);
+    }
+    const freeFoe = (st, u) => st.enemies.forEach(e => { if (e.blk === u.id) e.blk = null; });
+    // 🦸 a hero: walk there
+    function go3(cat, st, id, spot, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        const u = uById(st, id); if (!u || !u.hero) throw new Error("Only heroes can be sent on their own.");
+        if (!(Number.isInteger(spot) && spot >= 0)) throw new Error("No such spot.");
+        const q = unpackSpot(spot), map = st.L.map;
+        if (!(q[0] >= -0.5 && q[0] <= map.cols - 0.5 && q[1] >= -0.5 && q[1] <= map.rows - 0.5)) throw new Error("That's off the map.");
+        u.post = [q[0], q[1]]; u.tgt = null; freeFoe(st, u);
+        if (st.phase === "build" && !u.dead) u.pos = [q[0], q[1]];
+        if (ev) ev.push(["walk", u.id, q[0], q[1]]);
+        return u;
+    }
+    // 👆 your units in an area (SEL_R round `at`): the heroes aren't (they're sent on their own)
+    const unitsNear = (st, at) => st.units.filter(u => !u.hero && !u.dead && dist(u.pos, at) <= SEL_R + 0.01).sort((a, b) => a.id - b.id);
+    // 👆 your units in an area: picked (one group) — the next "mv" sends them (a move of its own, so the server picks
+    // the very same ones)
+    function pick3(cat, st, at, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        if (!(Number.isInteger(at) && at >= 0)) throw new Error("No such spot.");
+        const list = unitsNear(st, unpackSpot(at));
+        if (!list.length) throw new Error("None of your units there.");
+        st.grp = list.map(u => u.id);
+        if (ev) ev.push(["grp", st.grp.slice()]);
+        return list;
+    }
+    // 🚩 the group picked: to that spot, together (the ones still standing)
+    function move3(cat, st, to, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        if (!(Number.isInteger(to) && to >= 0)) throw new Error("No such spot.");
+        const q = unpackSpot(to), map = st.L.map;
+        if (!(q[0] >= -0.5 && q[0] <= map.cols - 0.5 && q[1] >= -0.5 && q[1] <= map.rows - 0.5)) throw new Error("That's off the map.");
+        const list = (st.grp || []).map(id => uById(st, id)).filter(u => u && !u.dead && !u.hero);
+        if (!list.length) throw new Error("Tap your units first, then where they go.");
+        list.forEach((u, i) => { u.post = formAt(q, i); u.tgt = null; u.stay = st.gather != null; freeFoe(st, u); if (st.phase === "build") u.pos = [u.post[0], u.post[1]]; });
+        if (ev) ev.push(["move", list.map(u => u.id), q[0], q[1]]);
+        return list;
+    }
+    // 📯 every hut's units follow this hero (on), or go back to where they were (off)
+    function gather3(cat, st, id, on, ev) {
+        if (over(st)) throw new Error("This level is over.");
+        const u = uById(st, id); if (!u || !u.hero) throw new Error("Only a hero can gather them.");
+        st.gather = on ? u.id : (st.gather === u.id ? null : st.gather);
+        st.units.forEach(x => { x.stay = false; x.tgt = null; });
+        if (ev) ev.push(["gather", u.id, !!on]);
+        return st.gather;
+    }
+    function setMode3(st, id, on) { const x = bById(st, id) || uById(st, id); if (!x || (x.from != null && !x.hero)) throw new Error("No such unit."); x.auto = !!on; return x; }
+    function setAuto3(st, on) { st.auto = !!on; st.buildings.forEach(b => { b.auto = !!on; }); st.units.forEach(u => { if (u.hero) u.auto = !!on; }); }
+    // where a unit means to be now (📯 with the hero; else its own spot)
+    function postOf(st, u, idx) {
+        if (!u.hero && st.gather != null && !u.stay) { const h = uById(st, st.gather); if (h && !h.dead) return formAt([h.pos[0] - 0.4, h.pos[1]], idx + 1); }
+        return u.post;
+    }
+    // ✨ an ability (a hut's: from its first unit standing; a machine's or a hero's: from itself)
+    function casterOf(st, x) {
+        if (x.hero) return x.dead ? null : x;
+        if (x.dead) return null;
+        if (x.kind === "machine") return x;
+        return st.units.find(u => u.from === x.id && !u.dead) || null;
+    }
+    function abilityFacts(cat, st, x) {
+        const f = x.hero ? heroFacts(cat, st, x) : hutFacts(cat, st, x), who = casterOf(st, x);
+        if (!who) return null;
+        const p = who.pos, reach = x.kind === "hut" ? (f.melee ? 1.55 : f.reach) : f.reach;
+        const list = inReach(st, p, reach, f.air);
+        return { f, who, p, reach: list, target: firstOf(list) };
+    }
+    function useAbility3(cat, st, x, ev, a) {
+        const A = a || abilityFacts(cat, st, x); if (!A) return false;
+        const { f, p, reach, target } = A, kind = f.c.ability.kind, K = f.ab, hits = [];
+        const h2 = (e, m) => hurt(st, ev, x, e, f.towerDmg * m * K, "s", hits);
+        const near = (pt) => st.buildings.filter(b => !b.dead && dist(b.pos, pt) <= NEAR + 0.01).concat(st.units.filter(u => u.hero && !u.dead && dist(u.pos, pt) <= NEAR + 0.01));
+        let tgt = target, extra = null, allies = null;
+        if (kind === "blast") inReach(st, target.pos, 1.2, f.air).forEach(e => h2(e, 2));
+        else if (kind === "strike") h2(target, 3.5);
+        else if (kind === "stun") inReach(st, target.pos, 1.0, f.air).forEach(e => { h2(e, 1.5); if (e.hp > 0 && !e.steady) e.stunT = Math.round((e.boss ? TPS : 2 * TPS) * K); });
+        else if (kind === "volley") { h2(target, 2); reach.filter(e => e !== target).sort(byFirst).slice(0, 2).forEach(e => h2(e, 1)); }
+        else if (kind === "leap") { tgt = reach.reduce((m, b) => (b.hp > m.hp ? b : m)); h2(tgt, 3); }
+        else if (kind === "fear") reach.forEach(e => { if (e.steady) return; if (e.boss) e.slowT = Math.round(2 * TPS * K); else { e.backT = Math.round(6 * K); e.blk = null; e.siege = null; } });
+        else if (kind === "guard") reach.forEach(e => { h2(e, 1.2); if (e.hp > 0) e.slowT = Math.round(2 * TPS * K * (e.steady ? 0.5 : 1)); });
+        else if (kind === "shield") { allies = near(p); allies.forEach(o => { o.blessT = 5 * TPS; o.bless = 0.4 * K; }); }
+        else if (kind === "rally") { allies = near(p); allies.forEach(o => { o.hasteT = Math.round(5 * TPS * K); }); }
+        else if (kind === "heal") {
+            // 💚 mends the units and buildings near it (a quarter of their health), and a lost ❤️
+            const mend = [];
+            st.units.forEach(u => { if (!u.dead && u.hp < u.max && dist(u.pos, p) <= NEAR + 0.01) { u.hp = Math.min(u.max, u.hp + Math.round(u.max * 0.25 * K)); mend.push(["u", u.id, u.hp]); } });
+            st.buildings.forEach(b => { if (!b.dead && b.hp < b.max && dist(b.pos, p) <= NEAR + 0.01) { b.hp = Math.min(b.max, b.hp + Math.round(b.max * 0.25 * K)); mend.push(["b", b.id, b.hp]); } });
+            const back = Math.min(START_LIVES - st.lives, K > 1 ? 2 : 1);
+            if (back > 0) { st.lives += back; st.healed += back; }
+            extra = { lives: st.lives, mend, back: Math.max(0, back) }; allies = [];
+        } else if (kind === "summon") {
+            // 👻 a helper on the road in front of the enemy furthest along: it fights there for a while
+            const at = target ? target.pos : p, c = f.c;
+            const u = { id: st.nextId++, k: x.k, from: x.hero ? null : x.id, hero: false, summoned: true, slot: x.slot, pos: [at[0], at[1]], post: [at[0], at[1]], hp: Math.round(c.hp * 0.8), max: Math.round(c.hp * 0.8), def: c.def, dmg: 0, cd: 0, tgt: null, dead: false, until: st.tick + Math.round(SUMMON_LIFE * K), stay: true, dmgK: 0.8 };
+            st.units.push(u); extra = [u.id, at[0], at[1]];
+        }
+        x.ab = abCd(f.c, f.asc);
+        if (ev) ev.push(["skill", A.who.id, kind, tgt ? tgt.id : null, hits, extra, allies ? allies.map(o => o.id) : null, x.id]);
+        return true;
+    }
+    function cast3(cat, st, id, ev) {
+        if (st.phase !== "wave") throw new Error(over(st) ? "This level is over." : "Start the first wave first.");
+        const x = bById(st, id) || uById(st, id); if (!x || (x.from != null && !x.hero)) throw new Error("No such unit.");
+        if (x.ab > 0) throw new Error(`Not ready — ${Math.ceil(x.ab / TPS)} s`);
+        const A = abilityFacts(cat, st, x);
+        if (!A) throw new Error(x.dead ? "It's down — not now" : "None of its units out yet");
+        if (ABILITIES[A.f.c.ability.kind].aim && !A.target) throw new Error("No enemy in reach yet");
+        useAbility3(cat, st, x, ev, A); st.casts++;
+        return x;
+    }
+    function spawnUnit(cat, st, b, f, ev, idx) {
+        const n = st.units.filter(u => u.from === b.id && !u.summoned).length;
+        const u = { id: st.nextId++, k: b.k, from: b.id, hero: false, slot: b.slot, pos: [b.pos[0], b.pos[1]], post: formAt(b.post || homeOf(st, b, cat), n), hp: f.unitHp, max: f.unitHp, def: f.c.def, dmg: 0, cd: 0, tgt: null, dead: false, stay: false, i: idx };
+        st.units.push(u); b.made++;
+        if (ev) ev.push(["spawnu", u.id, b.id, u.k]);
+        return u;
+    }
+    // 👹 how a monster fights here (set the first time it's met)
+    const armFoe = (e) => { if (e.atk == null) { const m = MONSTERS[e.k]; e.atk = monAtk(m, e.boss, e.mul); e.acd = 0; e.blk = null; e.siege = null; } return e; };
+    function foeHits(st, ev, e, x, isB) {
+        if (e.acd > 0) return;
+        e.acd = TPS;
+        const def = isB ? 20 : (x.def || 20), dmg = Math.max(1, Math.round(e.atk * (isB ? TUNE.siegeK : 1) * 100 / (100 + def)));
+        x.hp = Math.max(0, x.hp - dmg);
+        if (ev) ev.push([isB ? "bhurt" : "hurt", e.id, x.id, dmg, x.hp]);
+    }
+    function step3(cat, st, ev) {
+        if (over(st) || st.phase === "build") return st;
+        const T = ++st.tick, map = st.L.map;
+        while (st.queue.length && st.queue[0].at <= T) {
+            const q = st.queue.shift(), e = monster(st, q.k, q.boss, q.hp, q.w, 0, q.mul, q.r);
+            armFoe(e);
+            if (ev) ev.push(["spawn", e.id, e.k, e.boss, e.max]);
+            if (!st.queue.length) st.spawnEnd = T;
+        }
+        // 🧙 their traits (as before)
+        const mend = [];
+        st.enemies.slice().forEach(e => {
+            armFoe(e);
+            if (e.hp <= 0) return;
+            const m = MONSTERS[e.k];
+            if (e.burrow) { if (e.burT > 0) { if (--e.burT === 0 && ev) ev.push(["burrow", e.id, false]); } else if (e.stunT <= 0 && --e.burCd <= 0) { e.burT = BURROW_FOR; e.burCd = BURROW_EVERY; e.blk = null; e.siege = null; if (ev) ev.push(["burrow", e.id, true]); } }
+            if (e.healer && --e.healCd <= 0) {
+                e.healCd = HEAL_EVERY;
+                const nearE = st.enemies.filter(o => o !== e && o.hp > 0 && o.hp < o.max && o.pos && e.pos && dist(o.pos, e.pos) <= HEAL_R + 0.01);
+                nearE.forEach(o => { o.hp = Math.min(o.max, o.hp + Math.round(o.max * HEAL_PART)); mend.push([o.id, o.hp]); });
+                if (ev && nearE.length) ev.push(["heal", e.id, nearE.map(o => o.id)]);
+            }
+            if (e.summon && --e.sumCd <= 0) {
+                e.sumCd = SUMMON_EVERY;
+                const c = MONSTERS[m.summon], got = [];
+                [-0.25, -0.45].forEach(dd => { const x = armFoe(monster(st, c.key, false, Math.max(20, Math.round(c.hp * e.mul)), e.w, Math.max(0, e.d + dd), e.mul, e.r)); got.push(x.id); if (ev) ev.push(["spawn", x.id, x.k, false, x.max, e.id]); });
+                if (ev) ev.push(["call", e.id, got]);
+            }
+            if (e.regen && T % TPS === 0 && e.hp < e.max) { e.hp = Math.min(e.max, e.hp + Math.max(1, Math.round(e.max * REGEN))); mend.push([e.id, e.hp]); }
+        });
+        if (ev && mend.length) ev.push(["mend", mend]);
+        if (st.spawnEnd != null && st.nextAt == null && st.wave < st.L.waves.length) st.nextAt = st.spawnEnd + BREAK;
+        // 🚶 the monsters: held by a unit in their way (they fight it), stopped at a building (they hit it), or on
+        const alive = (id) => { const u = uById(st, id); return u && !u.dead ? u : null; };
+        st.enemies.forEach(e => {
+            e.pos = posAt(map, e.d, e.r);
+            if (e.acd > 0) e.acd--;
+            if (e.stunT > 0) { e.stunT--; return; }
+            if (e.backT > 0) { e.backT--; e.d = Math.max(0, e.d - 2.6 / TPS); return; }
+            if (e.burT > 0) { e.d += e.spd / TPS; return; }
+            if (!e.fly) {
+                let u = e.blk != null ? alive(e.blk) : null;
+                if (u && dist(u.pos, e.pos) > MON_REACH + 0.35) { e.blk = null; u = null; }
+                if (!u) { u = st.units.filter(x => !x.dead && dist(x.pos, e.pos) <= MON_REACH + 0.01).sort((a, b) => dist(a.pos, e.pos) - dist(b.pos, e.pos) || a.id - b.id)[0] || null; if (u) e.blk = u.id; }
+                if (u) { foeHits(st, ev, e, u, false); return; }
+                let b = e.siege != null ? bById(st, e.siege) : null;
+                if (b && (b.dead || dist(b.pos, e.pos) > MON_BUILD_R + 0.6)) { e.siege = null; b = null; }
+                if (!b) { b = st.buildings.filter(x => !x.dead && x.tiles.some(t => dist(t, e.pos) <= MON_BUILD_R + 0.01)).sort((a, c) => a.id - c.id)[0] || null; if (b) e.siege = b.id; }
+                if (b) { foeHits(st, ev, e, b, true); return; }
+            }
+            const rush = (e.charge && e.hp < e.max * 0.5 ? 1.6 : 1) * (e.enrage && e.hp < e.max * 0.4 ? 1.4 : 1);
+            e.d += e.spd * rush * (e.slowT > 0 ? 0.6 : 1) / TPS;
+            if (e.slowT > 0) e.slowT--;
+        });
+        st.enemies.forEach(e => { e.pos = posAt(map, e.d, e.r); });
+        // 🏰 at the gate
+        const out = st.enemies.filter(e => e.d >= e.len);
+        out.forEach(e => { st.lives = Math.max(0, st.lives - e.cost); st.leaked++; if (ev) ev.push(["leak", e.id, e.cost, st.lives]); });
+        if (out.length) st.enemies = st.enemies.filter(e => e.d < e.len);
+        if (st.lives <= 0) { st.phase = "lost"; if (ev) ev.push(["over", false]); return st; }
+        // 💀 units, heroes and buildings that fell
+        st.units.filter(u => !u.dead && u.hp <= 0).forEach(u => {
+            freeFoe(st, u);
+            if (u.hero) { u.dead = true; u.back = HERO_BACK; u.tgt = null; if (ev) ev.push(["fall", u.id, true]); }
+            else { u.dead = true; st.lost++; if (ev) ev.push(["fall", u.id, false]); }
+        });
+        st.units = st.units.filter(u => u.hero || !u.dead);
+        st.buildings.filter(b => !b.dead && b.hp <= 0).forEach(b => {
+            b.dead = true; b.hp = 0; dropUnitsOf(st, b, ev);
+            st.enemies.forEach(e => { if (e.siege === b.id) e.siege = null; });
+            if (ev) ev.push(["ruin", b.id]);
+        });
+        // 👻 helpers whose time is up
+        const gone = st.units.filter(u => u.summoned && u.until <= T);
+        if (gone.length) { gone.forEach(u => { freeFoe(st, u); if (ev) ev.push(["gone", u.id]); }); st.units = st.units.filter(u => !(u.summoned && u.until <= T)); }
+        // 🛖 huts send their units; 🏹 machines shoot; abilities
+        st.buildings.forEach(b => {
+            if (b.blessT > 0) b.blessT--; if (b.hasteT > 0) b.hasteT--;
+            if (b.dead) return;
+            const f = hutFacts(cat, st, b);
+            if (b.ab > 0) b.ab--;
+            if (b.kind === "hut") {
+                const mine = st.units.filter(u => u.from === b.id && !u.summoned).length;
+                if (b.batch > 0 && mine < f.cap) { spawnUnit(cat, st, b, f, ev, mine); b.batch--; b.spawnT = f.spawn; }
+                else if (mine < f.cap) { if (--b.spawnT <= 0) { spawnUnit(cat, st, b, f, ev, mine); b.spawnT = f.spawn; } }
+                else { b.batch = 0; b.spawnT = f.spawn; }
+            } else {
+                if (b.cd > 0) b.cd--;
+                const reach = inReach(st, b.pos, f.reach, f.air), target = firstOf(reach);
+                if (target) b.face = target.id;
+                if (b.auto && b.ab <= 0 && reach.length && useAbility3(cat, st, b, ev)) { /* (its ability instead) */ }
+                else if (target && b.cd <= 0) {
+                    hurt(st, ev, b, target, f.towerDmg, "a", null, "b" + b.id);
+                    if (f.c.splash) inReach(st, target.pos, 0.8, f.air).forEach(e => { if (e !== target) hurt(st, ev, b, e, f.towerDmg * 0.5, "p", null, "b" + b.id); });
+                    b.cd = f.period;
+                }
+                return;
+            }
+            if (b.auto && b.ab <= 0) { const A = abilityFacts(cat, st, b); if (A && A.reach.length && !(ABILITIES[A.f.c.ability.kind].aim && !A.target)) useAbility3(cat, st, b, ev, A); }
+        });
+        // ⚔️ the units and heroes: after the monster near them (furthest along), within LEASH of where they mean to be
+        let gi = 0;
+        const facts = new Map(), factsOf = (b, u) => { const key = b ? b.id : "s" + u.id; let f = facts.get(key); if (!f) { f = hutFacts(cat, st, b || { k: u.k, slot: u.slot, star: 1 }); facts.set(key, f); } return f; };
+        const foes = st.enemies.filter(e => e.hp > 0 && e.pos && !(e.burT > 0));
+        st.units.forEach(u => {
+            if (u.hero) {
+                if (u.blessT > 0) u.blessT--; if (u.hasteT > 0) u.hasteT--;
+                if (u.dead) { if (--u.back <= 0) { u.dead = false; const f0 = heroFacts(cat, st, u); u.hp = u.max = f0.max; u.pos = [u.post[0], u.post[1]]; if (ev) ev.push(["up-again", u.id]); } return; }
+                if (u.ab > 0) u.ab--;
+            }
+            if (u.dead) return;
+            const b = u.from != null ? bById(st, u.from) : null;
+            const f = u.hero ? heroFacts(cat, st, u) : factsOf(b, u);
+            const dmg = u.hero ? f.towerDmg : f.unitDmg * (u.dmgK || 1);
+            if (u.cd > 0) u.cd--;
+            const post = postOf(st, u, u.hero ? 0 : gi++);
+            let t = u.tgt != null ? st.enemies.find(e => e.id === u.tgt && e.hp > 0 && !(e.burT > 0) && (f.air || !e.fly)) : null;
+            if (t && dist(t.pos, post) > LEASH + 0.5) t = null;
+            if (!t) {
+                const seen = foes.filter(e => e.hp > 0 && (f.air || !e.fly) && dist(e.pos, u.pos) <= f.reach + AGGRO && dist(e.pos, post) <= LEASH);
+                t = f.melee ? seen.filter(e => e.blk == null || e.blk === u.id).sort((a, c) => dist(a.pos, u.pos) - dist(c.pos, u.pos) || a.id - c.id)[0] || seen.sort((a, c) => dist(a.pos, u.pos) - dist(c.pos, u.pos) || a.id - c.id)[0] || null : firstOf(seen);
+            }
+            u.tgt = t ? t.id : null;
+            const goTo = (p, stopAt) => { const dx = p[0] - u.pos[0], dy = p[1] - u.pos[1], d = Math.hypot(dx, dy), v = f.spd / TPS; if (d <= stopAt) return; if (d - stopAt <= v) { const k = (d - stopAt) / d; u.pos = [u.pos[0] + dx * k, u.pos[1] + dy * k]; } else u.pos = [u.pos[0] + dx / d * v, u.pos[1] + dy / d * v]; };
+            if (t) {
+                const d = dist(t.pos, u.pos);
+                if (d <= f.reach + 0.01) {
+                    if (f.melee && t.blk == null && !t.fly) t.blk = u.id;
+                    if (u.cd <= 0) { hurt(st, ev, b || u, t, dmg, "a", null, u.id); u.cd = f.period; }
+                } else goTo(t.pos, f.reach * 0.9);
+            } else goTo(post, 0.02);
+            if (u.hero && u.auto && u.ab <= 0) { const A = abilityFacts(cat, st, u); if (A && A.reach.length && !(ABILITIES[A.f.c.ability.kind].aim && !A.target)) useAbility3(cat, st, u, ev, A); }
+        });
+        // 💀 the fallen monsters (as before: ♻️ rises, 🫧 splits, 💎 drops)
+        const dead = st.enemies.filter(e => e.hp <= 0);
+        dead.forEach(e => {
+            if (e.revive && !e.revived) {
+                e.revived = true; e.hp = Math.max(1, Math.round(e.max * REVIVE_PART)); e.stunT = Math.round(1.5 * TPS); e.blk = null; e.siege = null;
+                if (ev) ev.push(["revive", e.id, e.hp]);
+                return;
+            }
+            st.gold += e.gold; st.kills++; if (e.boss) st.bosses++;
+            st.killsBy[e.k] = (st.killsBy[e.k] || 0) + 1;
+            if (ev) ev.push(["die", e.id, e.gold]);
+            const m = MONSTERS[e.k];
+            if (m.split) [-SPLIT_GAP, SPLIT_GAP].forEach(dd => { const c = MONSTERS[m.split], x = armFoe(monster(st, c.key, false, Math.max(20, Math.round(c.hp * e.mul)), e.w, Math.max(0, Math.min(e.len - 0.05, e.d + dd)), e.mul, e.r)); if (ev) ev.push(["spawn", x.id, x.k, false, x.max, e.id]); });
+            dropFrom(st, e, ev);
+        });
+        if (dead.length) { st.enemies = st.enemies.filter(e => e.hp > 0); st.units.forEach(u => { if (u.tgt != null && !st.enemies.some(e => e.id === u.tgt)) u.tgt = null; }); }
+        if (st.drops.length && st.drops.some(x => x.until <= T)) { st.drops.filter(x => x.until <= T).forEach(x => { if (ev) ev.push(["undrop", x.id]); }); st.drops = st.drops.filter(x => x.until > T); }
+        while (st.paid < st.wave && (st.paid + 1 < st.wave || !st.queue.length) && !st.enemies.some(e => e.w === st.paid + 1)) {
+            st.paid++; const pay = waveBonus(st.paid); st.gold += pay;
+            if (ev) ev.push(["cleared", st.paid, pay]);
+        }
+        if (st.paid >= st.L.waves.length) { st.phase = "won"; if (ev) ev.push(["over", true]); return st; }
+        if (!st.queue.length && !st.enemies.length && st.clearAt == null) { st.clearAt = T; st.nextAt = Math.min(st.nextAt == null ? Infinity : st.nextAt, T + CLEAR_BREAK); }
+        if (st.nextAt != null && T >= st.nextAt && !st.queue.length) startWave(st, ev);
+        return st;
+    }
+    function input3(cat, st, m, ev) {
+        const a = m[2], b = m[3];
+        switch (m[1]) {
+            case "build": return build3(cat, st, a, b | 0, ev);
+            case "up": return upgrade3(cat, st, a | 0, ev);
+            case "fix": return fix3(cat, st, a | 0, ev);
+            case "sell": return sell3(cat, st, a | 0, ev);
+            case "call": return callWave(st, ev);
+            case "cast": return cast3(cat, st, a | 0, ev);
+            case "mode": return setMode3(st, a | 0, b === true);
+            case "auto": return setAuto3(st, a === true);
+            case "grab": return grab(st, a | 0, ev);
+            case "go": return go3(cat, st, a | 0, b, ev);
+            case "grp": return pick3(cat, st, a, ev);
+            case "mv": return move3(cat, st, a, ev);
+            case "gather": return gather3(cat, st, a | 0, b === true, ev);
+            default: throw new Error("Unknown move.");
+        }
+    }
+    // 🤖 the campaign bot, Gatekeepers 2: huts on the green tiles that see the most road (near the gate first), the
+    // heroes on the road, upgrades, repairs
+    const COVER = new WeakMap();
+    function coverOf(map, cc, rr, melee) {
+        let m = COVER.get(map); if (!m) { m = new Map(); COVER.set(map, m); }
+        const key = cc + "," + rr + (melee ? "m" : "r");
+        if (m.has(key)) return m.get(key);
+        let cover = 0;
+        (map.roads || [map]).forEach((R, ri) => { for (let d = 0; d < R.length; d += 0.5) { const q = posAt(map, d, ri); if (dist(q, [cc, rr]) <= (melee ? 1.6 : 2.5)) cover += 1 + d / R.length; } });
+        m.set(key, cover);
+        return cover;
+    }
+    function autoPlay3(cat, st, opts, rec) {
+        const map = st.L.map, o = opts || {}, log = (m) => { if (rec) rec.push([st.tick, ...m]); };
+        if (over(st)) return;
+        if (o.grab) st.drops.slice().forEach(x => { grab(st, x.id); log(["grab", x.id]); });
+        const tryMove = (m) => { try { input3(cat, st, [st.tick, ...m]); log(m); return true; } catch (e) { return false; } };
+        st.buildings.filter(b => b.dead || b.hp < b.max * 0.5).forEach(b => { if (st.gold >= repairCost(b)) tryMove(["fix", b.id]); });
+        st.squad.forEach((s, i) => {
+            if (cat[s.k].type !== "hero" || st.units.some(u => u.hero && u.slot === i)) return;
+            const p = posAt(map, map.length * 0.62); tryMove(["build", packSpot(p[0], p[1]), i]);
+        });
+        const want = o.huts || 6;
+        for (let guard = 0; guard < 12; guard++) {
+            const slots = st.squad.map((s, i) => i).filter(i => cat[st.squad[i].k].type !== "hero").sort((a, b) => placeCost(cat[st.squad[a].k]) - placeCost(cat[st.squad[b].k]));
+            if (slots.length && st.buildings.length < want && !o.noPlace) {
+                const i = slots[st.buildings.length % slots.length], c = cat[st.squad[i].k];
+                if (st.gold < placeCost(c)) break;
+                let best = null;
+                const melee = c.attack === "Melee";
+                for (let cc = 0; cc < map.cols; cc++) for (let rr = 0; rr < map.rows; rr++) {
+                    if (!canBuild(cat, st, cc, rr, c.key)) continue;
+                    // (🏹 one tile back from the road — the monsters walk by; ⚔️ melee right beside it)
+                    const beside = map.tiles.some(q => Math.abs(q[0] - cc) + Math.abs(q[1] - rr) === 1);
+                    // (how much of the way in it covers — the stretch near the gate counts more; roads that join: each)
+                    const cover = coverOf(map, cc, rr, melee);
+                    const sc = cover * 10 - st.buildings.filter(b => dist(b.pos, [cc, rr]) < 1.5).length * 8 - (!melee && beside ? 40 : 0) - (melee && !beside ? 40 : 0);
+                    if (!best || sc > best.sc) best = { cc, rr, sc };
+                }
+                if (best && tryMove(["build", packSpot(best.cc, best.rr), i])) continue;
+                break;
+            }
+            if (o.noUpgrade) break;
+            const up = st.buildings.concat(st.units.filter(u => u.hero)).filter(x => x.star < 3 && !x.dead).sort((a, b) => upgradeCost(cat[a.k], a.star) - upgradeCost(cat[b.k], b.star))[0];
+            if (up && st.gold >= upgradeCost(cat[up.k], up.star)) { if (tryMove(["up", up.id])) continue; }
+            break;
+        }
+    }
+    function simulate3(cat, id, squad, opts) {
+        const o = opts || {}, st = newGame3(cat, id, squad, o), rec = [];
+        if (o.manual) { setAuto3(st, false); rec.push([0, "auto", false]); }
+        autoPlay3(cat, st, o, rec);
+        callWave(st); rec.push([0, "call"]);
+        for (let i = 0; i < MAX_TICKS && !over(st); i++) {
+            if (o.manual) st.buildings.concat(st.units.filter(u => u.hero)).forEach(x => { if (x.ab <= 0) { try { cast3(cat, st, x.id); rec.push([st.tick, "cast", x.id]); } catch (e) { } } });
+            step3(cat, st);
+            if (!o.idle && st.tick % TPS === 0) autoPlay3(cat, st, o, rec);
+        }
+        return { won: st.phase === "won", stars: starsFor(st), lives: st.lives, st, log: rec };
     }
 
     /* ---------------- your account: units, crowns, stones, stars ---------------- */
@@ -892,7 +1524,7 @@
         if (!ids.length || ids.length > SQUAD) throw new Error(`Pick 1–${SQUAD} units for your squad.`);
         const units = ids.map(id => unitOf(p, id));
         if (new Set(units.map(u => u.k)).size !== units.length) throw new Error("A unit can only be in the squad once.");
-        p.match = { id: matchId, level: isDaily(levelId) ? levelId : Number(levelId), squad: units.map(u => ({ id: u.id, k: u.k, lv: u.lv, asc: u.asc })), at: now, allow: dropsLeft(p, now) };
+        p.match = { id: matchId, v: V3, level: isDaily(levelId) ? levelId : Number(levelId), squad: units.map(u => ({ id: u.id, k: u.k, lv: u.lv, asc: u.asc })), at: now, allow: dropsLeft(p, now) };
         p.squad = ids;
         return p.match;
     }
@@ -933,7 +1565,7 @@
     function finishMatch(cat, p, matchId, log, now, rnd, opts) {
         const m = p.match;
         if (!m || m.id !== matchId) throw new Error("This match is over.");
-        const st = replay(cat, m.level, m.squad, log, { salt: m.id, allow: m.allow });
+        const st = replay(cat, m.level, m.squad, log, { salt: m.id, allow: m.allow, v: m.v });
         if (!(opts && opts.anyTime) && now - m.at < st.tick / TPS / MAX_SPEED * 1000 * 0.85) throw new Error("That was quicker than the match can be played — play it through.");
         const won = st.phase === "won", stars = starsFor(st), out = rewardsFor(p, m, won, stars, rnd, now);
         p.match = null;
@@ -1304,10 +1936,14 @@
         MAX_LV, CAPS, STARS, AWAKENED, ASCEND, PERKS, MERGE_BASE, STARTERS, START_TROOPS, START_CROWNS, DROPS, STAR_PAY, DAILY_LIKE, FODDER,
         hashString, rng, sgDay, isDaily, makeMap, routeOf, posAt, foesOf, makeWaves, levelInfo, level, newGame, cleanSquad, place, upgrade, sell, callWave, setAuto, setMode, cast, step, starsFor, over,
         placeCost, upgradeCost, bounty, waveBonus, abCd, towerOn, towerById, aimOf, input, cleanLog, replay,
+        HERO_SPD, SOLDIER_SPD, FLAG_R, canWalk, hasFlag, packSpot, unpackSpot, spotOf, walkTo, nearRoad, nextWave,
         capOf, starsOf, xpNeed, xpToReach, levelCost, power, perksOf, mergeXp, stageHp, stagePay, firstBonus,
         newAccount, cleanAccount, addUnit, unitOf, stageOpen, totalStars, pickStarter, canLevel, levelUp, canAscend, ascend, merge, startMatch, quitMatch, rewardsFor, finishMatch, resultView, suggestedLevel, view,
         LANDS, PER_LAND, MISSIONS, MISSION_COUNT, DAILY_POOL, WEEKLY_POOL, DAILY_FIRST, DAILY_ALL_PAY, WEEKLY_MISSION_PAY, WEEKLY_ALL_PAY, SITE, CHESTS, CHEST_ORDER, MAX_CHESTS, DUST_CHESTS, CHEST_DUST, CHEST_LUCK, WOOD_WIN, WOOD_3,
         enemySpeed, enemyStats, sgWeek, missionsFor, rollQuests, bump, grant, claimMission, dailyMissionPay, bestStage, addChest, openChest, chestView, unitPool, cleanQ,
-        autoPlay, simulate, bestSquad
+        autoPlay, simulate, bestSquad,
+        V3, TUNE, MACHINES, isMachine, footOf, HUT_CAP, SPAWN_T, UNIT_K, LEASH, SPD, REPAIR_K, REBUILD_K, DISMANTLE_K, HERO_BACK, SEL_R, MON_REACH, MON_BUILD_R, FORM, formAt, monAtk, blocksOf,
+        hutFacts, heroFacts, newGame3, isV3, bById, uById, whyNot, canBuild, homeOf, build3, upgrade3, repairCost, dismantleBack, fix3, sell3, go3, unitsNear, pick3, move3, gather3, setMode3, setAuto3,
+        postOf, abilityFacts, useAbility3, cast3, step3, input3, autoPlay3, simulate3
     };
 });

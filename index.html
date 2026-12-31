@@ -2362,7 +2362,7 @@ body {
                  Rewards and purchases fly into it (kihFlyToHud). -->
             <div class="hud" id="hudPage" style="display:none;">
                 <button type="button" class="hud-bal" onclick="goToPage('quests')" title="Your tokens — Daily Quests"><span class="hud-coin" aria-hidden="true">🪙</span><b class="hud-amt">0</b></button>
-                <button type="button" class="hud-plus" onclick="goToPage('store')" title="Get more tokens" aria-label="Get more tokens">+<span class="count-badge" data-store-badge hidden></span></button>
+                <button type="button" class="hud-plus" onclick="goStoreClaim()" title="Get more tokens" aria-label="Get more tokens">+<span class="count-badge" data-store-badge hidden></span></button>
             </div>
             <div class="hud-more top" id="hudMoreTop" hidden>
                 <button type="button" class="hud-chip sd" onclick="openStoreAt('deals')" title="Your ✨ Stardust — spend it on today's Daily Deals in the Store" aria-label="Stardust"><span aria-hidden="true">✨</span><b data-w="stardust">0</b></button>
@@ -2397,7 +2397,7 @@ body {
             <div class="home-landing-content">
             <div class="home-hud-row"><div class="hud" id="hudHome" style="display:none;">
                 <button type="button" class="hud-bal" onclick="goToPage('quests')" title="Your tokens — Daily Quests"><span class="hud-coin" aria-hidden="true">🪙</span><b class="hud-amt">0</b></button>
-                <button type="button" class="hud-plus" onclick="goToPage('store')" title="Get more tokens" aria-label="Get more tokens">+<span class="count-badge" data-store-badge hidden></span></button>
+                <button type="button" class="hud-plus" onclick="goStoreClaim()" title="Get more tokens" aria-label="Get more tokens">+<span class="count-badge" data-store-badge hidden></span></button>
             </div>
             <div class="hud-more" id="hudMore" hidden>
                 <button type="button" class="hud-chip sd" onclick="openStoreAt('deals')" title="Your ✨ Stardust — spend it on today's Daily Deals in the Store" aria-label="Stardust"><span aria-hidden="true">✨</span><b id="hudStardust">0</b></button>
@@ -2448,7 +2448,7 @@ body {
                     <span class="badge-dot" id="profileMenuBadgeHome"
                         style="display:none; position:absolute; top:10px; right:14px;"></span>
                 </button>
-                <button class="home-menu-btn" onclick="goToPage('store')" style="position:relative;">
+                <button class="home-menu-btn" onclick="goStoreClaim()" style="position:relative;">
                     <span class="home-menu-icon">🛒</span><span class="count-badge" data-store-badge hidden></span>
                     <span class="home-menu-text">Store<small>Tokens & supporter plans</small></span>
                 </button>
@@ -2459,7 +2459,7 @@ body {
             <button type="button" class="kih-guide-fab" id="guideFab" onclick="openHelpGuide()" aria-label="Ask the KIH Guide where something is">🧭<span>Ask</span></button>
             <!-- 👘 the outfit sets on sale, above Ask: tap for them (bought, or to buy) — renderSetFab() / openSetOffer() -->
             <button type="button" class="hset-fab" id="setFab" onclick="openSetOffer()" hidden aria-label="Outfit sets"></button>
-            <nav class="home-guide-links"><a href="units/" class="home-guide-btn">📖 Troops, Heroes &amp; Bosses guide <span aria-hidden="true">›</span></a><a href="lostbanners.html" class="home-guide-btn" id="lbHomeBtn">🚩 Lost Banners guide <span aria-hidden="true">›</span></a><a href="about.html" class="home-guide-btn" id="aboutHomeBtn">👋 About &amp; contact <span aria-hidden="true">›</span></a></nav>
+            <nav class="home-guide-links"><a href="units/" class="home-guide-btn">📖 Troops, Heroes &amp; Bosses guide <span aria-hidden="true">›</span></a><a href="gear.html" class="home-guide-btn" id="gearHomeBtn">🛡️ Equipment &amp; bonuses <span aria-hidden="true">›</span></a><a href="odds.html" class="home-guide-btn" id="oddsHomeBtn">🎡 Spin odds <span aria-hidden="true">›</span></a><a href="lostbanners.html" class="home-guide-btn" id="lbHomeBtn">🚩 Lost Banners guide <span aria-hidden="true">›</span></a><a href="about.html" class="home-guide-btn" id="aboutHomeBtn">👋 About &amp; contact <span aria-hidden="true">›</span></a></nav>
             </div>
             <!-- Adsterra ad slots — hidden by default, shown via JS if not VIP/No-Ads -->
             <div class="adsterra-slot" id="adSlot728x90"></div>
@@ -2958,6 +2958,7 @@ body {
 
     <script src="prize.js"></script>
     <script src="progress-core.js"></script>
+    <script src="month-plan-core.js"></script>
     <script src="character-core.js"></script>
     <script src="thing-details.js"></script>
     <script src="profile-card.js"></script>
@@ -4877,6 +4878,9 @@ window.closeLegalModal = closeLegalModal;
             setSectionFrameUrl(frame, /^(event|chest|hearts|deals|sets|packs|xmas|newyear|set-[a-z0-9_]+)$/.test(at) ? "store.html#" + at : "store.html");
             goToPage("store");
         };
+        // 🛒 the 🪙 + and the Store button: with chests waiting (their red number), straight to the chest — so it's
+        // plain what the number's for (the Store's top strip shows a calendar door too)
+        window.goStoreClaim = function () { if (storeDraws > 0 && AppState.getCurrentUser()) window.openChestInStore(); else goToPage("store"); };
         window.openChestInStore = function () {
             const frame = document.querySelector("#page-store iframe");
             setSectionFrameUrl(frame, "store.html#chest");
@@ -6151,7 +6155,7 @@ function getNewsTypeInfo(type) {
         function inboxIconFor(n) {
             return ({
                 spookyGift: "🎃", tokenGift: "🪙", tokensGranted: "🪙", tokenAdjust: "🪙", secretGiveawayWin: "🏆", giveawayWin: "🏆", promoCodes: "🎟️", promo: "🎁",
-                weeklyGiveawayNew: "🎡", secretGiveawayNew: "🎁", calendarNew: "📅", tip: "💡", poll: "📊", friendAccepted: "🤝", formationComment: "💬", formationReply: "💬", tierListComment: "💬", tierListReply: "💬",
+                weeklyGiveawayNew: "🎡", secretGiveawayNew: "🎁", calendarNew: "📅", monthPlan: "🗓️", tip: "💡", poll: "📊", friendAccepted: "🤝", formationComment: "💬", formationReply: "💬", tierListComment: "💬", tierListReply: "💬",
                 loreComment: "📜", loreReply: "💬"
             })[n.type] || "📢";
         }
@@ -6180,6 +6184,8 @@ function getNewsTypeInfo(type) {
             if (n.type === "secretGiveawayNew") return `<button class="btn-primary" style="${style}" onclick="openPromoTab('secret')">🎁 Enter Giveaway</button>`;
             // 📅 a calendar's first day (api/weekly-notify.js): to its part of the Store
             if (n.type === "calendarNew") { const C = PC.calOf && PC.calOf(n.sourceId); return C ? `<button class="btn-primary" style="${style}" onclick="openStoreAt('${C.at}')">🛒 Go to the Store</button>` : ""; }
+            // 🗓️ the month's plan (api/_month-plan.js, on the 1st): the month as a calendar
+            if (n.type === "monthPlan" && n.plan && window.MonthPlanCore) return `<button class="btn-primary" style="${style}" onclick="openInboxMonth(${jsArgHome(n.id)})">🗓️ See the calendar</button>`;
             if (n.type === "tokensGranted") return `<button class="btn-primary" style="${style}" onclick="openPromoTab('secret')">🪙 Use Tokens</button>`;
             if (n.type === "tokenGift") return giftButtonHtml(n, !!style);
             if (n.type === "spookyGift") return spookyButtonHtml(n, style);
@@ -6529,6 +6535,12 @@ window.closeInboxItemModal = closeInboxItemModal;
             setSectionFrameUrl(frame, "games.html?challenge=" + encodeURIComponent(code));
             goToPage("games");
         }
+
+        // 🗓️ the month's plan from its Inbox message, as a calendar (month-plan-core.js)
+        window.openInboxMonth = function (id) {
+            const n = mergedNotifications().find(x => x.id === id);
+            if (n && n.plan && window.MonthPlanCore) window.MonthPlanCore.openSheet(document, n.plan);
+        };
 
         // Jump into the Tips page and open a specific tip directly.
         function openInboxTip(tipId) {

@@ -47,6 +47,8 @@
 .pf-ranks { display: flex; }
 .pf-ranks .pf-fact { flex: 1 1 0; background: linear-gradient(160deg, rgba(108, 99, 255, 0.22), rgba(0, 0, 0, 0.24)); }
 .pf-ranks .pf-fact b { white-space: normal; overflow-wrap: anywhere; font-size: 0.86rem; line-height: 1.2; }
+/* (4 boxes — ⚔️ now and best, 🏯, 🏰 — don't fit a narrow phone's row: two to a row there) */
+@media (max-width: 420px) { .pf-ranks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-ranks .pf-fact { grid-column: auto; } }
 .pf-wbach { width: 100%; text-align: left; }
 .pf-wbach:empty { display: none; }
 .pf-wbach details { border-radius: 12px; background: linear-gradient(160deg, rgba(255, 196, 64, 0.16), rgba(0, 0, 0, 0.24)); }
@@ -82,7 +84,9 @@
     function ranks(r) {
         const x = r || {}, place = (p) => (n(p) ? ` · #${n(p).toLocaleString("en-US")}` : "");
         return [
-            x.wb ? [`🏆 ${n(x.wb.rp).toLocaleString("en-US")}`, `⚔️ Warband trophies`, `Warband: ${n(x.wb.rp).toLocaleString("en-US")} trophies this season${n(x.wb.top) > n(x.wb.rp) ? ` (best ${n(x.wb.top).toLocaleString("en-US")})` : ""}`] : null,
+            // ⚔️ (2026-12-31, the user: "profile will show the max rating of warband and the current one"): 🏆 now, and 👑 their best ever
+            x.wb ? [`🏆 ${n(x.wb.rp).toLocaleString("en-US")}`, `⚔️ Warband now`, `Warband: ${n(x.wb.rp).toLocaleString("en-US")} trophies this season${n(x.wb.top) > n(x.wb.rp) ? ` (${n(x.wb.top).toLocaleString("en-US")} at the most this season)` : ""}`] : null,
+            x.wb && n(x.wb.best) ? [`👑 ${n(x.wb.best).toLocaleString("en-US")}`, `⚔️ Warband best`, `Warband: ${n(x.wb.best).toLocaleString("en-US")} trophies at the most, ever`] : null,
             x.gk ? [`⭐ ${n(x.gk.stars)} / ${n(x.gk.of)}`, `🏯 Gatekeepers${place(x.gk.place)}`, `Gatekeepers: ${n(x.gk.stars)} of ${n(x.gk.of)} ★${n(x.gk.place) ? ", #" + n(x.gk.place) : ""}`] : null,
             x.keep ? [`Lv ${n(x.keep.lv)} / ${n(x.keep.cap)}`, `🏰 The Keep${place(x.keep.place)}`, `The Keep: level ${n(x.keep.lv)} of ${n(x.keep.cap)}, ${n(x.keep.kills)} monsters beaten${n(x.keep.place) ? ", #" + n(x.keep.place) : ""}`] : null
         ].filter(Boolean).map(([big, small, title]) => `<div class="pf-fact" title="${esc(title)}"><b>${big}</b><small>${small}</small></div>`).join("");

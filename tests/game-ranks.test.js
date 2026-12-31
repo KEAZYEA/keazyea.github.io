@@ -101,13 +101,29 @@ describe("🎮 gamesProfile: a player's ranks, and your games' achievements", ()
         await progress({ action: "keepSave", save: keepSaveOf(7, 50) }, "player2-token");
         const r = await games({ action: "gamesProfile", uid: "player2" });
         assert.equal(r.status, 200, JSON.stringify(r.body));
-        assert.deepEqual(r.body.ranks.wb, { rp: 480, top: 480, played: 7, season });
+        assert.deepEqual(r.body.ranks.wb, { rp: 480, top: 480, played: 7, season, best: 480 });
         assert.deepEqual(r.body.ranks.gk, { stars: 3, cleared: 1, of: 180, stages: 60, place: 2 });
         assert.deepEqual(r.body.ranks.keep, { lv: 7, kills: 50, cap: D.HERO.cap, place: 1 });
         assert.equal(r.body.ach, undefined, "someone else's: no achievements");
         const none = await games({ action: "gamesProfile", uid: "nobody" });
         assert.deepEqual(none.body.ranks, { wb: null, gk: null, keep: null });
         assert.equal((await games({ action: "gamesProfile", uid: "../x" })).status, 400);
+    });
+    test("⚔️ Warband: 🏆 now and 🏆 best ever — the best from 🏔️ Summit's count, last season or this one; still shown at 0 in a new season", async () => {
+        const season = W.seasonOf(new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10));
+        const [y, m] = season.split("-").map(Number), before = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+        const wb = async (doc) => { db._data.set("warbandPlayers/player2", doc); return (await games({ action: "gamesProfile", uid: "player2" })).body.ranks.wb; };
+        // this season: 300 now, 650 at its top; Summit remembers 1,840 from before
+        assert.deepEqual(await wb({ rank: { season, rp: 300, best: 1, top: 650, played: 9 }, st: { top: 1840 } }), { rp: 300, top: 650, played: 9, season, best: 1840 });
+        // this season beats everything before
+        assert.deepEqual(await wb({ rank: { season, rp: 2100, best: 4, top: 2100, played: 40 }, st: { top: 1840 } }), { rp: 2100, top: 2100, played: 40, season, best: 2100 });
+        // a new season, not played yet (their rank still last month's): 0 now, last season's top as the best
+        assert.deepEqual(await wb({ rank: { season: before, rp: 900, best: 3, top: 1200, played: 30 } }), { rp: 0, top: 0, played: 0, season, best: 1200 });
+        // the season already moved on (lastSeason kept): still there
+        assert.deepEqual(await wb({ rank: { season, rp: 0, best: 0, top: 0, played: 0 }, lastSeason: { season: before, top: 1500, rp: 1400, best: 4, played: 50 } }), { rp: 0, top: 0, played: 0, season, best: 1500 });
+        // never played a trophy match: nothing to show
+        assert.equal(await wb({ medals: 20 }), null);
+        assert.equal(await wb({ rank: { season, rp: 0, best: 0, top: 0, played: 0 } }), null);
     });
     test("your own: The Keep's and Gatekeepers' achievements as they stand — claimed tiers, progress, ready — and nothing paid", async () => {
         const p = GK.newAccount(); p.starter = GK.STARTERS[0]; p.stars = { 1: 3, 2: 3, 3: 3, 4: 3, 5: 3, 6: 1 }; p.ach = { stages: 1 };

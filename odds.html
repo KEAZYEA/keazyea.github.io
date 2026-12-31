@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spin odds — Wheel of Fortune &amp; event wheels | Keazyea's Intelligence Hub</title>
+    <meta name="description" content="Kingdom Clash's Wheel of Fortune and event wheels: every prize's exact chance, the guaranteed spins, and a wheel to try your luck on.">
+    <link rel="canonical" href="https://keazyea.github.io/odds.html">
+    <link rel="icon" href="images/KIH.jpg">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { margin: 0; padding-top: 58px; overflow-x: clip; }
+        #pageScroll { max-width: 900px; margin: 0 auto; padding: 0 10px 40px; box-sizing: border-box; }
+        /* the same top bar as the other guides: Back · title · App */
+        .guide-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 10px; box-sizing: border-box;
+            background: rgba(22, 22, 44, 0.97); border-bottom: 1px solid rgba(140, 160, 255, 0.18); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
+        .guide-bar a, .guide-bar button { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.16);
+            background: linear-gradient(180deg, #2f2f56, #25254a); color: #fff; font: 700 14px/1 Arial, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+        .guide-bar .gb-back { background: #fff; color: #111; border-color: #fff; }
+        .guide-bar .gb-title { flex: 1; min-width: 0; text-align: center; color: #fff; font: 700 14px Arial, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        h1 { font-size: clamp(28px, 7.5vw, 44px); margin: 14px 0 6px; text-align: center; }
+        .od-intro { max-width: 600px; margin: 0 auto 12px; color: #c8c8e0; text-align: center; line-height: 1.5; font-size: 15px; }
+        .tabs { top: 50px; }
+        .tabs .tab-btn { padding: 10px 6px; }
+
+        /* 🎡 which wheel: a row of chips that scrolls sideways on a phone */
+        .od-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 2px 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+        .od-chip { flex-shrink: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(140, 160, 255, 0.3); background: #25254a; color: #e8e8f6; font: 700 13px Arial, sans-serif; cursor: pointer; white-space: nowrap; }
+        .od-chip.on { background: linear-gradient(135deg, #6c63ff, #9a5cff); border-color: #b8b0ff; color: #fff; }
+
+        .od-card { margin: 6px 0 14px; padding: 14px; border-radius: 16px; background: linear-gradient(180deg, #23234a, #1c1c38); border: 1px solid rgba(140, 160, 255, 0.18); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3); }
+        .od-card h2 { margin: 0 0 2px; font-size: 22px; text-align: left; }
+        .od-sub { margin: 0 0 8px; color: #ffd75e; font-weight: 800; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
+        .od-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+        .od-fact { padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: #e8e8f6; font-size: 13px; font-weight: 700; }
+        .od-fact b { color: #ffd75e; }
+        .od-card details { margin-top: 8px; color: #c8c8e0; font-size: 14px; }
+        .od-card summary { cursor: pointer; font-weight: 800; color: #dcdcff; padding: 4px 0; }
+        .od-card ol { margin: 6px 0 0; padding-left: 20px; line-height: 1.5; }
+
+        /* the wheel and its spinner, side by side on a computer, one under the other on a phone */
+        .od-play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+        @media (max-width: 700px) { .od-play { grid-template-columns: minmax(0, 1fr); } }
+        .od-wheelbox { position: relative; width: min(82vw, 330px, max(200px, calc(100vh - 124px))); margin: 8px auto 0; aspect-ratio: 1; scroll-margin-top: 112px; scroll-margin-bottom: 8px; }
+        .od-wheel { width: 100%; height: 100%; display: block; transition: transform 3.2s cubic-bezier(0.17, 0.67, 0.18, 1); }
+        .od-wheel.fast { transition-duration: 0.35s; }
+        @media (prefers-reduced-motion: reduce) { .od-wheel { transition-duration: 0.35s; } }
+        .od-wheel text { font: 700 9px Arial, sans-serif; fill: #fff; }
+        .od-wheel text.ic { font-size: 11px; }
+        .od-pin { position: absolute; left: 50%; top: -6px; width: 0; height: 0; transform: translateX(-50%); border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 24px solid #ffd75e; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); z-index: 2; }
+        .od-note { margin: 6px 0 0; color: #a9a9c8; font-size: 12px; text-align: center; }
+        .od-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+        .od-btn { flex: 1 1 auto; min-height: 42px; padding: 8px 12px; border-radius: 12px; border: none; cursor: pointer; font: 800 14px Arial, sans-serif; color: #1a1a2e; background: linear-gradient(90deg, #ffd75e, #ff9f5a); }
+        .od-btn.alt { color: #fff; background: #2f2f56; border: 1px solid rgba(140, 160, 255, 0.3); }
+        .od-btn:disabled { opacity: 0.5; cursor: default; }
+        .od-last { min-height: 48px; margin: 6px 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 215, 94, 0.1); border: 1px solid rgba(255, 215, 94, 0.35); color: #fff; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+        .od-last .pity { color: #ffd75e; }
+        .od-stats { margin: 4px 0 6px; color: #c8c8e0; font-size: 13px; line-height: 1.5; }
+        .od-stats b { color: #fff; }
+        .od-tally { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+        .od-tally li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 14px; }
+        .od-tally li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+        .od-tally li b { flex-shrink: 0; color: #ffd75e; }
+        .od-calc { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(108, 99, 255, 0.12); border: 1px solid rgba(140, 160, 255, 0.3); font-size: 14px; line-height: 1.6; }
+        .od-calc input { width: 72px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #1a1a33; color: #fff; font: 700 15px Arial, sans-serif; }
+        .od-calc b { color: #ffd75e; }
+
+        /* the odds table */
+        .od-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+        .od-table th { text-align: left; color: #8fa8ff; font: 700 12px Arial, sans-serif; letter-spacing: 0.05em; text-transform: uppercase; padding: 6px 4px; border-bottom: 1px solid rgba(140, 160, 255, 0.25); }
+        .od-table td { padding: 7px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; overflow-wrap: anywhere; }
+        .od-table td.pc, .od-table th.pc { text-align: right; white-space: nowrap; font-weight: 800; }
+        .od-table tr.g td { background: rgba(255, 215, 94, 0.08); }
+        .od-table tr.g td:first-child::after { content: " ⭐ guaranteed"; color: #ffd75e; font-size: 12px; font-weight: 800; white-space: nowrap; }
+        .od-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin-top: 8px; }
+        .od-step { padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: 13px; line-height: 1.35; }
+        .od-step b { display: block; color: #ffd75e; }
+        .od-step.got { outline: 2px solid #4caf50; background: rgba(76, 175, 80, 0.14); }
+        .od-h3 { margin: 16px 0 2px; font-size: 16px; color: #dcdcff; }
+        #loadErr { text-align: center; color: #ffb4b4; font-weight: 700; }
+    </style>
+</head>
+
+<body class="kih-glow glow-tips kih-stars">
+    <nav class="guide-bar" aria-label="Site">
+        <button type="button" class="gb-back" onclick="odBack()">← Back</button>
+        <span class="gb-title">🎡 Spin odds</span>
+        <a class="gb-app" href="./">🏠 App</a>
+    </nav>
+    <div id="pageScroll">
+        <h1>🎡 Spin odds</h1>
+        <p class="od-intro">Every Wheel of Fortune and event wheel in Kingdom Clash, with each prize's exact chance — and a wheel to try your luck on. The spins here are just for fun: nothing is won and no gems are spent.</p>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="wof">🎡 Wheel of Fortune</button>
+            <button class="tab-btn" data-tab="events">🎰 Event wheels</button>
+        </div>
+        <div class="od-chips" id="chips" role="tablist" aria-label="Which wheel"></div>
+        <div id="card"></div>
+        <p id="loadErr" hidden>Couldn't load the odds. Check your connection and try again.</p>
+    </div>
+
+    <script src="odds-core.js"></script>
+    <script>
+        function odBack() {
+            try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { history.back(); return; } } catch (e) { }
+            location.href = "./";
+        }
+        (function () {
+            const O = window.OddsCore, $ = (id) => document.getElementById(id);
+            const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+            const num = (n) => Number(n).toLocaleString("en-US");
+            const GEMS_PER_SPIN = 120;   // the Wheel of Fortune's rules: "1 spin – 120 gems"
+            const COLORS = ["#3b3b7a", "#5a3f8f", "#2f5f8a", "#6a3c6e"];
+            let DATA = null, tab = "wof", cur = null, sp = null, rot = 0, busy = false, tally = {}, last = null, turn = 0;
+
+            // the wheels on a tab, each as { id, label, wheel } (wheel = what odds-core.js reads)
+            function list(t) {
+                if (!DATA) return [];
+                if (t === "wof") return DATA.wheels.map(w => ({ id: w.id, label: w.heroName, title: "Wheel of Fortune: " + w.heroName, sub: "", rules: DATA.wofRules, steps: w.steps, wheel: { id: w.id, total: w.total, pity: 0, prizes: w.prizes } }));
+                return DATA.events.map(e => ({ id: e.id, label: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), title: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), sub: e.sub, rules: e.rules, pityText: e.pityText, wheel: { id: e.id, total: e.total, pity: e.pity, prizes: e.prizes } }));
+            }
+
+            function wheelSvg(w) {
+                const n = w.prizes.length, R = 98, a = 360 / n;
+                const pt = (deg, r) => { const t = (deg - 90) * Math.PI / 180; return [(r * Math.cos(t)).toFixed(2), (r * Math.sin(t)).toFixed(2)]; };
+                let s = `<svg class="od-wheel" id="wheel" viewBox="-100 -100 200 200" role="img" aria-label="The wheel: ${n} prizes" style="transform: rotate(${rot}deg)">`;
+                w.prizes.forEach((p, i) => {
+                    const [x1, y1] = pt(i * a, R), [x2, y2] = pt((i + 1) * a, R), mid = (i + 0.5) * a;
+                    const fill = p.g ? "#b8860b" : COLORS[i % COLORS.length];
+                    s += `<path d="M0 0 L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z" fill="${fill}" stroke="#14142a" stroke-width="1.2"/>`;
+                    const [ix, iy] = pt(mid, 76), [tx, ty] = pt(mid, 56);
+                    s += `<text class="ic" x="${ix}" y="${iy}" text-anchor="middle" dominant-baseline="central" transform="rotate(${mid.toFixed(2)} ${ix} ${iy})">${esc(O.iconOf(p))}</text>`;
+                    s += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" transform="rotate(${mid.toFixed(2)} ${tx} ${ty})">${esc(O.shortCount(p.name))}</text>`;
+                });
+                return s + `<circle r="14" fill="#14142a" stroke="#ffd75e" stroke-width="2"/></svg>`;
+            }
+
+            function render() {
+                const items = list(tab);
+                $("chips").innerHTML = items.map(it => `<button type="button" class="od-chip${cur && it.id === cur.id ? " on" : ""}" role="tab" aria-selected="${cur && it.id === cur.id}" data-id="${esc(it.id)}">${esc(it.label)}</button>`).join("");
+                if (!cur) { $("card").innerHTML = ""; return; }
+                const w = cur.wheel, g = w.prizes.find(p => p.g);
+                const rows = w.prizes.map((p, i) => ({ p, i })).sort((a, b) => a.p.w - b.p.w || a.i - b.i);
+                const facts = [`<span class="od-fact">🎡 <b>${w.prizes.length}</b> prizes</span>`];
+                if (tab === "wof") facts.push(`<span class="od-fact">💎 <b>${GEMS_PER_SPIN}</b> gems a spin</span>`);
+                if (w.pity && g) facts.push(`<span class="od-fact">⭐ ${esc(g.name)} is <b>guaranteed every ${w.pity} spins</b></span>`);
+                let h = `<div class="od-card"><h2>${esc(cur.title)}</h2>${cur.sub ? `<p class="od-sub">${esc(cur.sub)}</p>` : ""}<div class="od-facts">${facts.join("")}</div>
+                    <details><summary>📜 Rules</summary><ol>${(cur.rules || []).map(r => `<li>${esc(r.replace(/^\d+\.\s*/, ""))}</li>`).join("")}</ol></details></div>`;
+                h += `<div class="od-card"><div class="od-play"><div><div class="od-wheelbox"><span class="od-pin" aria-hidden="true"></span>${wheelSvg(w)}</div>
+                    <p class="od-note">Every slice is drawn the same size — the chances are in the table below.</p></div><div>
+                    <div class="od-btns"><button type="button" class="od-btn" data-do="1">🎡 Spin</button><button type="button" class="od-btn" data-do="10">Spin ×10</button>
+                    ${w.pity && g ? `<button type="button" class="od-btn" data-do="g">Spin till ⭐</button>` : ""}<button type="button" class="od-btn alt" data-do="reset">↺ Start again</button></div>
+                    <div class="od-last" id="last" aria-live="polite">${lastHtml()}</div><div class="od-stats" id="stats">${statsHtml()}</div><ul class="od-tally" id="tally">${tallyHtml()}</ul>
+                    ${w.pity && g ? `<div class="od-calc">🎯 Chance of <b>${esc(g.name)}</b> in <input type="number" id="calcN" min="1" max="10000" value="${Math.min(10, w.pity)}" inputmode="numeric" aria-label="Spins"> spins: <b id="calcOut"></b></div>` : ""}
+                    </div></div>`;
+                h += `<table class="od-table"><thead><tr><th>Prize</th><th class="pc">Chance</th></tr></thead><tbody>${rows.map(({ p }) => `<tr${p.g ? ' class="g"' : ""}><td>${esc(O.iconOf(p))} ${esc(p.name)}</td><td class="pc">${O.pctText(p.w, w.total)}</td></tr>`).join("")}</tbody></table>`;
+                if (cur.steps && cur.steps.length) h += `<h3 class="od-h3">🎁 Extra rewards for spinning</h3><div class="od-steps" id="steps">${stepsHtml()}</div>`;
+                h += `</div>`;
+                $("card").innerHTML = h;
+                calc();
+            }
+
+            function lastHtml() {
+                if (!last) return "Tap 🎡 Spin to try it.";
+                if (last.many) return `${last.many} spins: ${last.text}`;
+                return `🎉 ${esc(O.iconOf(last.prize))} ${esc(last.prize.name)}${last.pity ? ` <span class="pity">— ⭐ the guaranteed spin</span>` : ""}`;
+            }
+            function statsHtml() {
+                const n = sp ? sp.spins : 0, w = cur.wheel, g = w.prizes.find(p => p.g);
+                let s = `Spins: <b>${num(n)}</b>`;
+                if (tab === "wof") s += ` · 💎 <b>${num(n * GEMS_PER_SPIN)}</b> gems`;
+                if (w.pity && g && sp) s += `<br>⭐ ${esc(g.name)} in <b>${sp.left()}</b> spins at the most`;
+                return s;
+            }
+            function tallyHtml() {
+                return Object.keys(tally).map(Number).sort((a, b) => tally[b] - tally[a] || a - b)
+                    .map(i => { const p = cur.wheel.prizes[i]; return `<li><span>${esc(O.iconOf(p))} ${esc(p.name)}</span><b>×${num(tally[i])}</b></li>`; }).join("");
+            }
+            function stepsHtml() {
+                const n = sp ? sp.spins : 0;
+                return cur.steps.map(s => `<div class="od-step${n >= s.at ? " got" : ""}"><b>${num(s.at)} spins${n >= s.at ? " ✓" : ""}</b>${esc(s.name)}</div>`).join("");
+            }
+            function paint() {
+                $("last").innerHTML = lastHtml(); $("stats").innerHTML = statsHtml(); $("tally").innerHTML = tallyHtml();
+                if ($("steps")) $("steps").innerHTML = stepsHtml();
+            }
+            function calc() {
+                const inp = $("calcN"); if (!inp) return;
+                const n = Math.max(0, Math.min(10000, Math.floor(Number(inp.value) || 0)));
+                $("calcOut").textContent = n > 0 ? O.chanceText(O.chanceAtLeastOne(cur.wheel, n)) : "—";
+            }
+
+            function choose(it) { turn++; busy = false; cur = it; sp = O.spinner(it.wheel); tally = {}; last = null; rot = 0; render(); }
+
+            // spin: many results at once, the wheel turns to the last one
+            function spin(how) {
+                if (busy || !cur) return;
+                const w = cur.wheel, gi = w.prizes.findIndex(p => p.g), got = [];
+                if (how === "g") { let r; do { r = sp.spin(); got.push(r); } while (r.i !== gi && got.length < 100000); }
+                else for (let k = 0; k < how; k++) got.push(sp.spin());
+                got.forEach(r => { tally[r.i] = (tally[r.i] || 0) + 1; });
+                const end = got[got.length - 1], n = w.prizes.length, a = 360 / n;
+                // turn on by 4 full turns, then stop with the prize's slice under the pin at the top
+                const want = (360 - (end.i + 0.5) * a) % 360, now = ((rot % 360) + 360) % 360;
+                rot += 4 * 360 + ((want - now + 360) % 360);
+                busy = true;
+                document.querySelectorAll(".od-btns .od-btn").forEach(b => b.disabled = true);
+                const el = $("wheel"), mine = ++turn;
+                // on a phone the wheel is above the buttons: bring all of it into sight (not under the bar and tabs) to watch it stop
+                const box = el.parentNode.getBoundingClientRect();
+                if (box.top < 112 || box.bottom > innerHeight) el.parentNode.scrollIntoView({ block: "nearest" });
+                el.classList.toggle("fast", how !== 1);
+                el.style.transform = `rotate(${rot}deg)`;
+                // this spin's end: when the wheel stops, or the timer (whichever's first) — never an older spin's
+                const done = () => {
+                    if (mine !== turn || !busy) return;
+                    busy = false;
+                    el.removeEventListener("transitionend", done);
+                    if (how === 1) last = end;
+                    else if (how === "g") last = { many: got.length, text: `⭐ ${esc(end.prize.name)} on spin <b>${num(got.length)}</b>${end.pity ? " (the guaranteed spin)" : ""}` };
+                    else last = { many: got.length, text: got.map(r => esc(O.iconOf(r.prize)) + " " + esc(r.prize.name)).join(" · ") };
+                    paint();
+                    document.querySelectorAll(".od-btns .od-btn").forEach(b => b.disabled = false);
+                };
+                el.addEventListener("transitionend", done, { once: true });
+                setTimeout(done, how === 1 ? 3500 : 600);
+            }
+
+            document.addEventListener("click", (e) => {
+                const tb = e.target.closest(".tab-btn");
+                if (tb) { showTab(tb.dataset.tab); return; }
+                const chip = e.target.closest(".od-chip");
+                if (chip) { const it = list(tab).find(x => x.id === chip.dataset.id); if (it) { choose(it); history.replaceState(null, "", "#" + it.id); } return; }
+                const b = e.target.closest(".od-btn");
+                if (b) {
+                    const d = b.dataset.do;
+                    if (d === "reset") { if (!busy) { sp = O.spinner(cur.wheel); tally = {}; last = null; paint(); } }
+                    else spin(d === "g" ? "g" : Number(d));
+                }
+            });
+            document.addEventListener("input", (e) => { if (e.target.id === "calcN") calc(); });
+            // a link to another wheel on this page (odds.html#casinoEventRoulette_iceMage)
+            addEventListener("hashchange", () => { if (DATA) openHash(); });
+            function openHash() {
+                const h = decodeURIComponent(location.hash.slice(1));
+                if (cur && cur.id === h) return;
+                showTab(DATA.events.some(e => e.id === h) ? "events" : "wof", h);
+            }
+
+            function showTab(t, id) {
+                tab = t === "events" ? "events" : "wof";
+                document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+                const items = list(tab);
+                choose(items.find(x => x.id === id) || items[0] || null);
+            }
+
+            fetch("data/odds.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => {
+                DATA = d;
+                openHash();
+            }).catch(() => { $("loadErr").hidden = false; });
+
+            window.OddsDebug = { state: () => ({ tab, cur, sp, tally, last, rot, busy }), showTab, spin, rand: (f) => { O.spinner = ((orig) => (w) => orig(w, f))(O.spinner); } };
+        })();
+    </script>
+</body>
+
+</html>

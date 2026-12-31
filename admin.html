@@ -164,6 +164,16 @@
         .gna-item-b button { padding: 7px 10px; border-radius: 8px; border: none; cursor: pointer; font: inherit; font-size: 0.85rem; background: #3a3a66; color: #fff; }
         .gna-item-b button.del { background: #7a2632; }
         @media (max-width: 420px) { .gna-row { grid-template-columns: 1fr; } .gna-item { flex-direction: column; } }
+        /* 🗓️ the month's plan: a row per thing, then the Inbox message and the calendar as players see them */
+        .mpa-it { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: end; padding: 8px; border-radius: 10px; background: #22223e; border: 1px solid #34345a; }
+        .mpa-it .mpa-note { grid-column: 1 / -2; }
+        .mpa-it .mpa-del { padding: 9px 10px; border-radius: 8px; border: none; cursor: pointer; background: #7a2632; color: #fff; font: inherit; }
+        @media (max-width: 640px) { .mpa-it { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mpa-it .mpa-note { grid-column: 1 / -1; } .mpa-it .mpa-del { grid-column: 1 / -1; order: 9; } }
+        .mpa-status { padding: 10px 12px; border-radius: 10px; background: rgba(108, 99, 255, 0.12); border: 1px solid rgba(140, 160, 255, 0.3); font-size: 0.9rem; line-height: 1.5; }
+        .mpa-msg { padding: 12px; border-radius: 12px; background: #1d1d3a; border: 1px solid #34345a; font-size: 0.9rem; }
+        .mpa-msg b { display: block; margin-bottom: 6px; }
+        .mpa-msg div { white-space: pre-wrap; overflow-wrap: anywhere; color: #d8d8ee; }
+        .mpa-cal { padding: 12px; border-radius: 12px; background: linear-gradient(180deg, #26264a, #1d1d3a); border: 1px solid rgba(140, 160, 255, 0.3); }
         .admin-section {
             text-align: left;
         }
@@ -942,6 +952,29 @@
 
                 <hr style="border-color:#2a2a4a; margin:40px 0;">
 
+                <details class="admin-section" id="monthPlanSection">
+                <summary>🗓️ This month in Kingdom Clash (to everyone's Inbox on the 1st)</summary>
+                <p class="promo-sub">Put in what's on in a month — the battle pass (its hero and days), boss battles, clan hunts, events. On the 1st of
+                    that month everyone gets it in their 📬 Inbox (with a 📣 Chrome notification), and its 🗓️ See the calendar button shows the month as a calendar.
+                    Fill it in any time before; change it after it's sent and the Inbox message changes too. Days only — players never see a time.</p>
+                <div class="gna-form">
+                    <label>Month<input type="month" id="mpaMonth"></label>
+                    <div class="mpa-status" id="mpaStatus" role="status">Loading…</div>
+                    <div id="mpaItems" style="display:flex; flex-direction:column; gap:8px;"></div>
+                    <div class="gna-btns"><button type="button" class="gna-cancel" id="mpaAdd">＋ Add a line</button></div>
+                    <div class="gna-prev-label">👀 The Inbox message, as players see it</div>
+                    <div class="mpa-msg" id="mpaMsg"></div>
+                    <div class="gna-prev-label">👀 And its 🗓️ calendar</div>
+                    <div class="mpa-cal" id="mpaCal"></div>
+                    <div class="gna-btns"><button class="btn-primary" id="mpaSave" type="button">💾 Save</button>
+                        <button class="btn-primary" id="mpaSend" type="button" hidden>📣 Send to everyone now</button>
+                        <button type="button" class="gna-cancel" id="mpaDelete" hidden style="background:#7a2632;">🗑️ Delete this month</button></div>
+                    <div id="mpaOk" class="promo-sub" role="status"></div>
+                </div>
+                </details>
+
+                <hr style="border-color:#2a2a4a; margin:40px 0;">
+
                 <details class="admin-section">
                 <summary>🚩 Reports Queue <span class="promo-sub" id="modHiddenCount"></span></summary>
                 <p class="promo-sub">Reports from players about chat messages, posts, comments and profiles. Reviewing one shows the reported
@@ -1023,6 +1056,7 @@
         <script src="prize.js"></script>
         <script src="progress-core.js"></script>
         <script src="game-news-core.js"></script>
+        <script src="month-plan-core.js"></script>
     <script type="module" src="appState.js"></script>
         <script type="module">
             // Remember each collapsible section's open/closed state across
@@ -4290,6 +4324,85 @@ async function handleLookupUserByUid() {
                 preview();
                 $g("gameNewsSection").addEventListener("toggle", (e) => { if (e.target.open) load(); });
                 if ($g("gameNewsSection").open) load();
+            })();
+
+            /* 🗓️ This month in Kingdom Clash — written here, kept by api/_month-plan.js, sent to everyone's Inbox on the 1st
+               (or now, with 📣, if the 1st went by first). The message and the calendar previewed by month-plan-core.js. */
+            (function monthPlanAdmin() {
+                const MP = window.MonthPlanCore, $m = (id) => document.getElementById(id);
+                if (!MP || !$m("monthPlanSection")) return;
+                MP.css(document);
+                let state = null; // the server's: { month, thisMonth, plan, sent }
+                const kindOpts = MP.KINDS.map(k => `<option value="${k.id}">${k.icon} ${k.name}</option>`).join("");
+                function rowHtml(it) {
+                    it = it || { kind: "bp", title: "", from: "", to: "", note: "" };
+                    return `<div class="mpa-it"><label>What<select data-f="kind">${kindOpts}</select></label>
+                        <label>Name<input type="text" data-f="title" maxlength="${MP.LIMITS.title}" placeholder="e.g. Merida, Shai-Khold" value="${MP.esc(it.title)}"></label>
+                        <label>From<input type="date" data-f="from" value="${MP.esc(it.from)}"></label><label>To (one day: leave it)<input type="date" data-f="to" value="${MP.esc(it.to === it.from ? "" : it.to)}"></label>
+                        <button type="button" class="mpa-del" data-mpa-del aria-label="Delete this line">🗑️</button>
+                        <label class="mpa-note">Note (optional)<input type="text" data-f="note" maxlength="${MP.LIMITS.note}" placeholder="e.g. 2× points on the weekend" value="${MP.esc(it.note)}"></label></div>`;
+                }
+                function setRows(items) {
+                    $m("mpaItems").innerHTML = (items && items.length ? items : [null]).map(rowHtml).join("");
+                    [...$m("mpaItems").querySelectorAll(".mpa-it")].forEach((r, i) => { if (items && items[i]) r.querySelector('[data-f="kind"]').value = items[i].kind; });
+                    preview();
+                }
+                const form = () => ({ month: $m("mpaMonth").value, items: [...$m("mpaItems").querySelectorAll(".mpa-it")].map(r => {
+                    const v = (f) => r.querySelector(`[data-f="${f}"]`).value; return { kind: v("kind"), title: v("title"), from: v("from"), to: v("to") || v("from"), note: v("note") }; })
+                    .filter(it => it.title.trim() || it.from) });
+                function preview() {
+                    const c = MP.clean(form());
+                    if (c.error) { $m("mpaMsg").innerHTML = `<span class="promo-sub">${MP.esc(c.error)}</span>`; $m("mpaCal").innerHTML = ""; return; }
+                    const msg = MP.message(c.plan);
+                    $m("mpaMsg").innerHTML = `<b>${MP.esc(msg.title)}</b><div>${msg.body}</div>`;
+                    $m("mpaCal").innerHTML = MP.gridHtml(c.plan, { today: MP.localDay() });
+                }
+                function paintStatus() {
+                    const s = state, m = s.month, first = "1 " + MP.monthName(m).split(" ")[0];
+                    const when = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+                    $m("mpaStatus").innerHTML = s.sent ? `📬 Sent to everyone on ${when(s.sent.at)}${s.sent.edited ? ` · changed ${when(s.sent.edited)}` : ""} — saving changes the Inbox message too.`
+                        : m < s.thisMonth ? "That month is over."
+                        : m > s.thisMonth ? (s.plan ? `⏳ Goes to everyone's Inbox on ${first}.` : `Nothing yet — save it and it goes out on ${first}.`)
+                        : s.plan ? "⚠️ Not sent — the 1st went by before it was saved. 📣 Send to everyone now sends it." : "Nothing for this month yet.";
+                    $m("mpaSend").hidden = !(m === s.thisMonth && s.plan && !s.sent);
+                    $m("mpaDelete").hidden = !s.plan;
+                    $m("mpaSave").disabled = m < s.thisMonth;
+                }
+                async function load() {
+                    $m("mpaStatus").textContent = "Loading…";
+                    try { state = await AppState.adminGames("adminMonthPlanGet", { month: $m("mpaMonth").value || "" }); }
+                    catch (e) { $m("mpaStatus").textContent = "Couldn't load it: " + e.message; return; }
+                    if (!$m("mpaMonth").value) $m("mpaMonth").value = state.month;
+                    $m("mpaMonth").min = state.thisMonth;
+                    setRows(state.plan ? state.plan.items : null);
+                    paintStatus();
+                }
+                const ok = (t) => { $m("mpaOk").textContent = t; setTimeout(() => { $m("mpaOk").textContent = ""; }, 5000); };
+                $m("mpaMonth").addEventListener("change", load);
+                $m("mpaItems").addEventListener("input", preview);
+                $m("mpaItems").addEventListener("change", preview);
+                $m("mpaItems").addEventListener("click", (e) => { const d = e.target.closest("[data-mpa-del]"); if (!d) return; d.closest(".mpa-it").remove(); if (!$m("mpaItems").children.length) setRows(null); else preview(); });
+                $m("mpaAdd").addEventListener("click", () => { $m("mpaItems").insertAdjacentHTML("beforeend", rowHtml()); preview(); });
+                $m("mpaSave").addEventListener("click", async () => {
+                    const c = MP.clean(form());
+                    if (c.error) { showInfoModal("Not yet", c.error); return; }
+                    const b = $m("mpaSave"); b.disabled = true;
+                    try { const r = await AppState.adminGames("adminMonthPlanSave", c.plan); ok(r.updatedSent ? "✅ Saved — the Inbox message says this now." : "✅ Saved."); await load(); }
+                    catch (e) { showInfoModal("Couldn't save it", e.message); }
+                    b.disabled = false;
+                });
+                $m("mpaSend").addEventListener("click", async () => {
+                    if (!await showConfirmModal("Send it to everyone?", `${MP.monthName(state.month)}'s plan goes to everyone's 📬 Inbox now, with a 📣 Chrome notification. It can only go out once (changes after that just change the message).`)) return;
+                    try { const r = await AppState.adminGames("adminMonthPlanSend", { month: state.month }); ok(r.posted ? "📬 Sent to everyone." : "It went out already."); await load(); }
+                    catch (e) { showInfoModal("Couldn't send it", e.message); }
+                });
+                $m("mpaDelete").addEventListener("click", async () => {
+                    if (!await showConfirmModal("Delete it?", `Delete ${MP.monthName(state.month)}'s plan${state.sent ? " — and its message from everyone's Inbox" : ""}?`)) return;
+                    try { await AppState.adminGames("adminMonthPlanDelete", { month: state.month }); ok("🗑️ Deleted."); await load(); }
+                    catch (e) { showInfoModal("Couldn't delete it", e.message); }
+                });
+                $m("monthPlanSection").addEventListener("toggle", (e) => { if (e.target.open) load(); });
+                if ($m("monthPlanSection").open) load();
             })();
 
             // 🌍 World Chat: slow mode and pause (live, so it shows what players have now)

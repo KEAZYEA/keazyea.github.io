@@ -1725,7 +1725,9 @@ describe("⚔️ on the server (api/games.js): it plays every round itself", () 
     test("a round: your moves replayed here, the same as the page worked out; then the round played", async () => {
         const start = await act({ action: "wbStart" });
         const page = start.body.match; // the page plans on its copy
-        const moves = [{ t: "buy", i: 0 }, { t: "move", from: "bench", i: 0, to: "board", x: 3, y: 0 }, { t: "buy", i: 1 }, { t: "sell", from: "bench", i: 0 }];
+        // (a tile with no 🕳️ pit or 🌌 portal on it — this month's modes put them on random tiles: (3,0) was a pit 1 time in ~60)
+        const taken = [...((page.tl && page.tl.pit) || []), ...((page.tl && page.tl.portal) || [])], x = [3, 2, 4, 1, 5, 0, 6].find(c => !taken.some(([a, b]) => a === c && b === 0));
+        const moves = [{ t: "buy", i: 0 }, { t: "move", from: "bench", i: 0, to: "board", x, y: 0 }, { t: "buy", i: 1 }, { t: "sell", from: "bench", i: 0 }];
         moves.forEach(a => W.planAction(cat, page, 0, a));
         const r = await act({ action: "wbRound", runId: start.body.runId, round: 1, actions: moves });
         assert.equal(r.status, 200, JSON.stringify(r.body));

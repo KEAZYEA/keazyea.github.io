@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Equipment &amp; My bonuses — Absorption and Mirage sets, ownership bonus | Keazyea's Intelligence Hub</title>
+    <meta name="description" content="Kingdom Clash's equipment: what each piece does at every level, which of your troops it boosts and what it counters — and a calculator for your ownership bonus from your heroes and equipment.">
+    <link rel="canonical" href="https://keazyea.github.io/gear.html">
+    <link rel="icon" href="images/KIH.jpg">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { margin: 0; padding-top: 58px; overflow-x: clip; }
+        #pageScroll { max-width: 900px; margin: 0 auto; padding: 0 10px 40px; box-sizing: border-box; }
+        .guide-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 10px; box-sizing: border-box;
+            background: rgba(22, 22, 44, 0.97); border-bottom: 1px solid rgba(140, 160, 255, 0.18); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
+        .guide-bar a, .guide-bar button { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.16);
+            background: linear-gradient(180deg, #2f2f56, #25254a); color: #fff; font: 700 14px/1 Arial, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+        .guide-bar .gb-back { background: #fff; color: #111; border-color: #fff; }
+        .guide-bar .gb-title { flex: 1; min-width: 0; text-align: center; color: #fff; font: 700 14px Arial, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        h1 { font-size: clamp(26px, 7vw, 42px); margin: 14px 0 6px; text-align: center; }
+        .gr-intro { max-width: 620px; margin: 0 auto 12px; color: #c8c8e0; text-align: center; line-height: 1.5; font-size: 15px; }
+        .tabs { top: 50px; }
+        .tabs .tab-btn { padding: 10px 6px; }
+        .page { display: none; } .page.active { display: block; }
+
+        .gr-card { margin: 12px 0; padding: 14px; border-radius: 16px; background: linear-gradient(180deg, #23234a, #1c1c38); border: 1px solid rgba(140, 160, 255, 0.18); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3); }
+        .gr-card h2 { margin: 0; font-size: 22px; text-align: left; }
+        .gr-sub { margin: 2px 0 10px; color: #a9a9c8; font-size: 13px; line-height: 1.4; }
+        .gr-h3 { margin: 14px 0 6px; font-size: 15px; color: #dcdcff; }
+        .gr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .gr-chip { display: inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(140, 160, 255, 0.25); color: #e8e8f6; font-size: 13px; font-weight: 700; text-decoration: none; }
+        a.gr-chip:hover { border-color: #b8b0ff; }
+        .gr-chip small { color: #ffd75e; font-weight: 800; }
+        .gr-vs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+        .gr-vs li { padding: 8px 10px; border-radius: 10px; background: rgba(255, 90, 90, 0.08); border: 1px solid rgba(255, 120, 120, 0.25); line-height: 1.4; font-size: 14px; overflow-wrap: anywhere; }
+        .gr-vs li a { color: #fff; font-weight: 800; }
+        .gr-vs li b { color: #ffd75e; }
+        .gr-piece { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(140, 160, 255, 0.18); }
+        .gr-piece h4 { margin: 0 0 4px; font-size: 16px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+        .gr-piece h4 small { color: #a9a9c8; font-weight: 700; font-size: 12px; }
+        .gr-piece p { margin: 4px 0; color: #e0e0f0; line-height: 1.45; font-size: 14px; }
+        .gr-piece p b { color: #ffd75e; }
+        .gr-lv { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
+        .gr-lv input[type=range] { flex: 1; min-width: 0; accent-color: #9a5cff; }
+        .gr-lv span { flex-shrink: 0; min-width: 72px; text-align: right; font-weight: 800; color: #fff; font-size: 14px; }
+        .gr-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+        .gr-fact { padding: 5px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.07); font-size: 12.5px; font-weight: 700; color: #dcdcf0; }
+        .gr-fact b { color: #fff; }
+        .gr-piece details { margin-top: 6px; font-size: 13px; }
+        .gr-piece summary { cursor: pointer; color: #b8c4ff; font-weight: 800; padding: 3px 0; }
+        .gr-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+        .gr-table th { text-align: right; vertical-align: bottom; color: #8fa8ff; font: 700 11px Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.02em; padding: 4px 3px; border-bottom: 1px solid rgba(140, 160, 255, 0.25); overflow-wrap: anywhere; hyphens: auto; }
+        .gr-table th:first-child { width: 15%; }
+        .gr-table td { text-align: right; padding: 4px 3px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); overflow-wrap: anywhere; }
+        .gr-table th:first-child, .gr-table td:first-child { text-align: left; }
+        .gr-table tr.on td { background: rgba(154, 92, 255, 0.2); }
+
+        /* 📈 my bonuses */
+        .gr-total { position: sticky; top: 98px; z-index: 5; margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #3a2f7a, #2a2456); border: 1px solid #8f7dff; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
+        @media (max-height: 600px) { .gr-total { position: static; } } /* (a phone on its side: it would cover half the screen) */
+        .gr-total .big { font-size: 28px; font-weight: 900; color: #ffd75e; line-height: 1.1; }
+        .gr-total .what { color: #e8e8f6; font-size: 13px; font-weight: 700; }
+        .gr-total .parts { color: #c8c8e0; font-size: 12.5px; margin-top: 2px; }
+        .gr-rar { margin: 14px 0 6px; font-size: 14px; font-weight: 900; }
+        .gr-rar small { color: #a9a9c8; font-weight: 700; }
+        .gr-rar.Rare { color: #6fb3ff; } .gr-rar.Epic { color: #c47dff; } .gr-rar.Legendary { color: #ffc14d; } .gr-rar.Mythic { color: #ff6b8b; }
+        .gr-heroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+        .gr-hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(140, 160, 255, 0.15); min-width: 0; }
+        .gr-hero.on { background: rgba(154, 92, 255, 0.16); border-color: rgba(184, 176, 255, 0.55); }
+        .gr-hero span { min-width: 0; font-size: 13.5px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.25; }
+        .gr-hero span small { display: block; color: #ffd75e; font-size: 11.5px; }
+        .gr-sel, .gr-num { flex-shrink: 0; min-height: 36px; padding: 4px 6px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #1a1a33; color: #fff; font: 700 14px Arial, sans-serif; }
+        .gr-num { width: 64px; }
+        .gr-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .gr-btn { min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.3); background: #2f2f56; color: #fff; font: 800 14px Arial, sans-serif; cursor: pointer; }
+        .gr-prev { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+        .gr-prev select { min-width: 0; width: 100%; }
+        .gr-out { margin-top: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .gr-stat { padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); text-align: center; }
+        .gr-stat small { display: block; color: #a9a9c8; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .gr-stat s { color: #a9a9c8; font-size: 13px; }
+        .gr-stat b { display: block; font-size: 20px; color: #fff; overflow-wrap: anywhere; }
+        .gr-stat em { color: #7ee08f; font-style: normal; font-size: 12.5px; font-weight: 800; }
+        .gr-note { color: #a9a9c8; font-size: 12.5px; line-height: 1.45; margin: 8px 0 0; }
+        #loadErr { text-align: center; color: #ffb4b4; font-weight: 700; }
+    </style>
+</head>
+
+<body class="kih-glow glow-troops kih-stars">
+    <nav class="guide-bar" aria-label="Site">
+        <button type="button" class="gb-back" onclick="grBack()">← Back</button>
+        <span class="gb-title">🛡️ Equipment &amp; bonuses</span>
+        <a class="gb-app" href="./">🏠 App</a>
+    </nav>
+    <div id="pageScroll">
+        <h1>🛡️ Equipment &amp; bonuses</h1>
+        <p class="gr-intro">What each piece of equipment does at every level, which of your troops it helps and what to use it against — and your ownership bonus from your heroes and equipment, on any unit's stats.</p>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="gear">🛡️ Equipment</button>
+            <button class="tab-btn" data-tab="bonus">📈 My bonuses</button>
+        </div>
+        <div id="gearPage" class="page active"></div>
+        <div id="bonusPage" class="page"></div>
+        <p id="loadErr" hidden>Couldn't load it. Check your connection and try again.</p>
+    </div>
+
+    <script src="gear-core.js"></script>
+    <script>
+        function grBack() {
+            try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { history.back(); return; } } catch (e) { }
+            location.href = "./";
+        }
+        (function () {
+            const G = window.GearCore, $ = (id) => document.getElementById(id);
+            const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+            const KEY = "kih_my_bonuses";
+            const RAR_STEP = { Rare: "0.2%", Epic: "0.5%", Legendary: "1%", Mythic: "2%" };
+            let D = null, picks = { heroes: {}, gear: {} }, gearLv = {}, unit = null, unitLv = 10;
+
+            const link = (name, extra) => D.pages[name] ? `<a class="gr-chip" href="${esc(D.pages[name])}">${esc(name)}${extra || ""}</a>` : `<span class="gr-chip">${esc(name)}${extra || ""}</span>`;
+            const nameLink = (name) => D.pages[name] ? `<a href="${esc(D.pages[name])}">${esc(name)}</a>` : `<b>${esc(name)}</b>`;
+            const range = (vs) => vs.length > 1 ? `${vs[0]}% (level 1) → ${vs[vs.length - 1]}% (level ${vs.length})` : `${vs[0]}%`;
+
+            /* 🛡️ the two sets: what each piece does (a level slider), who it helps, what it's for */
+            function pieceHtml(g) {
+                const p = G.pieceAt(g, gearLv[g.id] || 1);
+                return `<div class="gr-piece" data-piece="${g.id}"><h4>${g.slot === "Weapon" ? "⚔️" : "🛡️"} ${esc(g.name)} <small>${esc(g.slot)}${g.alt ? " · on the event wheel: " + esc(g.alt) : ""}</small></h4>
+                    <div class="gr-lv"><input type="range" min="1" max="${g.levels.length}" value="${p.lv}" data-lv="${g.id}" aria-label="${esc(g.name)} level"><span data-lvtext="${g.id}">Level ${p.lv}</span></div>
+                    <div data-out="${g.id}">${pieceOut(g, p)}</div>
+                    <details><summary>📋 All ${g.levels.length} levels</summary><table class="gr-table"><thead><tr><th>Level</th><th>${esc(g.caption.replace(/ \(%\)$/, ""))}</th><th>Shards</th><th>Shards in all</th><th>Bonus</th></tr></thead><tbody>${g.levels.map((L, i) => { const q = G.pieceAt(g, i + 1);
+                        return `<tr${q.lv === p.lv ? ' class="on"' : ""}><td>${q.lv}</td><td>${q.v}%</td><td>${G.num(q.shards)}</td><td>${G.num(q.total)}</td><td>+${G.pctText(q.own)}</td></tr>`; }).join("")}</tbody></table></details></div>`;
+            }
+            function pieceOut(g, p) {
+                return `<p>${esc(p.text).replace(esc(String(p.v)) + "%", `<b>${p.v}%</b>`)}</p><div class="gr-facts"><span class="gr-fact">${esc(g.caption.replace(/ \(%\)$/, ""))}: <b>${p.v}%</b></span>
+                    <span class="gr-fact">🧩 <b>${G.num(p.shards)}</b> shard${p.shards === 1 ? "" : "s"} for this level · <b>${G.num(p.total)}</b> in all</span><span class="gr-fact">📈 Ownership bonus <b>+${G.pctText(p.own)}</b></span></div>`;
+            }
+            function renderGear() {
+                const set = (id) => D.gear.filter(g => g.set === id);
+                const absorb = set("absorb"), mirage = set("mirage");
+                $("gearPage").innerHTML = `
+                <div class="gr-card" id="setAbsorb"><h2>🛡️ Absorption set</h2><p class="gr-sub">${absorb.map(g => esc(g.name)).join(" · ")} — on the event wheels: ${absorb.map(g => esc(g.alt)).filter(Boolean).join(", ")}</p>
+                    <div class="gr-h3">💪 Helps your 🛡️ Tanks — and the units standing right behind them in your formation</div>
+                    <div class="gr-chips">${D.roles.Tank.map(n => link(n)).join("")}</div>
+                    <div class="gr-h3">🎯 Take it against damage that's reflected back at you</div>
+                    <ul class="gr-vs">${D.reflect.map(r => `<li>${nameLink(r.name)} — ${esc(r.what)}: ${esc(r.note)}, <b>${esc(range(r.values))}</b>${r.by && r.values.length > 1 && r.by !== "level" ? ` <small>(by ${esc(r.by)})</small>` : ""}</li>`).join("")}</ul>
+                    ${absorb.map(pieceHtml).join("")}</div>
+                <div class="gr-card" id="setMirage"><h2>🌫️ Mirage set</h2><p class="gr-sub">${mirage.map(g => esc(g.name)).join(" · ")} — on the event wheels: ${mirage.map(g => esc(g.alt || g.name)).join(", ")}</p>
+                    <div class="gr-h3">💪 Helps your 🥷 Tricksters</div>
+                    <div class="gr-chips">${D.roles.Trickster.map(n => link(n)).join("")}</div>
+                    <div class="gr-h3">🎯 Take it against basic attacks that hit an area</div>
+                    <div class="gr-chips">${D.aoe.map(a => link(a.name, a.from > 1 ? ` <small>from level ${a.from}</small>` : "")).join("")}</div>
+                    ${mirage.map(pieceHtml).join("")}</div>
+                <p class="gr-note">📈 Every equipment level also adds 0.20% to your ownership bonus — HP, basic attack and abilities of all your units (📈 My bonuses works yours out).</p>`;
+            }
+
+            /* 📈 my bonuses: your heroes' levels and your equipment's → your ownership bonus, on any unit */
+            function renderBonus() {
+                const groups = ["Mythic", "Legendary", "Epic", "Rare"].map(r => ({ r, list: D.heroes.filter(h => h.rarity === r) })).filter(g => g.list.length);
+                const opts = (max, cur, none) => `<option value="0"${!cur ? " selected" : ""}>${none}</option>` + Array.from({ length: max }, (_, i) => `<option value="${i + 1}"${cur === i + 1 ? " selected" : ""}>Lv ${i + 1}</option>`).join("");
+                const units = [...D.heroes.map(h => ({ k: "h:" + h.id, n: h.name + " (hero)" })), ...D.troops.map(t => ({ k: "t:" + t.id, n: t.name }))].sort((a, b) => a.n.localeCompare(b.n));
+                if (!unit) unit = units[0].k;
+                $("bonusPage").innerHTML = `
+                <div class="gr-total" id="total" aria-live="polite"></div>
+                <div class="gr-card"><h2>🦸 Your heroes</h2><p class="gr-sub">Pick the level of each hero you have — each one adds to your ownership bonus, more the rarer it is.</p>
+                    ${groups.map(g => `<div class="gr-rar ${g.r}">${g.r} <small>— ${RAR_STEP[g.r]} a level</small></div><div class="gr-heroes">${g.list.map(h => `<label class="gr-hero${picks.heroes[h.id] ? " on" : ""}" data-hero="${h.id}"><span>${esc(h.name)}<small data-own="${h.id}">${picks.heroes[h.id] ? "+" + G.pctText(G.H(h.own[picks.heroes[h.id] - 1])) : ""}</small></span>
+                        <select class="gr-sel" data-h="${h.id}" aria-label="${esc(h.name)}">${opts(h.own.length, picks.heroes[h.id], "—")}</select></label>`).join("")}</div>`).join("")}</div>
+                <div class="gr-card"><h2>🛡️ Your equipment</h2><p class="gr-sub">0.20% for every level of each piece (0 = you don't have it).</p>
+                    <div class="gr-heroes">${D.gear.map(g => `<label class="gr-hero${picks.gear[g.id] ? " on" : ""}" data-gearrow="${g.id}"><span>${esc(g.name)}<small data-gown="${g.id}">${picks.gear[g.id] ? "+" + G.pctText(G.H(g.own * picks.gear[g.id])) : ""}</small></span>
+                        <input class="gr-num" type="number" inputmode="numeric" min="0" max="${g.levels.length}" value="${picks.gear[g.id] || 0}" data-g="${g.id}" aria-label="${esc(g.name)} level"></label>`).join("")}</div>
+                    <div class="gr-btns"><button type="button" class="gr-btn" id="clearAll">↺ Clear all</button></div></div>
+                <div class="gr-card"><h2>🔍 On a unit</h2><p class="gr-sub">Its HP and basic attack at a level, then with your bonus.</p>
+                    <div class="gr-prev"><select class="gr-sel" id="unitSel" aria-label="Unit">${units.map(u => `<option value="${u.k}"${u.k === unit ? " selected" : ""}>${esc(u.n)}</option>`).join("")}</select>
+                        <select class="gr-sel" id="unitLv" aria-label="Level">${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${unitLv === i + 1 ? " selected" : ""}>Lv ${i + 1}</option>`).join("")}</select></div>
+                    <div class="gr-out" id="unitOut"></div>
+                    <p class="gr-note">${esc(D.ownText)} Your picks are kept on this device.</p></div>`;
+                paintBonus(); stickTop();
+            }
+            // the total sticks just under the tabs (they're as tall as their buttons make them — measured, not guessed)
+            function stickTop() { const t = document.querySelector(".tabs"), b = $("total"); if (t && b) b.style.top = Math.ceil(t.getBoundingClientRect().height + 50 + 6) + "px"; }
+            addEventListener("resize", stickTop);
+            function paintBonus() {
+                const t = G.ownTotal(D, picks);
+                $("total").innerHTML = `<div class="big">+${G.pctText(t.total)}</div><div class="what">Your ownership bonus — HP, basic attack and abilities of all your units</div>
+                    <div class="parts">🦸 ${t.count} hero${t.count === 1 ? "" : "es"} +${G.pctText(t.heroes)} · 🛡️ equipment +${G.pctText(t.gear)}</div>`;
+                const [k, id] = unit.split(":"), u = (k === "h" ? D.heroes : D.troops).find(x => x.id === id);
+                const lv = Math.min(unitLv, u.hp.length) - 1;
+                const stat = (label, base) => `<div class="gr-stat"><small>${label}</small><s>${G.num(base)}</s><b>${G.num(G.boosted(base, t.total))}</b><em>+${G.num(G.boosted(base, t.total) - base)}</em></div>`;
+                $("unitOut").innerHTML = stat("❤️ HP", u.hp[lv]) + stat("⚔️ Attack", u.atk[lv]);
+            }
+            function save() { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) { } }
+
+            document.addEventListener("click", (e) => {
+                const tb = e.target.closest(".tab-btn");
+                if (tb) { showTab(tb.dataset.tab); history.replaceState(null, "", tb.dataset.tab === "bonus" ? "#bonus" : location.pathname); return; }
+                if (e.target.closest("#clearAll")) { picks = { heroes: {}, gear: {} }; save(); renderBonus(); }
+            });
+            document.addEventListener("input", (e) => {
+                const t = e.target;
+                if (t.dataset.lv) {
+                    const g = D.gear.find(x => x.id === t.dataset.lv); gearLv[g.id] = Number(t.value);
+                    const p = G.pieceAt(g, gearLv[g.id]);
+                    document.querySelector(`[data-lvtext="${g.id}"]`).textContent = "Level " + p.lv;
+                    document.querySelector(`[data-out="${g.id}"]`).innerHTML = pieceOut(g, p);
+                    document.querySelectorAll(`[data-piece="${g.id}"] .gr-table tbody tr`).forEach((r, i) => r.classList.toggle("on", i + 1 === p.lv));
+                    return;
+                }
+                if (t.dataset.h || t.dataset.g) {
+                    const raw = { heroes: { ...picks.heroes }, gear: { ...picks.gear } };
+                    // (a level past the top is the top: 50 → 45)
+                    if (t.dataset.h) raw.heroes[t.dataset.h] = Number(t.value); else raw.gear[t.dataset.g] = Math.min(Number(t.value), D.gear.find(x => x.id === t.dataset.g).levels.length);
+                    picks = G.cleanPicks(D, raw); save();
+                    const row = t.closest(".gr-hero"); row.classList.toggle("on", Number(t.value) > 0);
+                    if (t.dataset.h) { const h = D.heroes.find(x => x.id === t.dataset.h); document.querySelector(`[data-own="${h.id}"]`).textContent = picks.heroes[h.id] ? "+" + G.pctText(G.H(h.own[picks.heroes[h.id] - 1])) : ""; }
+                    else { const g = D.gear.find(x => x.id === t.dataset.g); document.querySelector(`[data-gown="${g.id}"]`).textContent = picks.gear[g.id] ? "+" + G.pctText(G.H(g.own * picks.gear[g.id])) : ""; }
+                    paintBonus(); return;
+                }
+                if (t.id === "unitSel") { unit = t.value; paintBonus(); return; }
+                if (t.id === "unitLv") { unitLv = Number(t.value); paintBonus(); }
+            });
+            // a number box left out of range is put back in it when you leave it
+            document.addEventListener("change", (e) => { const t = e.target; if (t.dataset.g) t.value = picks.gear[t.dataset.g] || 0; });
+
+            function showTab(t) {
+                t = t === "bonus" ? "bonus" : "gear";
+                document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+                $("gearPage").classList.toggle("active", t === "gear"); $("bonusPage").classList.toggle("active", t === "bonus");
+                stickTop();
+            }
+            fetch("data/gear.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => {
+                D = d;
+                try { picks = G.cleanPicks(D, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { picks = { heroes: {}, gear: {} }; }
+                renderGear(); renderBonus();
+                showTab(location.hash === "#bonus" ? "bonus" : "gear");
+            }).catch(() => { $("loadErr").hidden = false; });
+            window.GearDebug = { picks: () => picks, data: () => D, showTab };
+        })();
+    </script>
+</body>
+
+</html>

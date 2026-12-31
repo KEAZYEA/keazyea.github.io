@@ -210,12 +210,16 @@
         .th-sug-why { font-size: 0.74rem; line-height: 1.3; opacity: 0.92; overflow-wrap: anywhere; }
         .th-sug.common { background: #5f5f6e; } .th-sug.rare { background: #3557c4; } .th-sug.epic { background: #6a2a8c; } .th-sug.legendary { background: #b8922a; color: #1a1300; } .th-sug.mythic { background: #a51d3d; }
         @media (max-width: 520px) { .th-sug-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .th-filters { padding: 8px; gap: 6px; } .th-frow { flex-direction: column; align-items: stretch; gap: 4px; } .th-flabel { flex: none; line-height: 1.2; text-align: center; } .th-fchips { justify-content: center; gap: 5px; } .th-chip { min-height: 34px; padding: 4px 10px; font-size: 0.82rem; } }
+        /* 🛡️ 🎡 the two guides that go with this page (gear.html, odds.html) */
+        .th-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: -4px 0 10px; font-size: 14px; }
+        .th-more a { color: #c9c4ff; font-weight: 800; text-underline-offset: 3px; }
     </style>
 </head>
 
 <body class="kih-glow glow-troops kih-stars">
     <div id="pageScroll">
         <h1>Troops, Heroes &amp; Bosses</h1>
+        <p class="th-more"><a href="gear.html" target="_top" id="thGearLink">🛡️ Equipment &amp; my bonuses</a><a href="odds.html" target="_top" id="thOddsLink">🎡 Spin odds</a></p>
 <div id="loadingMsg" style="text-align:center; padding:20px; font-size:16px;"></div>
 <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('troops')">Troops & Heroes</button>

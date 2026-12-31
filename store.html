@@ -299,6 +299,18 @@
         .store-section { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 22px 0 10px; font-size: 1.15rem; }
         .store-section small { margin-left: auto; font-size: 0.85rem; font-weight: 600; color: #d8d0f0; }
         .store-section small strong { color: #ffd75e; font-size: 1rem; }
+        /* ❗ something here to claim (2027-01-01, the user: "if theres anything i need to claim add some sign"): a red "!" on
+           its heading, and the strip at the top that takes you there */
+        .need { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #ef4444; color: #fff; font-size: 0.85rem; font-weight: 900; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25); animation: needPulse 1s ease-in-out infinite alternate; }
+        .need[hidden] { display: none; }
+        @keyframes needPulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+        .claim-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+        .claim-strip[hidden] { display: none; }
+        .claim-strip button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 2px solid #ef4444; background: rgba(239, 68, 68, 0.16); color: inherit; font: inherit; font-weight: 800; cursor: pointer; text-align: left; }
+        .claim-strip button .need { flex: none; }
+        .chest-actions .cel-primary.free.glow { animation: freeGlow 1s ease-in-out infinite alternate; }
+        @keyframes freeGlow { from { box-shadow: 0 5px 0 #15803d, 0 0 0 0 rgba(34, 197, 94, 0.7); } to { box-shadow: 0 5px 0 #15803d, 0 0 0 6px rgba(34, 197, 94, 0.25), 0 0 18px #22c55e; } }
+        @media (prefers-reduced-motion: reduce) { .need, .chest-actions .cel-primary.free.glow { animation: none; } }
         .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
         .plan-card {
             position: relative; flex-direction: column; align-items: stretch; text-align: center; padding: 20px 18px 18px; border-radius: 20px;
@@ -784,6 +796,7 @@
     <div id="storePage" style="display:none;">
         <p class="store-tagline">✨ Stardust is for your character · 🪙 Tokens are for giveaways 🎁</p>
         <div class="sd-wallet" id="sdWallet"></div>
+        <div class="claim-strip" id="claimStrip" hidden></div>
 
         <!-- 📅 THE CALENDARS: a door a day — 🎄 December's, 🎆 January's (progress-core.js
              CALS; api/progress.js xmasBuy / xmasOpen with { cal }); the admin also sees
@@ -815,7 +828,7 @@
 
         <!-- THE CHEST. Contents, odds, prices and guarantees come from
              progress-core.js; api/progress.js does the actual draws. -->
-        <h2 class="store-section" id="chest"><span>🧰</span> Adventurer's Chest</h2>
+        <h2 class="store-section" id="chest"><span>🧰</span> Adventurer's Chest <span class="need" id="chestNeed" title="Free draws to open" hidden>!</span></h2>
         <div class="chest-card">
             <div class="chest-art">🧰</div>
             <div class="chest-title">Adventurer's Chest</div>
@@ -1906,6 +1919,8 @@
             free.style.display = chestState.freeDraws > 0 ? "" : "none";
             free.innerHTML = `🎁 Open free <small>${chestState.freeDraws} free draw${chestState.freeDraws === 1 ? "" : "s"} from achievements</small>`;
             free.disabled = chestBusy;
+            free.classList.toggle("glow", chestState.freeDraws > 0);
+            updateClaimStrip();
             const again = document.getElementById("crAgain");
             if (again && again.dataset.count) {
                 const c = Number(again.dataset.count), price = c === 10 ? p10 : p1;
@@ -2003,7 +2018,28 @@
             if (!shown.length) { box.style.display = "none"; box.innerHTML = ""; return; }
             box.style.display = "";
             box.innerHTML = shown.map(({ C, preview }) => calCardHtml(C, preview)).join("");
+            updateClaimStrip();
         }
+        // ❗ what's waiting for you here (the red number on the 🪙 + and the Store counts these): a button each, to it
+        function updateClaimStrip() {
+            const box = document.getElementById("claimStrip"); if (!box) return;
+            const signed = !!AppState.getCurrentUser(), draws = signed ? Math.max(0, chestState.freeDraws | 0) : 0, day = sgtDay();
+            const need = document.getElementById("chestNeed"); if (need) need.hidden = !draws;
+            let doors = [];
+            try { if (signed) doors = shownCals().filter(({ preview }) => !preview).map(({ C }) => ({ C, n: PC.calReady(C, calState(C), day) })).filter(x => x.n > 0); } catch (e) { /* (the page still loading) */ }
+            const items = [];
+            if (draws) items.push(`<button type="button" data-claim="chest"><span class="need">!</span><span>🧰 ${draws} free chest draw${draws === 1 ? "" : "s"} to open — tap to go there</span></button>`);
+            doors.forEach(({ C, n }) => items.push(`<button type="button" data-claim="${escS(C.at)}"><span class="need">!</span><span>${C.icon} ${n} calendar door${n === 1 ? "" : "s"} to open — tap to go there</span></button>`));
+            const html = items.join("");
+            if (box.innerHTML !== html) box.innerHTML = html;
+            box.hidden = !items.length;
+        }
+        document.addEventListener("click", (e) => {
+            const b = e.target.closest && e.target.closest("[data-claim]"); if (!b) return;
+            const el = document.getElementById(b.dataset.claim); if (!el) return;
+            el.scrollIntoView({ block: "start", behavior: "smooth" });
+            setTimeout(() => { const r = el.getBoundingClientRect(); if (r.top < -2 || r.top > innerHeight / 3) el.scrollIntoView({ block: "start" }); }, 1200); // (a slow phone, or pictures above still loading: straight there)
+        });
         function calCardHtml(C, preview) {
             const dayKey = sgtDay(), today = PC.calDay(C, dayKey), x = calState(C), look = calLook(C), set = PC.SET_BY_ID[C.set];
             const signed = !!AppState.getCurrentUser();
@@ -2026,7 +2062,7 @@
                     <small>${forSale ? `Buy it any day in ${C.month}: every Premium door up to today is ready to open at once.` : preview ? `On sale 1–${C.days} ${C.month}.` : `Premium was sold in ${C.month}.`}</small>
                 </div>`;
             return `
-                <h2 class="store-section" id="${C.at}"><span>${C.icon}</span> ${escS(C.name)}</h2>
+                <h2 class="store-section" id="${C.at}"><span>${C.icon}</span> ${escS(C.name)}${ready ? ` <span class="need" title="Doors to open">!</span>` : ""}</h2>
                 <div class="xm-card${look.theme}" data-cal="${C.id}">
                     <span class="ev-tag xm-tag${preview ? " preview" : ""}">${preview ? `Admin preview — players see this from ${escS(dayName(C.from))}` : today ? `Day ${today} of ${C.days}` : `⭐ Premium doors open until ${claim}`}</span>
                     <div class="xm-title">${C.icon} A door a day, all ${C.month}</div>
