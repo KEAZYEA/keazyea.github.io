@@ -112,8 +112,11 @@ describe("questions people ask", () => {
         leaderboard: ["leaderboard", "weekly prizes", "rankings"],
         gameRanks: ["gatekeepers leaderboard", "where's my keep rank", "my game ranks", "rank on my profile", "who has the most stars in gatekeepers"],
         warband: ["warband", "how do i play warband", "warband locked troop", "warband season troops", "auto battler", "auto chess", "how do i merge units", "team bonuses", "what is a vanguard", "warband icons", "warband classes", "what does a guardian do", "what is the glory road", "warband commanders", "commander powers", "merge with 2", "how do i level up a commander", "warband trophies", "warband medals", "warband modes", "toxic mist", "training dummy"],
-        gear: ["which equipment should i use", "absorption set", "mirage glaive", "ownership bonus calculator", "what does the armor of devourment do"],
-        odds: ["what are the odds", "wheel of fortune", "event wheel drop rates", "how many spins for a guaranteed hero", "pity on the elevate wheel"],
+        gear: ["which equipment should i use", "absorption set", "mirage glaive", "what does the armor of devourment do"],
+        bonus: ["ownership bonus calculator", "what is the ownership bonus", "how much is my hero bonus"],
+        modes: ["how does the arena work", "kingdom clash glory road", "how do i unlock a second hero", "how do i get books of knowledge", "temple of fusion", "how does revenge work in arena", "is the conquest pass worth it", "how many arena trophies do i get", "headhunt rewards", "library keys", "fusion cost", "iron cap", "every pass"],
+        clans: ["how do clan clashes work", "how does gold keeper summoning work", "clan shop coins", "how do clans work"],
+        odds: ["what are the odds", "wheel of fortune", "event wheel drop rates", "how many spins for a guaranteed hero", "pity on the elevate wheel", "epic chest odds", "chest opening trial", "legendary bundle", "troops for gold card draw"],
         lostbanners: ["lost banners", "compare lost banners heroes", "where is lostbanners", "lost banner troops", "lost banners bosses", "viserion", "how strong is the cyclops"],
         keep: ["the keep", "dungeon game", "where is the adventure game", "how do i fuse items", "the missing warden", "where is the furnace", "how do i level up my weapon", "where do i find recipes", "my fusion failed", "how do i level up", "character level", "tokens from the keep", "keep coins"],
         memory: ["memory game", "card matching game"],
@@ -133,6 +136,7 @@ describe("questions people ask", () => {
         bosses: ["boss calculator", "where are the bosses", "balthazar abilities", "how strong is the kraken at level 50", "ashira spiders", "glorious hunt boss",
             "compare bosses", "shai khold", "how strong is the ice snake"],
         tips: ["team comps", "strategy tips"],
+        kcGuide: ["kingdom clash guide", "where is the game guide", "kingdom clash wiki"],
         inbox: ["inbox", "where are my notifications", "did i get a gift"],
         monthPlan: ["what's on this month", "when is the battle pass", "boss battle dates", "when is the next clan hunt", "monthly calendar"],
         notifications: ["how do i turn on notifications", "turn off notifications", "chrome notifications", "alert me"],
@@ -352,5 +356,14 @@ describe("⚔️ troop and hero questions, answered from the game's numbers (rep
         assert.match(guide, /"troopsandheroes\.html\?unit=" \+ encodeURIComponent\(to\.unit\)/);
         assert.match(troops, /function openUnit\(key\) \{/);
         [".kg-unit {", ".kg-stats {", ".kg-cmp td.kg-best", ".kg-rank {", ".kg-unit-tile {"].forEach(s => assert.ok(css.includes(s), s));
+    });
+});
+
+describe("🏟️ Game modes: only what's in the game now", () => {
+    test("no Tournament (not in the game yet): not a word to match, not in the answer; Headhunt, passes and the fusion calculator are", () => {
+        const t = H.byId("modes");
+        assert.ok(!t.k.some(k => /tournament/i.test(k)) && !/tournament/i.test(t.a), "a Tournament in the Game modes topic");
+        assert.equal(H.ask("tournament").topic, null);
+        for (const w of ["Headhunt", "281 rewards", "both passes", "the iron cap", "books → gems", "what comes out and what it costs", "every pass"]) assert.ok(t.a.includes(w), w);
     });
 });

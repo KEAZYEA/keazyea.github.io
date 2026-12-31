@@ -287,6 +287,11 @@ body {
             #page-troops iframe,
             #page-promo iframe,
             #page-tips iframe,
+            #page-gear iframe,
+            #page-bonus iframe,
+            #page-odds iframe,
+            #page-modes iframe,
+            #page-clans iframe,
             #page-social iframe,
             #page-store iframe,
             #page-games iframe {
@@ -1569,6 +1574,21 @@ body {
             border-radius: 0;
         }
 
+        #page-gear.active, #page-bonus.active, #page-odds.active, #page-modes.active, #page-clans.active {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+
+        #page-gear iframe, #page-bonus iframe, #page-odds iframe, #page-modes iframe, #page-clans iframe {
+            flex: 1;
+            width: 100%;
+            margin: 0;
+            border: none;
+            border-radius: 0;
+        }
+
         #page-tips.active {
             display: flex;
             flex-direction: column;
@@ -1963,6 +1983,34 @@ body {
         .home-guide-links .home-guide-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(108, 99, 255, 0.45); }
         .home-guide-links .home-guide-btn:active { transform: translateY(1px); }
         .home-guide-links .home-guide-btn span { color: #ffd75e; font-size: 1.1em; }
+        /* 📖 Kingdom Clash Guide: a title, then big tiles (2 across on phones, 3 on wider screens) — one line each, no more */
+        .kc-guide { max-width: 1100px; margin: 0 auto; padding: 18px 14px calc(28px + env(safe-area-inset-bottom, 0px)); }
+        .kc-title { margin: 0; text-align: center; font-size: clamp(1.45rem, 6vw, 2rem); font-weight: 900; line-height: 1.15; }
+        .kc-sub { margin: 4px 0 18px; text-align: center; color: var(--kih-text-dim); font-weight: 700; }
+        .kc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        @media (min-width: 900px) { .kc-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; } } /* (10 tiles: 2 rows of 5; a phone: 5 rows of 2) */
+        .kc-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 118px; padding: 14px; border-radius: 16px;
+            text-align: left; text-decoration: none; color: #fff; font: inherit; cursor: pointer; overflow: hidden;
+            background: linear-gradient(160deg, rgba(var(--kc), 0.30), rgba(var(--kc), 0.08) 70%), var(--kih-panel, #1b1b33);
+            border: 1px solid rgba(var(--kc), 0.55); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); transition: transform 0.12s ease, box-shadow 0.12s ease; }
+        .kc-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(var(--kc), 0.3); }
+        /* a troop, hero, boss or piece behind each tile, on its right, fading into the tile's colour on the left */
+        .kc-tile::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 68%; background: var(--kc-bg) center 22% / cover no-repeat; opacity: 0.5; pointer-events: none;
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 60%); mask-image: linear-gradient(to right, transparent, #000 60%); transition: opacity 0.2s ease, transform 0.3s ease; }
+        .kc-tile:hover::before { opacity: 0.68; transform: scale(1.05); }
+        .kc-tile > * { position: relative; z-index: 1; }
+        /* no picture that fits (Game modes, Clans, Tips — and the months until their battle pass hero is known): the tile's own emoji, big and faded */
+        .kc-tile.kc-emo::before { content: attr(data-emo); background: none; left: auto; right: 12px; top: 50%; bottom: auto; width: auto; font-size: 88px; line-height: 1; opacity: 0.2;
+            transform: translateY(-50%) rotate(-12deg); -webkit-mask-image: none; mask-image: none; }
+        .kc-tile.kc-emo:hover::before { opacity: 0.3; transform: translateY(-50%) rotate(-12deg) scale(1.05); }
+        .kc-tile b, .kc-tile small { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+        .kc-tile:active { transform: translateY(1px); }
+        .kc-tile:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
+        .kc-ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 12px; font-size: 1.5rem;
+            background: rgba(var(--kc), 0.35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+        .kc-tile b { font-size: 1.02rem; font-weight: 900; line-height: 1.2; }
+        .kc-tile small { color: rgba(255, 255, 255, 0.72); font-size: 0.8rem; font-weight: 600; line-height: 1.3; }
+        @media (max-width: 340px) { .kc-guide { padding-left: 10px; padding-right: 10px; } .kc-grid { gap: 8px; } .kc-tile { padding: 11px; min-height: 108px; } .kc-tile b { font-size: 0.95rem; } }
         /* 📣 Share the site: a button under the home menu, and its pop-up. */
         .share-site-btn { width: 100%; max-width: 420px; margin-top: clamp(8px, 1.6vh, 14px); padding: 12px 16px; border-radius: 12px; cursor: pointer; flex-shrink: 0;
             font-family: inherit; font-size: 0.98rem; font-weight: 800; color: #1a1a2e; border: none;
@@ -2413,18 +2461,14 @@ body {
             <div class="home-today" id="homeToday"></div>
 
             <div class="home-menu">
-                <button class="home-menu-btn" onclick="goToPage('troops')">
-                    <span class="home-menu-icon">⚔️</span>
-                    <span class="home-menu-text">Troops, Heroes & Bosses<small>Browse & compare every unit and boss</small></span>
+                <button class="home-menu-btn" onclick="goToPage('guide')">
+                    <span class="home-menu-icon">📖</span>
+                    <span class="home-menu-text">Kingdom Clash Guide<small>Everything you need to know</small></span>
                 </button>
                 <button class="home-menu-btn" onclick="openPromoTab('codes')" style="position:relative;">
                     <span class="home-menu-icon">🎁</span>
                     <span class="home-menu-text">Promo Codes<small>Latest codes & giveaway wheel</small></span>
                     <span class="badge-dot" id="giveawayBadgeHome" style="display:none;"></span>
-                </button>
-                <button class="home-menu-btn" onclick="openTipsFresh()">
-                    <span class="home-menu-icon">💡</span>
-                    <span class="home-menu-text">Tips<small>Team comps, talents, event strategy</small></span>
                 </button>
                 <button class="home-menu-btn" onclick="goToPage('games')" style="position:relative;">
                     <span class="home-menu-icon">🎮</span>
@@ -2459,7 +2503,7 @@ body {
             <button type="button" class="kih-guide-fab" id="guideFab" onclick="openHelpGuide()" aria-label="Ask the KIH Guide where something is">🧭<span>Ask</span></button>
             <!-- 👘 the outfit sets on sale, above Ask: tap for them (bought, or to buy) — renderSetFab() / openSetOffer() -->
             <button type="button" class="hset-fab" id="setFab" onclick="openSetOffer()" hidden aria-label="Outfit sets"></button>
-            <nav class="home-guide-links"><a href="units/" class="home-guide-btn">📖 Troops, Heroes &amp; Bosses guide <span aria-hidden="true">›</span></a><a href="gear.html" class="home-guide-btn" id="gearHomeBtn">🛡️ Equipment &amp; bonuses <span aria-hidden="true">›</span></a><a href="odds.html" class="home-guide-btn" id="oddsHomeBtn">🎡 Spin odds <span aria-hidden="true">›</span></a><a href="lostbanners.html" class="home-guide-btn" id="lbHomeBtn">🚩 Lost Banners guide <span aria-hidden="true">›</span></a><a href="about.html" class="home-guide-btn" id="aboutHomeBtn">👋 About &amp; contact <span aria-hidden="true">›</span></a></nav>
+            <nav class="home-guide-links"><a href="units/" class="home-guide-btn" id="unitsHomeBtn">📖 Troops, Heroes &amp; Bosses pages <span aria-hidden="true">›</span></a><a href="lostbanners.html" class="home-guide-btn" id="lbHomeBtn">🚩 Lost Banners guide <span aria-hidden="true">›</span></a><a href="about.html" class="home-guide-btn" id="aboutHomeBtn">👋 About &amp; contact <span aria-hidden="true">›</span></a></nav>
             </div>
             <!-- Adsterra ad slots — hidden by default, shown via JS if not VIP/No-Ads -->
             <div class="adsterra-slot" id="adSlot728x90"></div>
@@ -2473,6 +2517,48 @@ body {
 
 
             <div class="home-main">
+
+                <!-- 📖 KINGDOM CLASH GUIDE: everything about the game in one place — each tile opens its page; that page's
+                     ← Guide comes back here (openGuidePart). Real links, so search engines find the pages too. -->
+<div class="home-page-content" id="page-guide">
+    <div class="kc-guide">
+        <h1 class="kc-title"><span class="h1-ic">📖</span> Kingdom Clash Guide</h1>
+        <p class="kc-sub">Everything you need to know</p>
+        <nav class="kc-grid" id="kcGrid" aria-label="Kingdom Clash Guide">
+            <a class="kc-tile" href="units/" data-kc="troops" style="--kc: 76, 110, 245; --kc-bg: url(images/thumbs/DARKKNIGHT.jpg)"><span class="kc-ic">⚔️</span><b>Troops &amp; Heroes</b><small>Every unit's stats, level by level</small></a>
+            <a class="kc-tile" href="units/" data-kc="bosses" style="--kc: 240, 62, 62; --kc-bg: url(images/thumbs/BOSSDRAGON.jpg)"><span class="kc-ic">👹</span><b>Bosses</b><small>Their attacks at any level</small></a>
+            <a class="kc-tile" href="gear.html" data-kc="gear" style="--kc: 34, 184, 207; --kc-bg: url(images/gear/hammer-of-devourment.jpg)"><span class="kc-ic">🛡️</span><b>Equipment</b><small>What each piece does</small></a>
+            <a class="kc-tile" href="gear.html#bonus" data-kc="bonus" style="--kc: 132, 94, 247; --kc-bg: url(images/thumbs/GENERAL.jpg)"><span class="kc-ic">📈</span><b>My bonuses</b><small>Your heroes' + equipment's bonus</small></a>
+            <a class="kc-tile" href="odds.html" data-kc="odds" id="kcOdds" style="--kc: 255, 146, 43; --kc-bg: url(images/thumbs/ACCURATEMERIDA.jpg)"><span class="kc-ic">🎡</span><b>Spin odds</b><small>Wheels &amp; chests: exact chances, try them</small></a>
+            <a class="kc-tile kc-emo" href="modes.html" data-kc="modes" data-emo="🏟️" style="--kc: 240, 120, 60"><span class="kc-ic">🏟️</span><b>Game modes</b><small>Arena, Glory Road, Boss…</small></a>
+            <a class="kc-tile kc-emo" href="modes.html#clans" data-kc="clans" data-emo="🛡️" style="--kc: 90, 130, 255"><span class="kc-ic">🛡️</span><b>Clans</b><small>Hunts, Clashes, the Clan Shop</small></a>
+            <a class="kc-tile kc-emo" href="tips.html" data-kc="tips" data-emo="💡" style="--kc: 252, 196, 25"><span class="kc-ic">💡</span><b>Tips</b><small>Team comps, talents, events</small></a>
+            <button type="button" class="kc-tile kc-emo" data-kc="month" id="kcMonth" data-emo="🗓️" style="--kc: 81, 207, 102"><span class="kc-ic">🗓️</span><b id="kcMonthName">This month</b><small id="kcMonthText">Battle pass, boss battles, clan hunts</small></button>
+            <button type="button" class="kc-tile kc-emo" data-kc="nextMonth" id="kcNext" data-emo="📅" style="--kc: 45, 170, 160"><span class="kc-ic">📅</span><b id="kcNextName">Next month</b><small id="kcNextText">Coming up — plan ahead</small></button>
+        </nav>
+    </div>
+</div>
+
+<!-- 🛡️ EQUIPMENT and 📈 MY BONUSES (from the 📖 Guide): gear.html, one part each -->
+<div class="home-page-content" id="page-gear">
+    <iframe data-src="gear.html?only=gear" title="Equipment"></iframe>
+</div>
+<div class="home-page-content" id="page-bonus">
+    <iframe data-src="gear.html?only=bonus" title="My bonuses"></iframe>
+</div>
+
+<!-- 🎡 SPIN ODDS (from the 📖 Guide) -->
+<div class="home-page-content" id="page-odds">
+    <iframe data-src="odds.html" title="Spin odds"></iframe>
+</div>
+
+<!-- 🏟️ GAME MODES and 🛡️ CLANS (from the 📖 Guide): modes.html, one part each -->
+<div class="home-page-content" id="page-modes">
+    <iframe data-src="modes.html?only=modes" title="Game modes"></iframe>
+</div>
+<div class="home-page-content" id="page-clans">
+    <iframe data-src="modes.html?only=clans" title="Clans"></iframe>
+</div>
 
                 <!-- TROOPS & HEROES -->
 <div class="home-page-content" id="page-troops">
@@ -2811,7 +2897,7 @@ body {
             <label class="bug-field">Where? <small>(optional)</small>
                 <select id="bugReportPage">
                     <option value="">— somewhere else / not sure —</option>
-                    <option>Home</option><option>Troops, Heroes &amp; Bosses</option><option>Codes &amp; Giveaways</option><option>Tips</option>
+                    <option>Home</option><option>Kingdom Clash Guide</option><option>Troops, Heroes &amp; Bosses</option><option>Equipment</option><option>My bonuses</option><option>Spin odds</option><option>Game modes &amp; clans</option><option>Codes &amp; Giveaways</option><option>Tips</option>
                     <option>Games</option><option>Social — World Chat</option><option>Social — Friends &amp; DMs</option><option>Social — posts</option>
                     <option>Profile &amp; Items</option><option>Store</option><option>Quests</option><option>Inbox / News</option><option>Sign-in</option>
                 </select>
@@ -3109,9 +3195,20 @@ body {
            its own data right before it's shown. */
         let cameFromAbout = false;
         let cameFromOtherPage = null; // { page, url, label } — see goToPage
+        let cameFromGuideLink = null; // { page, back } — a link on one page of the Guide opened this one (kihGuideLink)
+        const GUIDE_LABELS = { troops: "Troops & Heroes", gear: "Equipment", bonus: "My bonuses", odds: "Spin odds", modes: "Game modes", clans: "Clans", tips: "Tips" };
+        const GUIDE_PAGES = ["troops", "gear", "bonus", "odds", "modes", "clans", "tips"]; // (📖 the Kingdom Clash Guide's pages: ← Guide on them)
         function pageBack() {
             if (cameFromAbout) { goToPage("about"); return; }
             if (cameFromOtherPage) { location.href = cameFromOtherPage.url; return; }
+            if (cameFromGuideLink) {
+                // the step before this one is that page (the phone's Back does the same); the Troops page keeps steps of its own, so it's opened again
+                const L = cameFromGuideLink, st = history.state || {};
+                if (L.page !== "troops" && st.kihPage === L.page && !st.kihPopup) history.back();
+                else openGuidePart(L.back);
+                return;
+            }
+            if (cameFromGuide) { goToPage("guide"); return; }
             goHome();
         }
 
@@ -3373,9 +3470,14 @@ body {
     // heroes guide) — Back returns there. Only on the page it opened; moving
     // on within the app drops it.
     if (cameFromOtherPage && cameFromOtherPage.page !== page) cameFromOtherPage = null;
+    if (cameFromGuideLink && cameFromGuideLink.page !== page) cameFromGuideLink = null;
+    if (cameFromGuide && cameFromGuide !== page) cameFromGuide = null; // (📖 opened by the Guide: ← Guide)
+    if (GUIDE_PAGES.includes(page) && !cameFromAbout && !cameFromOtherPage) cameFromGuide = page; // (a page of the Guide: ← Guide, however it was opened)
     const backBtn = document.getElementById("backToAboutBtn");
-    backBtn.style.display = cameFromAbout || cameFromOtherPage ? "flex" : "none";
-    backBtn.title = cameFromAbout ? "Back to About" : cameFromOtherPage ? "Back to " + cameFromOtherPage.label : "Back";
+    backBtn.style.display = cameFromAbout || cameFromOtherPage || cameFromGuide ? "flex" : "none";
+    const linkBack = !cameFromAbout && !cameFromOtherPage && cameFromGuideLink ? GUIDE_LABELS[cameFromGuideLink.back] : ""; // (← Game modes: the page whose link opened this one)
+    backBtn.title = cameFromAbout ? "Back to About" : cameFromOtherPage ? "Back to " + cameFromOtherPage.label : linkBack ? "Back to " + linkBack : cameFromGuide ? "Back to the Kingdom Clash Guide" : "Back";
+    backBtn.textContent = linkBack ? "← " + linkBack : cameFromGuide && !cameFromAbout && !cameFromOtherPage ? "← Guide" : "← Back";
 
     document.getElementById("homeLanding").classList.add("hidden");
     document.body.classList.add("on-section"); // the home background rests under the section
@@ -3427,6 +3529,7 @@ body {
         markInboxSeen();
     }
     if (page === "quests") onQuestsPageOpened();
+    if (page === "guide") loadGuideMonth();
     setTimeout(updateScrollBottomBtn, 50);
 }
 
@@ -3476,6 +3579,7 @@ body {
             refreshWeeklyJoined(); // may have just entered on the Promo page
             cameFromAbout = false;
             cameFromOtherPage = null;
+            cameFromGuide = null;
             document.getElementById("backToAboutBtn").style.display = "none";
             document.getElementById("homeContentWrap").classList.remove("active");
             document.getElementById("homeLanding").classList.remove("hidden");
@@ -6668,8 +6772,8 @@ window.closeInboxItemModal = closeInboxItemModal;
             shareTierList:  { icon: "🏆", title: "Share a tier list", hint: "Post a new tier list in Social → Tier Lists.", go: () => openSocialTab("tierlist") },
             comment:        { icon: "🗨️", title: "Comment on someone's post", hint: "A real comment on another player's formation or tier list.", go: () => openSocialTab("formation") },
             readNews:       { icon: "📰", title: "Read the latest news", hint: "Open any news post.", go: () => openNewsModal() },
-            viewUnit:       { icon: "⚔️", title: "Look up a troop or hero", hint: "Open any unit in Troops, Heroes & Bosses.", go: () => goToPage("troops") },
-            compareUnits:   { icon: "⚖️", title: "Compare two units", hint: "Pick any two troops or heroes in Troops, Heroes & Bosses → Compare.", go: () => openTroopsCompare() },
+            viewUnit:       { icon: "⚔️", title: "Look up a troop or hero", hint: "Open any unit in 📖 Kingdom Clash Guide → Troops & Heroes.", go: () => goToPage("troops") },
+            compareUnits:   { icon: "⚖️", title: "Compare two units", hint: "Pick any two troops or heroes in 📖 Kingdom Clash Guide → Compare.", go: () => openTroopsCompare() },
             checkPromo:     { icon: "🎁", title: "Check the promo codes", hint: "Open Promo → Latest Codes.", go: () => openPromoTab("codes") },
             viewFormation:  { icon: "🔎", title: "Look at a formation", hint: "Open any post in Social → Formation Help.", go: () => openSocialTab("formation") },
             viewTierList:   { icon: "📊", title: "Look at a tier list", hint: "Open any tier list in Social → Tier Lists.", go: () => openSocialTab("tierlist") },
@@ -6694,6 +6798,110 @@ window.closeInboxItemModal = closeInboxItemModal;
             try { ready = frame.contentDocument.readyState === "complete" && typeof frame.contentWindow.switchTab === "function"; } catch (e) {}
             if (ready) go();
             else frame.addEventListener("load", go, { once: true });
+        }
+
+        /* 📖 Kingdom Clash Guide (#page-guide): each tile opens its page with ← Guide back here. Troops & Heroes,
+           Bosses and Compare are the one Troops page on its tab; Equipment and Spin odds are gear.html / odds.html in
+           frames; Tips is the Tips page; 🗓️ is this month's plan as a calendar (month-plan-core.js), once it's out. */
+        var cameFromGuide = null; // (var: goToPage may run before this line does)
+        let guideMonth = { months: [], loaded: false }; // (🗓️ this month's and 📅 next month's: [{ month, plan|null }] × 2)
+        function openGuidePart(part) {
+            if (part === "month") return openGuideMonth(0);
+            if (part === "nextMonth") return openGuideMonth(1);
+            const tab = { troops: "troops", bosses: "bosses" }[part];
+            if (tab) {
+                const frame = document.querySelector("#page-troops iframe");
+                if (frame && frame.dataset.src) frame.dataset.src = "troopsandheroes.html?tab=" + tab; // first time: straight onto its tab
+                else if (frame) {
+                    const go = () => { try { frame.contentWindow.switchTab(tab); } catch (e) { /* not ready */ } };
+                    let ready = false;
+                    try { ready = frame.contentDocument.readyState === "complete" && typeof frame.contentWindow.switchTab === "function"; } catch (e) { }
+                    if (ready) go(); else frame.addEventListener("load", go, { once: true });
+                }
+                cameFromGuide = "troops"; goToPage("troops"); return;
+            }
+            if (part === "tips") { cameFromGuide = "tips"; openTipsFresh(); return; }
+            if (["gear", "bonus", "odds", "modes", "clans"].includes(part)) { cameFromGuide = part; goToPage(part); }
+        }
+        // A link on one page of the Guide to another (data-guide="bonus" in Game modes …): opened here, with ← Game modes back
+        // (and the phone's Back) — true = done, so the frame's link doesn't also go.
+        window.kihGuideLink = function (part) {
+            const page = { troops: "troops", bosses: "troops" }[part] || part;
+            if (!GUIDE_LABELS[page] || page === "tips") return false;
+            const on = document.querySelector(".home-page-content.active"), from = on && document.getElementById("homeContentWrap").classList.contains("active") ? on.id.replace(/^page-/, "") : "";
+            cameFromGuideLink = GUIDE_LABELS[from] && from !== page ? { page, back: from } : null;
+            openGuidePart(part);
+            return true;
+        };
+        document.getElementById("kcGrid").addEventListener("click", (e) => {
+            const t = e.target.closest("[data-kc]"); if (!t) return;
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return; // (a new tab: the link as it is)
+            e.preventDefault(); openGuidePart(t.dataset.kc);
+        });
+        // 🗓️ this month's and 📅 next month's plans: the server's (anyone, as soon as the admin saves them — to plan ahead),
+        // or — if that fails — this month's from the Inbox, if you're signed in and it's there
+        const siteMonths = () => { const m = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7), [y, mo] = m.split("-").map(Number); return [m, mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, "0")}`]; };
+        function monthFromInbox() {
+            try { const m = siteMonths()[0], n = mergedNotifications().find(x => x.id === "month-" + m && x.plan); return n ? n.plan : null; } catch (e) { return null; }
+        }
+        async function loadGuideMonth() {
+            let months = null;
+            try { months = await AppState.getMonthPlans(); } catch (e) { }
+            const [m0, m1] = siteMonths();
+            if (!months || !months.length) months = [{ month: m0, plan: null }, { month: m1, plan: null }];
+            if (months.length < 2) months = [months[0], { month: m1, plan: null }];
+            if (!months[0].plan) { const ib = monthFromInbox(); if (ib && ib.month === months[0].month) months = [{ month: months[0].month, plan: ib }, months[1]]; }
+            guideMonth = { months, loaded: true };
+            paintGuideMonth();
+            paintGuideTiles().catch(() => { });
+        }
+        const hasPlan = (x) => !!(x && x.plan && x.plan.items && x.plan.items.length);
+        function paintGuideMonth() {
+            const MP = window.MonthPlanCore; if (!MP) return;
+            [["kcMonthName", "kcMonthText"], ["kcNextName", "kcNextText"]].forEach(([ni, ti], k) => {
+                const name = document.getElementById(ni), txt = document.getElementById(ti), x = guideMonth.months[k]; if (!name) return;
+                const n = hasPlan(x) ? x.plan.items.length : 0, things = n + " thing" + (n === 1 ? "" : "s");
+                name.textContent = x ? MP.monthName(x.month).split(" ")[0] : k ? "Next month" : "This month";
+                txt.textContent = !guideMonth.loaded ? (k ? "Coming up — plan ahead" : "Battle pass, boss battles, clan hunts")
+                    : n ? (k ? `Coming up: ${things} — tap to plan ahead` : `${things} on this month — tap for the calendar`)
+                    : k ? "Not planned yet — check back soon" : "Not out yet — battle pass, boss battles, clan hunts";
+            });
+        }
+        /* 🖼️ the Guide's tiles: 🗓️ this month = the battle pass hero on today (it changes the day a new pass starts), 📅 next month =
+           the one on the 1st of next month (data/guide-tiles.json); 🎡 Spin odds = the Wheel of Fortune hero on now (the 🗓️ calendar's 🎡 line) */
+        let guideTiles = null;
+        const tileDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+        const tileLetters = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
+        function setTilePic(id, unit, label) {
+            const el = document.getElementById(id); if (!el || !unit || !/^[A-Za-z0-9]+$/.test(unit)) return;
+            el.style.setProperty("--kc-bg", `url(images/thumbs/${unit.toUpperCase()}.jpg)`); el.classList.remove("kc-emo"); el.dataset.pic = unit;
+            if (label) el.title = label;
+        }
+        async function paintGuideTiles() {
+            if (!guideTiles) {
+                const get = (u) => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+                const [t, o] = await Promise.all([get("data/guide-tiles.json"), get("data/odds.json")]);
+                guideTiles = { t, o };
+            }
+            const T = guideTiles.t, day = tileDay(), next1 = siteMonths()[1] + "-01";
+            const passOn = (d) => T && T.season ? T.season.find(x => x.from <= d && d < x.to) : null;
+            const p0 = passOn(day), p1 = passOn(next1);
+            if (p0) setTilePic("kcMonth", p0.feat, "🎟️ Battle pass now: " + p0.title);
+            if (p1) setTilePic("kcNext", p1.feat, "🎟️ Battle pass on the 1st: " + p1.title);
+            const W = guideTiles.o && guideTiles.o.wheels;
+            if (W) for (const x of guideMonth.months || []) for (const it of (x && x.plan && x.plan.items) || []) {
+                if (it.kind !== "wheel" || !(it.from <= day && day <= (it.to || it.from))) continue;
+                const t = tileLetters(it.title), w = t && W.find(w => { const h = tileLetters(w.heroName), f = tileLetters(String(w.heroName).split(" ")[0]); return h === t || h.indexOf(t) === 0 || (f.length > 2 && t.indexOf(f) >= 0); });
+                if (w) { setTilePic("kcOdds", w.hero, "🎡 Wheel of Fortune now: " + w.heroName); return; }
+            }
+        }
+        window.kihGuideTiles = { paint: paintGuideTiles, set: (t) => { guideTiles = t; } };
+        async function openGuideMonth(k) {
+            if (!guideMonth.loaded) await loadGuideMonth();
+            const x = guideMonth.months[k];
+            if (hasPlan(x) && window.MonthPlanCore) { window.MonthPlanCore.openSheet(document, x.plan); return; }
+            const name = x && window.MonthPlanCore ? window.MonthPlanCore.monthName(x.month).split(" ")[0] : k ? "Next month" : "This month";
+            showQuestToast(`🗓️ ${name}'s calendar isn't out yet — check back soon.`);
         }
 
         let questToday = null;       // { dayKey, resetAt, quests }

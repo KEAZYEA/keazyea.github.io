@@ -9,6 +9,14 @@
     <link rel="canonical" href="https://keazyea.github.io/gear.html">
     <link rel="icon" href="images/KIH.jpg">
     <link rel="stylesheet" href="style.css">
+    <script>/* inside the app (📖 Kingdom Clash Guide): the app's own bar has ← Guide, so not this page's; links open in the whole window */
+        if (window.self !== window.top) { document.documentElement.classList.add("in-app"); document.head.appendChild(Object.assign(document.createElement("base"), { target: "_top" }));
+            /* a link to another page of the Guide (data-guide="bonus" …): the app opens it, with ← Back to this one (the phone's Back too) */
+            document.addEventListener("click", function (e) {
+                var a = e.target.closest && e.target.closest("a[data-guide]");
+                if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+                try { if (window.parent.kihGuideLink && window.parent.kihGuideLink(a.dataset.guide)) e.preventDefault(); } catch (err) { /* not the app: the link as it is */ }
+            }); }</script>
     <style>
         body { margin: 0; padding-top: 58px; overflow-x: clip; }
         #pageScroll { max-width: 900px; margin: 0 auto; padding: 0 10px 40px; box-sizing: border-box; }
@@ -21,6 +29,8 @@
         h1 { font-size: clamp(26px, 7vw, 42px); margin: 14px 0 6px; text-align: center; }
         .gr-intro { max-width: 620px; margin: 0 auto 12px; color: #c8c8e0; text-align: center; line-height: 1.5; font-size: 15px; }
         .tabs { top: 50px; }
+        .in-app body { padding-top: 0; } .in-app .guide-bar { display: none; } .in-app .tabs { top: 0; }
+        .tabs[hidden] { display: none; }
         .tabs .tab-btn { padding: 10px 6px; }
         .page { display: none; } .page.active { display: block; }
 
@@ -28,6 +38,45 @@
         .gr-card h2 { margin: 0; font-size: 22px; text-align: left; }
         .gr-sub { margin: 2px 0 10px; color: #a9a9c8; font-size: 13px; line-height: 1.4; }
         .gr-h3 { margin: 14px 0 6px; font-size: 15px; color: #dcdcff; }
+        /* who it helps / what it's for: folded under the pieces (tap to see) */
+        .gr-more { margin-top: 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(140, 160, 255, 0.14); }
+        .gr-more > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; box-sizing: border-box; cursor: pointer; list-style: none; font-weight: 800; font-size: 14.5px; color: #e6e6ff; }
+        .gr-more > summary::-webkit-details-marker { display: none; }
+        .gr-more > summary::after { content: "▸"; margin-left: auto; color: #9a9ac8; transition: transform 0.15s ease; }
+        .gr-more[open] > summary::after { transform: rotate(90deg); }
+        .gr-more .gr-n { padding: 1px 8px; border-radius: 999px; background: rgba(154, 92, 255, 0.35); font-size: 12px; color: #fff; }
+        .gr-more-body { padding: 0 12px 12px; }
+        .gr-more-body .gr-sub { margin-top: 0; }
+        .gr-ph { display: flex; gap: 10px; align-items: center; }
+        /* 🛡️ the equipment, set by set: a picture card for each piece — tap it for its numbers */
+        .gr-pcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+        .gr-pc { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; min-width: 0; border-radius: 14px; overflow: hidden; cursor: pointer; text-align: left; color: #fff; font: inherit;
+            background: #2a2a52; border: 2px solid rgba(255, 170, 80, 0.45); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); transition: transform 0.12s ease; }
+        .gr-pc:hover { transform: translateY(-2px); } .gr-pc:active { transform: translateY(1px); }
+        .gr-pc img, .gr-pc .gr-noimg { width: 100%; aspect-ratio: 222 / 172; object-fit: cover; display: block; background: linear-gradient(135deg, #c2410c, #f59e0b); }
+        .gr-pc .gr-noimg { display: grid; place-items: center; font-size: 40px; }
+        .gr-pc b { padding: 8px 10px 0; font-size: 15px; line-height: 1.2; }
+        .gr-pc small { padding: 2px 10px 9px; color: #b8b8d8; font-size: 12px; font-weight: 700; }
+        .gr-pc small em { font-style: normal; color: #ffd75e; }
+        .gr-backbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 6px 0 2px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.3);
+            background: #fff; color: #111; font: 800 14px Arial, sans-serif; cursor: pointer; }
+        .gr-detail .gr-dh { display: flex; gap: 12px; align-items: center; }
+        .gr-detail .gr-big { width: min(42%, 180px); aspect-ratio: 222 / 172; object-fit: cover; border-radius: 12px; border: 2px solid rgba(255, 170, 80, 0.5); flex-shrink: 0; }
+        .gr-detail h2 { font-size: 21px; }
+        .gr-detail .gr-piece { margin-top: 8px; border: none; background: none; padding: 0; }
+        .gr-where { margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; background: rgba(255, 215, 94, 0.1); border: 1px solid rgba(255, 215, 94, 0.35); color: #fff3c4; font-size: 13.5px; font-weight: 700; line-height: 1.45; }
+        /* 📈 faces beside the heroes and the equipment; the unit you type */
+        .gr-face { width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px; object-fit: cover; background: #1a1a33; }
+        .gr-hero .gr-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .gr-find { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+        .gr-find .gr-face { width: 44px; height: 44px; }
+        .gr-find input { min-width: 0; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.45); background: #1a1a33; color: #fff; font: 700 16px Arial, sans-serif; }
+        .gr-sugs { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+        .gr-sugs[hidden] { display: none; }
+        .gr-sug { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.2); background: #25254a; color: #fff; font: 700 14px Arial, sans-serif; text-align: left; cursor: pointer; }
+        .gr-sug small { margin-left: auto; color: #a9a9c8; font-size: 11.5px; }
+        .gr-total .where { color: #ffe9a8; font-size: 12.5px; font-weight: 800; margin-top: 3px; }
+        .gr-img { width: 56px; height: 56px; flex-shrink: 0; border-radius: 10px; object-fit: cover; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(140, 160, 255, 0.25); }
         .gr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
         .gr-chip { display: inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(140, 160, 255, 0.25); color: #e8e8f6; font-size: 13px; font-weight: 700; text-decoration: none; }
         a.gr-chip:hover { border-color: #b8b0ff; }
@@ -94,8 +143,8 @@
         <a class="gb-app" href="./">🏠 App</a>
     </nav>
     <div id="pageScroll">
-        <h1>🛡️ Equipment &amp; bonuses</h1>
-        <p class="gr-intro">What each piece of equipment does at every level, which of your troops it helps and what to use it against — and your ownership bonus from your heroes and equipment, on any unit's stats.</p>
+        <h1 id="grH1"><span class="h1-ic">🛡️</span> Equipment &amp; bonuses</h1>
+        <p class="gr-intro" id="grIntro">What each piece does at every level — and 📈 your ownership bonus.</p>
         <div class="tabs">
             <button class="tab-btn active" data-tab="gear">🛡️ Equipment</button>
             <button class="tab-btn" data-tab="bonus">📈 My bonuses</button>
@@ -116,7 +165,18 @@
             const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
             const KEY = "kih_my_bonuses";
             const RAR_STEP = { Rare: "0.2%", Epic: "0.5%", Legendary: "1%", Mythic: "2%" };
-            let D = null, picks = { heroes: {}, gear: {} }, gearLv = {}, unit = null, unitLv = 10;
+            let D = null, picks = { heroes: {}, gear: {} }, gearLv = {}, unit = null, unitLv = 10, openId = null;
+            const ONLY = { gear: "gear", bonus: "bonus" }[new URLSearchParams(location.search).get("only")] || null;
+            const WHERE = "The bonus only works in Arena and Boss modes."; // (the game's own words)
+            if (ONLY) {
+                document.querySelector(".tabs").hidden = true;
+                $("grH1").innerHTML = ONLY === "gear" ? '<span class="h1-ic">🛡️</span> Equipment' : '<span class="h1-ic">📈</span> My bonuses';
+                $("grIntro").textContent = ONLY === "gear" ? "Tap a piece for what it does at every level." : "Your heroes' and equipment's levels → your ownership bonus.";
+                document.title = (ONLY === "gear" ? "Equipment" : "My bonuses") + " — Keazyea's Intelligence Hub";
+                document.querySelector(".gb-title").textContent = ONLY === "gear" ? "🛡️ Equipment" : "📈 My bonuses";
+            }
+            const face = (src) => `<img class="gr-face" src="${esc(src)}" alt="" loading="lazy" decoding="async">`;
+            const unitImg = (k, id) => "images/thumbs/" + id.toUpperCase() + ".jpg";
 
             const link = (name, extra) => D.pages[name] ? `<a class="gr-chip" href="${esc(D.pages[name])}">${esc(name)}${extra || ""}</a>` : `<span class="gr-chip">${esc(name)}${extra || ""}</span>`;
             const nameLink = (name) => D.pages[name] ? `<a href="${esc(D.pages[name])}">${esc(name)}</a>` : `<b>${esc(name)}</b>`;
@@ -125,63 +185,90 @@
             /* 🛡️ the two sets: what each piece does (a level slider), who it helps, what it's for */
             function pieceHtml(g) {
                 const p = G.pieceAt(g, gearLv[g.id] || 1);
-                return `<div class="gr-piece" data-piece="${g.id}"><h4>${g.slot === "Weapon" ? "⚔️" : "🛡️"} ${esc(g.name)} <small>${esc(g.slot)}${g.alt ? " · on the event wheel: " + esc(g.alt) : ""}</small></h4>
+                return `<div class="gr-piece" data-piece="${g.id}">
                     <div class="gr-lv"><input type="range" min="1" max="${g.levels.length}" value="${p.lv}" data-lv="${g.id}" aria-label="${esc(g.name)} level"><span data-lvtext="${g.id}">Level ${p.lv}</span></div>
                     <div data-out="${g.id}">${pieceOut(g, p)}</div>
                     <details><summary>📋 All ${g.levels.length} levels</summary><table class="gr-table"><thead><tr><th>Level</th><th>${esc(g.caption.replace(/ \(%\)$/, ""))}</th><th>Shards</th><th>Shards in all</th><th>Bonus</th></tr></thead><tbody>${g.levels.map((L, i) => { const q = G.pieceAt(g, i + 1);
                         return `<tr${q.lv === p.lv ? ' class="on"' : ""}><td>${q.lv}</td><td>${q.v}%</td><td>${G.num(q.shards)}</td><td>${G.num(q.total)}</td><td>+${G.pctText(q.own)}</td></tr>`; }).join("")}</tbody></table></details></div>`;
             }
             function pieceOut(g, p) {
-                return `<p>${esc(p.text).replace(esc(String(p.v)) + "%", `<b>${p.v}%</b>`)}</p><div class="gr-facts"><span class="gr-fact">${esc(g.caption.replace(/ \(%\)$/, ""))}: <b>${p.v}%</b></span>
-                    <span class="gr-fact">🧩 <b>${G.num(p.shards)}</b> shard${p.shards === 1 ? "" : "s"} for this level · <b>${G.num(p.total)}</b> in all</span><span class="gr-fact">📈 Ownership bonus <b>+${G.pctText(p.own)}</b></span></div>`;
+                return `<p>${esc(p.text).replace(esc(String(p.v)) + "%", `<b>${p.v}%</b>`)}</p><div class="gr-facts"><span class="gr-fact">🧩 <b>${G.num(p.shards)}</b> shard${p.shards === 1 ? "" : "s"} for this level · <b>${G.num(p.total)}</b> in all</span><span class="gr-fact">📈 Ownership bonus <b>+${G.pctText(p.own)}</b></span></div>`;
             }
+            const cardOf = (g) => `<button type="button" class="gr-pc" data-open="${g.id}">${g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy" decoding="async">` : `<span class="gr-noimg">${g.slot === "Weapon" ? "⚔️" : "🛡️"}</span>`}<b>${esc(g.name)}</b><small>${esc(g.slot)}${gearLv[g.id] > 1 ? ` · <em>Level ${gearLv[g.id]}</em>` : ""}</small></button>`;
             function renderGear() {
+                if (openId) return renderPiece(D.gear.find(g => g.id === openId));
                 const set = (id) => D.gear.filter(g => g.set === id);
                 const absorb = set("absorb"), mirage = set("mirage");
+                const more = (id, title, n, body) => `<details class="gr-more" data-more="${id}"><summary>${title} <span class="gr-n">${n}</span></summary><div class="gr-more-body">${body}</div></details>`;
                 $("gearPage").innerHTML = `
-                <div class="gr-card" id="setAbsorb"><h2>🛡️ Absorption set</h2><p class="gr-sub">${absorb.map(g => esc(g.name)).join(" · ")} — on the event wheels: ${absorb.map(g => esc(g.alt)).filter(Boolean).join(", ")}</p>
-                    <div class="gr-h3">💪 Helps your 🛡️ Tanks — and the units standing right behind them in your formation</div>
-                    <div class="gr-chips">${D.roles.Tank.map(n => link(n)).join("")}</div>
-                    <div class="gr-h3">🎯 Take it against damage that's reflected back at you</div>
-                    <ul class="gr-vs">${D.reflect.map(r => `<li>${nameLink(r.name)} — ${esc(r.what)}: ${esc(r.note)}, <b>${esc(range(r.values))}</b>${r.by && r.values.length > 1 && r.by !== "level" ? ` <small>(by ${esc(r.by)})</small>` : ""}</li>`).join("")}</ul>
-                    ${absorb.map(pieceHtml).join("")}</div>
-                <div class="gr-card" id="setMirage"><h2>🌫️ Mirage set</h2><p class="gr-sub">${mirage.map(g => esc(g.name)).join(" · ")} — on the event wheels: ${mirage.map(g => esc(g.alt || g.name)).join(", ")}</p>
-                    <div class="gr-h3">💪 Helps your 🥷 Tricksters</div>
-                    <div class="gr-chips">${D.roles.Trickster.map(n => link(n)).join("")}</div>
-                    <div class="gr-h3">🎯 Take it against basic attacks that hit an area</div>
-                    <div class="gr-chips">${D.aoe.map(a => link(a.name, a.from > 1 ? ` <small>from level ${a.from}</small>` : "")).join("")}</div>
-                    ${mirage.map(pieceHtml).join("")}</div>
+                <div class="gr-card" id="setAbsorb"><h2>🛡️ Absorption set</h2><p class="gr-sub">For your 🛡️ Tanks · against reflected damage</p>
+                    <div class="gr-pcs">${absorb.map(cardOf).join("")}</div>
+                    ${more("absorbHelps", "💪 Who it helps", D.roles.Tank.length, `<p class="gr-sub">Your 🛡️ Tanks — and the units standing right behind them in your formation</p><div class="gr-chips">${D.roles.Tank.map(n => link(n)).join("")}</div>`)}
+                    ${more("absorbVs", "🎯 Best against", D.reflect.length, `<p class="gr-sub">Damage that's reflected back at you</p><ul class="gr-vs">${D.reflect.map(r => `<li>${nameLink(r.name)} — ${esc(r.what)}: ${esc(r.note)}, <b>${esc(range(r.values))}</b>${r.by && r.values.length > 1 && r.by !== "level" ? ` <small>(by ${esc(r.by)})</small>` : ""}</li>`).join("")}</ul>`)}</div>
+                <div class="gr-card" id="setMirage"><h2>🌫️ Mirage set</h2><p class="gr-sub">For your 🥷 Tricksters · against attacks that hit an area</p>
+                    <div class="gr-pcs">${mirage.map(cardOf).join("")}</div>
+                    ${more("mirageHelps", "💪 Who it helps", D.roles.Trickster.length, `<p class="gr-sub">Your 🥷 Tricksters</p><div class="gr-chips">${D.roles.Trickster.map(n => link(n)).join("")}</div>`)}
+                    ${more("mirageVs", "🎯 Best against", D.aoe.length, `<p class="gr-sub">Basic attacks that hit an area</p><div class="gr-chips">${D.aoe.map(a => link(a.name, a.from > 1 ? ` <small>from level ${a.from}</small>` : "")).join("")}</div>`)}</div>
+                <p class="gr-where">🏟️ The equipment only works in Arena and Boss modes. Its ownership bonus counts even when it isn't equipped.</p>
                 <p class="gr-note">📈 Every equipment level also adds 0.20% to your ownership bonus — HP, basic attack and abilities of all your units (📈 My bonuses works yours out).</p>`;
             }
+            function renderPiece(g) {
+                if (!g) { openId = null; return renderGear(); }
+                const setName = g.set === "absorb" ? "🛡️ Absorption set" : "🌫️ Mirage set";
+                $("gearPage").innerHTML = `<button type="button" class="gr-backbtn" id="grBack">← All equipment</button>
+                    <div class="gr-card gr-detail" id="piece"><div class="gr-dh">${g.img ? `<img class="gr-big" src="${esc(g.img)}" alt="">` : ""}<div><h2>${esc(g.name)}</h2><p class="gr-sub">${esc(g.slot)} · ${setName}${g.alt ? "<br>On the event wheel: " + esc(g.alt) : ""}</p></div></div>
+                    ${pieceHtml(g)}</div>
+                    <p class="gr-where">🏟️ The equipment only works in Arena and Boss modes. Its ownership bonus counts even when it isn't equipped.</p>`;
+            }
+            // a piece opens as a step Back undoes (the phone's Back too)
+            function openPiece(id) { openId = id; history.pushState({ grPiece: id }, ""); renderGear(); scrollTo(0, 0); }
+            function closePiece() { if (history.state && history.state.grPiece) history.back(); else { openId = null; renderGear(); } }
+            addEventListener("popstate", (e) => { const id = e.state && e.state.grPiece || null; if (id !== openId) { openId = id; renderGear(); } });
 
+            let unitsCache = null;
+            const UNITS = () => unitsCache || (unitsCache = [...D.heroes.map(h => ({ k: "h:" + h.id, n: h.name, hero: true, img: unitImg("h", h.id) })), ...D.troops.map(t => ({ k: "t:" + t.id, n: t.name, hero: false, img: unitImg("t", t.id) }))].sort((a, b) => a.n.localeCompare(b.n)));
+            function pickUnit(k) {
+                const u = UNITS().find(x => x.k === k); if (!u) return;
+                unit = k; $("unitFind").value = u.n; $("unitFace").src = u.img; $("unitSugs").hidden = true; $("unitSugs").innerHTML = ""; paintBonus();
+            }
+            function findUnits(q) {
+                q = q.trim().toLowerCase(); const box = $("unitSugs");
+                if (!q) { box.hidden = true; box.innerHTML = ""; return; }
+                const all = UNITS(), exact = all.find(u => u.n.toLowerCase() === q);
+                if (exact) { unit = exact.k; $("unitFace").src = exact.img; paintBonus(); }
+                const hits = all.filter(u => u.n.toLowerCase().includes(q)).sort((a, b) => (b.n.toLowerCase().startsWith(q) - a.n.toLowerCase().startsWith(q)) || a.n.localeCompare(b.n)).slice(0, 8);
+                box.innerHTML = hits.length ? hits.map(u => `<button type="button" class="gr-sug" data-unit="${u.k}"><img class="gr-face" src="${esc(u.img)}" alt="" loading="lazy">${esc(u.n)}<small>${u.hero ? "🦸 hero" : "⚔️ troop"}</small></button>`).join("") : `<p class="gr-note">No troop or hero called that.</p>`;
+                box.hidden = !!exact && hits.length === 1;
+            }
             /* 📈 my bonuses: your heroes' levels and your equipment's → your ownership bonus, on any unit */
             function renderBonus() {
                 const groups = ["Mythic", "Legendary", "Epic", "Rare"].map(r => ({ r, list: D.heroes.filter(h => h.rarity === r) })).filter(g => g.list.length);
                 const opts = (max, cur, none) => `<option value="0"${!cur ? " selected" : ""}>${none}</option>` + Array.from({ length: max }, (_, i) => `<option value="${i + 1}"${cur === i + 1 ? " selected" : ""}>Lv ${i + 1}</option>`).join("");
-                const units = [...D.heroes.map(h => ({ k: "h:" + h.id, n: h.name + " (hero)" })), ...D.troops.map(t => ({ k: "t:" + t.id, n: t.name }))].sort((a, b) => a.n.localeCompare(b.n));
-                if (!unit) unit = units[0].k;
+                if (!unit) unit = UNITS()[0].k;
+                const cu = UNITS().find(u => u.k === unit);
                 $("bonusPage").innerHTML = `
                 <div class="gr-total" id="total" aria-live="polite"></div>
                 <div class="gr-card"><h2>🦸 Your heroes</h2><p class="gr-sub">Pick the level of each hero you have — each one adds to your ownership bonus, more the rarer it is.</p>
-                    ${groups.map(g => `<div class="gr-rar ${g.r}">${g.r} <small>— ${RAR_STEP[g.r]} a level</small></div><div class="gr-heroes">${g.list.map(h => `<label class="gr-hero${picks.heroes[h.id] ? " on" : ""}" data-hero="${h.id}"><span>${esc(h.name)}<small data-own="${h.id}">${picks.heroes[h.id] ? "+" + G.pctText(G.H(h.own[picks.heroes[h.id] - 1])) : ""}</small></span>
+                    ${groups.map(g => `<div class="gr-rar ${g.r}">${g.r} <small>— ${RAR_STEP[g.r]} a level</small></div><div class="gr-heroes">${g.list.map(h => `<label class="gr-hero${picks.heroes[h.id] ? " on" : ""}" data-hero="${h.id}"><span class="gr-who">${face(unitImg("h", h.id))}<span>${esc(h.name)}<small data-own="${h.id}">${picks.heroes[h.id] ? "+" + G.pctText(G.H(h.own[picks.heroes[h.id] - 1])) : ""}</small></span></span>
                         <select class="gr-sel" data-h="${h.id}" aria-label="${esc(h.name)}">${opts(h.own.length, picks.heroes[h.id], "—")}</select></label>`).join("")}</div>`).join("")}</div>
                 <div class="gr-card"><h2>🛡️ Your equipment</h2><p class="gr-sub">0.20% for every level of each piece (0 = you don't have it).</p>
-                    <div class="gr-heroes">${D.gear.map(g => `<label class="gr-hero${picks.gear[g.id] ? " on" : ""}" data-gearrow="${g.id}"><span>${esc(g.name)}<small data-gown="${g.id}">${picks.gear[g.id] ? "+" + G.pctText(G.H(g.own * picks.gear[g.id])) : ""}</small></span>
+                    <div class="gr-heroes">${D.gear.map(g => `<label class="gr-hero${picks.gear[g.id] ? " on" : ""}" data-gearrow="${g.id}"><span class="gr-who">${g.img ? face(g.img) : ""}<span>${esc(g.name)}<small data-gown="${g.id}">${picks.gear[g.id] ? "+" + G.pctText(G.H(g.own * picks.gear[g.id])) : ""}</small></span></span>
                         <input class="gr-num" type="number" inputmode="numeric" min="0" max="${g.levels.length}" value="${picks.gear[g.id] || 0}" data-g="${g.id}" aria-label="${esc(g.name)} level"></label>`).join("")}</div>
                     <div class="gr-btns"><button type="button" class="gr-btn" id="clearAll">↺ Clear all</button></div></div>
                 <div class="gr-card"><h2>🔍 On a unit</h2><p class="gr-sub">Its HP and basic attack at a level, then with your bonus.</p>
-                    <div class="gr-prev"><select class="gr-sel" id="unitSel" aria-label="Unit">${units.map(u => `<option value="${u.k}"${u.k === unit ? " selected" : ""}>${esc(u.n)}</option>`).join("")}</select>
+                    <div class="gr-find"><img class="gr-face" id="unitFace" src="${esc(cu.img)}" alt=""><input type="search" id="unitFind" value="${esc(cu.n)}" placeholder="Type a troop or hero…" autocomplete="off" enterkeyhint="done" aria-label="Unit — type its name">
                         <select class="gr-sel" id="unitLv" aria-label="Level">${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}"${unitLv === i + 1 ? " selected" : ""}>Lv ${i + 1}</option>`).join("")}</select></div>
+                    <div class="gr-sugs" id="unitSugs" hidden></div>
                     <div class="gr-out" id="unitOut"></div>
                     <p class="gr-note">${esc(D.ownText)} Your picks are kept on this device.</p></div>`;
                 paintBonus(); stickTop();
             }
             // the total sticks just under the tabs (they're as tall as their buttons make them — measured, not guessed)
-            function stickTop() { const t = document.querySelector(".tabs"), b = $("total"); if (t && b) b.style.top = Math.ceil(t.getBoundingClientRect().height + 50 + 6) + "px"; }
+            function stickTop() { const t = document.querySelector(".tabs"), b = $("total"); if (t && b) b.style.top = Math.ceil(t.getBoundingClientRect().height + (document.querySelector(".guide-bar") || {}).offsetHeight + 6) + "px"; } // (no bar inside the app)
             addEventListener("resize", stickTop);
             function paintBonus() {
                 const t = G.ownTotal(D, picks);
-                $("total").innerHTML = `<div class="big">+${G.pctText(t.total)}</div><div class="what">Your ownership bonus — HP, basic attack and abilities of all your units</div>
+                $("total").innerHTML = `<div class="big">+${G.pctText(t.total)}</div><div class="what">Your ownership bonus — HP, basic attack and abilities of all your units</div><div class="where">🏟️ ${WHERE}</div>
                     <div class="parts">🦸 ${t.count} hero${t.count === 1 ? "" : "es"} +${G.pctText(t.heroes)} · 🛡️ equipment +${G.pctText(t.gear)}</div>`;
                 const [k, id] = unit.split(":"), u = (k === "h" ? D.heroes : D.troops).find(x => x.id === id);
                 const lv = Math.min(unitLv, u.hp.length) - 1;
@@ -193,7 +280,10 @@
             document.addEventListener("click", (e) => {
                 const tb = e.target.closest(".tab-btn");
                 if (tb) { showTab(tb.dataset.tab); history.replaceState(null, "", tb.dataset.tab === "bonus" ? "#bonus" : location.pathname); return; }
-                if (e.target.closest("#clearAll")) { picks = { heroes: {}, gear: {} }; save(); renderBonus(); }
+                if (e.target.closest("#clearAll")) { picks = { heroes: {}, gear: {} }; save(); renderBonus(); return; }
+                const pc = e.target.closest("[data-open]"); if (pc) { openPiece(pc.dataset.open); return; }
+                if (e.target.closest("#grBack")) { closePiece(); return; }
+                const sug = e.target.closest("[data-unit]"); if (sug) { pickUnit(sug.dataset.unit); return; }
             });
             document.addEventListener("input", (e) => {
                 const t = e.target;
@@ -215,9 +305,16 @@
                     else { const g = D.gear.find(x => x.id === t.dataset.g); document.querySelector(`[data-gown="${g.id}"]`).textContent = picks.gear[g.id] ? "+" + G.pctText(G.H(g.own * picks.gear[g.id])) : ""; }
                     paintBonus(); return;
                 }
-                if (t.id === "unitSel") { unit = t.value; paintBonus(); return; }
+                if (t.id === "unitFind") { findUnits(t.value); return; }
                 if (t.id === "unitLv") { unitLv = Number(t.value); paintBonus(); }
             });
+            // ⏎ in the unit box: the top suggestion (the phone's "done" key too)
+            document.addEventListener("keydown", (e) => {
+                if (e.key !== "Enter" || e.target.id !== "unitFind") return;
+                e.preventDefault(); const top = document.querySelector("#unitSugs [data-unit]"); if (top) pickUnit(top.dataset.unit); e.target.blur();
+            });
+            // left empty: it shows the unit it's still on
+            document.addEventListener("focusout", (e) => { if (e.target.id === "unitFind" && !e.target.value.trim() && unit) { const u = UNITS().find(x => x.k === unit); if (u) e.target.value = u.n; } });
             // a number box left out of range is put back in it when you leave it
             document.addEventListener("change", (e) => { const t = e.target; if (t.dataset.g) t.value = picks.gear[t.dataset.g] || 0; });
 
@@ -231,7 +328,7 @@
                 D = d;
                 try { picks = G.cleanPicks(D, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { picks = { heroes: {}, gear: {} }; }
                 renderGear(); renderBonus();
-                showTab(location.hash === "#bonus" ? "bonus" : "gear");
+                showTab(ONLY || (location.hash === "#bonus" ? "bonus" : "gear"));
             }).catch(() => { $("loadErr").hidden = false; });
             window.GearDebug = { picks: () => picks, data: () => D, showTab };
         })();

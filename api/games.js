@@ -74,6 +74,7 @@
  *                                    own, The Keep's and Gatekeepers' achievements as they stand (paid in the games)
  *   gameNews    {}                -> 📰 Game news for the games' 📰 News (anyone, signed in or not): balance changes,
  *                                    changes, what's coming, next season — api/_game-news.js
+ *   monthPlan   {}                -> 🗓️ { month, plan|null, months }: this month's and next month's plans once saved (anyone) — api/_month-plan.js
  *   adminGameNewsPost / adminGameNewsDelete -> the admin writes / edits / deletes them (api/_game-news.js)
  *   adminMonthPlanGet / adminMonthPlanSave / adminMonthPlanSend / adminMonthPlanDelete
  *                                 -> 🗓️ the month's plan (battle pass, boss battles, clan hunts…) that goes to everyone's
@@ -1218,6 +1219,7 @@ module.exports = async (req, res) => {
       case "gamesProfile": result = await gamesProfile(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "gamesClaims": result = await gamesClaims(db, await verifyCaller(admin, req, true, body), now); break;
       case "gameNews": result = await news().list(db, now); break; // 📰 for everyone, signed in or not
+      case "monthPlan": result = await (monthPlan || (monthPlan = makeMonthPlan(HttpError))).current(db, now); break; // 🗓️ for everyone too (📖 Guide)
       default:
         if (GAME_NEWS_ADMIN.includes(body.action)) {
           const caller = await verifyCaller(admin, req, true, body);
@@ -1253,5 +1255,5 @@ module.exports = async (req, res) => {
 
 // For tests.
 module.exports._internals = { weekOf, weekEndsAt, weeksBefore, finalizeWeek, rescoreWeek, WEEKLY_PRIZES, saveRecord, allRecords, memDeckFor,
-  resetMemKey: () => { memKey = null; }, resetGameNews: () => { if (gameNews) gameNews.resetCache(); },
+  resetMemKey: () => { memKey = null; }, resetGameNews: () => { if (gameNews) gameNews.resetCache(); }, resetMonthPlan: () => { monthPlan = null; },
   resetRecordCache: () => { recordsCache = null; for (const k in recordSeen) delete recordSeen[k]; } };

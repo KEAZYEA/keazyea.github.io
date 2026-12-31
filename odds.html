@@ -4,11 +4,19 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Spin odds — Wheel of Fortune &amp; event wheels | Keazyea's Intelligence Hub</title>
-    <meta name="description" content="Kingdom Clash's Wheel of Fortune and event wheels: every prize's exact chance, the guaranteed spins, and a wheel to try your luck on.">
+    <title>Spin odds — Wheel of Fortune, event wheels &amp; chests | Keazyea's Intelligence Hub</title>
+    <meta name="description" content="Kingdom Clash's Wheel of Fortune, event wheels and chests (Epic Chest, Legendary Bundle, troops for gold): every prize's exact chance, the guaranteed spins, and a wheel and chests to try.">
     <link rel="canonical" href="https://keazyea.github.io/odds.html">
     <link rel="icon" href="images/KIH.jpg">
     <link rel="stylesheet" href="style.css">
+    <script>/* inside the app (📖 Kingdom Clash Guide): the app's own bar has ← Guide, so not this page's; links open in the whole window */
+        if (window.self !== window.top) { document.documentElement.classList.add("in-app"); document.head.appendChild(Object.assign(document.createElement("base"), { target: "_top" }));
+            /* a link to another page of the Guide (data-guide="bonus" …): the app opens it, with ← Back to this one (the phone's Back too) */
+            document.addEventListener("click", function (e) {
+                var a = e.target.closest && e.target.closest("a[data-guide]");
+                if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+                try { if (window.parent.kihGuideLink && window.parent.kihGuideLink(a.dataset.guide)) e.preventDefault(); } catch (err) { /* not the app: the link as it is */ }
+            }); }</script>
     <style>
         body { margin: 0; padding-top: 58px; overflow-x: clip; }
         #pageScroll { max-width: 900px; margin: 0 auto; padding: 0 10px 40px; box-sizing: border-box; }
@@ -22,12 +30,33 @@
         h1 { font-size: clamp(28px, 7.5vw, 44px); margin: 14px 0 6px; text-align: center; }
         .od-intro { max-width: 600px; margin: 0 auto 12px; color: #c8c8e0; text-align: center; line-height: 1.5; font-size: 15px; }
         .tabs { top: 50px; }
+        .in-app body { padding-top: 0; } .in-app .guide-bar { display: none; } .in-app .tabs { top: 0; }
         .tabs .tab-btn { padding: 10px 6px; }
 
-        /* 🎡 which wheel: a row of chips that scrolls sideways on a phone */
-        .od-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 2px 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
-        .od-chip { flex-shrink: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(140, 160, 255, 0.3); background: #25254a; color: #e8e8f6; font: 700 13px Arial, sans-serif; cursor: pointer; white-space: nowrap; }
-        .od-chip.on { background: linear-gradient(135deg, #6c63ff, #9a5cff); border-color: #b8b0ff; color: #fff; }
+        /* 🎡 which wheel: portraits that wrap onto more rows (as the game shows its heroes) — never a sideways scroll */
+        .od-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; padding: 12px 0 8px; }
+        .od-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 4px 7px; border-radius: 12px; border: 2px solid rgba(140, 160, 255, 0.22);
+            background: #25254a; color: #e8e8f6; font: 700 11.5px/1.2 Arial, sans-serif; cursor: pointer; text-align: center; }
+        .od-chip img, .od-chip .od-ph { width: 100%; max-width: 64px; aspect-ratio: 1; border-radius: 9px; object-fit: cover; background: #1a1a33; }
+        .od-chip .od-ph { display: grid; place-items: center; font-size: 30px; background: linear-gradient(135deg, #3b3b7a, #6a3c6e); }
+        .od-chip span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+        .od-chip.on { border-color: #ffd75e; background: linear-gradient(180deg, #4a3f8f, #2f2f66); color: #fff; box-shadow: 0 0 12px rgba(255, 215, 94, 0.35); }
+        /* 🎰 an event's board: its 16 prizes round the edge of a 5×5 grid, the guarantee in the middle (as in the game) */
+        .od-board { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); gap: 6px; width: min(100%, 440px); margin: 8px auto 0; padding: 10px;
+            box-sizing: border-box; border-radius: 16px; background: #e9dcc0; border: 4px solid #3a2a1c; box-shadow: inset 0 0 0 3px #b8925a, 0 8px 22px rgba(0, 0, 0, 0.4); scroll-margin-top: 60px; }
+        .od-tile { position: relative; aspect-ratio: 1; min-width: 0; border-radius: 8px; overflow: hidden; background: #cbbd9f; border: 2px solid #8a7550; transition: transform 0.08s ease; }
+        .od-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .od-tile .od-ic { position: absolute; inset: 0 0 18% 0; display: grid; place-items: center; font-size: clamp(18px, 6vw, 30px); }
+        .od-tile b { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 2px; font: 800 clamp(9px, 2.6vw, 12px) Arial, sans-serif; text-align: center; color: #fff; background: rgba(20, 14, 8, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .od-tile.g { border-color: #c0213a; box-shadow: inset 0 0 0 2px #c0213a; }
+        .od-tile.lit { transform: scale(1.06); border-color: #ffd75e; box-shadow: 0 0 0 3px #ffd75e, 0 0 16px #ffd75e; z-index: 2; }
+        .od-tile.won { animation: odWon 0.9s ease 2; }
+        @keyframes odWon { 50% { box-shadow: 0 0 0 4px #fff, 0 0 26px #ffd75e; } }
+        .od-mid { grid-column: 2 / 5; grid-row: 2 / 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px; border-radius: 10px; text-align: center;
+            background: linear-gradient(180deg, #3d5a9e, #1f2f63); border: 3px solid #3a2a1c; color: #fff; }
+        .od-mid .n { font: 900 clamp(30px, 10vw, 46px)/1 Arial, sans-serif; color: #ffd75e; text-shadow: 0 2px 0 #7a4b00; }
+        .od-mid .t { font: 800 clamp(11px, 3.2vw, 14px)/1.25 Arial, sans-serif; }
+        .od-mid .e { font: 900 clamp(12px, 3.6vw, 16px)/1.2 Arial, sans-serif; color: #ffe9a8; letter-spacing: 0.03em; text-transform: uppercase; }
 
         .od-card { margin: 6px 0 14px; padding: 14px; border-radius: 16px; background: linear-gradient(180deg, #23234a, #1c1c38); border: 1px solid rgba(140, 160, 255, 0.18); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3); }
         .od-card h2 { margin: 0 0 2px; font-size: 22px; text-align: left; }
@@ -46,8 +75,9 @@
         .od-wheel { width: 100%; height: 100%; display: block; transition: transform 3.2s cubic-bezier(0.17, 0.67, 0.18, 1); }
         .od-wheel.fast { transition-duration: 0.35s; }
         @media (prefers-reduced-motion: reduce) { .od-wheel { transition-duration: 0.35s; } }
-        .od-wheel text { font: 700 9px Arial, sans-serif; fill: #fff; }
-        .od-wheel text.ic { font-size: 11px; }
+        .od-wheel text { font: 800 9px Arial, sans-serif; fill: #3a2a1a; }
+        .od-wheel text.on-red { fill: #fff; }
+        .od-wheel text.ic { font-size: 13px; }
         .od-pin { position: absolute; left: 50%; top: -6px; width: 0; height: 0; transform: translateX(-50%); border-left: 13px solid transparent; border-right: 13px solid transparent; border-top: 24px solid #ffd75e; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); z-index: 2; }
         .od-note { margin: 6px 0 0; color: #a9a9c8; font-size: 12px; text-align: center; }
         .od-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
@@ -72,13 +102,71 @@
         .od-table td { padding: 7px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; overflow-wrap: anywhere; }
         .od-table td.pc, .od-table th.pc { text-align: right; white-space: nowrap; font-weight: 800; }
         .od-table tr.g td { background: rgba(255, 215, 94, 0.08); }
+        .od-mini { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; vertical-align: -6px; }
         .od-table tr.g td:first-child::after { content: " ⭐ guaranteed"; color: #ffd75e; font-size: 12px; font-weight: 800; white-space: nowrap; }
-        .od-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; margin-top: 8px; }
-        .od-step { padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: 13px; line-height: 1.35; }
+        /* 🎡 how many spins (big), the bar to 200 and the rewards along it — in sight beside the wheel */
+        .od-prog { margin: 2px 0 8px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 215, 94, 0.08); border: 1px solid rgba(255, 215, 94, 0.3); }
+        .od-count { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .od-count b { font: 900 44px/1 Arial, sans-serif; color: #ffd75e; text-shadow: 0 2px 0 #7a4b00; }
+        .od-count span { color: #e8e8f6; font-weight: 800; font-size: 15px; }
+        .od-count em { margin-left: auto; font-style: normal; color: #c8c8e0; font-size: 13px; font-weight: 700; }
+        .od-bar { position: relative; height: 12px; margin: 10px 6px 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); }
+        .od-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #ffd75e, #ff9f5a); transition: width 0.3s ease; }
+        .od-bar > s { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #2f2f56; border: 2px solid #ffd75e; text-decoration: none; box-sizing: border-box; }
+        .od-bar > s.got { background: #4caf50; border-color: #fff; }
+        .od-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+        .od-step { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: 12.5px; line-height: 1.25; }
+        .od-step img, .od-step .ic { width: 28px; height: 28px; border-radius: 6px; object-fit: cover; flex-shrink: 0; display: grid; place-items: center; font-size: 17px; background: #1a1a33; }
+        .od-step span { min-width: 0; overflow-wrap: anywhere; }
         .od-step b { display: block; color: #ffd75e; }
         .od-step.got { outline: 2px solid #4caf50; background: rgba(76, 175, 80, 0.14); }
+        .od-step.next { outline: 2px dashed #ffd75e; }
+        /* 🧮 your total */
+        .od-tot-h { margin: 10px 0 4px; font-size: 15px; color: #dcdcff; }
+        .od-tally li img, .od-tally li .ic { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; object-fit: cover; vertical-align: -6px; margin-right: 4px; font-size: 14px; }
+        .od-tally li.step span:first-child::after { content: " 🎁"; }
+        .od-chip .now { color: #4caf50; font-size: 10.5px; font-weight: 900; }
         .od-h3 { margin: 16px 0 2px; font-size: 16px; color: #dcdcff; }
-        #loadErr { text-align: center; color: #ffb4b4; font-weight: 700; }
+        #loadErr, .od-err { text-align: center; color: #ffb4b4; font-weight: 700; }
+        /* 📦 chests: the result as it comes out, what you got (pictures, by rarity), the gold draws' card */
+        .r-common { --r: #9aa0a6; } .r-rare { --r: #3d8bff; } .r-epic { --r: #a855f7; } .r-legendary { --r: #ffb02e; } .r-mythic { --r: #ff4d6d; }
+        .rd { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--r, #9aa0a6); vertical-align: 0; }
+        td > .rd { background: var(--r); }
+        .ch-note { margin: 8px 0 0; color: #a9a9c8; font-size: 13px; line-height: 1.45; }
+        .ch-box { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 220px; padding: 12px; border-radius: 16px; text-align: center; scroll-margin-top: 60px;
+            background: radial-gradient(circle at 50% 40%, rgba(255, 215, 94, 0.16), rgba(26, 26, 51, 0.9) 70%); border: 1px solid rgba(255, 215, 94, 0.3); color: #e8e8f6; }
+        .ch-box p { margin: 6px 0 0; }
+        .ch-big { font-size: 84px; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+        .ch-hit { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .ch-hit img, .ch-hit .ic { width: 120px; height: 120px; border-radius: 16px; object-fit: cover; border: 3px solid var(--r); box-shadow: 0 0 22px var(--r); display: grid; place-items: center; font-size: 56px; background: #1a1a33; }
+        .ch-hit b { font-size: 18px; color: #fff; overflow-wrap: anywhere; }
+        .ch-hit span { color: var(--r); font-weight: 800; font-size: 14px; }
+        .pop { animation: chPop 0.45s ease; }
+        @keyframes chPop { 0% { transform: scale(0.6); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+        .ch-many { font-weight: 800; color: #fff; }
+        .ch-more, .ch-none { color: #a9a9c8; font-size: 13px; }
+        .ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 320px; overflow-y: auto; }
+        .ch-top { width: 100%; max-height: none; margin-top: 6px; text-align: left; }
+        .ch-u { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border-left: 4px solid var(--r); font-size: 12px; line-height: 1.25; color: #c8c8e0; }
+        .ch-u img, .ch-u .ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 7px; object-fit: cover; display: grid; place-items: center; font-size: 18px; background: #1a1a33; }
+        .ch-u span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .ch-u span b { display: block; color: #fff; font-size: 13px; }
+        .ch-u em { flex-shrink: 0; font-style: normal; font-weight: 900; color: #ffd75e; }
+        .od-fact.r-common, .od-fact.r-rare, .od-fact.r-epic, .od-fact.r-legendary, .od-fact.r-mythic { border-left: 3px solid var(--r); }
+        .ch-own .od-btn { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; }
+        .ch-own input, .ch-gold input { width: 84px; }
+        .od-btn small { font-weight: 700; opacity: 0.8; }
+        .ch-gold small { display: block; color: #a9a9c8; font-size: 12px; }
+        .ch-stars { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+        .ch-star { flex: 1 1 auto; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.35); background: #25254a; color: #fff; font: 800 13px Arial, sans-serif; cursor: pointer; }
+        .ch-star.on { border-color: #ffd75e; background: linear-gradient(180deg, #4a3f8f, #2f2f66); box-shadow: 0 0 10px rgba(255, 215, 94, 0.35); }
+        .od-calc select { padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #1a1a33; color: #fff; font: 700 14px Arial, sans-serif; max-width: 100%; }
+        .ch-k { color: #a9a9c8; font-weight: 700; white-space: nowrap; }
+        .ch-scroll { overflow-x: auto; }
+        .ch-all { margin-top: 8px; color: #c8c8e0; font-size: 14px; }
+        .ch-all summary { cursor: pointer; font-weight: 800; color: #dcdcff; padding: 6px 0; }
+        @media (max-width: 400px) { .od-table.ch-cards th, .od-table.ch-cards td { padding: 6px 3px; font-size: 12.5px; } }
     </style>
 </head>
 
@@ -89,11 +177,12 @@
         <a class="gb-app" href="./">🏠 App</a>
     </nav>
     <div id="pageScroll">
-        <h1>🎡 Spin odds</h1>
-        <p class="od-intro">Every Wheel of Fortune and event wheel in Kingdom Clash, with each prize's exact chance — and a wheel to try your luck on. The spins here are just for fun: nothing is won and no gems are spent.</p>
+        <h1><span class="h1-ic">🎡</span> Spin odds</h1>
+        <p class="od-intro">Every wheel's and chest's prizes with their exact chances — and a wheel and chests to try. Just for fun: nothing is won, nothing is spent.</p>
         <div class="tabs">
             <button class="tab-btn active" data-tab="wof">🎡 Wheel of Fortune</button>
             <button class="tab-btn" data-tab="events">🎰 Event wheels</button>
+            <button class="tab-btn" data-tab="chests">📦 Chests</button>
         </div>
         <div class="od-chips" id="chips" role="tablist" aria-label="Which wheel"></div>
         <div id="card"></div>
@@ -101,6 +190,7 @@
     </div>
 
     <script src="odds-core.js"></script>
+    <script src="chest-core.js"></script>
     <script>
         function odBack() {
             try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { history.back(); return; } } catch (e) { }
@@ -110,80 +200,277 @@
             const O = window.OddsCore, $ = (id) => document.getElementById(id);
             const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
             const num = (n) => Number(n).toLocaleString("en-US");
-            const GEMS_PER_SPIN = 120;   // the Wheel of Fortune's rules: "1 spin – 120 gems"
-            const COLORS = ["#3b3b7a", "#5a3f8f", "#2f5f8a", "#6a3c6e"];
-            let DATA = null, tab = "wof", cur = null, sp = null, rot = 0, busy = false, tally = {}, last = null, turn = 0;
+            const PRICE = O.WOF_PRICE;   // (the game's shop: 1 spin 120 💎, 10 spins 1,000 💎)
+            const COLORS = ["#e3d4b4", "#d3c3a0"]; // (the game's wheel: light slices, the hero's red)
+            const EVENT_IMG = { casinoRouletteReflectWeapon_new: "images/gear/hammer-of-devourment.jpg", casinoRouletteReflectArmor_new: "images/gear/armor-of-devourment.jpg", casinoEventRoulette_iceMage: "images/thumbs/ICEMAGE.jpg" };
+            const EVENT_IC = { casinoRoulette_1: "👼", casinoRoulette_2: "😈" };
+            const countOf = (p) => (/^(hero_|squad_|mythHero|selection_)/.test(p.id) ? "x" : "") + O.shortCount(p.name);
+            const prizeIc = (p) => { const src = O.imgOf(p); return src ? `<img class="od-mini" src="${esc(src)}" alt="" loading="lazy" decoding="async">` : esc(O.iconOf(p)); };
+            const imgTag = (src, cls) => `<img${cls ? ` class="${cls}"` : ""} src="${esc(src)}" alt="" loading="lazy" decoding="async">`;
+            let DATA = null, tab = "wof", cur = null, sp = null, rot = 0, busy = false, tally = {}, last = null, turn = 0, gems = 0;
+            let onNow = null, userPicked = false; // (🗓️ the wheel on today, from the monthly calendar; a wheel the player picked)
+            const CHEST_IC = { "Wooden chest": "🟫", "Gold chest": "🟨", "Epic chest": "🟪" };
+            const icOf = (p) => { const src = O.imgOf(p); return src ? imgTag(src) : `<span class="ic">${esc(CHEST_IC[p.name] || CHEST_IC[p.base] || O.iconOf(p))}</span>`; };
 
             // the wheels on a tab, each as { id, label, wheel } (wheel = what odds-core.js reads)
             function list(t) {
+                if (t === "chests") return chestItems();
                 if (!DATA) return [];
-                if (t === "wof") return DATA.wheels.map(w => ({ id: w.id, label: w.heroName, title: "Wheel of Fortune: " + w.heroName, sub: "", rules: DATA.wofRules, steps: w.steps, wheel: { id: w.id, total: w.total, pity: 0, prizes: w.prizes } }));
-                return DATA.events.map(e => ({ id: e.id, label: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), title: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), sub: e.sub, rules: e.rules, pityText: e.pityText, wheel: { id: e.id, total: e.total, pity: e.pity, prizes: e.prizes } }));
+                if (t === "wof") return DATA.wheels.map(w => ({ id: w.id, hero: w.hero, heroName: w.heroName, label: w.heroName, img: "images/thumbs/" + w.hero.toUpperCase() + ".jpg", title: "Wheel of Fortune: " + w.heroName, sub: "", rules: DATA.wofRules, steps: w.steps, wheel: { id: w.id, total: w.total, pity: 0, prizes: w.prizes } }));
+                return DATA.events.map(e => ({ id: e.id, img: EVENT_IMG[e.id] || null, ic: EVENT_IC[e.id] || "🎰", label: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), title: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), sub: e.sub, rules: e.rules, pityText: e.pityText, wheel: { id: e.id, total: e.total, pity: e.pity, prizes: e.prizes } }));
             }
 
             function wheelSvg(w) {
                 const n = w.prizes.length, R = 98, a = 360 / n;
                 const pt = (deg, r) => { const t = (deg - 90) * Math.PI / 180; return [(r * Math.cos(t)).toFixed(2), (r * Math.sin(t)).toFixed(2)]; };
                 let s = `<svg class="od-wheel" id="wheel" viewBox="-100 -100 200 200" role="img" aria-label="The wheel: ${n} prizes" style="transform: rotate(${rot}deg)">`;
+                s += `<circle r="99.5" fill="#3a2a1c"/>`;
                 w.prizes.forEach((p, i) => {
-                    const [x1, y1] = pt(i * a, R), [x2, y2] = pt((i + 1) * a, R), mid = (i + 0.5) * a;
-                    const fill = p.g ? "#b8860b" : COLORS[i % COLORS.length];
-                    s += `<path d="M0 0 L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z" fill="${fill}" stroke="#14142a" stroke-width="1.2"/>`;
-                    const [ix, iy] = pt(mid, 76), [tx, ty] = pt(mid, 56);
-                    s += `<text class="ic" x="${ix}" y="${iy}" text-anchor="middle" dominant-baseline="central" transform="rotate(${mid.toFixed(2)} ${ix} ${iy})">${esc(O.iconOf(p))}</text>`;
-                    s += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" transform="rotate(${mid.toFixed(2)} ${tx} ${ty})">${esc(O.shortCount(p.name))}</text>`;
+                    const [x1, y1] = pt(i * a, R), [x2, y2] = pt((i + 1) * a, R), mid = (i + 0.5) * a, hero = /^(hero_|mythHero)/.test(p.id), src = O.imgOf(p);
+                    const fill = p.g ? "#b8860b" : hero ? "#b3262e" : COLORS[i % COLORS.length];
+                    s += `<path d="M0 0 L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z" fill="${fill}" stroke="#7a6240" stroke-width="0.8"/>`;
+                    // its picture (a hero's or a troop's portrait) or its icon, out by the rim; how many, nearer the middle
+                    s += `<g transform="rotate(${mid.toFixed(2)}) translate(0 -72)">` + (src
+                        ? `<rect x="-13.5" y="-13.5" width="27" height="27" rx="3" fill="#1a1a33" stroke="#3a2a1c" stroke-width="1.2"/><image href="${esc(src)}" x="-12.5" y="-12.5" width="25" height="25" preserveAspectRatio="xMidYMid slice"/>`
+                        : `<text class="ic" text-anchor="middle" dominant-baseline="central">${esc(O.iconOf(p))}</text>`) + `</g>`;
+                    s += `<text class="${hero || p.g ? "on-red" : ""}" text-anchor="middle" dominant-baseline="central" transform="rotate(${mid.toFixed(2)}) translate(0 -48)">${esc(countOf(p))}</text>`;
                 });
-                return s + `<circle r="14" fill="#14142a" stroke="#ffd75e" stroke-width="2"/></svg>`;
+                return s + `<circle r="15" fill="#2a2a2e" stroke="#6b6b70" stroke-width="3"/><circle r="8" fill="#3b3b40"/></svg>`;
+            }
+            // 🎰 an event: the game's board — the prizes round the edge, "N attempts to gain guaranteed …" in the middle
+            function boardHtml(w) {
+                const g = w.prizes.find(p => p.g);
+                const tiles = w.prizes.map((p, i) => { const [r, c] = O.cellOf(i), src = O.imgOf(p);
+                    return `<div class="od-tile${p.g ? " g" : ""}" data-i="${i}" style="grid-row:${r + 1};grid-column:${c + 1}" title="${esc(p.name)}">${src ? imgTag(src) : `<span class="od-ic">${esc(O.iconOf(p))}</span>`}<b>${esc(countOf(p))}</b></div>`; }).join("");
+                const mid = w.pity && g ? `<span class="n" id="boardN">${sp ? sp.left() : w.pity}</span><span class="t">${esc(cur.pityText || ("Attempts to gain guaranteed " + g.name))}</span>` : `<span class="e">${esc(cur.title)}</span>`;
+                return `<div class="od-board" id="board" role="img" aria-label="The board: ${w.prizes.length} prizes">${tiles}<div class="od-mid">${w.pity && g ? `<span class="e">${esc(cur.title)}</span>` : ""}${mid}</div></div>`;
             }
 
             function render() {
                 const items = list(tab);
-                $("chips").innerHTML = items.map(it => `<button type="button" class="od-chip${cur && it.id === cur.id ? " on" : ""}" role="tab" aria-selected="${cur && it.id === cur.id}" data-id="${esc(it.id)}">${esc(it.label)}</button>`).join("");
+                $("chips").innerHTML = items.map(it => `<button type="button" class="od-chip${cur && it.id === cur.id ? " on" : ""}" role="tab" aria-selected="${cur && it.id === cur.id}" data-id="${esc(it.id)}">${it.img ? imgTag(it.img) : `<span class="od-ph" aria-hidden="true">${it.ic || "🎡"}</span>`}<span>${esc(it.label)}${it.id === onNow ? ' <b class="now">● now</b>' : ""}</span></button>`).join("");
+                if (tab === "chests") return renderChest();
                 if (!cur) { $("card").innerHTML = ""; return; }
                 const w = cur.wheel, g = w.prizes.find(p => p.g);
                 const rows = w.prizes.map((p, i) => ({ p, i })).sort((a, b) => a.p.w - b.p.w || a.i - b.i);
                 const facts = [`<span class="od-fact">🎡 <b>${w.prizes.length}</b> prizes</span>`];
-                if (tab === "wof") facts.push(`<span class="od-fact">💎 <b>${GEMS_PER_SPIN}</b> gems a spin</span>`);
+                if (tab === "wof") facts.push(`<span class="od-fact">💎 <b>${num(PRICE.one)}</b> gems a spin · <b>${num(PRICE.ten)}</b> for 10</span>`, `<span class="od-fact">🧲 or 1 horseshoe a spin</span>`);
                 if (w.pity && g) facts.push(`<span class="od-fact">⭐ ${esc(g.name)} is <b>guaranteed every ${w.pity} spins</b></span>`);
                 let h = `<div class="od-card"><h2>${esc(cur.title)}</h2>${cur.sub ? `<p class="od-sub">${esc(cur.sub)}</p>` : ""}<div class="od-facts">${facts.join("")}</div>
                     <details><summary>📜 Rules</summary><ol>${(cur.rules || []).map(r => `<li>${esc(r.replace(/^\d+\.\s*/, ""))}</li>`).join("")}</ol></details></div>`;
-                h += `<div class="od-card"><div class="od-play"><div><div class="od-wheelbox"><span class="od-pin" aria-hidden="true"></span>${wheelSvg(w)}</div>
-                    <p class="od-note">Every slice is drawn the same size — the chances are in the table below.</p></div><div>
-                    <div class="od-btns"><button type="button" class="od-btn" data-do="1">🎡 Spin</button><button type="button" class="od-btn" data-do="10">Spin ×10</button>
+                h += `<div class="od-card"><div class="od-play"><div>${tab === "wof" ? `<div class="od-wheelbox"><span class="od-pin" aria-hidden="true"></span>${wheelSvg(w)}</div>
+                    <p class="od-note">Every slice is drawn the same size — the chances are in the table below.</p>` : `${boardHtml(w)}<p class="od-note">Every prize has its own square — the chances are in the table below.</p>`}</div><div>
+                    ${cur.steps && cur.steps.length ? `<div class="od-prog" id="prog">${progHtml()}</div>` : ""}
+                    <div class="od-btns"><button type="button" class="od-btn" data-do="1">🎡 Spin${tab === "wof" ? ` · ${num(PRICE.one)} 💎` : ""}</button><button type="button" class="od-btn" data-do="10">Spin ×10${tab === "wof" ? ` · ${num(PRICE.ten)} 💎` : ""}</button>
                     ${w.pity && g ? `<button type="button" class="od-btn" data-do="g">Spin till ⭐</button>` : ""}<button type="button" class="od-btn alt" data-do="reset">↺ Start again</button></div>
-                    <div class="od-last" id="last" aria-live="polite">${lastHtml()}</div><div class="od-stats" id="stats">${statsHtml()}</div><ul class="od-tally" id="tally">${tallyHtml()}</ul>
+                    <div class="od-last" id="last" aria-live="polite">${lastHtml()}</div><div class="od-stats" id="stats">${statsHtml()}</div><h3 class="od-tot-h" id="totH">${totHead()}</h3><ul class="od-tally" id="tally">${tallyHtml()}</ul>
                     ${w.pity && g ? `<div class="od-calc">🎯 Chance of <b>${esc(g.name)}</b> in <input type="number" id="calcN" min="1" max="10000" value="${Math.min(10, w.pity)}" inputmode="numeric" aria-label="Spins"> spins: <b id="calcOut"></b></div>` : ""}
                     </div></div>`;
-                h += `<table class="od-table"><thead><tr><th>Prize</th><th class="pc">Chance</th></tr></thead><tbody>${rows.map(({ p }) => `<tr${p.g ? ' class="g"' : ""}><td>${esc(O.iconOf(p))} ${esc(p.name)}</td><td class="pc">${O.pctText(p.w, w.total)}</td></tr>`).join("")}</tbody></table>`;
-                if (cur.steps && cur.steps.length) h += `<h3 class="od-h3">🎁 Extra rewards for spinning</h3><div class="od-steps" id="steps">${stepsHtml()}</div>`;
+                h += `<table class="od-table"><thead><tr><th>Prize</th><th class="pc">Chance</th></tr></thead><tbody>${rows.map(({ p }) => `<tr${p.g ? ' class="g"' : ""}><td>${prizeIc(p)} ${esc(p.name)}</td><td class="pc">${O.pctText(p.w, w.total)}</td></tr>`).join("")}</tbody></table>`;
                 h += `</div>`;
                 $("card").innerHTML = h;
                 calc();
             }
 
+            /* 📦 Chests (data/chests.json): the user — "a chest opening trial and 350 chest and 3000 chest and all that, 120k
+               draw etc... so people can get confidence/test it out before it comes." Open any chest as many times as you like
+               (chest-core.js picks by the game's weights) and see every result's exact chance. Nothing is spent. */
+            const C = window.ChestCore;
+            let CH = null, chs = null; // (the chests' data; this chest's trial: what you got, what it cost)
+            const META = new Map();    // ("troop:monk:2" → its name, rarity, level, picture)
+            const CUR = { Gem: ["💎", "gems"], HuntMedal: ["👑", "crowns"], ClanCoinGrade1: ["🪙", "Tier 1 clan coins"], ClanCoinGrade2: ["🪙", "Tier 2 clan coins"], Gold: ["🪙", "gold"] };
+            const WHERE = { shop: "🏪 In the Shop", arena: "🏟️ In the Arena shop", clan: "🛡️ In the Clan shop" };
+            const RAR = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary", mythic: "Mythic" }, RORD = ["mythic", "legendary", "epic", "rare", "common"];
+            const ord = (n) => num(n) + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"));
+            const cost = (cur, n) => `${CUR[cur][0]} <b>${num(n)}</b> ${CUR[cur][1]}`;
+            const rank = ([a, x], [b, y]) => { const m = META.get(a), n = META.get(b); return RORD.indexOf(m.rar) - RORD.indexOf(n.rar) || (m.kind === n.kind ? 0 : m.kind === "hero" ? -1 : 1) || n.lv - m.lv || y - x || m.n.localeCompare(n.n); };
+            const kindOf = (m) => `${RAR[m.rar]} ${m.kind}${m.kind === "troop" ? ` · level ${m.lv}` : m.c > 1 ? ` ×${m.c}` : ""}`;
+            const picOf = (m) => m.p ? imgTag("images/thumbs/" + m.id.toUpperCase() + ".jpg") : `<span class="ic">${m.kind === "hero" ? "🦸" : "🪖"}</span>`;
+            const goldParts = () => Object.keys(CH.gold.chests).map(id => ({ id, chest: C.goldChest(CH.gold, id) }));
+            function loadChests(d) {
+                CH = d;
+                for (const c of [...d.chests, ...goldParts().map(g => g.chest)]) for (const o of C.outcomes(c)) META.set(o.key, o);
+            }
+            function chestItems() {
+                if (!CH) return [];
+                return [...CH.chests.map(c => ({ id: c.id, ic: c.icon, label: (c.where === "clan" ? "Clan · " : "") + c.name, title: c.name, chest: c })),
+                    { id: "goldDraw", ic: "🃏", label: "Troops for gold", title: "🃏 Troops for gold", gold: CH.gold }];
+            }
+            const freshChest = () => ({ got: {}, opened: 0, spent: 0, last: null, done: 0, stars: 1, draws: 0 });
+            // the draw to come (from 0): its price and card — before the last step it's set; from then on, the card you pick
+            const goldNext = (k) => C.goldPlan(CH.gold, chs.done, k || 1, chs.stars);
+            const goldTop = () => CH.gold.steps[CH.gold.steps.length - 1].n;
+
+            function renderChest() {
+                if (!cur) { $("card").innerHTML = CH ? "" : `<p class="od-err">Couldn't load the chests. Check your connection and try again.</p>`; return; }
+                const c = cur.chest;
+                let h = `<div class="od-card"><h2>${cur.gold ? "" : esc(c.icon) + " "}${esc(cur.title)}</h2><div class="od-facts">${cur.gold ? goldFacts() : chestFacts(c)}</div>
+                    ${cur.gold || (c.troop && c.troop.unlockedOnly) ? `<p class="ch-note">🔓 The game only gives troops you've unlocked — this trial can give any of them.</p>` : ""}</div>`;
+                h += `<div class="od-card"><div class="od-play"><div><div class="ch-box" id="chBox">${revealHtml()}</div></div><div>
+                    ${cur.gold ? goldPicker() : ""}
+                    <div class="od-btns" id="chBtns">${chBtnsHtml()}</div>
+                    <div class="od-calc ch-own">📦 ${cur.gold ? "Draw" : "Open"} <input type="number" id="chN" min="1" max="${maxN()}" value="${cur.gold ? 36 : 50}" inputmode="numeric" aria-label="How many"> ${cur.gold ? "times" : c.count > 1 ? "bundles" : "chests"} <button type="button" class="od-btn" data-open="n">Go</button> <span id="chNCost">${ownCost()}</span></div>
+                    <div class="od-stats" id="chStats">${chStatsHtml()}</div><div class="od-facts" id="chRar">${chRarHtml()}</div>
+                    <h3 class="od-tot-h">🧮 Your total</h3><div class="ch-grid" id="chTally">${chTallyHtml()}</div>
+                    </div></div>`;
+                h += cur.gold ? goldTables() : oddsTables(c, "") + atLeastHtml(c);
+                h += `</div>`;
+                $("card").innerHTML = h;
+                atLeast();
+            }
+            function chestFacts(c) {
+                const f = [`<span class="od-fact">${c.price ? cost(c.cur, c.price) : "🆓 <b>Free</b>"}${c.perDay ? " · <b>once a day</b>" : ""}</span>`, `<span class="od-fact">${WHERE[c.where]}</span>`];
+                // the bundle: the same chest as one of the others, so many in one (and what one costs in it)
+                const same = c.count > 1 && CH.chests.find(o => o !== c && o.count === 1 && JSON.stringify([o.troop, o.hero, o.troopW, o.heroW]) === JSON.stringify([c.troop, c.hero, c.troopW, c.heroW]));
+                if (c.count > 1) f.push(`<span class="od-fact">📦 <b>${c.count}</b> ${same ? esc(same.name) + "s" : "chests"} in one — <b>${num(c.price / c.count)}</b> each${same && same.cur === c.cur && same.price > c.price / c.count ? `, <b>${num(same.price - c.price / c.count)}</b> less than one on its own` : ""}</span>`);
+                if (c.troopW && c.heroW && c.troop && c.hero) f.push(`<span class="od-fact">🪖 Troop <b>${O.pctText(c.troopW, c.troopW + c.heroW)}</b> · 🦸 Hero <b>${O.pctText(c.heroW, c.troopW + c.heroW)}</b></span>`);
+                return f.join("");
+            }
+            function goldFacts() {
+                const S = CH.gold.steps, top = goldTop(), base = S.filter(s => s.n < top), cards = S.filter(s => s.n === top);
+                const first = base.filter(s => s.chest === base[0].chest).length;
+                return `<span class="od-fact">🪙 The 1st draw <b>${num(base[0].price)}</b> gold, then <b>+${num(base[1].price - base[0].price)}</b> each draw, up to <b>${num(base[base.length - 1].price)}</b> (the ${ord(top)})</span>
+                    <span class="od-fact">🃏 From the ${ord(top + 1)} draw on, you pick a card: ${cards.map(s => `<b>${s.stars}★</b> ${num(s.price)}`).join(" · ")}</span>
+                    <span class="od-fact">★ = the troop's level · the first <b>${first}</b> draws give a common troop</span>`;
+            }
+            function goldPicker() {
+                return `<div class="od-calc ch-gold">🃏 Draws you've made already: <input type="number" id="gDone" min="0" max="9999" value="${chs.done}" inputmode="numeric" aria-label="Draws made already">
+                    <div class="ch-stars" role="group" aria-label="The card from the ${ord(goldTop() + 1)} draw on">${CH.gold.steps.filter(s => s.n === goldTop()).map(s => `<button type="button" class="ch-star${chs.stars === s.stars ? " on" : ""}" data-star="${s.stars}" aria-pressed="${chs.stars === s.stars}">${s.stars}★ · ${num(s.price)}</button>`).join("")}</div>
+                    <small>The card is for the ${ord(goldTop() + 1)} draw and on.</small></div>`;
+            }
+            const maxN = () => cur.gold ? 10000 : Math.floor(100000 / (cur.chest.count || 1));
+            function chBtnsHtml() {
+                const ks = cur.gold ? [1, 10, 36] : cur.chest.perDay ? [1, 7, 30, 365] : [1, 10, 100, 1000];
+                return ks.map(k => `<button type="button" class="od-btn" data-open="${k}">${cur.gold ? "Draw" : "Open"} ${k === 1 ? "1" + (cur.chest && cur.chest.count > 1 ? " bundle" : "") : "×" + num(k)}${cur.chest && cur.chest.perDay ? ` <small>(${k === 1 ? "a day" : k === 7 ? "a week" : k === 30 ? "a month" : "a year"})</small>` : ""} · ${priceOf(k)}</button>`).join("")
+                    + `<button type="button" class="od-btn alt" data-chdo="reset">↺ Start again</button>`;
+            }
+            function priceOf(k) {
+                if (cur.gold) return `${num(goldNext(k).gold)} 🪙`;
+                const c = cur.chest;
+                return c.price ? `${num(c.price * k)} ${CUR[c.cur][0]}` : "free";
+            }
+            function ownCost() { const n = ownN(); return n ? "= " + priceOf(n) : ""; }
+            function ownN() { const i = $("chN"); const n = Math.floor(Number(i ? i.value : 0)); return n >= 1 ? Math.min(n, maxN()) : 0; }
+            function revealHtml() {
+                const L = chs.last;
+                if (!L) return `<div class="ch-big" aria-hidden="true">${cur.gold ? "🃏" : esc(cur.chest.icon)}</div><p>Tap <b>${cur.gold ? "Draw" : "Open"}</b> to try it.</p>`;
+                if (L.one) { const m = META.get(L.one); return `<div class="ch-hit r-${m.rar} pop">${picOf(m)}<b>${esc(m.n)}</b><span>${kindOf(m)}</span></div>`; }
+                const all = Object.entries(L.keys).sort(rank), top = all.slice(0, 6);
+                return `<p class="ch-many">🎉 <b>${num(L.n)}</b> ${L.what} — the best first</p><div class="ch-grid ch-top pop">${top.map(([k, n]) => tile(k, n)).join("")}</div>${all.length > top.length ? `<p class="ch-more">…and ${num(all.length - top.length)} more kinds — all in 🧮 Your total</p>` : ""}`;
+            }
+            const tile = (k, n) => { const m = META.get(k); return `<div class="ch-u r-${m.rar}">${picOf(m)}<span><b>${esc(m.n)}</b>${kindOf(m)}</span><em>×${num(n)}</em></div>`; };
+            function chStatsHtml() {
+                if (cur.gold) { const nx = goldNext(1); return `🃏 <b>${num(chs.draws)}</b> draw${chs.draws === 1 ? "" : "s"} in this trial · ${cost("Gold", chs.spent)}<br>Next: the <b>${ord(chs.done + 1)}</b> draw — 🪙 <b>${num(nx.gold)}</b> gold${chs.done >= goldTop() ? ` (the ${chs.stars}★ card)` : ""}`; }
+                const c = cur.chest, k = chs.opened * c.count;
+                return `📦 <b>${num(k)}</b> chest${k === 1 ? "" : "s"} opened${c.count > 1 ? ` (${num(chs.opened)} bundle${chs.opened === 1 ? "" : "s"})` : ""} · ${c.price ? cost(c.cur, chs.spent) + " spent" : "🆓 free"}${c.perDay && chs.opened ? ` · once a day, that's <b>${num(chs.opened)}</b> day${chs.opened === 1 ? "" : "s"}` : ""}`;
+            }
+            // what you got, by rarity (troops and heroes apart), and its share of everything opened
+            function chRarHtml() {
+                const m = new Map(); let all = 0;
+                for (const [k, n] of Object.entries(chs.got)) { const u = META.get(k), g = u.kind + ":" + u.rar; m.set(g, (m.get(g) || 0) + n); all += n; }
+                return [...m.entries()].sort((a, b) => RORD.indexOf(a[0].split(":")[1]) - RORD.indexOf(b[0].split(":")[1]) || (a[0] < b[0] ? 1 : -1))
+                    .map(([g, n]) => { const [kind, rar] = g.split(":"); return `<span class="od-fact r-${rar}"><span class="rd"></span>${RAR[rar]} ${kind}${n === 1 ? "" : kind === "hero" ? "es" : "s"} <b>×${num(n)}</b> · ${(n / all * 100).toFixed(1)}%</span>`; }).join("");
+            }
+            function chTallyHtml() {
+                const all = Object.entries(chs.got).sort(rank);
+                return all.length ? all.map(([k, n]) => tile(k, n)).join("") : `<p class="ch-none">Nothing yet.</p>`;
+            }
+            function paintChest() {
+                $("chBox").innerHTML = revealHtml(); $("chStats").innerHTML = chStatsHtml(); $("chRar").innerHTML = chRarHtml(); $("chTally").innerHTML = chTallyHtml();
+                $("chBtns").innerHTML = chBtnsHtml(); $("chNCost").textContent = ownCost();
+                document.querySelectorAll(".ch-star").forEach(b => { const on = Number(b.dataset.star) === chs.stars; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+                if ($("gDone") && document.activeElement !== $("gDone")) $("gDone").value = chs.done;
+            }
+            function addGot(g) { for (const k in g) chs.got[k] = (chs.got[k] || 0) + g[k]; }
+            function openChest(n) {
+                const c = cur.chest; n = Math.max(1, Math.min(maxN(), Math.floor(n) || 0));
+                const g = C.openMany(c, n);
+                addGot(g); chs.opened += n; chs.spent += n * c.price;
+                chs.last = n * c.count === 1 ? { one: Object.keys(g)[0] } : { n: n * c.count, what: "chests opened", keys: g };
+                paintChest(); bringBox();
+            }
+            function drawGold(n) {
+                n = Math.max(1, Math.min(maxN(), Math.floor(n) || 0));
+                const P = goldNext(n), g = {};
+                for (const id in P.plan) { const got = C.openMany(C.goldChest(CH.gold, id), P.plan[id].draws); for (const k in got) g[k] = (g[k] || 0) + got[k]; }
+                addGot(g); chs.done += n; chs.draws += n; chs.spent += P.gold;
+                chs.last = n === 1 ? { one: Object.keys(g)[0] } : { n, what: "draws", keys: g };
+                paintChest(); bringBox();
+            }
+            // on a phone the result is above the buttons: bring it into sight
+            function bringBox() { const b = $("chBox"), r = b.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight) b.scrollIntoView({ block: "nearest" }); }
+
+            // 🎯 the exact chances: by rarity (and level), then every troop and hero one by one
+            function oddsTables(chest, what) {
+                const g = C.byRarity(chest, true), all = C.outcomes(chest);
+                return `<h3 class="od-h3">🎯 The exact chances${what}</h3><table class="od-table"><thead><tr><th>What</th><th class="pc">Chance</th></tr></thead><tbody>${g.map(x => `<tr><td><span class="rd r-${x.rar}"></span>${RAR[x.rar]} ${x.kind}${x.kind === "troop" ? `, level ${x.lv}` : ""}</td><td class="pc">${O.pctText(x.num, x.den)}</td></tr>`).join("")}</tbody></table>
+                    <details class="ch-all"><summary>📋 Every troop and hero in it, one by one (${all.length})</summary><table class="od-table"><thead><tr><th>Which</th><th class="pc">Chance</th></tr></thead><tbody>${all.map(o => `<tr><td>${o.p ? `<img class="od-mini" src="images/thumbs/${esc(o.id.toUpperCase())}.jpg" alt="" loading="lazy" decoding="async">` : ""} ${esc(o.n)} <small class="ch-k">${kindOf(o)}</small></td><td class="pc">${O.pctText(o.num, o.den)}</td></tr>`).join("")}</tbody></table></details>`;
+            }
+            function atLeastHtml(chest) {
+                const g = C.byRarity(chest, false);
+                if (g.length < 2) return "";
+                return `<div class="od-calc">🎯 Chance of at least one <select id="alW" aria-label="Which">${g.map((x, i) => `<option value="${i}"${x.rar === g[g.length - 1].rar && x.kind === g[g.length - 1].kind ? " selected" : ""}>${RAR[x.rar]} ${x.kind}</option>`).join("")}</select> in <input type="number" id="alN" min="1" max="100000" value="10" inputmode="numeric" aria-label="Chests"> chests: <b id="alOut"></b></div>`;
+            }
+            function atLeast() {
+                const s = $("alW"); if (!s || !cur || !cur.chest) return;
+                const g = C.byRarity(cur.chest, false)[Number(s.value)], n = Math.max(0, Math.min(100000, Math.floor(Number($("alN").value) || 0)));
+                $("alOut").textContent = n > 0 && g ? O.chanceText(C.atLeastOne(g, n)) : "—";
+            }
+            // 🃏 troops for gold: each draw's price, and what each card gives
+            function goldTables() {
+                const S = CH.gold.steps, top = goldTop(), parts = goldParts();
+                const label = (id) => {
+                    const ns = S.filter(s => s.n < top && s.chest === id).map(s => s.n), card = S.find(s => s.n === top && s.chest === id);
+                    const range = ns.length ? `the ${ord(ns[0] + 1)}${ns.length > 1 ? "–" + ord(ns[ns.length - 1] + 1) : ""} draw${ns.length > 1 ? "s" : ""}` : "";
+                    return [range, card ? `the ${card.stars}★ card` : ""].filter(Boolean).join(" · then ");
+                };
+                const rars = ["common", "rare", "epic", "legendary"].filter(r => parts.some(p => C.byRarity(p.chest).some(x => x.rar === r)));
+                let h = `<h3 class="od-h3">🎯 What each draw gives — the exact chances</h3><div class="ch-scroll"><table class="od-table ch-cards"><thead><tr><th>Draw</th><th class="pc">Level</th>${rars.map(r => `<th class="pc">${RAR[r]}</th>`).join("")}</tr></thead><tbody>`;
+                h += parts.map(p => { const g = C.byRarity(p.chest), lv = C.outcomes(p.chest)[0].lv; return `<tr><td>${label(p.id).replace(/^the /, "The ")}</td><td class="pc">${lv}</td>${rars.map(r => { const x = g.find(y => y.rar === r); return `<td class="pc">${x ? O.pctText(x.num, x.den) : "—"}</td>`; }).join("")}</tr>`; }).join("");
+                h += `</tbody></table></div>`;
+                h += parts.map(p => `<details class="ch-all"><summary>📋 ${label(p.id).replace(/^the /, "The ")}: every troop (${C.outcomes(p.chest).length})</summary><table class="od-table"><tbody>${C.outcomes(p.chest).map(o => `<tr><td>${o.p ? `<img class="od-mini" src="images/thumbs/${esc(o.id.toUpperCase())}.jpg" alt="" loading="lazy" decoding="async">` : ""} ${esc(o.n)} <small class="ch-k">${kindOf(o)}</small></td><td class="pc">${O.pctText(o.num, o.den)}</td></tr>`).join("")}</tbody></table></details>`).join("");
+                h += `<details class="ch-all"><summary>🪙 Every draw's price</summary><table class="od-table"><thead><tr><th>Draw</th><th class="pc">Gold</th><th class="pc">In all</th></tr></thead><tbody>`;
+                let run = 0;
+                h += S.filter(s => s.n < top).map(s => { run += s.price; return `<tr><td>${ord(s.n + 1)}</td><td class="pc">${num(s.price)}</td><td class="pc">${num(run)}</td></tr>`; }).join("");
+                h += S.filter(s => s.n === top).map(s => `<tr><td>${ord(top + 1)} on · ${s.stars}★ card</td><td class="pc">${num(s.price)}</td><td class="pc">each</td></tr>`).join("");
+                return h + `</tbody></table></details>`;
+            }
+
             function lastHtml() {
                 if (!last) return "Tap 🎡 Spin to try it.";
-                if (last.many) return `${last.many} spins: ${last.text}`;
+                if (last.many) return last.text;
                 return `🎉 ${esc(O.iconOf(last.prize))} ${esc(last.prize.name)}${last.pity ? ` <span class="pity">— ⭐ the guaranteed spin</span>` : ""}`;
             }
             function statsHtml() {
                 const n = sp ? sp.spins : 0, w = cur.wheel, g = w.prizes.find(p => p.g);
-                let s = `Spins: <b>${num(n)}</b>`;
-                if (tab === "wof") s += ` · 💎 <b>${num(n * GEMS_PER_SPIN)}</b> gems`;
+                let s = tab === "wof" ? `💎 <b>${num(gems)}</b> gems spent` : `🎟️ <b>${num(n)}</b> ticket${n === 1 ? "" : "s"} used`;
                 if (w.pity && g && sp) s += `<br>⭐ ${esc(g.name)} in <b>${sp.left()}</b> spins at the most`;
                 return s;
             }
+            // 🧮 everything you got, added up — the spins' prizes and the extra rewards for spinning (🎁)
+            function gotSteps() { const n = sp ? sp.spins : 0; return (cur.steps || []).filter(s => n >= s.at); }
+            function totHead() { const n = sp ? sp.spins : 0; return n ? `🧮 Your total after ${num(n)} spin${n === 1 ? "" : "s"}` : "🧮 Your total"; }
             function tallyHtml() {
-                return Object.keys(tally).map(Number).sort((a, b) => tally[b] - tally[a] || a - b)
-                    .map(i => { const p = cur.wheel.prizes[i]; return `<li><span>${esc(O.iconOf(p))} ${esc(p.name)}</span><b>×${num(tally[i])}</b></li>`; }).join("");
+                const spun = Object.keys(tally).flatMap(i => Array(tally[i]).fill(cur.wheel.prizes[i])), steps = gotSteps().map(s => O.stepPrize(cur, s));
+                const fromSpins = new Set(O.sumPrizes(spun).map(e => e.base)), all = O.sumPrizes([...spun, ...steps]);
+                return all.map(e => `<li${fromSpins.has(e.base) ? "" : ' class="step"'}><span>${icOf(e)}${esc(e.base)}</span><b>${/^(Gold|Gems)$/.test(e.base) ? num(e.amount) : "×" + num(e.amount)}</b></li>`).join("");
+            }
+            // 🎡 the big spin count, the bar to the last reward (200) and the rewards along it
+            function progHtml() {
+                const n = sp ? sp.spins : 0, S = cur.steps, top = S[S.length - 1].at, nx = S.find(s => n < s.at);
+                return `<div class="od-count"><b id="spinN">${num(n)}</b><span>/ ${num(top)} spins</span><em>${nx ? `🎁 next at ${num(nx.at)} (${num(nx.at - n)} to go)` : "🎁 every reward got!"}</em></div>
+                    <div class="od-bar" role="progressbar" aria-label="Spins" aria-valuemin="0" aria-valuemax="${top}" aria-valuenow="${Math.min(n, top)}"><i style="width:${Math.min(100, n / top * 100)}%"></i>${S.map(s => `<s class="${n >= s.at ? "got" : ""}" style="left:${s.at / top * 100}%" title="${num(s.at)} spins: ${esc(s.name)}"></s>`).join("")}</div>
+                    <div class="od-steps" id="steps">${stepsHtml()}</div>`;
             }
             function stepsHtml() {
                 const n = sp ? sp.spins : 0;
-                return cur.steps.map(s => `<div class="od-step${n >= s.at ? " got" : ""}"><b>${num(s.at)} spins${n >= s.at ? " ✓" : ""}</b>${esc(s.name)}</div>`).join("");
+                const nx = cur.steps.find(s => n < s.at);
+                return cur.steps.map(s => `<div class="od-step${n >= s.at ? " got" : s === nx ? " next" : ""}">${icOf(O.stepPrize(cur, s))}<span><b>${num(s.at)}${n >= s.at ? " ✓" : ""}</b>${esc(s.name)}</span></div>`).join("");
             }
             function paint() {
-                $("last").innerHTML = lastHtml(); $("stats").innerHTML = statsHtml(); $("tally").innerHTML = tallyHtml();
-                if ($("steps")) $("steps").innerHTML = stepsHtml();
+                $("last").innerHTML = lastHtml(); $("stats").innerHTML = statsHtml(); $("tally").innerHTML = tallyHtml(); $("totH").textContent = totHead();
+                if ($("boardN") && sp) $("boardN").textContent = sp.left();
+                if ($("prog")) $("prog").innerHTML = progHtml();
             }
             function calc() {
                 const inp = $("calcN"); if (!inp) return;
@@ -191,7 +478,7 @@
                 $("calcOut").textContent = n > 0 ? O.chanceText(O.chanceAtLeastOne(cur.wheel, n)) : "—";
             }
 
-            function choose(it) { turn++; busy = false; cur = it; sp = O.spinner(it.wheel); tally = {}; last = null; rot = 0; render(); }
+            function choose(it) { if (tab === "chests") { turn++; busy = false; cur = it; chs = freshChest(); return render(); } turn++; busy = false; cur = it; sp = O.spinner(it.wheel); tally = {}; last = null; rot = 0; boardAt = 0; gems = 0; render(); }
 
             // spin: many results at once, the wheel turns to the last one
             function spin(how) {
@@ -200,67 +487,120 @@
                 if (how === "g") { let r; do { r = sp.spin(); got.push(r); } while (r.i !== gi && got.length < 100000); }
                 else for (let k = 0; k < how; k++) got.push(sp.spin());
                 got.forEach(r => { tally[r.i] = (tally[r.i] || 0) + 1; });
+                if (tab === "wof") gems += O.gemsFor(how);
                 const end = got[got.length - 1], n = w.prizes.length, a = 360 / n;
-                // turn on by 4 full turns, then stop with the prize's slice under the pin at the top
-                const want = (360 - (end.i + 0.5) * a) % 360, now = ((rot % 360) + 360) % 360;
-                rot += 4 * 360 + ((want - now + 360) % 360);
                 busy = true;
                 document.querySelectorAll(".od-btns .od-btn").forEach(b => b.disabled = true);
-                const el = $("wheel"), mine = ++turn;
-                // on a phone the wheel is above the buttons: bring all of it into sight (not under the bar and tabs) to watch it stop
-                const box = el.parentNode.getBoundingClientRect();
-                if (box.top < 112 || box.bottom > innerHeight) el.parentNode.scrollIntoView({ block: "nearest" });
-                el.classList.toggle("fast", how !== 1);
-                el.style.transform = `rotate(${rot}deg)`;
-                // this spin's end: when the wheel stops, or the timer (whichever's first) — never an older spin's
-                const done = () => {
+                const mine = ++turn;
+                const finish = () => {
                     if (mine !== turn || !busy) return;
                     busy = false;
-                    el.removeEventListener("transitionend", done);
                     if (how === 1) last = end;
                     else if (how === "g") last = { many: got.length, text: `⭐ ${esc(end.prize.name)} on spin <b>${num(got.length)}</b>${end.pity ? " (the guaranteed spin)" : ""}` };
-                    else last = { many: got.length, text: got.map(r => esc(O.iconOf(r.prize)) + " " + esc(r.prize.name)).join(" · ") };
+                    else last = { many: got.length, text: `🎉 ${num(got.length)} spins done — everything you got is in 🧮 Your total.` };
                     paint();
                     document.querySelectorAll(".od-btns .od-btn").forEach(b => b.disabled = false);
                 };
+                if (tab !== "wof") return runBoard(end.i, how === 1, mine, finish);
+                // turn on by 4 full turns, then stop with the prize's slice under the pin at the top
+                const want = (360 - (end.i + 0.5) * a) % 360, now = ((rot % 360) + 360) % 360;
+                rot += 4 * 360 + ((want - now + 360) % 360);
+                const el = $("wheel");
+                // on a phone the wheel is above the buttons: bring all of it into sight (not under the bar and tabs) to watch it stop
+                // (under the sticky tabs: their real height — 3 tabs can wrap onto 2 lines on a small phone)
+                const box = el.parentNode.getBoundingClientRect(), tabs = document.querySelector(".tabs"), under = Math.max(56, tabs ? tabs.getBoundingClientRect().bottom : 0) + 8;
+                el.parentNode.style.scrollMarginTop = under + "px";
+                if (box.top < under || box.bottom > innerHeight) el.parentNode.scrollIntoView({ block: "nearest" });
+                el.classList.toggle("fast", how !== 1);
+                el.style.transform = `rotate(${rot}deg)`;
+                // this spin's end: when the wheel stops, or the timer (whichever's first) — never an older spin's
+                const done = () => { el.removeEventListener("transitionend", done); finish(); };
                 el.addEventListener("transitionend", done, { once: true });
                 setTimeout(done, how === 1 ? 3500 : 600);
+            }
+            // 🎰 the light runs round the board (clockwise, as the game's), slowing down, and stops on the prize
+            let boardAt = 0; // (where the light is: a place in O.RING)
+            function runBoard(i, slow, mine, finish) {
+                const board = $("board"); if (!board) return finish();
+                const r = board.getBoundingClientRect();
+                if (r.top < 60 || r.bottom > innerHeight) board.scrollIntoView({ block: "nearest" });
+                board.querySelectorAll(".od-tile.won").forEach(t => t.classList.remove("won"));
+                const target = O.RING.indexOf(i), L = O.RING.length, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                const laps = slow && !reduce ? 2 : 1, steps = laps * L + ((target - boardAt + L) % L);
+                let k = 0;
+                const light = (pos) => { board.querySelectorAll(".od-tile.lit").forEach(t => t.classList.remove("lit")); const t = board.querySelector(`.od-tile[data-i="${O.RING[pos]}"]`); if (t) t.classList.add("lit"); };
+                const step = () => {
+                    if (mine !== turn) return;
+                    k++; boardAt = (boardAt + 1) % L; light(boardAt);
+                    if (k >= steps) { const t = board.querySelector(`.od-tile[data-i="${i}"]`); if (t) t.classList.add("won"); return finish(); }
+                    const f = k / steps; setTimeout(step, slow && !reduce ? 28 + 230 * f * f * f : 14);
+                };
+                step();
             }
 
             document.addEventListener("click", (e) => {
                 const tb = e.target.closest(".tab-btn");
                 if (tb) { showTab(tb.dataset.tab); return; }
                 const chip = e.target.closest(".od-chip");
-                if (chip) { const it = list(tab).find(x => x.id === chip.dataset.id); if (it) { choose(it); history.replaceState(null, "", "#" + it.id); } return; }
+                if (chip) { const it = list(tab).find(x => x.id === chip.dataset.id); if (it) { userPicked = true; if (tab === "wof") try { localStorage.setItem("kih_wof_pick", it.id); } catch (er) { } choose(it); history.replaceState(null, "", "#" + it.id); } return; }
+                const co = e.target.closest("[data-open]");
+                if (co && tab === "chests" && cur) { const n = co.dataset.open === "n" ? ownN() : Number(co.dataset.open); if (n) (cur.gold ? drawGold : openChest)(n); return; }
+                const st = e.target.closest("[data-star]");
+                if (st && chs) { chs.stars = Number(st.dataset.star); paintChest(); return; }
+                if (e.target.closest("[data-chdo]") && chs) { const d = chs.done; chs = freshChest(); chs.done = d; paintChest(); return; }
                 const b = e.target.closest(".od-btn");
                 if (b) {
                     const d = b.dataset.do;
-                    if (d === "reset") { if (!busy) { sp = O.spinner(cur.wheel); tally = {}; last = null; paint(); } }
+                    if (d === "reset") { if (!busy) { sp = O.spinner(cur.wheel); tally = {}; last = null; gems = 0; paint(); } }
                     else spin(d === "g" ? "g" : Number(d));
                 }
             });
-            document.addEventListener("input", (e) => { if (e.target.id === "calcN") calc(); });
+            document.addEventListener("input", (e) => {
+                if (e.target.id === "calcN") calc();
+                if (e.target.id === "alN") atLeast();
+                if (e.target.id === "chN") $("chNCost").textContent = ownCost();
+                if (e.target.id === "gDone" && chs) { chs.done = Math.max(0, Math.min(9999, Math.floor(Number(e.target.value) || 0))); paintChest(); }
+            });
+            document.addEventListener("change", (e) => { if (e.target.id === "alW") atLeast(); });
             // a link to another wheel on this page (odds.html#casinoEventRoulette_iceMage)
             addEventListener("hashchange", () => { if (DATA) openHash(); });
             function openHash() {
                 const h = decodeURIComponent(location.hash.slice(1));
                 if (cur && cur.id === h) return;
-                showTab(DATA.events.some(e => e.id === h) ? "events" : "wof", h);
+                showTab(h === "chests" || chestItems().some(c => c.id === h) ? "chests" : DATA.events.some(e => e.id === h) ? "events" : "wof", h);
             }
 
             function showTab(t, id) {
-                tab = t === "events" ? "events" : "wof";
+                tab = t === "events" || t === "chests" ? t : "wof";
                 document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
                 const items = list(tab);
-                choose(items.find(x => x.id === id) || items[0] || null);
+                choose(items.find(x => x.id === id) || (tab === "wof" && items.find(x => x.id === defaultWheel())) || items[0] || null);
+            }
+            // 🎡 which Wheel of Fortune first: the one on now (🗓️ the admin's monthly calendar), else the one picked last time
+            function defaultWheel() { if (onNow) return onNow; try { return localStorage.getItem("kih_wof_pick"); } catch (e) { return null; } }
+            function loadOnNow() {
+                let A = null; try { A = window.parent !== window && window.parent.AppState; } catch (e) { A = null; }
+                if (!A || typeof A.getMonthPlans !== "function") return;
+                A.getMonthPlans().then(plans => {
+                    const day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // (the site's day, as the calendar's)
+                    onNow = O.wheelOnNow(DATA.wheels, plans, day);
+                    if (!onNow) return;
+                    if (tab === "wof" && !userPicked && !location.hash && !(sp && sp.spins)) { const it = list("wof").find(x => x.id === onNow); if (it) choose(it); }
+                    else if (!busy) render();
+                }).catch(() => { });
             }
 
-            fetch("data/odds.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(d => {
+            // 📦 the chests load beside the wheels (a missing chests file only stops the 📦 Chests tab)
+            const chestsLoad = fetch("data/chests.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(loadChests).catch(() => { });
+            fetch("data/odds.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async d => {
                 DATA = d;
+                await chestsLoad;
                 openHash();
+                loadOnNow();
             }).catch(() => { $("loadErr").hidden = false; });
 
-            window.OddsDebug = { state: () => ({ tab, cur, sp, tally, last, rot, busy }), showTab, spin, rand: (f) => { O.spinner = ((orig) => (w) => orig(w, f))(O.spinner); } };
+            window.OddsDebug = { state: () => ({ tab, cur, sp, tally, last, rot, busy, boardAt, gems, onNow }), showTab, spin, setOnNow: (plans, day) => { onNow = O.wheelOnNow(DATA.wheels, plans, day); render(); return onNow; }, rand: (f) => { O.spinner = ((orig) => (w) => orig(w, f))(O.spinner); },
+                chest: { state: () => chs, open: (n) => openChest(n), draw: (n) => drawGold(n), data: () => CH, rand: (f) => { const o = C.openMany; C.openMany = (c, n) => o(c, n, f); } } };
         })();
     </script>
 </body>

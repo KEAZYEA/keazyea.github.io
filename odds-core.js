@@ -105,5 +105,54 @@
         return "🎁";
     }
 
-    return { totalOf, pctText, chanceAtLeastOne, chanceText, pick, spinner, shortCount, iconOf };
+    // 🖼️ a prize's picture, if it has one: a hero's or a troop's portrait (images/thumbs), the 🛡️ armor / 🗡️ weapon you
+    // pick (images/gear); gold, gems, horseshoes, Double Gold and the Elevate / Dread chests have none (their icon instead)
+    const GEAR_IMG = { Armor: "images/gear/armor-of-devourment.jpg", Weapon: "images/gear/hammer-of-devourment.jpg" };
+    function imgOf(prize) {
+        const id = prize.id || "", m = /^(?:hero|squad)_([A-Za-z0-9]+)_/.exec(id);
+        if (m) return "images/thumbs/" + m[1].toUpperCase() + ".jpg";
+        const s = /^selection_\w*?(Armor|Weapon)_/.exec(id);
+        return s ? GEAR_IMG[s[1]] : null;
+    }
+    // the game's event board: 16 prizes in reading order — 5 along the top, then a left and a right one for each of the 3
+    // rows down the sides, then 5 along the bottom. cellOf(i) = [row, col] on its 5×5 grid; RING = the order round it, clockwise.
+    function cellOf(i) {
+        if (i < 5) return [0, i];
+        if (i < 11) return [1 + Math.floor((i - 5) / 2), (i - 5) % 2 ? 4 : 0];
+        return [4, i - 11];
+    }
+    const RING = [0, 1, 2, 3, 4, 6, 8, 10, 15, 14, 13, 12, 11, 9, 7, 5];
+
+    // 🎡 the Wheel of Fortune's price (the game's shop): 1 spin 120 gems, 10 spins 1,000 gems — or a 🧲 horseshoe a spin
+    const WOF_PRICE = { one: 120, ten: 1000 };
+    const gemsFor = (how) => how === 10 ? WOF_PRICE.ten : how === 1 ? WOF_PRICE.one : 0;
+
+    // 🧮 what you got, added up: [{ id, name }] → [{ base: "Gold", amount: 45000, times: 3, id }] — the same thing together
+    // ("Merida x1" and "Merida x4" → Merida 5), the most first
+    function sumPrizes(list) {
+        const m = new Map();
+        for (const p of list) {
+            const x = /^(.*?) x([\d,]+)$/.exec(p.name || ""), base = x ? x[1] : p.name, amount = x ? Number(x[2].replace(/,/g, "")) : 1;
+            const e = m.get(base) || { base, amount: 0, times: 0, id: p.id };
+            e.amount += amount; e.times++; m.set(base, e);
+        }
+        return [...m.values()].sort((a, b) => b.times - a.times || a.base.localeCompare(b.base));
+    }
+    // a Wheel of Fortune's spin-count reward as a prize (so it has the hero's picture, or a chest's icon)
+    const stepPrize = (wheel, s) => ({ id: s.name.indexOf(wheel.heroName + " x") === 0 ? "hero_" + wheel.hero + "_step" : "chest_step", name: s.name });
+
+    // 🗓️ the wheel on now: the admin's monthly calendar has 🎡 Wheel of Fortune lines ("Merida", 3–6 Jan); the one that's
+    // on today, matched to a wheel by its hero's name → that wheel's id (or null)
+    const letters = (s) => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
+    function wheelOnNow(wheels, plans, day) {
+        for (const pl of plans || []) for (const it of (pl && pl.plan && pl.plan.items) || []) {
+            if (it.kind !== "wheel" || !(it.from <= day && day <= (it.to || it.from))) continue;
+            const t = letters(it.title);
+            const w = t && wheels.find(w => { const h = letters(w.heroName), first = letters(String(w.heroName).split(" ")[0]); return h === t || h.indexOf(t) === 0 || (first.length > 2 && t.indexOf(first) >= 0); });
+            if (w) return w.id;
+        }
+        return null;
+    }
+
+    return { totalOf, pctText, chanceAtLeastOne, chanceText, pick, spinner, shortCount, iconOf, imgOf, cellOf, RING, WOF_PRICE, gemsFor, sumPrizes, stepPrize, wheelOnNow };
 });

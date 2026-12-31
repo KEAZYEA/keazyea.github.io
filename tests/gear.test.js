@@ -127,13 +127,24 @@ describe("📈 gear-core.js: the sums", () => {
 });
 
 describe("🛡️ gear.html and where it's linked", () => {
-    test("Home's guide links, the 🧭 guide, the sitemap and its build", () => {
-        assert.match(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"), /<a href="gear\.html" class="home-guide-btn" id="gearHomeBtn">🛡️ Equipment &amp; bonuses/);
-        assert.match(fs.readFileSync(path.join(ROOT, "help-guide.js"), "utf8"), /go: \{ href: "gear\.html" \}, show: "#gearHomeBtn"/);
+    test("📖 the Kingdom Clash Guide's 🛡️ tile (a real link, opened in the app), the 🧭 guide, the sitemap and its build", () => {
+        const home = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+        assert.match(home, /<a class="kc-tile" href="gear\.html" data-kc="gear"[^>]*><span class="kc-ic">🛡️<\/span><b>Equipment<\/b>/);
+        assert.match(home, /<div class="home-page-content" id="page-gear">\s*<iframe data-src="gear\.html\?only=gear"/);
+        // 📈 My bonuses: a tile and a page of its own (2027-01-01, the user: "equipments and bonus should be 2 seperate things")
+        assert.match(home, /<a class="kc-tile" href="gear\.html#bonus" data-kc="bonus"[^>]*><span class="kc-ic">📈<\/span><b>My bonuses<\/b>/);
+        assert.match(home, /<div class="home-page-content" id="page-bonus">\s*<iframe data-src="gear\.html\?only=bonus"/);
+        assert.match(fs.readFileSync(path.join(ROOT, "help-guide.js"), "utf8"), /go: \{ page: "gear" \}, show: "\.home-menu-btn\[onclick=\\"goToPage\('guide'\)\\"\]"/);
+        // 🧭 "ownership bonus" → 📈 My bonuses' own page (it's the guide's topic "bonus", with the same "Arena and Boss modes")
+        const H = require("../help-guide.js"), bt = H.byId("bonus");
+        assert.deepEqual(bt.go, { page: "bonus" });
+        assert.match(bt.a, /📖 Kingdom Clash Guide → 📈 My bonuses[\s\S]*The bonus only works in Arena and Boss modes\.$/);
+        assert.ok(H.PAGES.includes("bonus"));
+        assert.equal(H.ask("ownership bonus calculator").topic.id, "bonus");
         assert.match(fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"), /keazyea\.github\.io\/gear\.html</);
         assert.match(fs.readFileSync(path.join(ROOT, "tools", "build-unit-pages.js"), "utf8"), /"odds\.html", "gear\.html"/);
-        // and from the Troops & Heroes page (it's inside the app: the whole window goes)
-        assert.match(fs.readFileSync(path.join(ROOT, "troopsandheroes.html"), "utf8"), /<p class="th-more"><a href="gear\.html" target="_top" id="thGearLink">🛡️ Equipment &amp; my bonuses<\/a><a href="odds\.html" target="_top" id="thOddsLink">🎡 Spin odds<\/a><\/p>/);
+        // not from the Troops & Heroes page any more: it's a tile beside it in the 📖 Guide
+        assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "troopsandheroes.html"), "utf8"), /th-more|thGearLink/);
     });
     test("the page's words: no Singapore time, nothing about files; your picks kept on this device", () => {
         assert.doesNotMatch(PAGE, /Singapore|SGT|game's own files|game files/i);

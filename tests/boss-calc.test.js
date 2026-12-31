@@ -225,7 +225,10 @@ describe("on the Troops, Heroes & Bosses page", () => {
     test("named Troops, Heroes & Bosses; the three tabs are plain words, the same style", () => {
         assert.match(page, /<title>Troops, Heroes &amp; Bosses — /);
         assert.match(page, /<h1>Troops, Heroes &amp; Bosses<\/h1>/);
-        assert.match(index, /home-menu-text">Troops, Heroes & Bosses<small>/);
+        // on Home it sits inside 📖 Kingdom Clash Guide (2026-12-31), as its ⚔️ / 👹 tiles — no 🆚 tile: the page has Compare (2027-01-01)
+        assert.match(index, /home-menu-text">Kingdom Clash Guide<small>Everything you need to know<\/small>/);
+        assert.match(index, /data-kc="troops"[^>]*><span class="kc-ic">⚔️<\/span><b>Troops &amp; Heroes<\/b>[\s\S]*data-kc="bosses"[^>]*><span class="kc-ic">👹<\/span><b>Bosses<\/b>/);
+        assert.doesNotMatch(index, /data-kc="compare"/);
         const tabs = [...page.match(/<div class="tabs">([\s\S]*?)<\/div>/)[1].matchAll(/<button class="tab-btn[^"]*" onclick="switchTab\('(\w+)'\)">([^<]*)<\/button>/g)].map(m => [m[1], m[2]]);
         assert.deepEqual(tabs, [["troops", "Troops & Heroes"], ["compare", "Compare"], ["bosses", "Bosses"]]);
     });
@@ -321,7 +324,7 @@ describe("the Troops, Heroes & Bosses guide (units/)", () => {
     test("the app: ?goto=troops&boss=<id> opens that boss; Home's guide link is a real button", () => {
         const home = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
         assert.match(home, /"troopsandheroes\.html\?tab=bosses&boss=" \+ encodeURIComponent\(linkBoss\)/);
-        assert.match(home, /<a href="units\/" class="home-guide-btn">📖 Troops, Heroes &amp; Bosses guide/);
+        assert.match(home, /<a href="units\/" class="home-guide-btn" id="unitsHomeBtn">📖 Troops, Heroes &amp; Bosses pages/);
         assert.match(home, /\.home-guide-links \.home-guide-btn \{ display: inline-flex;[^}]*padding: 9px 16px;[^}]*background: linear-gradient/);
         // About the Creator + About & contact: one page (about.html), one button the same kind as the guide's
         assert.match(home, /<a href="about\.html" class="home-guide-btn" id="aboutHomeBtn">👋 About &amp; contact/);

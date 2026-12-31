@@ -3,12 +3,16 @@
  * hunts…), and on the 1st everyone gets it in their 📬 Inbox with a 📣 Chrome notification, once. See month-plan-core.js
  * for a plan. (Called from api/games.js and the daily cron api/weekly-notify.js; not itself an API route.)
  *
- *   adminMonthPlanGet    { month? }         -> { plan|null, sent: { at, edited }|null, month, thisMonth } — the admin only
+ *   adminMonthPlanGet    { month? }         -> { plan|null, sent: { at, edited }|null, month, thisMonth, nextMonth,
+ *                                               both: [this month's, next month's] { month, lines, sent } } — the admin only
  *   adminMonthPlanSave   { month, items }   -> saved; if it was sent already, the Inbox message is changed to match
  *   adminMonthPlanSend   { month }          -> this month's, to everyone now (if the 1st went by before it was ready);
  *                                             { posted: false, already: true } if it went out before
  *   adminMonthPlanDelete { month }          -> the plan gone, and its Inbox message
  *   cron (weekly-notify.js): on the 1st, monthNews() sends that month's plan, if there is one
+ *   monthPlan            {}                 -> { month, plan|null, months: [{ month, plan|null } × 2] } — anyone: this month's
+ *                                             and next month's, as soon as the admin saves them (📖 Guide, to plan ahead);
+ *                                             month/plan = this month's (as before)
  *
  * Firestore (server-only — the rules give the browser no access, so no rules change):
  *   monthPlans/{YYYY-MM}          { month, items, at, by }
@@ -25,6 +29,8 @@ const docId = (m) => "month-" + m;
 
 function makeMonthPlan(HttpError) {
   const thisMonth = (now) => siteDay(now).slice(0, 7);
+  const nextMonth = (now) => { const [y, mo] = thisMonth(now).split("-").map(Number); return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, "0")}`; };
+  let pubCache = null; // (🗓️ current(): { at, month, plan })
   const monthOf = (body, now) => {
     const m = body.month == null || body.month === "" ? thisMonth(now) : body.month;
     if (!MP.isMonth(m)) throw new HttpError(400, "Which month?");
@@ -33,10 +39,15 @@ function makeMonthPlan(HttpError) {
 
   async function get(db, body, now) {
     const m = monthOf(body, now);
-    const [p, n] = await Promise.all([db.collection("monthPlans").doc(m).get(), db.collection("notifications").doc(docId(m)).get()]);
+    // the one picked, and this month's and next month's at a glance (saved? sent?) — the admin plans two months at a time
+    const ms = [...new Set([m, thisMonth(now), nextMonth(now)])];
+    const docs = await Promise.all(ms.map(x => Promise.all([db.collection("monthPlans").doc(x).get(), db.collection("notifications").doc(docId(x)).get()])));
+    const at = (x) => docs[ms.indexOf(x)];
+    const [p, n] = at(m);
     const plan = p.exists ? { month: m, items: p.data().items || [] } : null;
     const sent = n.exists ? { at: n.data().createdAt || 0, edited: n.data().edited || 0 } : null;
-    return { ok: true, month: m, thisMonth: thisMonth(now), plan, sent };
+    const both = [thisMonth(now), nextMonth(now)].map(x => { const [pp, nn] = at(x); return { month: x, lines: pp.exists ? (pp.data().items || []).length : 0, sent: nn.exists }; });
+    return { ok: true, month: m, thisMonth: thisMonth(now), nextMonth: nextMonth(now), plan, sent, both };
   }
 
   async function save(db, caller, body, now) {
@@ -49,6 +60,7 @@ function makeMonthPlan(HttpError) {
     const ref = db.collection("notifications").doc(docId(m));
     const sent = (await ref.get()).exists;
     if (sent) await ref.update({ ...MP.message(c.plan), plan: c.plan, edited: now });
+    pubCache = null;
     return { ok: true, month: m, updatedSent: sent };
   }
 
@@ -67,6 +79,7 @@ function makeMonthPlan(HttpError) {
       if (e && e.code === 6) return { ok: true, posted: false, already: true };
       throw e;
     }
+    pubCache = null;
     let push = null;
     if (opts.push !== false) {
       const kinds = MP.KINDS.filter(k => c.plan.items.some(it => it.kind === k.id)).map(k => k.name.toLowerCase());
@@ -89,6 +102,7 @@ function makeMonthPlan(HttpError) {
   async function del(db, body, now) {
     const m = monthOf(body, now);
     await Promise.all([db.collection("monthPlans").doc(m).delete(), db.collection("notifications").doc(docId(m)).delete()]);
+    pubCache = null;
     return { ok: true, month: m };
   }
 
@@ -99,7 +113,21 @@ function makeMonthPlan(HttpError) {
     return send(db, day.slice(0, 7), now, opts);
   }
 
-  return { get, save, send, sendNow, del, monthNews, thisMonth };
+  /* 🗓️ for everyone, signed in or not (📖 Kingdom Clash Guide): this month's and next month's plans, as soon as the admin
+     saves them — to plan ahead (the user, 2027-01-01: "this month and next months things should be here for early planning").
+     The 📬 Inbox message still goes on the 1st. Read at most once a minute per server. */
+  async function current(db, now) {
+    const m = thisMonth(now), ms = [m, nextMonth(now)];
+    let months = pubCache && pubCache.month === m && now - pubCache.at < 60e3 ? pubCache.months : null;
+    if (!months) {
+      const docs = await Promise.all(ms.map(x => db.collection("monthPlans").doc(x).get()));
+      months = ms.map((x, i) => { const c = docs[i].exists ? MP.clean({ month: x, items: docs[i].data().items }) : null; return { month: x, plan: c && !c.error ? c.plan : null }; });
+      pubCache = { at: now, month: m, months };
+    }
+    return { ok: true, month: m, plan: months[0].plan, months };
+  }
+
+  return { get, save, send, sendNow, del, monthNews, thisMonth, nextMonth, current, resetCache: () => { pubCache = null; } };
 }
 
 module.exports = { makeMonthPlan, siteDay, MONTH_PLAN_ADMIN: ["adminMonthPlanGet", "adminMonthPlanSave", "adminMonthPlanSend", "adminMonthPlanDelete"] };

@@ -9,7 +9,7 @@
    Shared by the pages (window.MonthPlanCore) and the server (require — it checks every plan with clean() first).
 
    A plan: { month: "2027-01", items: [{ kind, title, from, to, note }] }
-     kind  — 🎟️ battle pass, 👹 boss battle, 🏹 clan hunt, 🎉 event, 🎡 Wheel of Fortune, 📌 other (KINDS)
+     kind  — 🎟️ battle pass, 👹 boss battle, 🏹 clan hunt, 🎉 event, 🎡 Wheel of Fortune, 🏟️ Arena pass, 📌 other (KINDS)
      title — one line ("Merida", "Shai-Khold")
      from / to — days ("2027-01-05"); to = from for one day. Only days, never times (no time zone in what players read)
      note  — one optional line */
@@ -25,6 +25,7 @@
         { id: "hunt", icon: "🏹", name: "Clan hunt", color: "#4fc3f7" },
         { id: "event", icon: "🎉", name: "Event", color: "#b388ff" },
         { id: "wheel", icon: "🎡", name: "Wheel of Fortune", color: "#81c784" },
+        { id: "arena", icon: "🏟️", name: "Arena pass", color: "#ff8a65" },
         { id: "other", icon: "📌", name: "Other", color: "#c8c8e0" }
     ];
     const LIMITS = { items: 30, title: 80, note: 200, days: 62 };

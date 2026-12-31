@@ -29,6 +29,13 @@ describe("🗓️ month-plan-core.js: what a plan may hold", () => {
             ["bp", "Merida", "2027-01-05", "2027-01-11"], ["event", "Weapon Forge", "2027-01-05", "2027-01-05"],
             ["boss", "Shai-Khold", "2027-01-14", "2027-01-16"], ["hunt", "Clan hunt", "2027-01-28", "2027-02-03"]]);
     });
+    test("🏟️ an Arena pass line (Game modes shows the one on now and the next): it saves, between 🎡 and 📌", () => {
+        assert.deepEqual(MP.KINDS.map(k => k.id), ["bp", "boss", "hunt", "event", "wheel", "arena", "other"]);
+        assert.deepEqual(MP.kindOf("arena"), { id: "arena", icon: "🏟️", name: "Arena pass", color: "#ff8a65" });
+        const c = MP.clean({ month: "2027-01", items: [{ kind: "arena", title: "Stone Golem", from: "2027-01-02", to: "2027-01-15" }] });
+        assert.equal(c.error, undefined);
+        assert.deepEqual(c.plan.items.map(it => [it.kind, it.title, it.from, it.to]), [["arena", "Stone Golem", "2027-01-02", "2027-01-15"]]);
+    });
     test("one day: no 'to' is the same day", () => {
         const c = MP.clean({ month: "2027-01", items: [{ kind: "boss", title: "Kalidor", from: "2027-01-20" }] });
         assert.deepEqual([c.plan.items[0].from, c.plan.items[0].to], ["2027-01-20", "2027-01-20"]);
@@ -123,7 +130,9 @@ describe("🗓️ api/games.js: the admin's month plan", () => {
         r = await games({ action: "adminMonthPlanGet", month: "2027-01" });
         assert.deepEqual([r.body.month, r.body.thisMonth, r.body.sent, r.body.plan.items.length], ["2027-01", "2026-12", null, 4]);
         r = await games({ action: "adminMonthPlanGet" });
-        assert.deepEqual([r.body.month, r.body.plan], ["2026-12", null], "no month: this month");
+        assert.deepEqual([r.body.month, r.body.plan, r.body.nextMonth], ["2026-12", null, "2027-01"], "no month: this month");
+        // 🗓️ this month and 📅 next at a glance (the admin plans two months at a time)
+        assert.deepEqual(r.body.both, [{ month: "2026-12", lines: 0, sent: false }, { month: "2027-01", lines: 4, sent: false }]);
         r = await games({ action: "adminMonthPlanSend", month: "2027-01" });
         assert.deepEqual([r.status, r.body.error], [400, "It goes out by itself on 1 January."]);
         assert.equal(db._docs("notifications").length, 0);
@@ -163,6 +172,52 @@ describe("🗓️ api/games.js: the admin's month plan", () => {
         assert.equal(r.status, 200);
         assert.equal(db._data.get("monthPlans/2027-01"), undefined);
         assert.equal(db._data.get("notifications/month-2027-01"), undefined);
+    });
+    test("📖 monthPlan (the Guide's 🗓️ + 📅 tiles): anyone, signed in or not — this month's and next month's as soon as they're saved (to plan ahead); edits and deletes show at once", async () => {
+        require("../api/games.js")._internals.resetMonthPlan();
+        const pub = async (token) => { const r = await games({ action: "monthPlan" }, token); assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body; };
+        const titles = (b) => b.months.map(x => [x.month, x.plan && x.plan.items.map(it => it.title)]);
+        assert.deepEqual(await pub(null), { ok: true, month: "2026-12", plan: null, months: [{ month: "2026-12", plan: null }, { month: "2027-01", plan: null }] }, "nothing saved: nothing");
+        await games({ action: "adminMonthPlanSave", ...JAN });
+        let b = await pub(null);
+        assert.deepEqual(titles(b), [["2026-12", null], ["2027-01", ["Merida", "Weapon Forge", "Shai-Khold", "Clan hunt"]]], "next month's, saved (not out in the Inbox yet): there to plan ahead");
+        assert.deepEqual([b.month, b.plan], ["2026-12", null], "…month/plan: still this month's (as before)");
+        assert.deepEqual(await pub("player-token"), b, "signed in: the same");
+        await games({ action: "adminMonthPlanSave", month: "2026-12", items: [{ kind: "hunt", title: "Clan hunt", from: "2026-12-31" }] });
+        b = await pub(null);
+        assert.deepEqual(titles(b), [["2026-12", ["Clan hunt"]], ["2027-01", ["Merida", "Weapon Forge", "Shai-Khold", "Clan hunt"]]], "this month's saved: at once (not a minute later)");
+        assert.deepEqual(b.plan.items.map(it => it.title), ["Clan hunt"]);
+        // a month after next: not yet
+        await games({ action: "adminMonthPlanSave", month: "2027-02", items: [{ kind: "boss", title: "Arachnid", from: "2027-02-10" }] });
+        assert.equal((await pub(null)).months.length, 2, "only this month and next");
+        // the new month: January's this month, February's next
+        at(2027, 1, 1, 1);
+        b = await pub(null);
+        assert.deepEqual(titles(b), [["2027-01", ["Merida", "Weapon Forge", "Shai-Khold", "Clan hunt"]], ["2027-02", ["Arachnid"]]], "1 January: January's and February's");
+        await games({ action: "adminMonthPlanSend", month: "2027-01" });
+        await games({ action: "adminMonthPlanSave", month: "2027-01", items: [{ kind: "boss", title: "Kalidor", from: "2027-01-20" }] });
+        assert.deepEqual((await pub(null)).plan.items.map(it => it.title), ["Kalidor"], "an edit after it's sent: at once");
+        await games({ action: "adminMonthPlanDelete", month: "2027-02" });
+        assert.equal((await pub(null)).months[1].plan, null, "next month's deleted: gone at once");
+        await games({ action: "adminMonthPlanDelete", month: "2027-01" });
+        assert.equal((await pub(null)).plan, null, "deleted: gone");
+        // a new month: not last month's answer from 40 seconds ago (the minute's cache is that month's only)
+        require("../api/games.js")._internals.resetMonthPlan();
+        Date.now = () => Date.UTC(2027, 0, 31, 15, 59, 30); // (23:59:30 on 31 January, the site's day)
+        assert.equal((await pub(null)).month, "2027-01");
+        await db.collection("monthPlans").doc("2027-02").set({ month: "2027-02", items: [{ kind: "boss", title: "Arachnid", from: "2027-02-10", to: "2027-02-10", note: "" }], at: Date.now() });
+        await db.collection("monthPlans").doc("2027-03").set({ month: "2027-03", items: [{ kind: "bp", title: "Merida", from: "2027-03-05", to: "2027-03-11", note: "" }, { kind: "boss", title: "Kalidor", from: "2027-03-20", to: "2027-03-20", note: "" }], at: Date.now() });
+        Date.now = () => Date.UTC(2027, 0, 31, 16, 0, 10); // (00:00:10 on 1 February)
+        b = await pub(null);
+        assert.deepEqual([b.month, b.months.map(x => x.month), b.months.map(x => x.plan && x.plan.items.length)], ["2027-02", ["2027-02", "2027-03"], [1, 2]], "midnight: February's and March's");
+        // December → January: next month's in the new year
+        require("../api/games.js")._internals.resetMonthPlan();
+        at(2027, 12, 15);
+        assert.deepEqual((await pub(null)).months.map(x => x.month), ["2027-12", "2028-01"]);
+        // a saved plan that's broken (put in by hand): not shown, the rest still is
+        require("../api/games.js")._internals.resetMonthPlan();
+        await db.collection("monthPlans").doc("2027-12").set({ month: "2027-12", items: [{ kind: "nope", title: "", from: "x" }] });
+        assert.deepEqual((await pub(null)).months, [{ month: "2027-12", plan: null }, { month: "2028-01", plan: null }]);
     });
 });
 

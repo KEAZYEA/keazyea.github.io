@@ -169,6 +169,10 @@
         .mpa-it .mpa-note { grid-column: 1 / -2; }
         .mpa-it .mpa-del { padding: 9px 10px; border-radius: 8px; border: none; cursor: pointer; background: #7a2632; color: #fff; font: inherit; }
         @media (max-width: 640px) { .mpa-it { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mpa-it .mpa-note { grid-column: 1 / -1; } .mpa-it .mpa-del { grid-column: 1 / -1; order: 9; } }
+        .mpa-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .mpa-two button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 2px solid #34345a; background: #22223e; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+        .mpa-two button b { font-size: 1rem; } .mpa-two button small { color: #b8b8d8; font-size: 0.8rem; line-height: 1.35; overflow-wrap: anywhere; }
+        .mpa-two button.on { border-color: #ffd75e; background: #2f2f5a; }
         .mpa-status { padding: 10px 12px; border-radius: 10px; background: rgba(108, 99, 255, 0.12); border: 1px solid rgba(140, 160, 255, 0.3); font-size: 0.9rem; line-height: 1.5; }
         .mpa-msg { padding: 12px; border-radius: 12px; background: #1d1d3a; border: 1px solid #34345a; font-size: 0.9rem; }
         .mpa-msg b { display: block; margin-bottom: 6px; }
@@ -953,11 +957,13 @@
                 <hr style="border-color:#2a2a4a; margin:40px 0;">
 
                 <details class="admin-section" id="monthPlanSection">
-                <summary>🗓️ This month in Kingdom Clash (to everyone's Inbox on the 1st)</summary>
+                <summary>🗓️ This month &amp; next (📖 Guide once saved · Inbox on the 1st)</summary>
                 <p class="promo-sub">Put in what's on in a month — the battle pass (its hero and days), boss battles, clan hunts, events. On the 1st of
                     that month everyone gets it in their 📬 Inbox (with a 📣 Chrome notification), and its 🗓️ See the calendar button shows the month as a calendar.
-                    Fill it in any time before; change it after it's sent and the Inbox message changes too. Days only — players never see a time.</p>
+                    Fill it in any time before; change it after it's sent and the Inbox message changes too. Days only — players never see a time.<br>
+                    📖 The Kingdom Clash Guide shows this month's and next month's to everyone <b>as soon as you save them</b> — so players can plan ahead.</p>
                 <div class="gna-form">
+                    <div class="mpa-two" id="mpaTwo" role="group" aria-label="This month and next month"></div>
                     <label>Month<input type="month" id="mpaMonth"></label>
                     <div class="mpa-status" id="mpaStatus" role="status">Loading…</div>
                     <div id="mpaItems" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -4362,11 +4368,13 @@ async function handleLookupUserByUid() {
                     const when = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
                     $m("mpaStatus").innerHTML = s.sent ? `📬 Sent to everyone on ${when(s.sent.at)}${s.sent.edited ? ` · changed ${when(s.sent.edited)}` : ""} — saving changes the Inbox message too.`
                         : m < s.thisMonth ? "That month is over."
-                        : m > s.thisMonth ? (s.plan ? `⏳ Goes to everyone's Inbox on ${first}.` : `Nothing yet — save it and it goes out on ${first}.`)
-                        : s.plan ? "⚠️ Not sent — the 1st went by before it was saved. 📣 Send to everyone now sends it." : "Nothing for this month yet.";
+                        : m > s.thisMonth ? (s.plan ? (s.nextMonth && m > s.nextMonth ? `⏳ In the 📖 Guide from 1 ${MP.monthName(s.nextMonth).split(" ")[0]} (when it's next month); everyone's Inbox on ${first}.` : `⏳ In the 📖 Guide now (next month); everyone's Inbox on ${first}.`) : `Nothing yet — save it and it's in the 📖 Guide at once, and goes to everyone's Inbox on ${first}.`)
+                        : s.plan ? "⚠️ Not in the Inbox yet — the 1st went by before it was saved (it's in the 📖 Guide). 📣 Send to everyone now sends it." : "Nothing for this month yet.";
                     $m("mpaSend").hidden = !(m === s.thisMonth && s.plan && !s.sent);
                     $m("mpaDelete").hidden = !s.plan;
                     $m("mpaSave").disabled = m < s.thisMonth;
+                    // this month and next at a glance — tap one to fill it in
+                    $m("mpaTwo").innerHTML = (s.both || []).map((x, k) => `<button type="button" data-mpa-m="${MP.esc(x.month)}"${x.month === m ? ' class="on"' : ""}><b>${k ? "📅" : "🗓️"} ${MP.esc(MP.monthName(x.month))}</b><small>${k ? "Next month" : "This month"} · ${x.sent ? "📬 sent" : x.lines ? "💾 saved (in the 📖 Guide)" : "nothing yet"}${x.lines ? ` · ${x.lines} line${x.lines === 1 ? "" : "s"}` : ""}</small></button>`).join("");
                 }
                 async function load() {
                     $m("mpaStatus").textContent = "Loading…";
@@ -4379,6 +4387,7 @@ async function handleLookupUserByUid() {
                 }
                 const ok = (t) => { $m("mpaOk").textContent = t; setTimeout(() => { $m("mpaOk").textContent = ""; }, 5000); };
                 $m("mpaMonth").addEventListener("change", load);
+                $m("mpaTwo").addEventListener("click", (e) => { const b = e.target.closest("[data-mpa-m]"); if (!b || b.dataset.mpaM === $m("mpaMonth").value) return; $m("mpaMonth").value = b.dataset.mpaM; load(); });
                 $m("mpaItems").addEventListener("input", preview);
                 $m("mpaItems").addEventListener("change", preview);
                 $m("mpaItems").addEventListener("click", (e) => { const d = e.target.closest("[data-mpa-del]"); if (!d) return; d.closest(".mpa-it").remove(); if (!$m("mpaItems").children.length) setRows(null); else preview(); });

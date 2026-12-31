@@ -1284,6 +1284,18 @@ async function signOutUser() {
         newsAt = Date.now();
         return newsCache;
     }
+    /* 🗓️ this month's plan for the 📖 Kingdom Clash Guide (api/_month-plan.js current()) — null till it's out.
+       Read at most once every 5 minutes. */
+    let monthPlanCache = null, monthPlanAt = 0;
+    // 🗓️ this month's and next month's plans (📖 Guide): [{ month, plan|null }, { month, plan|null }]
+    async function getMonthPlans(force) {
+        if (!force && monthPlanAt && Date.now() - monthPlanAt < 300000) return monthPlanCache;
+        const r = await callGamesApi("monthPlan");
+        const ok = (p) => p && Array.isArray(p.items) ? p : null;
+        monthPlanCache = r && Array.isArray(r.months) ? r.months.slice(0, 2).map(x => ({ month: x.month, plan: ok(x.plan) })) : r && r.month ? [{ month: r.month, plan: ok(r.plan) }] : [];
+        monthPlanAt = Date.now();
+        return monthPlanCache;
+    }
     // 🎮 a player's ranks in the games (yours if no uid) — and for your own, The Keep's and Gatekeepers' achievements
     const getGamesProfile = (uid) => callGamesApi("gamesProfile", uid ? { uid } : {});
     // 🏯 Gatekeepers (your units and stars are kept on the server; a match is played again there from its moves)
@@ -6373,7 +6385,7 @@ async function maybeRefreshAd(containerId) {
         uploadChatPhoto, copyChatPhoto, deleteChatPhoto, prepareChatVideo, uploadChatVideo, deleteChatVideo, unlockChatVideoAudio, myVideoLimit, VIDEO_LIMITS, shrinkChatPhoto, canPostWorldPhotos, CHAT_PHOTO_DAYS, CHAT_PHOTO_MIN_AGE_DAYS,
         translateChat, adminChatStatus, chatLimits, deleteDmMessage,
         sendWorldChat, deleteWorldChat, adminWorldChatSettings, listenToWorldChat, loadOlderWorldChat, listenToWorldChatConfig, getMyBlockedUids,
-        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, gamesClaims, getGameNews, getGamesProfile, warbandCmd, warbandUpgrade, warbandRoad, getWeeklyTicketBreakdown, getMyGiveawayTickets, useGiveawayTickets, warbandQuest, warbandShop, warbandWear, warbandAch, getMyTokenBalance,
+        getTodaysQuests, listenToMyWallet, listenToMyQuestProgress, claimQuestRewards, submitDailyPuzzle, gamesRunStart, gamesRunAnswer, gamesRunPeek, pushSupported, pushState, pushEnable, pushDisable, pushLinkAccount, pushAnnounce, gamesLeaderboard, warbandStart, warbandRound, warbandForfeit, warbandGet, warbandBoard, gatekeepers, gamesPing, gameBoard, gamesClaims, getGameNews, getMonthPlans, getGamesProfile, warbandCmd, warbandUpgrade, warbandRoad, getWeeklyTicketBreakdown, getMyGiveawayTickets, useGiveawayTickets, warbandQuest, warbandShop, warbandWear, warbandAch, getMyTokenBalance,
         listenToMyGiftClaims, claimTokenGift, adminTokens, adminGames,
         reportQuestProgress, startDailyQuestTracking, stakeTokensOnSecretGiveaway, setSecretGiveawayStake, refreshSecretGiveawayMaxStake, getSecretOdds,
         // achievements, badges, profile likes, items
