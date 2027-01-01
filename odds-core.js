@@ -62,6 +62,8 @@
     }
 
     /* a spinner: keeps the pity count between spins. spin() → { i, prize, pity } (pity = the pity gave it);
+       spin(10) — the Wheel of Fortune's "Spin 10 times": ONE prize, ×10 (the user, 2027-01-01: "the x10 spin gives
+       x10 of the same item"), counted as 10 spins;
        left() — spins until the pity gives the guaranteed one (0 = no pity on this wheel) */
     function spinner(wheel, rand) {
         const rnd = rand || Math.random;
@@ -70,12 +72,13 @@
         return {
             get spins() { return spins; },
             left() { return wheel.pity > 0 && gi >= 0 ? wheel.pity - since : 0; },
-            spin() {
-                spins++; since++;
+            spin(times) {
+                const k = Math.max(1, Math.floor(times) || 1);
+                spins += k; since += k;
                 let i = pick(wheel, rnd()), byPity = false;
                 if (wheel.pity > 0 && gi >= 0 && i !== gi && since >= wheel.pity) { i = gi; byPity = true; }
                 if (i === gi) since = 0;
-                return { i, prize: wheel.prizes[i], pity: byPity };
+                return { i, prize: wheel.prizes[i], pity: byPity, times: k };
             }
         };
     }
@@ -154,5 +157,26 @@
         return null;
     }
 
-    return { totalOf, pctText, chanceAtLeastOne, chanceText, pick, spinner, shortCount, iconOf, imgOf, cellOf, RING, WOF_PRICE, gemsFor, sumPrizes, stepPrize, wheelOnNow };
+    /* 🗓️ when each wheel or event spinner is on, from the admin's monthly calendars (the user, 2027-01-01: "for the event
+       wheels and all that u can add a current wheel or the next time whats gonna be on the wheel"):
+       list = [{ id, name }] → { id: { now: { from, to } | null, next: { from, to } | null } } — a 🎡 wheel line or a
+       🎉 event line whose title is the wheel's hero or the event's name; "now" = on today, "next" = the soonest after today */
+    function whenOn(list, plans, day) {
+        const out = {};
+        for (const pl of plans || []) for (const it of (pl && pl.plan && pl.plan.items) || []) {
+            if (it.kind !== "wheel" && it.kind !== "event") continue;
+            const t = letters(it.title); if (!t) continue;
+            // (the closest name first: "Awakening the Abyss" is that one, not "Awakening the Heavens" by its first word)
+            const L = list.map(x => ({ x, h: letters(x.name), first: letters(String(x.name).split(" ")[0]) })).filter(o => o.h);
+            const m = L.find(o => o.h === t) || L.find(o => o.h.indexOf(t) === 0 || t.indexOf(o.h) >= 0) || L.find(o => o.first.length > 2 && t.indexOf(o.first) >= 0 && L.filter(p => p.first === o.first).length === 1);
+            const e = m && m.x;
+            if (!e) continue;
+            const span = { from: it.from, to: it.to || it.from }, o = out[e.id] || (out[e.id] = { now: null, next: null });
+            if (span.from <= day && day <= span.to) { if (!o.now || span.to > o.now.to) o.now = span; }
+            else if (span.from > day && (!o.next || span.from < o.next.from)) o.next = span;
+        }
+        return out;
+    }
+
+    return { totalOf, pctText, chanceAtLeastOne, chanceText, pick, spinner, shortCount, iconOf, imgOf, cellOf, RING, WOF_PRICE, gemsFor, sumPrizes, stepPrize, wheelOnNow, whenOn };
 });

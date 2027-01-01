@@ -76,6 +76,39 @@
         return { plan: { month: m, items } };
     }
 
+    /* 🎟️ the game's own dates for a month (data/guide-tiles.json — the user, 2026-12-31: "can u start building the passes …
+       as in the calendar for dec and jan"): every battle pass on in the month (its title, its hero in the note) and every
+       Library season. A pass's "to" there is the morning it ends — the next one starts that day — so here it's the day before.
+       Only these have dates in the game's data; Arena, event and tower passes, bosses and wheels are the admin's to add. */
+    function gameItems(tiles, month) {
+        if (!isMonth(month) || !tiles) return [];
+        const first = dayMs(month + "-01"), last = dayMs(month + "-" + String(daysIn(month)).padStart(2, "0")), out = [];
+        const add = (kind, title, from, end, note) => {
+            const f = dayMs(from), t = dayMs(end) - 864e5;
+            if (isNaN(f) || isNaN(t) || t < f || t < first || f > last) return;
+            out.push({ kind, title: line(title).slice(0, LIMITS.title), from: dayOf(f), to: dayOf(t), note: line(note).slice(0, LIMITS.note) });
+        };
+        for (const x of tiles.season || []) add("bp", x.title, x.from, x.to, x.hero ? "🦸 The hero: " + x.hero : "");
+        for (const x of tiles.library || []) add("event", "📚 Library season", x.from, x.to, "A new season: new floors to climb and new rewards");
+        // 🏟️ Arena seasons ("to" there is the last whole day already): the pass's name when it's known, else the season's number
+        for (const x of tiles.arena || []) add("arena", x.title || "🏟️ Arena season " + x.season, x.from, dayOf(dayMs(x.to) + 864e5),
+            x.title ? `🏟️ Season ${x.season} · the troop: ${x.unit}` : `🏟️ Season ${x.season} — its Arena pass is out when the season starts`);
+        return out;
+    }
+    /* the game's lines added to what's there (one already there — same kind, name and first day — isn't added again), up to
+       the month's limit → { items, added, skipped, full } */
+    function addGameItems(items, game) {
+        const have = (items || []).filter(it => it && (line(it.title) || it.from)), key = (it) => it.kind + "|" + line(it.title).toLowerCase() + "|" + it.from;
+        const seen = new Set(have.map(key)), out = have.slice();
+        let added = 0, skipped = 0, full = 0;
+        for (const it of game || []) {
+            if (seen.has(key(it))) { skipped++; continue; }
+            if (out.length >= LIMITS.items) { full++; continue; }
+            out.push(it); seen.add(key(it)); added++;
+        }
+        return { items: out, added, skipped, full };
+    }
+
     // "5 Jan", "5–11 Jan", "28 Jan – 3 Feb", "28 Dec 2026 – 3 Jan" (another year only when it isn't the plan's)
     function rangeText(from, to, month) {
         const y = month ? month.slice(0, 4) : from.slice(0, 4);
@@ -167,5 +200,5 @@
         return { close, el: bg };
     }
 
-    return { KINDS, LIMITS, kindOf, esc, isMonth, dayMs, daysIn, monthName, nextMonth, clean, rangeText, message, onDay, gridHtml, CSS, css, localDay, openSheet };
+    return { KINDS, LIMITS, kindOf, esc, isMonth, dayMs, daysIn, monthName, nextMonth, clean, gameItems, addGameItems, rangeText, message, onDay, gridHtml, CSS, css, localDay, openSheet };
 });

@@ -257,11 +257,16 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
     test("🛡️ Clan Shop: the real items and prices, the hero of the day in turn (7, 31,000 Tier 3, rank 9), the clan ranks", () => {
         const C = GM.clans;
         assert.deepEqual(C.shop.find(x => x.id === "clan_offer_gold"), { id: "clan_offer_gold", cur: "ClanCoinGrade1", price: 800, rank: 1, limit: 0, perDay: false, k: "cur", what: "🪙 Gold", c: 20000 });
-        assert.deepEqual(C.shop.find(x => x.id === "clan_offer_gem"), { id: "clan_offer_gem", cur: "ClanCoinGrade2", price: 2000, rank: 5, limit: 1, perDay: false, k: "cur", what: "💎 Gems", c: 150 });
+        assert.deepEqual(C.shop.find(x => x.id === "clan_offer_gem"), { id: "clan_offer_gem", cur: "ClanCoinGrade2", price: 2000, rank: 5, limit: 1, perDay: true, k: "cur", what: "💎 Gems", c: 150 });
+        // (the user's Clan Store screenshot, 2027-01-01: everything but the gold is 1 a day — the Giant Toad, the Phoenix and the Epic Troop too)
+        assert.deepEqual(C.shop.filter(x => !(x.limit === 1 && x.perDay)).map(x => x.id), ["clan_offer_gold"]);
         assert.equal(C.shop.length, 8);
         assert.deepEqual(C.heroDays.map(h => h.what), ["Inquisitor Durand", "Plague Lord Morgrane", "Bumi the Dreamwalker", "Edelina, Queen of the Forest", "Firetamer Anavin", "Morgana the Dark Mage", "Drake Terror of the Seas"]);
         assert.ok(C.heroDays.every(h => h.price === 31000 && h.cur === "ClanCoinGrade3" && h.rank === 9));
-        assert.equal(C.ranks.length, 15); assert.deepEqual(C.ranks[0], { rank: 1, need: 1000, what: "Access to Clan Store" });
+        // (the user: "why is there a what it opens there. i dont think number of members +X is there" — a clan's limit is 50 at every rank)
+        assert.equal(C.ranks.length, 15); assert.deepEqual(C.ranks[0], { rank: 1, need: 1000 });
+        assert.doesNotMatch(src("clanShop"), /What it opens|members \+/);
+        assert.match(src("clanShop"), /"#Rank", "\$Clan rating", "Clan coins"/);
         for (let i = 1; i < C.ranks.length; i++) assert.ok(C.ranks[i].need > C.ranks[i - 1].need);
         assert.match(PAGE, /<div class="md-drawn" data-draw="clanShop">/);
     });
@@ -270,13 +275,66 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
         assert.equal(L.length, 300);
         assert.deepEqual([L[0], L[299]], [{ lv: 1, dmg: 0, gold: 2000 }, { lv: 300, dmg: 37556733, gold: 8000 }]);
         for (let i = 1; i < L.length; i++) assert.ok(L[i].lv === i + 1 && L[i].dmg > L[i - 1].dmg && L[i].gold >= L[i - 1].gold, "level " + (i + 1));
-        assert.match(src("keeper", "DRAW.keeper"), /With <b>VIP<\/b>, the Gold Keeper you summon stays up for longer/);
+        // (the game's VIP list, word for word: caption_vip_gold_keeper / _bottom)
+        assert.match(src("keeper"), /The game's VIP privileges list an <b>"extended summon"<\/b>: "The Gold Keeper is active for longer"/);
+        says(/extended summon/); says(/The Gold Keeper is active for longer/);
+        assert.match(src("keeper"), /id="kpLv"/);
     });
     test("🔁 revenge: up to 20 a day; 📦 the clan chest opens like an Epic Chest, with a link to try it", () => {
         assert.match(text("c-revenge"), /Revenge rewards: up to 20 a day/);
         const E = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "chests.json"), "utf8")).chests.find(c => c.id === "bankChestOffer_2");
-        assert.deepEqual(GM.clans.chest, { troop: E.troopW, hero: E.heroW });
+        assert.deepEqual(GM.clans.chest, { troop: E.troopW, hero: E.heroW, sameAs: "Epic Chest" }); // (the game's clanChest: the Epic Chest's tables, 70 / 30)
+        assert.deepEqual([E.troopW, E.heroW], [70, 30]);
         assert.match(PAGE, /<a href="odds\.html#chests" data-guide="odds">/);
+    });
+});
+
+describe("🆕 the user's list (2027-01-01)", () => {
+    const loop = new Function(PAGE.match(/const DAYN = [\s\S]*?(?=\n            DRAW\.clanShop)/)[0] + "; return heroLoop;")();
+    test("🦸 the hero of the day: 1 January 2027 = Plague Lord Morgrane (the user's screenshot), then one a day; the 8th day of the loop has none", () => {
+        const at = (d) => loop(GM.clans, Date.parse(d));
+        const today = (d) => { const x = at(d)[0]; return x.hero ? x.hero.what : null; };
+        assert.equal(today("2027-01-01T07:56:00Z"), "Plague Lord Morgrane");
+        assert.equal(today("2027-01-01T23:59:00Z"), "Plague Lord Morgrane");
+        assert.equal(today("2027-01-02T00:00:00Z"), "Bumi the Dreamwalker", "a new day at 00:00 UTC (the shop's \"Update in\")");
+        assert.equal(today("2027-01-06T12:00:00Z"), "Drake Terror of the Seas");
+        assert.equal(today("2027-01-07T12:00:00Z"), null);
+        assert.equal(today("2027-01-08T12:00:00Z"), "Inquisitor Durand");
+        assert.equal(today("2027-01-09T12:00:00Z"), "Plague Lord Morgrane");
+        assert.equal(today("2026-12-31T12:00:00Z"), "Inquisitor Durand", "and backwards");
+        const w = at("2027-01-01T07:56:00Z");
+        assert.deepEqual(w.map(d => d.when).slice(0, 3), ["Today", "Tomorrow", "Sun 3 Jan"]);
+        assert.equal(w.length, 8); assert.ok(w[0].today && !w[1].today);
+    });
+    test("🏟️ trophies over 4,000 turn into 👑 crowns at the end of the season", () => {
+        assert.match(src("arena"), /Trophies above <b>\$\{num\(A\.over\)\}<\/b> are exchanged for <b>👑 crowns<\/b> at the end of the season/);
+    });
+    test("📚 the Library's \"keys\": from floor 1, every floor before added up (the user: \"are the keys in all the keys needed to reach that level?\")", () => {
+        assert.match(src("library"), /"\$Keys from floor 1"/);
+        assert.match(src("library"), /every floor before it added up/);
+        const L = GM.library.each; let k = 0; for (const f of L) k += f.keys;
+        assert.equal(k, GM.library.keys);
+    });
+    test("🎯 Headhunt: the user's tip — Play, leave, back 7 h 45 min later; the free 30-minute Hand of Midas (×4 coins, no ads)", () => {
+        assert.deepEqual(GM.headhunt.midas, { name: "Hand of Midas", x: 4, perDay: 40, demoMin: 30, demoBadges: 5 });
+        assert.equal(GM.headhunt.refreshSec, 8 * 3600);
+        assert.match(src("headhunt"), /leave the match, and come back <b>7 h 45 min<\/b> later/);
+        assert.match(src("headhunt"), /the free <b>\$\{X\.midas\.demoMin\}-minute \$\{esc\(X\.midas\.name\)\}<\/b>: ×\$\{X\.midas\.x\} coins without watching ads/);
+        says(/Receive 4X bonus coins on the level walkthrough page without viewing ads \(up to 40 times per day\)/);
+    });
+    test("🎡 the Wheel of Fortune's ×10: one prize, 10 times over", () => {
+        assert.match(src("passes"), /<b>10 spins = 1,000 💎<\/b> \(one prize, ×10\)/);
+    });
+    test("🗓️ data/guide-tiles.json: Arena seasons — 95 \"Furious Berserkers\" (Bonebreaker) 28 Dec – 10 Jan, then every 14 days", () => {
+        const A = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "guide-tiles.json"), "utf8")).arena;
+        assert.deepEqual(A[0], { season: 95, from: "2026-12-28", to: "2027-01-10", pass: "ArenaSeason_MountainsChampion", title: "Furious Berserkers", feat: "mountainsChampion", unit: "Bonebreaker" });
+        for (let i = 1; i < A.length; i++) {
+            assert.equal(A[i].season, A[i - 1].season + 1);
+            assert.equal((Date.parse(A[i].from) - Date.parse(A[i - 1].from)) / 864e5, 14);
+            assert.equal((Date.parse(A[i].to) - Date.parse(A[i].from)) / 864e5, 13);
+            assert.equal(A[i].pass, undefined, "the later seasons' passes aren't in the data");
+        }
+        assert.ok(GM.passes.some(p => p.id === "ArenaSeason_MountainsChampion" && p.kind === "arena" && p.title === "Furious Berserkers"));
     });
 });
 

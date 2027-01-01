@@ -115,7 +115,7 @@ describe("questions people ask", () => {
         gear: ["which equipment should i use", "absorption set", "mirage glaive", "what does the armor of devourment do"],
         bonus: ["ownership bonus calculator", "what is the ownership bonus", "how much is my hero bonus"],
         modes: ["how does the arena work", "kingdom clash glory road", "how do i unlock a second hero", "how do i get books of knowledge", "temple of fusion", "how does revenge work in arena", "is the conquest pass worth it", "how many arena trophies do i get", "headhunt rewards", "library keys", "fusion cost", "iron cap", "every pass"],
-        clans: ["how do clan clashes work", "how does gold keeper summoning work", "clan shop coins", "how do clans work"],
+        clans: ["how do clan clashes work", "how does gold keeper summoning work", "clan shop coins", "how do clans work", "who is the hero of the day", "gold keeper level 100 gold"],
         odds: ["what are the odds", "wheel of fortune", "event wheel drop rates", "how many spins for a guaranteed hero", "pity on the elevate wheel", "epic chest odds", "chest opening trial", "legendary bundle", "troops for gold card draw"],
         lostbanners: ["lost banners", "compare lost banners heroes", "where is lostbanners", "lost banner troops", "lost banners bosses", "viserion", "how strong is the cyclops"],
         keep: ["the keep", "dungeon game", "where is the adventure game", "how do i fuse items", "the missing warden", "where is the furnace", "how do i level up my weapon", "where do i find recipes", "my fusion failed", "how do i level up", "character level", "tokens from the keep", "keep coins"],

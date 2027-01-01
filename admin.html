@@ -967,7 +967,9 @@
                     <label>Month<input type="month" id="mpaMonth"></label>
                     <div class="mpa-status" id="mpaStatus" role="status">Loading…</div>
                     <div id="mpaItems" style="display:flex; flex-direction:column; gap:8px;"></div>
-                    <div class="gna-btns"><button type="button" class="gna-cancel" id="mpaAdd">＋ Add a line</button></div>
+                    <div class="gna-btns"><button type="button" class="gna-cancel" id="mpaAdd">＋ Add a line</button>
+                        <button type="button" class="gna-cancel" id="mpaGame">🎟️ Add the game's passes</button></div>
+                    <div class="promo-sub" id="mpaGameNote">🎟️ fills in every battle pass (its hero), Library season and Arena season (14 days each) in this month, with the game's own days — then 💾 Save. A new Arena season's pass isn't known till it starts: when it does, change "🏟️ Arena season N" to the pass's name. Event and tower passes, bosses and wheels aren't dated in the game's data: add those yourself (🎉 Event, 🎡 Wheel…).</div>
                     <div class="gna-prev-label">👀 The Inbox message, as players see it</div>
                     <div class="mpa-msg" id="mpaMsg"></div>
                     <div class="gna-prev-label">👀 And its 🗓️ calendar</div>
@@ -4392,6 +4394,19 @@ async function handleLookupUserByUid() {
                 $m("mpaItems").addEventListener("change", preview);
                 $m("mpaItems").addEventListener("click", (e) => { const d = e.target.closest("[data-mpa-del]"); if (!d) return; d.closest(".mpa-it").remove(); if (!$m("mpaItems").children.length) setRows(null); else preview(); });
                 $m("mpaAdd").addEventListener("click", () => { $m("mpaItems").insertAdjacentHTML("beforeend", rowHtml()); preview(); });
+                // 🎟️ the game's dated passes for the month on screen (data/guide-tiles.json), added to the lines already there
+                let gameTiles = null;
+                $m("mpaGame").addEventListener("click", async () => {
+                    const b = $m("mpaGame"); b.disabled = true;
+                    try {
+                        if (!gameTiles) { const r = await fetch("data/guide-tiles.json"); if (!r.ok) throw new Error(); gameTiles = await r.json(); }
+                        const now = form(), res = MP.addGameItems(now.items, MP.gameItems(gameTiles, now.month));
+                        setRows(res.items);
+                        ok(res.added ? `🎟️ Added ${res.added} line${res.added === 1 ? "" : "s"}${res.skipped ? ` (${res.skipped} already there)` : ""}${res.full ? ` — ${res.full} didn't fit (${MP.LIMITS.items} lines at most)` : ""}. Check them, then 💾 Save.`
+                            : res.full ? `No room: ${MP.LIMITS.items} lines at most.` : res.skipped ? "They're all in already." : "The game has no dated passes for that month.");
+                    } catch (e) { showInfoModal("Couldn't get them", "Couldn't load the game's dates. Check your connection and try again."); }
+                    b.disabled = false;
+                });
                 $m("mpaSave").addEventListener("click", async () => {
                     const c = MP.clean(form());
                     if (c.error) { showInfoModal("Not yet", c.error); return; }

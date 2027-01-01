@@ -19,15 +19,35 @@ const group = (chest, kind, rar, lv) => C.byRarity(chest, lv != null).find(x => 
 const lcg = (seed) => () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 
 test.describe("📦 the chests: real prices", () => {
-    test.it("the 8 chests at the game's prices", () => {
+    test.it("the 10 chests at the game's prices (the Arena Shop's 3: the user's screenshot, 150 / 500 / 6,000 👑, 1 a day each)", () => {
         const want = {
             bankChestOffer_1: ["Wooden Chest", "Gem", 0, 1, true], bankChestOffer_2: ["Epic Chest", "Gem", 350, 1, false], bankChestOffer_3: ["Legendary Bundle", "Gem", 3000, 10, false],
-            pvpOffer_Chest: ["Gold Chest", "HuntMedal", 150, 1, true], clan_chestOffer_EpicTroop: ["Epic Troop", "ClanCoinGrade1", 1000, 1, false],
+            pvpOffer_Chest: ["Gold Chest", "HuntMedal", 150, 1, true], pvpOffer_LegTroop: ["Legendary Troop", "HuntMedal", 500, 1, true], pvpOffer_LegHero: ["Legendary Hero", "HuntMedal", 6000, 1, true],
+            clan_chestOffer_EpicTroop: ["Epic Troop", "ClanCoinGrade1", 1000, 1, true],
             clan_chestOffer_LegTroop: ["Legendary Troop", "ClanCoinGrade2", 2100, 1, true], clan_chestOffer_EpicHero: ["Epic Hero", "ClanCoinGrade1", 11500, 1, true],
             clan_chestOffer_LegHero: ["Legendary Hero", "ClanCoinGrade2", 15500, 1, true]
         };
         assert.deepStrictEqual(D.chests.map(c => c.id), Object.keys(want));
         for (const c of D.chests) assert.deepStrictEqual([c.name, c.cur, c.price, c.count, c.perDay], want[c.id], c.id);
+    });
+    test.it("🖼️ the chests' pictures (cut from the user's screenshots): red = Epic Chest, Bundle and the Legendary Hero chests; the Gold Chest look = the Gold Chest and the clan's Epic Hero; the rest keep their emoji till the user sends theirs", () => {
+        const img = Object.fromEntries(D.chests.map(c => [c.id, c.img || ""]));
+        assert.deepStrictEqual(img, {
+            bankChestOffer_1: "", bankChestOffer_2: "images/chests/epic-chest.webp", bankChestOffer_3: "images/chests/epic-chest.webp",
+            pvpOffer_Chest: "images/chests/gold-chest.webp", pvpOffer_LegTroop: "", pvpOffer_LegHero: "images/chests/epic-chest.webp",
+            clan_chestOffer_EpicTroop: "", clan_chestOffer_LegTroop: "", clan_chestOffer_EpicHero: "images/chests/gold-chest.webp", clan_chestOffer_LegHero: "images/chests/epic-chest.webp"
+        });
+        for (const f of new Set(Object.values(img).filter(Boolean))) assert.ok(fs.existsSync(path.join(__dirname, "..", f)), f);
+        const src = fs.readFileSync(path.join(__dirname, "..", "odds.html"), "utf8");
+        assert.match(src, /img: c\.img \|\| null/, "the chip shows it");
+        assert.match(src, /cur\.chest\.img \? `<img src=/, "the box before opening shows it");
+    });
+    test.it("the Arena's Legendary Troop = the clan's (the same 8 legendary troops) and its Legendary Hero = the clan's (the same 14 heroes)", () => {
+        const ids = (c, t) => c[t].rows.flatMap(r => r.u.map(u => u.id)).sort();
+        assert.deepStrictEqual(ids(byId("pvpOffer_LegTroop"), "troop"), ids(byId("clan_chestOffer_LegTroop"), "troop"));
+        assert.strictEqual(ids(byId("pvpOffer_LegTroop"), "troop").length, 8);
+        assert.deepStrictEqual(ids(byId("pvpOffer_LegHero"), "hero"), ids(byId("clan_chestOffer_LegHero"), "hero"));
+        assert.strictEqual(ids(byId("pvpOffer_LegHero"), "hero").length, 14);
     });
     test.it("the Legendary Bundle is 10 Epic Chests (the same tables) — 300 💎 each", () => {
         const e = byId("bankChestOffer_2"), b = byId("bankChestOffer_3");

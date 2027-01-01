@@ -2000,8 +2000,9 @@ body {
         .kc-tile:hover::before { opacity: 0.68; transform: scale(1.05); }
         .kc-tile > * { position: relative; z-index: 1; }
         /* no picture that fits (Game modes, Clans, Tips — and the months until their battle pass hero is known): the tile's own emoji, big and faded */
-        .kc-tile.kc-emo::before { content: attr(data-emo); background: none; left: auto; right: 12px; top: 50%; bottom: auto; width: auto; font-size: 88px; line-height: 1; opacity: 0.2;
+        .kc-tile.kc-emo::before { content: attr(data-emo); background: none; left: auto; right: 12px; top: 50%; bottom: auto; width: auto; font-size: 72px; line-height: 1; opacity: 0.2;
             transform: translateY(-50%) rotate(-12deg); -webkit-mask-image: none; mask-image: none; }
+        .kc-tile.kc-swap::before { transition: none; }
         .kc-tile.kc-emo:hover::before { opacity: 0.3; transform: translateY(-50%) rotate(-12deg) scale(1.05); }
         .kc-tile b, .kc-tile small { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
         .kc-tile:active { transform: translateY(1px); }
@@ -6874,7 +6875,10 @@ window.closeInboxItemModal = closeInboxItemModal;
         const tileLetters = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
         function setTilePic(id, unit, label) {
             const el = document.getElementById(id); if (!el || !unit || !/^[A-Za-z0-9]+$/.test(unit)) return;
+            // the sign → the picture at once (not the sign's tilt easing away over the picture: .kc-swap, one frame)
+            el.classList.add("kc-swap");
             el.style.setProperty("--kc-bg", `url(images/thumbs/${unit.toUpperCase()}.jpg)`); el.classList.remove("kc-emo"); el.dataset.pic = unit;
+            void el.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("kc-swap")));
             if (label) el.title = label;
         }
         async function paintGuideTiles() {
@@ -7943,7 +7947,9 @@ if (challengeCode) {
     // app's Back button returns there (see goToPage).
     try {
         const ref = document.referrer ? new URL(document.referrer) : null;
-        if (ref && ref.origin === location.origin && ref.pathname !== location.pathname && !/\/index\.html$/.test(ref.pathname)) {
+        // (a page only — a tapped 📣 notification opens this with the service worker, sw.js, as the "referrer",
+        // and ← Back went there: its code, white on black)
+        if (ref && ref.origin === location.origin && ref.pathname !== location.pathname && !/\/index\.html$/.test(ref.pathname) && /(\.html|\/)$/.test(ref.pathname)) {
             const label = /about\.html$/.test(ref.pathname) ? "About & contact" : /\/units\//.test(ref.pathname) ? "the Troops & Heroes guide" : "the previous page";
             cameFromOtherPage = { page: gotoPage, url: ref.href, label };
         }

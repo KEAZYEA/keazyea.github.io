@@ -36,6 +36,43 @@ describe("🗓️ month-plan-core.js: what a plan may hold", () => {
         assert.equal(c.error, undefined);
         assert.deepEqual(c.plan.items.map(it => [it.kind, it.title, it.from, it.to]), [["arena", "Stone Golem", "2027-01-02", "2027-01-15"]]);
     });
+    test("🎟️ the game's passes for December and January (data/guide-tiles.json): each battle pass with its hero, each Library season — the day before the next starts", () => {
+        const T = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "data", "guide-tiles.json"), "utf8"));
+        const show = (m) => MP.gameItems(T, m).map(it => [it.kind, it.title, it.from, it.to, it.note]);
+        assert.deepEqual(show("2026-12"), [
+            ["bp", "Death's Breath", "2026-11-14", "2026-12-04", "🦸 The hero: Bone Dragon"],
+            ["bp", "Fiery Passion", "2026-12-05", "2026-12-25", "🦸 The hero: Firetamer Anavin"],
+            ["bp", "Sound of the Forest", "2026-12-26", "2027-01-15", "🦸 The hero: Lirael, Aria of Triumph"],
+            ["event", "📚 Library season", "2026-11-21", "2026-12-20", "A new season: new floors to climb and new rewards"],
+            ["event", "📚 Library season", "2026-12-21", "2027-01-20", "A new season: new floors to climb and new rewards"],
+            ["arena", "Furious Berserkers", "2026-12-28", "2027-01-10", "🏟️ Season 95 · the troop: Bonebreaker"]]);
+        assert.deepEqual(show("2027-01"), [
+            ["bp", "Sound of the Forest", "2026-12-26", "2027-01-15", "🦸 The hero: Lirael, Aria of Triumph"],
+            ["bp", "Storm of the Seas", "2027-01-16", "2027-02-05", "🦸 The hero: Drake Terror of the Seas"],
+            ["event", "📚 Library season", "2026-12-21", "2027-01-20", "A new season: new floors to climb and new rewards"],
+            ["event", "📚 Library season", "2027-01-21", "2027-02-20", "A new season: new floors to climb and new rewards"],
+            // 🏟️ (2027-01-01: the user's screenshot — Season 95 "Furious Berserkers", "New season in: 9d 16h" — then every 14 days)
+            ["arena", "Furious Berserkers", "2026-12-28", "2027-01-10", "🏟️ Season 95 · the troop: Bonebreaker"],
+            ["arena", "🏟️ Arena season 96", "2027-01-11", "2027-01-24", "🏟️ Season 96 — its Arena pass is out when the season starts"],
+            ["arena", "🏟️ Arena season 97", "2027-01-25", "2027-02-07", "🏟️ Season 97 — its Arena pass is out when the season starts"]]);
+        assert.deepEqual(show("2027-02").filter(x => x[0] === "arena").map(x => [x[1], x[2], x[3]]), [
+            ["🏟️ Arena season 97", "2027-01-25", "2027-02-07"], ["🏟️ Arena season 98", "2027-02-08", "2027-02-21"], ["🏟️ Arena season 99", "2027-02-22", "2027-03-07"]]);
+        assert.deepEqual(show("2027-02").filter(x => x[0] === "bp").map(x => [x[1], x[2], x[3]]), [
+            ["Storm of the Seas", "2027-01-16", "2027-02-05"], ["Spectral Fury", "2027-02-06", "2027-02-26"], ["Rat Plague", "2027-02-27", "2027-03-19"]]);
+        // they save as they are
+        for (const m of ["2026-12", "2027-01", "2027-02"]) { const c = MP.clean({ month: m, items: MP.gameItems(T, m) }); assert.equal(c.error, undefined, m); }
+        // one after another, no gap and no day twice
+        for (const k of ["season", "library"]) for (let i = 1; i < T[k].length; i++) assert.equal(T[k][i].from, T[k][i - 1].to, k + " " + i);
+        assert.deepEqual(MP.gameItems(T, "2027-13"), []); assert.deepEqual(MP.gameItems(null, "2027-01"), []);
+    });
+    test("🎟️ added to what's there: not twice (same kind, name — any case — and first day), never past 30 lines", () => {
+        const g = [{ kind: "bp", title: "Storm of the Seas", from: "2027-01-16", to: "2027-02-05", note: "" }, { kind: "event", title: "📚 Library season", from: "2027-01-21", to: "2027-02-20", note: "" }];
+        const r = MP.addGameItems([{ kind: "bp", title: "storm of the seas", from: "2027-01-16", to: "2027-02-05", note: "mine" }, { kind: "boss", title: "", from: "", to: "", note: "" }], g);
+        assert.deepEqual([r.added, r.skipped, r.full, r.items.map(it => it.title)], [1, 1, 0, ["storm of the seas", "📚 Library season"]]);
+        const full = Array.from({ length: 29 }, (_, i) => ({ kind: "other", title: "x" + i, from: "2027-01-02", to: "2027-01-02", note: "" }));
+        const r2 = MP.addGameItems(full, g);
+        assert.deepEqual([r2.added, r2.full, r2.items.length], [1, 1, 30]);
+    });
     test("one day: no 'to' is the same day", () => {
         const c = MP.clean({ month: "2027-01", items: [{ kind: "boss", title: "Kalidor", from: "2027-01-20" }] });
         assert.deepEqual([c.plan.items[0].from, c.plan.items[0].to], ["2027-01-20", "2027-01-20"]);

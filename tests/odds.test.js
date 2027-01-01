@@ -141,6 +141,16 @@ describe("🎡 odds-core.js: the spinner", () => {
         for (let k = 0; k < 300; k++) assert.equal(s.spin().pity, false);
         assert.equal(s.left(), 0);
     });
+    test("🎡 the Wheel of Fortune's ×10 (the user, 2027-01-01: \"the x10 spin gives x10 of the same item\"): spin(10) = ONE roll, ×10, counted as 10 spins", () => {
+        let rolls = 0; const s = O.spinner({ ...DATA.wheels[0], pity: 0 }, () => { rolls++; return 0.3; });
+        const r = s.spin(10);
+        assert.equal(rolls, 1, "one roll"); assert.equal(r.times, 10); assert.equal(s.spins, 10);
+        assert.equal(s.spin().times, 1); assert.equal(s.spins, 11);
+        // and the pity counts the 10: a wheel guaranteeing every 10 spins gives it on a ×10 from the start
+        const el = DATA.events.find(e => e.pity), gi = el.prizes.findIndex(p => p.g);
+        const p = O.spinner({ ...el, pity: 10 }, () => 0);
+        assert.equal(p.spin(10).i, gi);
+    });
 });
 
 describe("🎡 odds-core.js: a slice's picture and short count", () => {

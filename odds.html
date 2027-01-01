@@ -39,6 +39,7 @@
             background: #25254a; color: #e8e8f6; font: 700 11.5px/1.2 Arial, sans-serif; cursor: pointer; text-align: center; }
         .od-chip img, .od-chip .od-ph { width: 100%; max-width: 64px; aspect-ratio: 1; border-radius: 9px; object-fit: cover; background: #1a1a33; }
         .od-chip .od-ph { display: grid; place-items: center; font-size: 30px; background: linear-gradient(135deg, #3b3b7a, #6a3c6e); }
+        .od-chip img[src*="images/chests/"] { object-fit: contain; padding: 5px; box-sizing: border-box; background: linear-gradient(135deg, #3b3b7a, #6a3c6e); }
         .od-chip span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
         .od-chip.on { border-color: #ffd75e; background: linear-gradient(180deg, #4a3f8f, #2f2f66); color: #fff; box-shadow: 0 0 12px rgba(255, 215, 94, 0.35); }
         /* 🎰 an event's board: its 16 prizes round the edge of a 5×5 grid, the guarantee in the middle (as in the game) */
@@ -126,6 +127,8 @@
         .od-tally li img, .od-tally li .ic { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; object-fit: cover; vertical-align: -6px; margin-right: 4px; font-size: 14px; }
         .od-tally li.step span:first-child::after { content: " 🎁"; }
         .od-chip .now { color: #4caf50; font-size: 10.5px; font-weight: 900; }
+        .od-chip .nx { color: #9fc0ff; font-size: 10.5px; font-weight: 900; white-space: nowrap; }
+        .od-when { margin: 4px 0 8px; font-size: 13.5px; color: #e6e6ff; }
         .od-h3 { margin: 16px 0 2px; font-size: 16px; color: #dcdcff; }
         #loadErr, .od-err { text-align: center; color: #ffb4b4; font-weight: 700; }
         /* 📦 chests: the result as it comes out, what you got (pictures, by rarity), the gold draws' card */
@@ -137,6 +140,8 @@
             background: radial-gradient(circle at 50% 40%, rgba(255, 215, 94, 0.16), rgba(26, 26, 51, 0.9) 70%); border: 1px solid rgba(255, 215, 94, 0.3); color: #e8e8f6; }
         .ch-box p { margin: 6px 0 0; }
         .ch-big { font-size: 84px; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+        .ch-big img { width: 132px; height: 132px; object-fit: contain; display: block; margin: 0 auto; }
+        .ch-h-img { width: 34px; height: 34px; object-fit: contain; vertical-align: -8px; margin-right: 6px; }
         .ch-hit { display: flex; flex-direction: column; align-items: center; gap: 6px; }
         .ch-hit img, .ch-hit .ic { width: 120px; height: 120px; border-radius: 16px; object-fit: cover; border: 3px solid var(--r); box-shadow: 0 0 22px var(--r); display: grid; place-items: center; font-size: 56px; background: #1a1a33; }
         .ch-hit b { font-size: 18px; color: #fff; overflow-wrap: anywhere; }
@@ -209,6 +214,17 @@
             const imgTag = (src, cls) => `<img${cls ? ` class="${cls}"` : ""} src="${esc(src)}" alt="" loading="lazy" decoding="async">`;
             let DATA = null, tab = "wof", cur = null, sp = null, rot = 0, busy = false, tally = {}, last = null, turn = 0, gems = 0;
             let onNow = null, userPicked = false; // (🗓️ the wheel on today, from the monthly calendar; a wheel the player picked)
+            let when = {}; // (🗓️ each wheel's and event spinner's days on now / next: O.whenOn)
+            const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            const dayText = (d) => `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)) - 1]}`;
+            const spanText = (s) => s.from === s.to ? dayText(s.from) : `${dayText(s.from)} – ${dayText(s.to)}`;
+            function whenChip(it) { const w = when[it.id]; if (it.id === onNow || (w && w.now)) return ' <b class="now">● now</b>'; return w && w.next ? ` <b class="nx">📅 ${dayText(w.next.from)}</b>` : ""; }
+            function whenLine(it) {
+                const w = when[it.id] || {};
+                const now = w.now || (it.id === onNow ? {} : null);
+                if (!now && !w.next) return "";
+                return `<p class="od-when">${now ? `🟢 <b>On now</b>${now.to ? ` — till ${dayText(now.to)}` : ""}` : ""}${now && w.next ? " · " : ""}${w.next ? `📅 <b>Next:</b> ${spanText(w.next)}` : ""}</p>`;
+            }
             const CHEST_IC = { "Wooden chest": "🟫", "Gold chest": "🟨", "Epic chest": "🟪" };
             const icOf = (p) => { const src = O.imgOf(p); return src ? imgTag(src) : `<span class="ic">${esc(CHEST_IC[p.name] || CHEST_IC[p.base] || O.iconOf(p))}</span>`; };
 
@@ -248,15 +264,15 @@
 
             function render() {
                 const items = list(tab);
-                $("chips").innerHTML = items.map(it => `<button type="button" class="od-chip${cur && it.id === cur.id ? " on" : ""}" role="tab" aria-selected="${cur && it.id === cur.id}" data-id="${esc(it.id)}">${it.img ? imgTag(it.img) : `<span class="od-ph" aria-hidden="true">${it.ic || "🎡"}</span>`}<span>${esc(it.label)}${it.id === onNow ? ' <b class="now">● now</b>' : ""}</span></button>`).join("");
+                $("chips").innerHTML = items.map(it => `<button type="button" class="od-chip${cur && it.id === cur.id ? " on" : ""}" role="tab" aria-selected="${cur && it.id === cur.id}" data-id="${esc(it.id)}">${it.img ? imgTag(it.img) : `<span class="od-ph" aria-hidden="true">${it.ic || "🎡"}</span>`}<span>${esc(it.label)}${whenChip(it)}</span></button>`).join("");
                 if (tab === "chests") return renderChest();
                 if (!cur) { $("card").innerHTML = ""; return; }
                 const w = cur.wheel, g = w.prizes.find(p => p.g);
                 const rows = w.prizes.map((p, i) => ({ p, i })).sort((a, b) => a.p.w - b.p.w || a.i - b.i);
                 const facts = [`<span class="od-fact">🎡 <b>${w.prizes.length}</b> prizes</span>`];
-                if (tab === "wof") facts.push(`<span class="od-fact">💎 <b>${num(PRICE.one)}</b> gems a spin · <b>${num(PRICE.ten)}</b> for 10</span>`, `<span class="od-fact">🧲 or 1 horseshoe a spin</span>`);
+                if (tab === "wof") facts.push(`<span class="od-fact">💎 <b>${num(PRICE.one)}</b> gems a spin · <b>${num(PRICE.ten)}</b> for ×10 — one prize, 10 times over</span>`, `<span class="od-fact">🧲 or 1 horseshoe a spin</span>`);
                 if (w.pity && g) facts.push(`<span class="od-fact">⭐ ${esc(g.name)} is <b>guaranteed every ${w.pity} spins</b></span>`);
-                let h = `<div class="od-card"><h2>${esc(cur.title)}</h2>${cur.sub ? `<p class="od-sub">${esc(cur.sub)}</p>` : ""}<div class="od-facts">${facts.join("")}</div>
+                let h = `<div class="od-card"><h2>${esc(cur.title)}</h2>${cur.sub ? `<p class="od-sub">${esc(cur.sub)}</p>` : ""}${whenLine(cur)}<div class="od-facts">${facts.join("")}</div>
                     <details><summary>📜 Rules</summary><ol>${(cur.rules || []).map(r => `<li>${esc(r.replace(/^\d+\.\s*/, ""))}</li>`).join("")}</ol></details></div>`;
                 h += `<div class="od-card"><div class="od-play"><div>${tab === "wof" ? `<div class="od-wheelbox"><span class="od-pin" aria-hidden="true"></span>${wheelSvg(w)}</div>
                     <p class="od-note">Every slice is drawn the same size — the chances are in the table below.</p>` : `${boardHtml(w)}<p class="od-note">Every prize has its own square — the chances are in the table below.</p>`}</div><div>
@@ -293,7 +309,7 @@
             }
             function chestItems() {
                 if (!CH) return [];
-                return [...CH.chests.map(c => ({ id: c.id, ic: c.icon, label: (c.where === "clan" ? "Clan · " : "") + c.name, title: c.name, chest: c })),
+                return [...CH.chests.map(c => ({ id: c.id, ic: c.icon, img: c.img || null, label: (c.where === "clan" ? "Clan · " : c.where === "arena" && c.id !== "pvpOffer_Chest" ? "Arena · " : "") + c.name, title: c.name, chest: c })),
                     { id: "goldDraw", ic: "🃏", label: "Troops for gold", title: "🃏 Troops for gold", gold: CH.gold }];
             }
             const freshChest = () => ({ got: {}, opened: 0, spent: 0, last: null, done: 0, stars: 1, draws: 0 });
@@ -304,7 +320,7 @@
             function renderChest() {
                 if (!cur) { $("card").innerHTML = CH ? "" : `<p class="od-err">Couldn't load the chests. Check your connection and try again.</p>`; return; }
                 const c = cur.chest;
-                let h = `<div class="od-card"><h2>${cur.gold ? "" : esc(c.icon) + " "}${esc(cur.title)}</h2><div class="od-facts">${cur.gold ? goldFacts() : chestFacts(c)}</div>
+                let h = `<div class="od-card"><h2>${cur.gold ? "" : c.img ? `<img class="ch-h-img" src="${esc(c.img)}" alt="">` : esc(c.icon) + " "}${esc(cur.title)}</h2><div class="od-facts">${cur.gold ? goldFacts() : chestFacts(c)}</div>
                     ${cur.gold || (c.troop && c.troop.unlockedOnly) ? `<p class="ch-note">🔓 The game only gives troops you've unlocked — this trial can give any of them.</p>` : ""}</div>`;
                 h += `<div class="od-card"><div class="od-play"><div><div class="ch-box" id="chBox">${revealHtml()}</div></div><div>
                     ${cur.gold ? goldPicker() : ""}
@@ -353,7 +369,7 @@
             function ownN() { const i = $("chN"); const n = Math.floor(Number(i ? i.value : 0)); return n >= 1 ? Math.min(n, maxN()) : 0; }
             function revealHtml() {
                 const L = chs.last;
-                if (!L) return `<div class="ch-big" aria-hidden="true">${cur.gold ? "🃏" : esc(cur.chest.icon)}</div><p>Tap <b>${cur.gold ? "Draw" : "Open"}</b> to try it.</p>`;
+                if (!L) return `<div class="ch-big" aria-hidden="true">${cur.gold ? "🃏" : cur.chest.img ? `<img src="${esc(cur.chest.img)}" alt="">` : esc(cur.chest.icon)}</div><p>Tap <b>${cur.gold ? "Draw" : "Open"}</b> to try it.</p>`;
                 if (L.one) { const m = META.get(L.one); return `<div class="ch-hit r-${m.rar} pop">${picOf(m)}<b>${esc(m.n)}</b><span>${kindOf(m)}</span></div>`; }
                 const all = Object.entries(L.keys).sort(rank), top = all.slice(0, 6);
                 return `<p class="ch-many">🎉 <b>${num(L.n)}</b> ${L.what} — the best first</p><div class="ch-grid ch-top pop">${top.map(([k, n]) => tile(k, n)).join("")}</div>${all.length > top.length ? `<p class="ch-more">…and ${num(all.length - top.length)} more kinds — all in 🧮 Your total</p>` : ""}`;
@@ -485,8 +501,9 @@
                 if (busy || !cur) return;
                 const w = cur.wheel, gi = w.prizes.findIndex(p => p.g), got = [];
                 if (how === "g") { let r; do { r = sp.spin(); got.push(r); } while (r.i !== gi && got.length < 100000); }
+                else if (tab === "wof" && how === 10) got.push(sp.spin(10)); // (the Wheel of Fortune's ×10: one prize, ×10)
                 else for (let k = 0; k < how; k++) got.push(sp.spin());
-                got.forEach(r => { tally[r.i] = (tally[r.i] || 0) + 1; });
+                got.forEach(r => { tally[r.i] = (tally[r.i] || 0) + r.times; });
                 if (tab === "wof") gems += O.gemsFor(how);
                 const end = got[got.length - 1], n = w.prizes.length, a = 360 / n;
                 busy = true;
@@ -497,6 +514,7 @@
                     busy = false;
                     if (how === 1) last = end;
                     else if (how === "g") last = { many: got.length, text: `⭐ ${esc(end.prize.name)} on spin <b>${num(got.length)}</b>${end.pity ? " (the guaranteed spin)" : ""}` };
+                    else if (end.times > 1) last = { many: end.times, text: `🎉 ×${end.times}: ${esc(O.iconOf(end.prize))} ${esc(end.prize.name)} — 10 spins give one prize, 10 times over.` };
                     else last = { many: got.length, text: `🎉 ${num(got.length)} spins done — everything you got is in 🧮 Your total.` };
                     paint();
                     document.querySelectorAll(".od-btns .od-btn").forEach(b => b.disabled = false);
@@ -584,7 +602,8 @@
                 A.getMonthPlans().then(plans => {
                     const day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // (the site's day, as the calendar's)
                     onNow = O.wheelOnNow(DATA.wheels, plans, day);
-                    if (!onNow) return;
+                    when = Object.assign(O.whenOn(DATA.wheels.map(w => ({ id: w.id, name: w.heroName })), plans, day), O.whenOn(DATA.events.map(e => ({ id: e.id, name: e.name })), plans, day));
+                    if (!onNow) { if (!busy && tab !== "chests") render(); return; }
                     if (tab === "wof" && !userPicked && !location.hash && !(sp && sp.spins)) { const it = list("wof").find(x => x.id === onNow); if (it) choose(it); }
                     else if (!busy) render();
                 }).catch(() => { });
@@ -599,7 +618,7 @@
                 loadOnNow();
             }).catch(() => { $("loadErr").hidden = false; });
 
-            window.OddsDebug = { state: () => ({ tab, cur, sp, tally, last, rot, busy, boardAt, gems, onNow }), showTab, spin, setOnNow: (plans, day) => { onNow = O.wheelOnNow(DATA.wheels, plans, day); render(); return onNow; }, rand: (f) => { O.spinner = ((orig) => (w) => orig(w, f))(O.spinner); },
+            window.OddsDebug = { state: () => ({ tab, cur, sp, tally, last, rot, busy, boardAt, gems, onNow }), showTab, spin, setOnNow: (plans, day) => { onNow = O.wheelOnNow(DATA.wheels, plans, day); when = Object.assign(O.whenOn(DATA.wheels.map(w => ({ id: w.id, name: w.heroName })), plans, day), O.whenOn(DATA.events.map(e => ({ id: e.id, name: e.name })), plans, day)); render(); return onNow; }, rand: (f) => { O.spinner = ((orig) => (w) => orig(w, f))(O.spinner); },
                 chest: { state: () => chs, open: (n) => openChest(n), draw: (n) => drawGold(n), data: () => CH, rand: (f) => { const o = C.openMany; C.openMany = (c, n) => o(c, n, f); } } };
         })();
     </script>
