@@ -64,7 +64,11 @@ describe("🗂️ data/guide-modes.json: the modes' numbers", () => {
         says(/The event lasts for 4 days\. 2\. Each day a new tower opens/);
     });
     test("⚗️ Fusion: level 500; common → rare 500 gold, rare → epic 7 💎, epic → legendary 20 💎; 5 troops can't be fused", () => {
-        assert.deepEqual(GM.fusion, { opens: 500, price: { common: { cur: "Gold", c: 500 }, rare: { cur: "Gem", c: 7 }, epic: { cur: "Gem", c: 20 } }, banned: ["stunToad", "phoenix", "axeThrowers", "cactus", "humanAdept"] });
+        const { troops, maxLv, ...F } = GM.fusion;
+        assert.deepEqual(F, { opens: 500, price: { common: { cur: "Gold", c: 500 }, rare: { cur: "Gem", c: 7 }, epic: { cur: "Gem", c: 20 } }, banned: ["stunToad", "phoenix", "axeThrowers", "cactus", "humanAdept"] });
+        assert.equal(maxLv, 10);
+        assert.deepEqual(Object.fromEntries(Object.entries(troops).map(([k, v]) => [k, v.length])), { common: 7, rare: 9, epic: 12, legendary: 11 });
+        assert.ok(GM.fusion.banned.every(b => troops.legendary.includes(b)), "the banned ones are all legendary");
         says(/fusing three troops of the same rarity/);
     });
     test("👹 Glorious Hunt: level 300, 3 days, 3 tries a day, the demo battle 10 💎 · 🎯 Headhunt: level 17, new missions every 8 h, rewards at 15 … 120", () => {
@@ -91,8 +95,8 @@ describe("🏟️ modes.html: drawn from the data, a guide (not the game's words
         for (const id of ["basics", "arena", "hunt", "headhunt", "conquests", "exp", "library", "tower", "fusion", "passes"]) assert.match(PAGE, new RegExp(`<div class="md-body" data-draw="${id}">`), id);
         assert.match(text("m-coll"), /just a wallpaper/);
         assert.doesNotMatch(PAGE, /tournament|2-day|What the game says|the game says/i);
-        // VIP only where the user asked: the idle chest's hours and the Gold Keeper staying up longer
-        assert.deepEqual((PAGE.match(/[^\n]*VIP[^\n]*/g) || []).map(l => /idle chest/.test(l) ? "idle" : /Gold Keeper/.test(l) ? "keeper" : l.trim()), ["idle", "keeper"]);
+        // VIP only where the user asked: the idle chest's hours (2027-01-01: the Gold Keeper's "extended summon" is only a leftover caption — no VIP setting for it — so it's gone)
+        assert.deepEqual((PAGE.match(/[^\n]*VIP[^\n]*/g) || []).map(l => /idle chest/.test(l) ? "idle" : l.trim()), ["idle"]);
     });
     test("the basics: no castles (those are Conquests); the field, merging, heroes, gold limits", () => {
         assert.doesNotMatch(src("basics"), /castle/i);
@@ -252,7 +256,8 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
     test("⚗️ Fusion: legendary troops can't be fused; the banned list = what never comes out; levels change price and stars", () => {
         assert.match(src("fusion"), /<b>legendary troops can't<\/b>/);
         assert.match(src("fusion"), /These never come out of a fusion/); assert.doesNotMatch(src("fusion"), /can't be fused<\/h3>/);
-        assert.match(src("fusion"), /The levels of the 3 troops change both the price and the chance of the new troop's level/);
+        assert.match(src("fusion"), /The levels of the 3 troops change both the price and the new troop's level/);
+        assert.match(src("fusion"), /<h3>⚗️ Fusion trial: put 3 troops in<\/h3>/);
     });
     test("🛡️ Clan Shop: the real items and prices, the hero of the day in turn (7, 31,000 Tier 3, rank 9), the clan ranks", () => {
         const C = GM.clans;
@@ -270,14 +275,14 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
         for (let i = 1; i < C.ranks.length; i++) assert.ok(C.ranks[i].need > C.ranks[i - 1].need);
         assert.match(PAGE, /<div class="md-drawn" data-draw="clanShop">/);
     });
-    test("💰 Gold Keeper: 300 levels, 2,000 → 8,000 gold; VIP keeps him up longer", () => {
+    test("💰 Gold Keeper: 300 levels, 2,000 → 8,000 gold; no VIP line (not a real VIP setting)", () => {
         const L = GM.clans.keeper.levels;
         assert.equal(L.length, 300);
         assert.deepEqual([L[0], L[299]], [{ lv: 1, dmg: 0, gold: 2000 }, { lv: 300, dmg: 37556733, gold: 8000 }]);
         for (let i = 1; i < L.length; i++) assert.ok(L[i].lv === i + 1 && L[i].dmg > L[i - 1].dmg && L[i].gold >= L[i - 1].gold, "level " + (i + 1));
-        // (the game's VIP list, word for word: caption_vip_gold_keeper / _bottom)
-        assert.match(src("keeper"), /The game's VIP privileges list an <b>"extended summon"<\/b>: "The Gold Keeper is active for longer"/);
-        says(/extended summon/); says(/The Gold Keeper is active for longer/);
+        // (the user, 2027-01-01: "vip i dont give extra timing … if its not there remove it" — only caption_vip_gold_keeper's text has it; VIP's rewards
+        //  in subscriptions.json are auto-battles and gems, no Gold Keeper time)
+        assert.doesNotMatch(src("keeper"), /VIP|extended summon|active for longer/);
         assert.match(src("keeper"), /id="kpLv"/);
     });
     test("🔁 revenge: up to 20 a day; 📦 the clan chest opens like an Epic Chest, with a link to try it", () => {
@@ -420,5 +425,62 @@ describe("🛣️ data/glory-road.json: the Glory Road's rewards (the game's Tot
         assert.match(PAGE, /<div id="gloryBox" aria-live="polite">/);
         assert.match(PAGE, /\["data\/glory-road\.json", "data\/gear\.json"\]\.map\(u => fetch\(u\)/);
         assert.match(PAGE, /\$\("m-glory"\)\.addEventListener\("toggle", \(e\) => \{ if \(e\.target\.open\) drawGlory\(\); \}\);/);
+    });
+});
+
+describe("🆕 the user's answers (2027-01-01): ⚗️ the fusion rule, 🥇 league rewards, 🗺️ the free iron, 🦸 the Clan Shop's hero", () => {
+    const fuseOut = new Function(PAGE.match(/function fuseOut\([\s\S]*?\n            }/)[0] + "; return fuseOut;")();
+    const leagueAt = new Function(PAGE.match(/function leagueAt\([\s\S]*?\n            }/)[0] + "; return leagueAt;")();
+    test("⚗️ the rule fits all 3 of the user's Temple screenshots exactly: price, level and chance", () => {
+        const P = GM.fusion.price;
+        // 1★ + 3★ + 3★, common → rare: 4,500 🪙, a level-2 troop, 50% chance of level 3
+        assert.deepEqual((({ lv, pct, cost }) => ({ lv, pct, cost }))(fuseOut([1, 3, 3], P.common.c)), { lv: 2, pct: 50, cost: 4500 });
+        // 1★ + 1★ + 3★, rare → epic: 42 💎, level 2, no bonus box
+        assert.deepEqual((({ lv, pct, cost }) => ({ lv, pct, cost }))(fuseOut([1, 1, 3], P.rare.c)), { lv: 2, pct: 0, cost: 42 });
+        // 6★ + 6★ + 5★, epic → legendary: 1,600 💎, level 5, 66% chance of level 6 (66.67% — the game drops the rest)
+        assert.deepEqual((({ lv, pct, cost }) => ({ lv, pct, cost }))(fuseOut([6, 6, 5], P.epic.c)), { lv: 5, pct: 66, cost: 1600 });
+        assert.deepEqual((({ lv, pct }) => ({ lv, pct }))(fuseOut([1, 1, 1], 500)), { lv: 1, pct: 0 });
+        assert.deepEqual((({ lv, pct, cost }) => ({ lv, pct, cost }))(fuseOut([10, 10, 10], 20)), { lv: 10, pct: 0, cost: 30720 });
+        for (let a = 1; a <= 10; a++) for (let b = 1; b <= 10; b++) for (let c = 1; c <= 10; c++) {
+            const o = fuseOut([a, b, c], 1);
+            assert.ok(o.lv >= Math.min(a, b, c) && o.lv <= Math.max(a, b, c) && o.chance >= 0 && o.chance < 1 && (o.lv < 10 || o.chance === 0), [a, b, c].join());
+        }
+    });
+    test("⚗️ the trial on the page: 3 troops in, the price / level / chance, ⚗️ Fuse; only troops that can come out", () => {
+        assert.match(src("fusion"), /id="fxCalc"/); assert.match(src("fusion"), /id="fxGo">⚗️ Fuse</);
+        assert.match(PAGE, /const pool = F\.troops\[nx\]\.filter\(id => !F\.banned\.includes\(id\)\)/);
+        assert.match(PAGE, /const got = o\.lv \+ \(Math\.random\(\) < o\.chance \? 1 : 0\)/);
+    });
+    test("🥇 the league rewards (the user's 6 screenshots): Bronze I 0 → Master 9,000", () => {
+        const L = GM.arena.leagueRewards;
+        assert.equal(L.length, 16);
+        assert.deepEqual(L.map(l => l.league), GM.arena.leagues);
+        assert.deepEqual(L.map(l => l.at), [0, 1300, 1500, 1650, 1750, 1850, 2000, 2100, 2250, 2450, 2800, 3350, 4000, 6000, 8000, 9000]);
+        assert.deepEqual(L[0], { league: "Bronze League I", at: 0, gems: 10, gold: 5000, crowns: 0 });
+        assert.deepEqual(L[12], { league: "Diamond League I", at: 4000, gems: 450, gold: 500000, crowns: 450 });
+        assert.deepEqual(L[15], { league: "Master League", at: 9000, gems: 1250, gold: 1250000, crowns: 1250 });
+        assert.deepEqual(L.map(l => l.gold), [5000, 15000, 30000, 60000, 120000, 180000, 210000, 240000, 270000, 300000, 330000, 360000, 500000, 750000, 1000000, 1250000]);
+        assert.ok(L.slice(1).every(l => l.gems === l.crowns));
+        assert.deepEqual(GM.arena.frames, [10, 100, 1000]);
+    });
+    test("🥇 the trophies → rewards calculator: the league, the trophies over 4,000, the next league", () => {
+        const at = (t) => { const r = leagueAt(GM.arena, t); return [r.now.league, r.next && r.next.league, r.over]; };
+        assert.deepEqual(at(0), ["Bronze League I", "Bronze League II", 0]);
+        assert.deepEqual(at(1299), ["Bronze League I", "Bronze League II", 0]);
+        assert.deepEqual(at(1300), ["Bronze League II", "Bronze League III", 0]);
+        assert.deepEqual(at(3999), ["Platinum League III", "Diamond League I", 0]);
+        assert.deepEqual(at(4000), ["Diamond League I", "Diamond League II", 0]);
+        assert.deepEqual(at(4500), ["Diamond League I", "Diamond League II", 500]);
+        assert.deepEqual(at(9000), ["Master League", null, 5000]);
+        assert.match(src("arena"), /id="leagueCalc"/);
+        assert.match(PAGE, /trophies above \$\{num\(A\.over\)\}, exchanged for 👑 crowns/);
+    });
+    test("🗺️ the Expedition Shop's free gift: 12 iron (the user's screenshot)", () => {
+        assert.equal(GM.expeditions.freeIron, 12);
+        assert.match(src("exp"), /Free in the Expedition Shop: <b>\$\{X\.freeIron\} iron<\/b>, a new gift every day/);
+    });
+    test("🦸 not \"hero of the day\" (the user didn't know the name): the Clan Shop's legendary hero, a different one each day", () => {
+        assert.doesNotMatch(src("clanShop"), /hero of the day/i);
+        assert.match(src("clanShop"), /<h3>🦸 The Clan Shop's legendary hero — a different one each day<\/h3>/);
     });
 });

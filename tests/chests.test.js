@@ -1,7 +1,7 @@
 /* 📦 Chests on Spin odds (odds.html's 📦 Chests tab, chest-core.js, data/chests.json — 2026-12-31).
    The user: "can u do like a chest opening trial and 350 chest and 3000 chest and all that, 120k draw etc... so people
    can get confidence/test it out before it comes."
-   - data/chests.json holds the game's chests at their real prices (Wooden free once a day, Epic Chest 350 💎, the
+   - data/chests.json holds the game's chests at their real prices (Epic Chest 350 💎, the
      Legendary Bundle 3,000 💎 = 10 Epic Chests, the Arena's Gold Chest 150 👑, the clan shop's 4 chests) and the troops
      for gold draws (300 gold, +420 a draw, to 15,000; then a 1★–4★ card up to 120,000)
    - each chest's chances add up to exactly 1, as fractions; by the unit's own rarity (not the game's row label)
@@ -19,9 +19,9 @@ const group = (chest, kind, rar, lv) => C.byRarity(chest, lv != null).find(x => 
 const lcg = (seed) => () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 
 test.describe("📦 the chests: real prices", () => {
-    test.it("the 10 chests at the game's prices (the Arena Shop's 3: the user's screenshot, 150 / 500 / 6,000 👑, 1 a day each)", () => {
+    test.it("the 9 chests at the game's prices (the Arena Shop's 3: the user's screenshot, 150 / 500 / 6,000 👑, 1 a day each); no free \"Wooden Chest\" (the shop's free gift is iron)", () => {
         const want = {
-            bankChestOffer_1: ["Wooden Chest", "Gem", 0, 1, true], bankChestOffer_2: ["Epic Chest", "Gem", 350, 1, false], bankChestOffer_3: ["Legendary Bundle", "Gem", 3000, 10, false],
+            bankChestOffer_2: ["Epic Chest", "Gem", 350, 1, false], bankChestOffer_3: ["Legendary Bundle", "Gem", 3000, 10, false],
             pvpOffer_Chest: ["Gold Chest", "HuntMedal", 150, 1, true], pvpOffer_LegTroop: ["Legendary Troop", "HuntMedal", 500, 1, true], pvpOffer_LegHero: ["Legendary Hero", "HuntMedal", 6000, 1, true],
             clan_chestOffer_EpicTroop: ["Epic Troop", "ClanCoinGrade1", 1000, 1, true],
             clan_chestOffer_LegTroop: ["Legendary Troop", "ClanCoinGrade2", 2100, 1, true], clan_chestOffer_EpicHero: ["Epic Hero", "ClanCoinGrade1", 11500, 1, true],
@@ -30,12 +30,12 @@ test.describe("📦 the chests: real prices", () => {
         assert.deepStrictEqual(D.chests.map(c => c.id), Object.keys(want));
         for (const c of D.chests) assert.deepStrictEqual([c.name, c.cur, c.price, c.count, c.perDay], want[c.id], c.id);
     });
-    test.it("🖼️ the chests' pictures (cut from the user's screenshots): red = Epic Chest, Bundle and the Legendary Hero chests; the Gold Chest look = the Gold Chest and the clan's Epic Hero; the rest keep their emoji till the user sends theirs", () => {
+    test.it("🖼️ every chest has its picture (cut from the user's screenshots): red = Epic Chest, Bundle and the Legendary Hero chests; the Gold Chest look = the Gold Chest and the clan's Epic Hero; the troop packs", () => {
         const img = Object.fromEntries(D.chests.map(c => [c.id, c.img || ""]));
         assert.deepStrictEqual(img, {
-            bankChestOffer_1: "", bankChestOffer_2: "images/chests/epic-chest.webp", bankChestOffer_3: "images/chests/epic-chest.webp",
-            pvpOffer_Chest: "images/chests/gold-chest.webp", pvpOffer_LegTroop: "", pvpOffer_LegHero: "images/chests/epic-chest.webp",
-            clan_chestOffer_EpicTroop: "", clan_chestOffer_LegTroop: "", clan_chestOffer_EpicHero: "images/chests/gold-chest.webp", clan_chestOffer_LegHero: "images/chests/epic-chest.webp"
+            bankChestOffer_2: "images/chests/epic-chest.webp", bankChestOffer_3: "images/chests/epic-chest.webp",
+            pvpOffer_Chest: "images/chests/gold-chest.webp", pvpOffer_LegTroop: "images/chests/legendary-troop.webp", pvpOffer_LegHero: "images/chests/epic-chest.webp",
+            clan_chestOffer_EpicTroop: "images/chests/epic-troop.webp", clan_chestOffer_LegTroop: "images/chests/legendary-troop.webp", clan_chestOffer_EpicHero: "images/chests/gold-chest.webp", clan_chestOffer_LegHero: "images/chests/epic-chest.webp"
         });
         for (const f of new Set(Object.values(img).filter(Boolean))) assert.ok(fs.existsSync(path.join(__dirname, "..", f)), f);
         const src = fs.readFileSync(path.join(__dirname, "..", "odds.html"), "utf8");

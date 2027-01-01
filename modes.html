@@ -93,6 +93,20 @@
         .calc-out { margin-top: 6px; line-height: 1.55; }
         .calc-out b { color: #ffd75e; }
         .kp-step { width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #2a2a55; color: #fff; font: 900 18px/1 Arial, sans-serif; cursor: pointer; }
+        .fx-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .fx-k, .fx-go { min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.4); background: #2a2a55; color: #fff; font: 800 13px Arial, sans-serif; cursor: pointer; }
+        .fx-k.on { background: #6c63ff; border-color: #a49dff; }
+        .fx-go { margin-top: 8px; background: linear-gradient(#ffcf4a, #e0a100); color: #3a2500; border-color: #ffd75e; font-size: 15px; }
+        .fx-go.fx-clear { background: #2a2a55; color: #fff; border-color: rgba(140, 160, 255, 0.4); font-size: 13px; }
+        .fx-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+        .fx-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+        .fx-slot img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+        .fx-slot select { width: 100%; min-width: 0; padding: 5px 4px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #1a1a33; color: #fff; font: 700 12px Arial, sans-serif; }
+        .fx-slot label { margin: 0 !important; font-size: 12px; white-space: nowrap; }
+        .fx-slot label select { width: auto; }
+        .fx-got { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px; border-radius: 10px; background: rgba(255, 215, 94, 0.12); border: 1px solid rgba(255, 215, 94, 0.4); }
+        .fx-got img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex: none; }
+        .fx-got span { min-width: 0; overflow-wrap: anywhere; }
         .rw.today { outline: 2px solid #4caf50; background: rgba(76, 175, 80, 0.16); }
         .rw.today small { color: #8be28f; font-weight: 900; }
         /* the pass picker */
@@ -330,9 +344,15 @@
             };
             // 🏟️ the trophies for a win or a loss, by how far apart the two ratings are (the game's +25 / −15 for an equal fight, on its 400-point scale)
             const trophies = (A, gap) => { const e = 1 / (1 + Math.pow(10, gap / A.scale)); return { win: Math.round(2 * A.win * (1 - e)), lose: Math.round(2 * A.lose * e), defWin: Math.round(2 * A.defWin * (1 - e)), defLose: Math.round(2 * A.defLose * e) }; };
-            // ["Bronze League I", … "Master League"] → "Bronze, Silver, Gold, Platinum, Diamond (I, II and III each), then Master"
-            const leagueText = (L) => { const multi = [], one = []; L.forEach(n => { const m = /^(\w+) League( [IV]+)?$/.exec(n); if (!m) return; const arr = m[2] ? multi : one; if (!arr.includes(m[1])) arr.push(m[1]); });
-                return `<b>${multi.join(", ")}</b> (I, II and III each)${one.length ? `, then <b>${one.join(", ")}</b>` : ""}`; };
+            // 🥇 the league for some trophies (the last one whose "at" they reach) — and the one after it
+            const LG_IC = { Bronze: "🟫", Silver: "⚪", Gold: "🟨", Platinum: "🟪", Diamond: "💠", Master: "🏆" };
+            const lgName = (l) => `${LG_IC[l.league.split(" ")[0]] || ""} ${esc(l.league)}`;
+            const lgRew = (l) => [`💎 ${num(l.gems)}`, `🪙 ${num(l.gold)}`, l.crowns ? `👑 ${num(l.crowns)}` : ""].filter(Boolean).join(" · ");
+            function leagueAt(A, tr) {
+                const L = A.leagueRewards; let i = 0;
+                while (i + 1 < L.length && tr >= L[i + 1].at) i++;
+                return { now: L[i], next: L[i + 1] || null, over: Math.max(0, tr - A.over) };
+            }
             DRAW.arena = () => {
                 const A = G.arena, gaps = [-400, -200, -100, 0, 100, 200, 400];
                 const ap = G.passes.filter(p => p.kind === "arena");
@@ -346,9 +366,11 @@
                     ${table(["They have…", "$You win", "$You lose"], gaps.map(g => { const t = trophies(A, g); return `<tr${g === 0 ? ' class="on"' : ""}><td>${g === 0 ? "the same as you" : `${num(Math.abs(g))} ${g > 0 ? "more" : "less"}`}</td><td class="n"><b>+${t.win}</b></td><td class="n">−${t.lose}</td></tr>`; }))}
                     <div class="calc" id="arenaCalc"><label>Your trophies <input type="number" id="arMe" value="1500" min="0" max="20000" inputmode="numeric"></label><label>Theirs <input type="number" id="arThem" value="1600" min="0" max="20000" inputmode="numeric"></label><div class="calc-out" id="arOut" aria-live="polite"></div></div>
                     <h3>🥇 Leagues and the season</h3>
-                    <ul><li>A season lasts <b>${A.seasonDays} days</b>. At the end you get a reward for the highest league you reached: ${leagueText(A.leagues)}.</li>
-                        <li>Trophies above <b>${num(A.over)}</b> are exchanged for <b>👑 crowns</b> at the end of the season.</li>
-                        <li>Top 10, top 100 or top 1,000 at the end: an avatar frame for <b>14 days</b>.</li></ul>
+                    <ul><li>A season lasts <b>${A.seasonDays} days</b>. At the end you get a reward for the highest league you reached:</li></ul>
+                    ${table(["League", "$Trophies", "Reward"], A.leagueRewards.slice().reverse().map(l => `<tr><td><b>${lgName(l)}</b></td><td class="n">${num(l.at)}</td><td>${lgRew(l)}</td></tr>`))}
+                    <ul><li>Trophies above <b>${num(A.over)}</b> are exchanged for <b>👑 crowns</b> at the end of the season.</li>
+                        <li>Top ${A.frames.map(n => num(n)).join(", top ")} at the end: an avatar frame for <b>14 days</b>.</li></ul>
+                    <div class="calc" id="leagueCalc"><label>Your trophies this season <input type="number" id="lgTr" value="2500" min="0" max="20000" inputmode="numeric"></label><div class="calc-out" id="lgOut" aria-live="polite"></div></div>
                     <h3>🔁 Revenge</h3>
                     <ul><li>Someone attacked you? Tap <b>Revenge</b> in the Duels Archive to attack them back — it gives back <b>half</b> of the trophies you lost.</li></ul>
                     <h3>🎟️ The Arena pass</h3>
@@ -407,6 +429,7 @@
                     <p>How long it takes, by the hero's rarity:</p>
                     ${table(["Expedition", "$Rare", "$Epic", "$Legendary", "$Mythic"], X.tasks.map(t => `<tr><td><b>${name[t.id] || t.id}</b></td><td class="n">${durS(t.rare)}</td><td class="n">${durS(t.epic)}</td><td class="n">${durS(t.legendary)}</td><td class="n">${durS(t.mythic)}</td></tr>`))}
                     <ul><li>You can hold up to <b>${num(X.ironCap)}</b> iron.</li>
+                        <li>🆓 Free in the Expedition Shop: <b>${X.freeIron} iron</b>, a new gift every day (its "Next Gift" timer).</li>
                         <li>Each of the ${X.gear.length} pieces of equipment costs <b>${X.gearPrice.join(" / ")} iron</b> in the Expedition Shop. Each one you buy is a shard: a level needs more shards (level 1: 1, level 2: 2 …) — see <a href="gear.html?only=gear" data-guide="gear">🛡️ Equipment</a>.</li></ul>
                     <h3>📈 Expedition levels</h3>
                     <p>Finish expeditions to level the mode up — more at once, and new factions:</p>
@@ -447,17 +470,36 @@
                 }
                 return h;
             };
+            // ⚗️ fusing 3 troops at these levels: each is worth 2^(level−1); price = base × the sum; level = the average's level, with the rest as the chance of one more
+            // (the user's Temple screenshots, 2027-01-01: 1+3+3 = 4,500 🪙 · 50% · level 2; 1+1+3 = 42 💎 · level 2; 6+6+5 = 1,600 💎 · 66% · level 5)
+            function fuseOut(levels, base) {
+                const sum = levels.reduce((t, l) => t + 2 ** (l - 1), 0), avg = sum / levels.length;
+                let lv = 1; while (2 ** lv <= avg) lv++;
+                const chance = (avg - 2 ** (lv - 1)) / 2 ** (lv - 1);
+                return { lv, chance, pct: Math.floor(chance * 100 + 1e-9), cost: base * sum };
+            }
+            const FX_KINDS = [["common", "⚪ → 🔵 Common → rare"], ["rare", "🔵 → 🟣 Rare → epic"], ["epic", "🟣 → 🟡 Epic → legendary"]];
+            const FX_NEXT = { common: "rare", rare: "epic", epic: "legendary" };
+            let fxKind = "common", fxTry = [];
             DRAW.fusion = () => {
                 const F = G.fusion, P = F.price, cur = (p) => p.cur === "Gold" ? `${num(p.c)} 🪙` : `${num(p.c)} 💎`;
                 return `<ul><li>Opens at <b>level ${F.opens}</b>. Fuse <b>3 troops of the same rarity</b> for 1 troop of the next rarity — the 3 are gone for good. Common, rare and epic troops can be fused; <b>legendary troops can't</b>.</li>
                         <li>Common → rare is paid in <b>🪙 gold</b>; rare → epic and epic → legendary in <b>💎 gems</b>. With 3 level-1 troops: common → rare <b>${cur(P.common)}</b> · rare → epic <b>${cur(P.rare)}</b> · epic → legendary <b>${cur(P.epic)}</b>.</li>
-                        <li>The levels of the 3 troops change both the price and the chance of the new troop's level (its stars) — higher levels cost more and give a better chance of a higher level. The Temple shows the price and the chance before you fuse.</li></ul>
+                        <li>The levels of the 3 troops change both the price and the new troop's level. A level-<i>L</i> troop counts as <b>2<sup><i>L</i>−1</sup></b> level-1 troops (level 2 = 2, level 3 = 4 … level ${F.maxLv} = ${num(2 ** (F.maxLv - 1))}):</li>
+                        <li>💰 <b>Price</b> = the fusion's price × the 3 added up — e.g. levels 1 + 3 + 3 = 1 + 4 + 4 = 9 → common → rare <b>${cur({ cur: P.common.cur, c: P.common.c * 9 })}</b>.</li>
+                        <li>⭐ <b>Level</b> = the 3 averaged: 9 ÷ 3 = 3, halfway from level 2 (2) to level 3 (4) → a level-2 troop with a <b>50%</b> chance of level 3. Right on a level (1 + 1 + 3 → 2) = that level, no chance of more.</li></ul>
+                    <h3>⚗️ Fusion trial: put 3 troops in</h3>
+                    <div class="calc" id="fxCalc"><div class="fx-kinds" role="group" aria-label="Which fusion">${FX_KINDS.map(([k, t], i) => `<button type="button" class="fx-k${i ? "" : " on"}" data-fx="${k}" aria-pressed="${i ? "false" : "true"}">${t}</button>`).join("")}</div>
+                        <div class="fx-slots">${[0, 1, 2].map(i => `<div class="fx-slot"><img id="fxP${i}" alt="" src=""><select id="fxT${i}" aria-label="Troop ${i + 1}"></select><label title="Level">⭐ <select id="fxL${i}" aria-label="Troop ${i + 1}'s level">${Array.from({ length: F.maxLv }, (_, l) => `<option value="${l + 1}"${l ? "" : " selected"}>${l + 1}</option>`).join("")}</select></label></div>`).join("")}</div>
+                        <div class="calc-out" id="fxOut" aria-live="polite"></div>
+                        <button type="button" class="fx-go" id="fxGo">⚗️ Fuse</button> <button type="button" class="fx-go fx-clear" id="fxClear" hidden>Clear</button>
+                        <div class="fx-res" id="fxRes" aria-live="polite"></div></div>
                     <h3>🧪 Try it: how many fusions your troops make</h3>
                     <div class="calc" id="fuseCalc"><label>⚪ Common <input type="number" id="fuC" value="9" min="0" max="100000" inputmode="numeric"></label><label>🔵 Rare <input type="number" id="fuR" value="0" min="0" max="100000" inputmode="numeric"></label><label>🟣 Epic <input type="number" id="fuE" value="0" min="0" max="100000" inputmode="numeric"></label>
                         <label><input type="checkbox" id="fuUp" checked> keep fusing what comes out</label><div class="calc-out" id="fuOut" aria-live="polite"></div></div>
                     <h3>🚫 These never come out of a fusion</h3><p>Fusing gives a random troop of the next rarity — but never one of these:</p><div class="rw-list">${F.banned.map(id => rwCard({ k: "troop", id, n: id, c: 1 }, "not from fusing").replace(/ ×1</, "<")).join("")}</div>`;
             };
-            // 🛡️ the Clan Shop: every item, its price and the clan rank it needs; the legendary hero of the day; clan ranks
+            // 🛡️ the Clan Shop: every item, its price and the clan rank it needs; its legendary hero (a different one each day); clan ranks
             const COIN = { ClanCoinGrade1: "Tier 1", ClanCoinGrade2: "Tier 2", ClanCoinGrade3: "Tier 3" };
             const shopWhat = (it) => it.k === "cur" ? `${esc(it.what)} ×${num(it.c)}` : it.k === "troop" || it.k === "hero" ? `<img class="mini" src="${pic(it.troop || it.hero)}" alt="">${esc(it.what)}${it.lv ? ` (level ${it.lv})` : ""}` : `🎁 ${esc(it.what)} (random)`;
             const shopLim = (it) => it.limit ? `${it.limit}${it.perDay ? " a day" : ""}` : "no limit";
@@ -473,8 +515,8 @@
                 const C = G.clans;
                 return `<h3>🛍️ What it sells</h3>` +
                     table(["Item", "$Price", "#Rank", "Limit"], C.shop.slice().sort((a, b) => a.rank - b.rank || a.price - b.price).map(it => `<tr><td>${shopWhat(it)}</td><td class="n"><b>${num(it.price)}</b> 🪙 ${COIN[it.cur] || ""}</td><td class="n">${it.rank}</td><td>${shopLim(it)}</td></tr>`)) +
-                    `<h3>🦸 The legendary hero of the day</h3>
-                    <p>From clan rank <b>${C.heroDays[0].rank}</b>: one legendary hero a day for <b>${num(C.heroDays[0].price)} 🪙 ${COIN[C.heroDays[0].cur]}</b> (${shopLim(C.heroDays[0])}). The shop goes round <b>${C.loop.length} days</b> — one day with no hero, then these ${C.heroDays.length}, one a day — and starts again:</p>
+                    `<h3>🦸 The Clan Shop's legendary hero — a different one each day</h3>
+                    <p>From clan rank <b>${C.heroDays[0].rank}</b>, the Clan Shop sells one legendary hero for <b>${num(C.heroDays[0].price)} 🪙 ${COIN[C.heroDays[0].cur]}</b> (${shopLim(C.heroDays[0])}) — which hero changes every day. The shop goes round <b>${C.loop.length} days</b> — one day with no hero, then these ${C.heroDays.length}, one a day — and starts again:</p>
                     <div class="rw-list" id="heroDays">${heroLoop(C).map(d => d.hero ? `<div class="rw${d.today ? " today" : ""}"><img src="${pic(d.hero.hero)}" alt="" loading="lazy" decoding="async"><span>${esc(d.hero.what)}<small>${d.when}</small></span></div>` : `<div class="rw${d.today ? " today" : ""}"><span class="rw-ic">🛒</span><span>No hero<small>${d.when}</small></span></div>`).join("")}</div>
                     <h3>📈 Clan ranks</h3>` +
                     table(["#Rank", "$Clan rating", "Clan coins"], C.ranks.map(r => `<tr><td class="n"><b>${r.rank}</b></td><td class="n">${num(r.need)}</td><td>${r.rank >= 9 ? "Tier 3" : r.rank >= 5 ? "Tier 2" : "Tier 1"} · +${Math.min(r.rank, 15) * 5 - 5}%</td></tr>`)) +
@@ -482,8 +524,7 @@
             };
             DRAW.keeper = () => {
                 const K = G.clans.keeper, L = K.levels, pick = L.filter(l => l.lv === 1 || l.lv % 25 === 0);
-                return `<ul><li>He levels up as your army damages him: from <b>level 1</b> (${num(L[0].gold)} gold) to <b>level ${L[L.length - 1].lv}</b> (${num(L[L.length - 1].gold)} gold).</li>
-                        <li>The game's VIP privileges list an <b>"extended summon"</b>: "The Gold Keeper is active for longer".</li></ul>
+                return `<ul><li>He levels up as your army damages him: from <b>level 1</b> (${num(L[0].gold)} gold) to <b>level ${L[L.length - 1].lv}</b> (${num(L[L.length - 1].gold)} gold).</li></ul>
                     <div class="calc" id="keeperCalc"><label>Level <button type="button" class="kp-step" data-kp="-1" aria-label="One level down">−</button><input type="number" id="kpLv" value="50" min="1" max="${L.length}" inputmode="numeric"><button type="button" class="kp-step" data-kp="1" aria-label="One level up">＋</button></label><div class="calc-out" id="kpOut" aria-live="polite"></div></div>
                     ${table(["#Level", "$Damage to reach it", "$Gold"], pick.map(l => `<tr><td class="n"><b>${l.lv}</b></td><td class="n">${num(l.dmg)}</td><td class="n"><b>${num(l.gold)}</b></td></tr>`))}
                     ${fold(`📋 All ${L.length} levels`, table(["#Level", "$Damage to reach it", "$Gold"], L.map(l => `<tr><td class="n"><b>${l.lv}</b></td><td class="n">${num(l.dmg)}</td><td class="n">${num(l.gold)}</td></tr>`)))}`;
@@ -514,11 +555,43 @@
                 $("fuOut").innerHTML = s.steps.map(x => `${nm[x.from]} → ${nm[x.to]}: <b>${num(x.n)}</b> fusion${x.n > 1 ? "s" : ""} (${num(x.cost)} ${x.cur === "Gold" ? "🪙" : "💎"})`).join("<br>") +
                     `<br>Cost in all: <b>${num(s.gold)} 🪙</b> and <b>${num(s.gems)} 💎</b><br>You end up with: ${left.join(", ")}`;
             }
+            // ⚗️ the fusion trial: fill the 3 troop lists for the fusion picked, then the price / level / chance; ⚗️ Fuse rolls it
+            function fxFill() {
+                const F = G.fusion, ids = F.troops[fxKind];
+                for (let i = 0; i < 3; i++) { const sel = $("fxT" + i); if (!sel) return; const was = sel.value; sel.innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(T[id] ? T[id].name : id)}</option>`).join(""); sel.value = ids.includes(was) ? was : ids[i % ids.length]; }
+            }
+            function fxPaint() {
+                if (!$("fxT0")) return;
+                if (!$("fxT0").options.length) fxFill();
+                const F = G.fusion, P = F.price[fxKind], lv = [0, 1, 2].map(i => Math.max(1, Math.min(F.maxLv, Number($("fxL" + i).value) || 1)));
+                for (let i = 0; i < 3; i++) $("fxP" + i).src = pic($("fxT" + i).value);
+                const o = fuseOut(lv, P.c), nx = FX_NEXT[fxKind];
+                $("fxOut").innerHTML = `= a random <b>${nx}</b> troop at <b>level ${o.lv}</b>${o.pct ? ` — <b>${o.pct}%</b> chance of <b>level ${o.lv + 1}</b> instead` : ""}. Price: <b>${num(o.cost)} ${P.cur === "Gold" ? "🪙" : "💎"}</b>.`;
+            }
+            function fxGo() {
+                const F = G.fusion, P = F.price[fxKind], lv = [0, 1, 2].map(i => Number($("fxL" + i).value) || 1), o = fuseOut(lv, P.c), nx = FX_NEXT[fxKind];
+                const pool = F.troops[nx].filter(id => !F.banned.includes(id)), id = pool[Math.floor(Math.random() * pool.length)];
+                const got = o.lv + (Math.random() < o.chance ? 1 : 0);
+                fxTry.push({ kind: fxKind, lv: got, cost: o.cost, cur: P.cur });
+                const by = {}; fxTry.forEach(t => { by[t.lv] = (by[t.lv] || 0) + 1; });
+                const gold = fxTry.filter(t => t.cur === "Gold").reduce((a, t) => a + t.cost, 0), gems = fxTry.filter(t => t.cur !== "Gold").reduce((a, t) => a + t.cost, 0);
+                $("fxRes").innerHTML = `<div class="fx-got"><img src="${pic(id)}" alt=""><span>🎉 <b>${esc(T[id] ? T[id].name : id)}</b> — level <b>${got}</b>${got > o.lv ? " ⭐ the lucky one!" : ""}</span></div>
+                    <p>Fused <b>${fxTry.length}</b> time${fxTry.length === 1 ? "" : "s"}: ${Object.keys(by).sort((a, b) => a - b).map(l => `level ${l} ×<b>${by[l]}</b>`).join(" · ")} — spent ${[gold ? `<b>${num(gold)} 🪙</b>` : "", gems ? `<b>${num(gems)} 💎</b>` : ""].filter(Boolean).join(" and ")}.</p>
+                    <p class="md-note">Which ${nx} troop comes out is random (never ${F.banned.filter(b => F.troops[nx].includes(b)).map(b => esc(T[b] ? T[b].name : b)).join(", ") || "a banned one"}); the game doesn't show if some are likelier, so this trial picks any of them.</p>`;
+                $("fxClear").hidden = false;
+            }
             // 💰 the Gold Keeper at the level typed (or stepped with − ＋): the damage to get him there and the gold
             function paintKeeper() {
                 const L = G.clans.keeper.levels, i = $("kpLv"); if (!i) return;
                 const lv = Math.max(1, Math.min(L.length, Math.floor(Number(i.value) || 1))), l = L[lv - 1];
                 $("kpOut").innerHTML = `Level <b>${lv}</b>: <b>${num(l.gold)}</b> gold — reached at <b>${num(l.dmg)}</b> damage.${lv < L.length ? ` The next level (${lv + 1}): ${num(L[lv].gold)} gold at ${num(L[lv].dmg)} damage.` : " That's his top level."}`;
+            }
+            function paintLeague() {
+                const i = $("lgTr"); if (!i) return;
+                const A = G.arena, tr = Math.max(0, Math.min(20000, Math.floor(Number(i.value) || 0))), r = leagueAt(A, tr);
+                $("lgOut").innerHTML = `<b>${lgName(r.now)}</b> — at the end of the season: <b>${lgRew(r.now)}</b>.` +
+                    (r.over ? `<br>Plus your <b>${num(r.over)}</b> trophies above ${num(A.over)}, exchanged for 👑 crowns.` : "") +
+                    (r.next ? `<br><b>${num(r.next.at - tr)}</b> more for ${lgName(r.next)}: ${lgRew(r.next)}.` : "<br>That's the top league.");
             }
             function paintArena() {
                 const me = Number($("arMe").value) || 0, them = Number($("arThem").value) || 0, t = trophies(G.arena, them - me);
@@ -553,6 +626,9 @@
                     ${fold(`📋 All ${p.levels} levels, row by row`, table(["#Level", "Free", "Premium", "Advanced"], Array.from({ length: p.levels }, (_, i) => i + 1).map(lv => { const at = (t) => (R[t].find(x => x.lv === lv) || {}).r; return `<tr><td class="n"><b>${lv}</b></td>${["free", "premium", "advanced"].map(t => `<td>${at(t) ? esc(rwText(at(t))) : ""}</td>`).join("")}</tr>`; })))}`;
             }
             document.addEventListener("click", (e) => {
+                const fk = e.target.closest(".fx-k"); if (fk) { fxKind = fk.dataset.fx; document.querySelectorAll(".fx-k").forEach(b => { b.classList.toggle("on", b === fk); b.setAttribute("aria-pressed", String(b === fk)); }); fxFill(); fxPaint(); return; }
+                if (e.target.closest("#fxGo")) { fxGo(); return; }
+                if (e.target.closest("#fxClear")) { fxTry = []; $("fxRes").innerHTML = ""; $("fxClear").hidden = true; return; }
                 const kp = e.target.closest(".kp-step"); if (kp) { const i = $("kpLv"), L = G.clans.keeper.levels; i.value = Math.max(1, Math.min(L.length, (Math.floor(Number(i.value)) || 1) + Number(kp.dataset.kp))); paintKeeper(); return; }
                 const k = e.target.closest("#ppKinds button"); if (k) { ppKind = k.dataset.kind; ppId = null; paintPasses(); return; }
                 const b = e.target.closest("#ppList button"); if (b) { ppId = b.dataset.pp; paintPasses(); return; }
@@ -567,9 +643,10 @@
             document.addEventListener("input", (e) => {
                 if (["fuC", "fuR", "fuE", "fuUp"].includes(e.target.id)) paintFuse();
                 if (["arMe", "arThem"].includes(e.target.id)) paintArena();
+                if (e.target.id === "lgTr") paintLeague();
                 if (e.target.id === "kpLv") paintKeeper();
             });
-            document.addEventListener("change", (e) => { if (e.target.id === "fuUp") paintFuse(); });
+            document.addEventListener("change", (e) => { if (e.target.id === "fuUp") paintFuse(); if (/^fx[TL]\d$/.test(e.target.id)) fxPaint(); });
 
             // 🏟️ the Arena pass on now and the next one: the admin's 🗓️ calendar has 🏟️ Arena pass lines ("Stone Golem", 2–15 Jan)
             const letters = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
@@ -598,7 +675,7 @@
             window.ModesDebug = { arenaNowNext: (plans, day) => { const r = arenaNowNext(plans, day); return { now: r.now && r.now.p.id, next: r.next && r.next.p.id }; }, paintArenaPass };
             function drawAll() {
                 document.querySelectorAll("[data-draw]").forEach(el => { el.innerHTML = DRAW[el.dataset.draw](); });
-                paintArena(); paintFuse(); paintKeeper(); paintPasses(); loadPlans();
+                paintArena(); paintLeague(); paintFuse(); fxPaint(); paintKeeper(); paintPasses(); loadPlans();
             }
             Promise.all(["data/guide-modes.json", "data/gear.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(); return r.json(); }))).then(([g, d]) => {
                 G = g; D = d; T = Object.fromEntries(d.troops.map(t => [t.id, t])); H = Object.fromEntries(d.heroes.map(x => [x.id, x])); GEAR = Object.fromEntries(d.gear.map(x => [x.id, x]));
