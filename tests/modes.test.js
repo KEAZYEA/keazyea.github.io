@@ -153,8 +153,9 @@ describe("🏟️ modes.html: drawn from the data, a guide (not the game's words
         const nums = new Set((all.match(/\d[\d,]*/g) || []).map(n => n.replace(/,/g, "")));
         const game = GAME.replace(/(\d),(\d{3})/g, "$1$2") + "\n" + JSON.stringify(GM);
         // (1,000 💎 for 10 spins: the user's, and odds-core.js's WOF_PRICE — checked above; the user's screenshots, 2027-01-01: the Temple's
-        //  1+3+3 → 9 → 4,500 / 50% and the Clan Hunt mail's 18,000 → 26,100 + 1,750 = 27,850, +262 clan rating — checked in their own tests)
-        const SHOT = new Set(["1000", "9", "4500", "50", "3", "18000", "26100", "1750", "27850", "262", "45"]);
+        //  1+3+3 → 9 → 4,500 / 50% and the Clan Hunt mail's 18,000 → 26,100 + 1,750 = 27,850, +262 clan rating, the Clan Clash mail's 18,000 at rank 11 → 27,000 + 1,980 = 28,980,
+        //  +258 — checked in their own tests)
+        const SHOT = new Set(["1000", "9", "4500", "50", "3", "18000", "26100", "1750", "27850", "262", "45", "11", "27000", "1980", "28980", "258"]);
         for (const n of nums) if (!SHOT.has(n)) assert.ok(new RegExp(`(^|[^\\d])${n}([^\\d]|$)`).test(game), `${n} isn't in the game's text or data`);
     });
     test("Open ▾ / Close ▴ on every part and every fold, so it's clear they open", () => {
@@ -493,6 +494,34 @@ describe("🪙 the user's Clan Hunt mail (2027-01-01): tokens → clan coins", (
         assert.deepEqual([1, 4, 5, 8, 9, 15, 20].map(r => [clanCoins(1000, r).pct, clanCoins(1000, r).tier]), [[0, 1], [15, 1], [20, 2], [35, 2], [40, 3], [70, 3], [70, 3]]);
         assert.deepEqual([clanCoins(1000, 12).coins, clanCoins(1000, 12).bonus, clanCoins(1000, 12).total], [1550, null, null]);
         assert.match(src("clanShop"), /id="coinCalc"/);
-        assert.match(text("c-hunt"), /a win: \+262 clan rating/);
+        assert.match(text("c-hunt"), /wins of \+262 and \+258 clan rating/);
+    });
+    test("the Clan Clash mail: 18,000 tokens at clan rank 11 → +50% = 27,000 + a 1,980 bonus = 28,980 (the mail's 28.98K)", () => {
+        assert.deepEqual(clanCoins(18000, 11), { coins: 27000, pct: 50, tier: 3, bonus: 1980, total: 28980 });
+        assert.match(src("clanShop"), /A Clan Clash mail: \$\{coinAmt\(0, "18,000"\)\} at rank 11 → \+50% = \$\{coinAmt\(3, "27,000"\)\}, plus a \$\{coinAmt\(3, "1,980"\)\} bonus for rank 11 = <b>28,980<\/b>/);
+    });
+});
+
+describe("🛡️ the game's clan coins (red shield, I / II / III) and gold token — the user's Clan Clash mail", () => {
+    const webpSize = (f) => { const b = fs.readFileSync(path.join(ROOT, "images", "clan", f)); assert.equal(b.toString("ascii", 0, 4), "RIFF"); assert.equal(b.toString("ascii", 8, 12), "WEBP"); return b.toString("ascii", 12, 16); };
+    test("a picture for each tier + the token, as real WebP files", () => {
+        for (const f of ["coin-1.webp", "coin-2.webp", "coin-3.webp", "token.webp"]) assert.ok(["VP8L", "VP8X", "VP8 "].includes(webpSize(f)), f);
+    });
+    test("coinImg(t) = that tier's picture, named for people who can't see it", () => {
+        const coinImg = new Function(PAGE.match(/const coinImg = [^\n]*\n/)[0] + "; return coinImg;")();
+        for (const t of [1, 2, 3]) assert.equal(coinImg(t), `<img class="coin" src="images/clan/coin-${t}.webp" alt="Tier ${t}" title="Tier ${t} clan coins">`);
+    });
+    test("the shop's prices, the hero's price, the ranks table and the calculator show the coin of the right tier", () => {
+        assert.match(src("clanShop"), /<td class="n">\$\{COIN\[it\.cur\] \? coinAmt\(COIN\[it\.cur\], num\(it\.price\)\) : `<b>\$\{num\(it\.price\)\}<\/b> 🪙`\}<\/td>/);
+        assert.match(src("clanShop"), /\$\{coinAmt\(COIN\[C\.heroDays\[0\]\.cur\], num\(C\.heroDays\[0\]\.price\)\)\}/);
+        assert.match(src("clanShop"), /<td><span class="cn">\$\{coinImg\(coinTier\(r\.rank\)\)\}Tier \$\{coinTier\(r\.rank\)\}<\/span> · \+\$\{coinPct\(r\.rank\)\}%<\/td>/);
+        // (a coin and its number never split over two lines)
+        const coinAmt = new Function("coinImg", "TOKEN_IMG", PAGE.match(/const coinAmt = [^\n]*\n/)[0] + "; return coinAmt;")((t) => `[${t}]`, "[T]");
+        assert.deepEqual([coinAmt(3, "26,100"), coinAmt(0, "18,000")], ['<span class="cn">[3]<b>26,100</b></span>', '<span class="cn">[T]<b>18,000</b></span>']);
+        assert.match(PAGE, /\.cn \{ white-space: nowrap; \}/);
+        assert.match(PAGE, /const COIN = \{ ClanCoinGrade1: 1, ClanCoinGrade2: 2, ClanCoinGrade3: 3 \};/);
+        assert.match(PAGE, /\$\("ccOut"\)\.innerHTML = `\$\{coinAmt\(o\.tier, num\(o\.coins\)\)\} Tier/);
+        assert.match(PAGE, /<span class="md-ic"><img src="images\/clan\/coin-3\.webp" alt=""><\/span>/);
+        for (const t of [1, 2, 3]) assert.match(PAGE, new RegExp(`<span class="cn"><img class="coin" src="images/clan/coin-${t}\\.webp" alt="">Tier ${t}</span></b>`));
     });
 });

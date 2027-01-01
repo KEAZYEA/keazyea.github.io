@@ -375,3 +375,11 @@ describe("📦 the chests' answer (2027-01-01)", () => {
         assert.ok(a.includes("the Epic Chest (350 💎, or ×10 for 3,000 💎 — the Legendary Bundle)"));
     });
 });
+
+describe("🎟️ the weekly giveaway's answer (2027-01-01, the user: tickets can be taken back out; the box = tickets, not people)", () => {
+    test("says you can take them back out, and what the box counts", () => {
+        const a = H.byId("weeklyGiveaway").a;
+        assert.ok(a.includes("Changed your mind? <b>↩️ Take them back out</b> there, any day but Sunday."));
+        assert.ok(a.includes("The box on the giveaway counts every ticket in it, not every player."));
+    });
+});

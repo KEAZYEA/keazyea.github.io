@@ -85,6 +85,9 @@
         .rw span { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
         .rw small { color: #ffd75e; font-size: 12px; font-weight: 800; }
         a.rw:hover { background: rgba(140, 160, 255, 0.14); }
+        .coin { width: 20px; height: 21px; vertical-align: -5px; margin: 0 2px; }
+        .cn { white-space: nowrap; } /* a coin and its number on one line */
+        .md .md-ic img { width: 32px; height: 34px; }
         .mini { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; vertical-align: -6px; margin-right: 3px; }
         /* calculators */
         .calc { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(108, 99, 255, 0.12); border: 1px solid rgba(140, 160, 255, 0.3); }
@@ -201,7 +204,7 @@
                         <li>The Hunt Leaderboard has the players of both clans.</li>
                         <li>You earn personal points for your damage; at the end they turn into <b>clan currency</b> — only if you're in the clan that's hunting.</li>
                         <li>Joined the clan after the hunt started? You can't take part in that one.</li>
-                        <li>Afterwards the clan's rating changes (a win, a loss or a draw), and everyone who took part gets a message with the clan currency they earned. E.g. a win: <b>+262</b> clan rating — how much depends on the two clans (the game doesn't show the sum).</li>
+                        <li>Afterwards the clan's rating changes (a win, a loss or a draw), and everyone who took part gets a message with the clan currency they earned. E.g. wins of <b>+262</b> and <b>+258</b> clan rating — how much depends on the two clans (the game doesn't show the sum).</li>
                     </ul>
                 </div></details>
 
@@ -224,10 +227,10 @@
                     </ul>
                 </div></details>
 
-                <details class="md" id="c-shop" style="--c: 255, 196, 25"><summary><span class="md-ic">🪙</span><span class="md-t"><b>Clan Shop &amp; clan rank</b><small>Clan coins · 3 tiers · +5% a rank up to 15</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                <details class="md" id="c-shop" style="--c: 255, 196, 25"><summary><span class="md-ic"><img src="images/clan/coin-3.webp" alt=""></span><span class="md-t"><b>Clan Shop &amp; clan rank</b><small>Clan coins · 3 tiers · +5% a rank up to 15</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
                     <ul>
-                        <li>The Clan Shop sells for <b>clan coins</b>, which you get for taking part in Clan Clashes. It changes every day.</li>
-                        <li>The coins' tier depends on the clan's rank: ranks <b>1–4: Tier 1</b>, ranks <b>5–8: Tier 2</b>, rank <b>9 on: Tier 3</b>. Higher-tier coins buy lower-ranked items, 1 for 1.</li>
+                        <li>The Clan Shop sells for <b>clan coins</b>, which you get for taking part in Clan Clashes (your <span class="cn"><img class="coin" src="images/clan/token.webp" alt="">tokens</span> turn into them). It changes every day.</li>
+                        <li>The coins' tier depends on the clan's rank: ranks <b>1–4: <span class="cn"><img class="coin" src="images/clan/coin-1.webp" alt="">Tier 1</span></b>, ranks <b>5–8: <span class="cn"><img class="coin" src="images/clan/coin-2.webp" alt="">Tier 2</span></b>, rank <b>9 on: <span class="cn"><img class="coin" src="images/clan/coin-3.webp" alt="">Tier 3</span></b>. Higher-tier coins buy lower-ranked items, 1 for 1.</li>
                         <li>Each new clan rank gives <b>5% more</b> clan coins from Clan Clashes, and after each clash everyone gets bonus coins by the clan's rank.</li>
                         <li>New items open in the Clan Shop as the clan ranks up. The rank never stops going up, but after rank <b>15</b> there are no new bonuses.</li>
                     </ul>
@@ -499,7 +502,11 @@
                     <h3>🚫 These never come out of a fusion</h3><p>Fusing gives a random troop of the next rarity — but never one of these:</p><div class="rw-list">${F.banned.map(id => rwCard({ k: "troop", id, n: id, c: 1 }, "not from fusing").replace(/ ×1</, "<")).join("")}</div>`;
             };
             // 🛡️ the Clan Shop: every item, its price and the clan rank it needs; its legendary hero (a different one each day); clan ranks
-            const COIN = { ClanCoinGrade1: "Tier 1", ClanCoinGrade2: "Tier 2", ClanCoinGrade3: "Tier 3" };
+            const COIN = { ClanCoinGrade1: 1, ClanCoinGrade2: 2, ClanCoinGrade3: 3 };
+            // the game's red clan-coin shield with the tier's numeral (I, II, III) and its gold token (the user's Clan Clash mail)
+            const coinImg = (t) => `<img class="coin" src="images/clan/coin-${t}.webp" alt="Tier ${t}" title="Tier ${t} clan coins">`;
+            const TOKEN_IMG = `<img class="coin" src="images/clan/token.webp" alt="" title="Clan tokens">`;
+            const coinAmt = (t, n) => `<span class="cn">${t ? coinImg(t) : TOKEN_IMG}<b>${n}</b></span>`; // (0 = tokens)
             const shopWhat = (it) => it.k === "cur" ? `${esc(it.what)} ×${num(it.c)}` : it.k === "troop" || it.k === "hero" ? `<img class="mini" src="${pic(it.troop || it.hero)}" alt="">${esc(it.what)}${it.lv ? ` (level ${it.lv})` : ""}` : `🎁 ${esc(it.what)} (random)`;
             const shopLim = (it) => it.limit ? `${it.limit}${it.perDay ? " a day" : ""}` : "no limit";
             // 🦸 the Clan Shop's loop from today: [{ hero | null, when: "Today" / "Tomorrow" / "Sat 3 Jan", today }] — the shop's day starts at 00:00 UTC
@@ -511,23 +518,23 @@
                     return { hero: C.loop[i] === null ? null : C.heroDays[C.loop[i]], today: k === 0, when: k === 0 ? "Today" : k === 1 ? "Tomorrow" : `${DAYN[d.getUTCDay()]} ${d.getUTCDate()} ${MONN[d.getUTCMonth()]}` }; });
             }
             // 🪙 a Clan Hunt's / Clash's tokens → clan coins: +5% a rank after the 1st (up to 15), the coins' tier by rank, then a bonus by rank
-            // (the user's Clan Hunt mail, 2027-01-01: 18,000 at rank 10 → 26,100 + a 1,750 bonus for rank 10 — the only rank bonus seen so far)
-            const RANK_BONUS = { 10: 1750 };
+            // (the user's mails, 2027-01-01: a Clan Hunt, 18,000 at rank 10 → 26,100 + a 1,750 bonus; a Clan Clash, 18,000 at rank 11 → 27,000 + a 1,980 bonus — the only rank bonuses seen so far)
+            const RANK_BONUS = { 10: 1750, 11: 1980 };
             const coinTier = (rank) => rank >= 9 ? 3 : rank >= 5 ? 2 : 1;
             const coinPct = (rank) => Math.min(Math.max(rank, 1), 15) * 5 - 5;
             function clanCoins(tokens, rank) { const c = Math.round(tokens * (100 + coinPct(rank)) / 100), b = RANK_BONUS[rank]; return { coins: c, pct: coinPct(rank), tier: coinTier(rank), bonus: b == null ? null : b, total: b == null ? null : c + b }; }
             DRAW.clanShop = () => {
                 const C = G.clans;
                 return `<h3>🧮 Your tokens → clan coins</h3>
-                    <p>After a Clan Hunt or Clash, the tokens you earned turn into clan coins: <b>+5%</b> for each clan rank after the 1st (up to rank 15), then a bonus for the clan's rank. E.g. a Clan Hunt mail: <b>18,000</b> tokens at clan rank 10 → +45% = <b>26,100</b> Tier 3 coins, plus a <b>1,750</b> bonus for rank 10 = <b>27,850</b>.</p>
-                    <div class="calc" id="coinCalc"><label>Tokens <input type="number" id="ccTok" value="18000" min="0" max="10000000" inputmode="numeric"></label><label>Clan rank <input type="number" id="ccRank" value="10" min="1" max="99" inputmode="numeric"></label><div class="calc-out" id="ccOut" aria-live="polite"></div></div>
+                    <p>After a Clan Hunt or Clash, the tokens you earned turn into clan coins: <b>+5%</b> for each clan rank after the 1st (up to rank 15), then a bonus for the clan's rank. E.g. a Clan Hunt mail: ${coinAmt(0, "18,000")} tokens at clan rank 10 → +45% = ${coinAmt(3, "26,100")}, plus a ${coinAmt(3, "1,750")} bonus for rank 10 = <b>27,850</b>. A Clan Clash mail: ${coinAmt(0, "18,000")} at rank 11 → +50% = ${coinAmt(3, "27,000")}, plus a ${coinAmt(3, "1,980")} bonus for rank 11 = <b>28,980</b>.</p>
+                    <div class="calc" id="coinCalc"><label><span class="cn">${TOKEN_IMG}Tokens</span> <input type="number" id="ccTok" value="18000" min="0" max="10000000" inputmode="numeric"></label><label>Clan rank <input type="number" id="ccRank" value="10" min="1" max="99" inputmode="numeric"></label><div class="calc-out" id="ccOut" aria-live="polite"></div></div>
                     <h3>🛍️ What it sells</h3>` +
-                    table(["Item", "$Price", "#Rank", "Limit"], C.shop.slice().sort((a, b) => a.rank - b.rank || a.price - b.price).map(it => `<tr><td>${shopWhat(it)}</td><td class="n"><b>${num(it.price)}</b> 🪙 ${COIN[it.cur] || ""}</td><td class="n">${it.rank}</td><td>${shopLim(it)}</td></tr>`)) +
+                    table(["Item", "$Price", "#Rank", "Limit"], C.shop.slice().sort((a, b) => a.rank - b.rank || a.price - b.price).map(it => `<tr><td>${shopWhat(it)}</td><td class="n">${COIN[it.cur] ? coinAmt(COIN[it.cur], num(it.price)) : `<b>${num(it.price)}</b> 🪙`}</td><td class="n">${it.rank}</td><td>${shopLim(it)}</td></tr>`)) +
                     `<h3>🦸 The Clan Shop's legendary hero — a different one each day</h3>
-                    <p>From clan rank <b>${C.heroDays[0].rank}</b>, the Clan Shop sells one legendary hero for <b>${num(C.heroDays[0].price)} 🪙 ${COIN[C.heroDays[0].cur]}</b> (${shopLim(C.heroDays[0])}) — which hero changes every day. The shop goes round <b>${C.loop.length} days</b> — one day with no hero, then these ${C.heroDays.length}, one a day — and starts again:</p>
+                    <p>From clan rank <b>${C.heroDays[0].rank}</b>, the Clan Shop sells one legendary hero for ${coinAmt(COIN[C.heroDays[0].cur], num(C.heroDays[0].price))} (${shopLim(C.heroDays[0])}) — which hero changes every day. The shop goes round <b>${C.loop.length} days</b> — one day with no hero, then these ${C.heroDays.length}, one a day — and starts again:</p>
                     <div class="rw-list" id="heroDays">${heroLoop(C).map(d => d.hero ? `<div class="rw${d.today ? " today" : ""}"><img src="${pic(d.hero.hero)}" alt="" loading="lazy" decoding="async"><span>${esc(d.hero.what)}<small>${d.when}</small></span></div>` : `<div class="rw${d.today ? " today" : ""}"><span class="rw-ic">🛒</span><span>No hero<small>${d.when}</small></span></div>`).join("")}</div>
                     <h3>📈 Clan ranks</h3>` +
-                    table(["#Rank", "$Clan rating", "Clan coins"], C.ranks.map(r => `<tr><td class="n"><b>${r.rank}</b></td><td class="n">${num(r.need)}</td><td>${r.rank >= 9 ? "Tier 3" : r.rank >= 5 ? "Tier 2" : "Tier 1"} · +${Math.min(r.rank, 15) * 5 - 5}%</td></tr>`)) +
+                    table(["#Rank", "$Clan rating", "Clan coins"], C.ranks.map(r => `<tr><td class="n"><b>${r.rank}</b></td><td class="n">${num(r.need)}</td><td><span class="cn">${coinImg(coinTier(r.rank))}Tier ${coinTier(r.rank)}</span> · +${coinPct(r.rank)}%</td></tr>`)) +
                     `<p class="md-note">Clan coins: +5% for each rank after the 1st, up to rank 15.</p>`;
             };
             DRAW.keeper = () => {
@@ -571,7 +578,7 @@
             function paintCoins() {
                 const t = $("ccTok"), r = $("ccRank"); if (!t) return;
                 const tok = Math.max(0, Math.min(1e7, Math.floor(Number(t.value) || 0))), rank = Math.max(1, Math.min(99, Math.floor(Number(r.value) || 1))), o = clanCoins(tok, rank);
-                $("ccOut").innerHTML = `<b>${num(o.coins)}</b> Tier ${o.tier} coins (+${o.pct}%)` + (o.bonus != null ? ` + a <b>${num(o.bonus)}</b> bonus for rank ${rank} = <b>${num(o.total)}</b>.` : `, plus the bonus for rank ${rank} (not known yet — only rank 10's, 1,750, so far).`);
+                $("ccOut").innerHTML = `${coinAmt(o.tier, num(o.coins))} Tier ${o.tier} coins (+${o.pct}%)` + (o.bonus != null ? ` + a ${coinAmt(o.tier, num(o.bonus))} bonus for rank ${rank} = <b>${num(o.total)}</b>.` : `, plus the bonus for rank ${rank} (not known yet — only ${Object.keys(RANK_BONUS).map(k => `rank ${k}'s, ${num(RANK_BONUS[k])}`).join(" and ")}, so far).`);
             }
             function paintLeague() {
                 const i = $("lgTr"); if (!i) return;

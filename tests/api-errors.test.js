@@ -49,7 +49,7 @@ test("the server not reached (offline, the connection dropped): said so, status 
 });
 test("every call to the server goes through them (AppState and the Store); pages that spot an old server use e.unknownAction", () => {
     assert.equal((src.match(/await fetch\(BACKEND_BASE/g) || []).length, 0, "no bare fetch to the server left in AppState");
-    assert.equal((src.match(/await apiFetch\(BACKEND_BASE \+ "\/api\//g) || []).length, 8);
+    assert.equal((src.match(/await apiFetch\(BACKEND_BASE \+ "\/api\//g) || []).length, 9); // (+ getGiveawayBox, 2027-01-01: no sign-in, so not callProgressApi)
     assert.doesNotMatch(src, /`Request failed \(\$\{/);
     assert.match(src, /apiError, apiFetch, \/\/ /, "exported for the Store");
     const store = fs.readFileSync(path.join(__dirname, "..", "store.html"), "utf8");

@@ -99,7 +99,7 @@
  *                              hearts (💗 to spend), heartsSent, heartSpins,
  *                              stardust (✨ — from logins (api/tokens.js), the Heart Spin, tiers, duplicates),
  *                              gwTickets { have, used: {week: n} } (🎟️ weekly giveaway tickets — won in ⚔️ Warband,
- *                              used with useTicket) }
+ *                              used with useTicket, taken back out with unuseTicket; giveawayBox — every ticket in this week's box, no sign-in) }
  *   chestOpens/{id}          … currency: "stardust" (from ✨ on; older ones were 🪙),
  *                              kind "convert": 🪙 spent on ✨ (the admin's token check counts it)
  *   playerCards/{uid}        … heartsGot (💗 received, public), lookNames: [names]
@@ -619,7 +619,8 @@ async function buyHeartItem(db, uid, body, now) {
    Tickets you've won (⚔️ Warband's 🏅 achievements) are kept — inventories/{uid}.gwTickets { have, used: { week: n } } —
    till you use them: on the 🎡 Weekly Giveaway you've entered this week, while it takes entries (not Sunday,
    Singapore time), any number; each is one more chance in that week's draw (the admin's draw counts used[week]).
-   Used is used: they stay on that week's entry (leave and come back — they're still there), never back to "have". */
+   They stay on that week's entry (leave and come back — they're still there) — till you take them back out
+   (unuseTicket, 2027-01-01, the user: "users should be able to remove their extra tickets once they put it in"). */
 async function useTicket(db, uid, body, now) {
   await assertNotBanned(db, uid);
   const n = body.n === undefined ? 1 : body.n;
@@ -636,8 +637,48 @@ async function useTicket(db, uid, body, now) {
     const used = { ...t.used, [week]: (t.used[week] || 0) + n };
     Object.keys(used).sort().reverse().slice(12).forEach(w => { delete used[w]; }); // the last 12 weeks are plenty
     tx.update(invRef(db, uid), { gwTickets: { have: t.have - n, used }, updatedAt: now }); // (update: the whole map replaced — so weeks dropped are gone; you have tickets, so the doc is there)
+    boxSeen.delete(week);
     return { ok: true, week, have: t.have - n, used: used[week] };
   });
+}
+// ↩️ take n of the tickets you put in this week's giveaway back out: back to your tickets to use (any day but Sunday —
+// the draw's day; entered or not — you may have left it)
+async function unuseTicket(db, uid, body, now) {
+  await assertNotBanned(db, uid);
+  const n = body.n === undefined ? 1 : body.n;
+  if (!Number.isInteger(n) || n < 1 || n > 1000) throw new HttpError(400, "How many tickets?");
+  if (isSundayKey(dayKeyFor(now))) throw new HttpError(400, "It's the draw today — the tickets in it stay in till it's done.");
+  const week = giveawayWeekFor(now);
+  if (body.weekId !== undefined && body.weekId !== week) throw new HttpError(409, "The week has just changed — reload the page and try again.");
+  return db.runTransaction(async (tx) => {
+    const [inv] = await tx.getAll(invRef(db, uid));
+    const t = gwTicketsOf(inv.exists ? inv.data() : {}), inNow = t.used[week] || 0;
+    if (inNow < n) throw new HttpError(400, inNow ? `You have ${inNow} ticket${inNow === 1 ? "" : "s"} in this week.` : "You have no tickets in this week.");
+    const used = { ...t.used };
+    if (inNow === n) delete used[week]; else used[week] = inNow - n;
+    tx.update(invRef(db, uid), { gwTickets: { have: t.have + n, used }, updatedAt: now }); // (you had tickets in, so the doc is there)
+    boxSeen.delete(week);
+    return { ok: true, week, have: t.have + n, used: used[week] || 0 };
+  });
+}
+/* 🗳️ every ticket in this week's box (2027-01-01, the user: "this should be the total number of tickets. not people"):
+   each entry's 1 free ticket + its items' (perks.weeklyTickets) + the tickets its player put in this week (gwTickets.used)
+   — the count the admin's 🎟️ breakdown and Pick the winner use (appState.js getWeeklyTicketBreakdown). Anyone may ask,
+   signed in or not: only the numbers come back. Kept 30 seconds (a busy page shouldn't read every inventory each time). */
+const boxSeen = new Map();
+async function giveawayBox(db, now) {
+  const week = giveawayWeekFor(now), seen = boxSeen.get(week);
+  if (seen && now - seen.at < 30000) return seen.r;
+  const entries = (await db.collection("giveawayEntries").where("weekId", "==", week).get()).docs.map(d => d.data());
+  const uids = [...new Set(entries.map(e => e.uid).filter(isDocId))], invs = {};
+  if (uids.length) (await db.getAll(...uids.map(u => invRef(db, u)))).forEach((d, i) => { invs[uids[i]] = d.exists ? d.data() : {}; });
+  const tickets = entries.reduce((sum, e) => {
+    const inv = invs[e.uid] || {}, items = Math.max(0, Math.floor(Number((inv.perks || {}).weeklyTickets) || 0));
+    return sum + 1 + items + (gwTicketsOf(inv).used[week] || 0);
+  }, 0);
+  const r = { ok: true, week, entries: entries.length, tickets };
+  boxSeen.set(week, { at: now, r });
+  return r;
 }
 
 /* ---------------- profile likes ---------------- */
@@ -1385,8 +1426,9 @@ module.exports = async (req, res) => {
   const now = Date.now();
   try {
     const admin = getFirebaseAdmin();
-    const uid = await verifyCaller(admin, req);
     const db = admin.firestore();
+    if (body.action === "giveawayBox") { res.status(200).json(await giveawayBox(db, now)); return; } // (no sign-in needed)
+    const uid = await verifyCaller(admin, req);
     let result;
     switch (body.action) {
       case "status": result = await status(db, uid, now); break;
@@ -1408,6 +1450,7 @@ module.exports = async (req, res) => {
       case "heartSpin": result = await heartSpin(db, uid, body, now); break;
       case "buyHeartItem": result = await buyHeartItem(db, uid, body, now); break;
       case "useTicket": result = await useTicket(db, uid, body, now); break;
+      case "unuseTicket": result = await unuseTicket(db, uid, body, now); break;
       case "buyItem": result = await buyItem(db, uid, body, now); break;
       case "buySet": result = await buySet(db, uid, body, now); break;
       case "xmasBuy": result = await xmasBuy(db, uid, body, now); break;

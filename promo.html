@@ -757,6 +757,10 @@
         .wk-tix-use .btn-primary { width: auto; margin: 0; padding: 12px 20px; border-radius: 999px; font-weight: 800; }
         .wk-tix-use .btn-primary:disabled { opacity: 0.5; cursor: default; }
         .wk-tix-all { padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255, 215, 94, 0.6); background: transparent; color: #ffd25e; font: inherit; font-weight: 800; cursor: pointer; }
+        .wk-tix-out { padding: 10px; border-radius: 16px; background: rgba(0, 0, 0, 0.18); border: 1px dashed rgba(255, 255, 255, 0.18); }
+        .wk-tix-out > small { flex-basis: 100%; text-align: center; color: #d0d0e4; font-size: 0.85rem; }
+        .wk-tix-outbtn { padding: 11px 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+        .wk-tix-outbtn:disabled { opacity: 0.5; cursor: default; }
         .wk-tix-how { font-size: 0.82rem; text-align: left; }
         .wk-tix-how li { margin: 3px 0; }
         .wk-chances { display: inline-block; margin-left: 6px; font-size: 0.8rem; padding: 2px 9px; border-radius: 999px; background: rgba(255, 210, 94, 0.2); color: #ffd25e; font-weight: 800; }
@@ -1137,6 +1141,13 @@
                                 <button type="button" class="wk-tix-all" id="wkTixAll" onclick="stepTickets(Infinity)">All</button>
                                 <button type="button" class="btn-primary" id="wkTixUseBtn" onclick="useTickets()">🎟️ Use 1 ticket</button>
                             </div>
+                            <!-- ↩️ changed your mind: take tickets you put in back out (any day but Sunday) -->
+                            <div class="wk-tix-use wk-tix-out" id="wkTixOut" hidden>
+                                <small id="wkTixOutLbl">🎟️ 1 ticket in this week's draw</small>
+                                <div class="wk-tix-step"><button type="button" id="wkTixOutMinus" aria-label="One fewer" onclick="stepOut(-1)">−</button><b id="wkTixOutN">1</b><button type="button" id="wkTixOutPlus" aria-label="One more" onclick="stepOut(1)">+</button></div>
+                                <button type="button" class="wk-tix-all" id="wkTixOutAll" onclick="stepOut(Infinity)">All</button>
+                                <button type="button" class="wk-tix-outbtn" id="wkTixOutBtn" onclick="unuseTickets()">↩️ Take out 1 ticket</button>
+                            </div>
                             <p class="wk-note" id="wkTixMsg" hidden></p>
                             <h3 class="wk-prize-head" style="margin:14px 0 8px;">🏆 Where to win them</h3>
                             <div class="wk-ways" id="wkTixWays"></div>
@@ -1145,7 +1156,8 @@
                                 <ul style="margin:6px 0 0; padding-left:18px;">
                                     <li>Tickets you win are kept for you till you use them.</li>
                                     <li>Each one you use is <b>one more chance</b> in this week's draw, on top of your free ticket (and your items' extra ones).</li>
-                                    <li>Use them any day but Sunday, once you've entered this week. Used ones stay on this week — leave and come back, they're still in — but they don't come back to use again.</li>
+                                    <li>Use them any day but Sunday, once you've entered this week. They stay on this week — leave and come back, they're still in.</li>
+                                    <li>Changed your mind? <b>↩️ Take them back out</b> any day but Sunday — they go back to your tickets to use.</li>
                                 </ul>
                             </div>
                         </div>
@@ -1169,7 +1181,7 @@
                             <div class="wk-fly-ticket" id="wkFlyTicket" aria-hidden="true"><span>🎟️</span><b id="wkFlyName"></b></div>
                             <div class="wk-box" id="wkBox">
                                 <div class="wk-box-lid"><i class="wk-slot"></i></div>
-                                <div class="wk-box-front"><b id="giveawayParticipantCount">–</b><small>tickets in the box</small></div>
+                                <div class="wk-box-front"><b id="giveawayParticipantCount">–</b><small id="wkBoxLbl">tickets in the box</small></div>
                             </div>
                             <div class="wk-ballot-msg" id="wkBallotMsg"></div>
                         </div>
@@ -2299,7 +2311,9 @@ document.getElementById("prizeRevealCloseBtn").addEventListener("click", () => {
             // slot; the box gulps it down, sparkles, and says you're in.
             // (2026-12-29, the user: "if someone has a +1 weekly giveaway ticket from the equipment tell them too each
             // time when they put it in") — and the 🎟️ tickets they can use, and where.
-            const itemTixText = (t) => !t || !t.items ? "" : `🎒 +${t.items} extra ticket${t.items === 1 ? "" : "s"} from your items${t.itemList && t.itemList.length ? ` (${t.itemList.map(x => `${x.icon} ${x.name} +${x.n}`).join(", ")})` : ""} — ${1 + t.items} chances this week.`;
+            // (2027-01-01, the user: "reflect the tickets accurately" — it said "+8 … — 9 chances" while the ticket said 19: the ones put in count too)
+            const itemTixText = (t) => !t || !(t.items || t.used) ? "" : [t.items ? `🎒 +${t.items} extra ticket${t.items === 1 ? "" : "s"} from your items${t.itemList && t.itemList.length ? ` (${t.itemList.map(x => `${x.icon} ${x.name} +${x.n}`).join(", ")})` : ""}` : "",
+                t.used ? `🎟️ +${t.used} ticket${t.used === 1 ? "" : "s"} you put in` : ""].filter(Boolean).join(" · ") + ` — ${1 + t.items + t.used} chances this week.`;
             const haveTixText = (t) => !t || !t.have ? "" : `🎟️ You have ${t.have} ticket${t.have === 1 ? "" : "s"} to use — tap 🎟️ Add extra tickets, below.`;
             function dropTicket(name, tixP) {
                 const fly = document.getElementById("wkFlyTicket"), box = document.getElementById("wkBox"), msg = document.getElementById("wkBallotMsg");
@@ -2372,11 +2386,24 @@ function showDrawDayModal() {
     // contradict the "entries are closed" notice right below it.
     document.getElementById("enteringAsLine").style.display = joined ? "block" : "none";
 
-    AppState.getPublicGiveawayEntries(currentWeekId).then(entries => {
-        countTo(document.getElementById("giveawayParticipantCount"), entries.length);
-    }).catch(() => {});
+    refreshBox();
     refreshTickets();
 }
+            /* 🗳️ the box: every ticket in it — each player's free one + their items' + the ones they put in (2027-01-01, the
+               user: "this should be the total number of tickets. not people") — the server counts (others' items are theirs
+               to see); if it can't be reached, the players in, said so */
+            let boxN = null;
+            function showBox(n, what) {
+                boxN = what === "tickets" ? n : null;
+                countTo(document.getElementById("giveawayParticipantCount"), n);
+                document.getElementById("wkBoxLbl").textContent = what === "tickets" ? (n === 1 ? "ticket in the box" : "tickets in the box") : (n === 1 ? "player in" : "players in");
+            }
+            function refreshBox() {
+                const week = currentWeekId;
+                AppState.getGiveawayBox().then(b => { if (b.week !== week) throw new Error("another week"); showBox(b.tickets, "tickets"); })
+                    .catch(() => AppState.getPublicGiveawayEntries(week).then(entries => showBox(entries.length, "players")).catch(() => {}));
+            }
+            function boxBy(d) { if (boxN !== null) showBox(Math.max(0, boxN + d), "tickets"); } // (yours in or out: the box at once)
 
             /* ---------------- 🎟️ USE TICKETS ----------------
                (2026-12-29, the user: "they can use the ticket as an extra one for the giveaway. e.g. on the giveaway
@@ -2384,7 +2411,7 @@ function showDrawDayModal() {
                (inventories gwTickets.have); here you put them in this week's draw — each one more chance, on top of
                your free ticket and your items' (the server checks: entered, not Sunday, enough — api/progress.js
                useTicket; the admin's draw counts them). */
-            let myTix = null, tixN = 1, tixBusy = false;
+            let myTix = null, tixN = 1, outN = 1, tixBusy = false;
             function showWeeklyPane(which) {
                 const tix = which === "tix";
                 document.getElementById("wkTixPane").hidden = !tix;
@@ -2446,6 +2473,14 @@ function showDrawDayModal() {
                 $("wkTixPlus").disabled = tixN >= t.have;
                 $("wkTixAll").hidden = t.have <= 1;
                 $("wkTixUseBtn").textContent = `🎟️ Use ${tixWord(tixN)}`;
+                outN = Math.max(1, Math.min(outN, t.used || 1));
+                $("wkTixOut").hidden = !(t.used > 0 && t.open);
+                $("wkTixOutLbl").textContent = `🎟️ ${tixWord(t.used)} you put in this week's draw`;
+                $("wkTixOutN").textContent = String(outN);
+                $("wkTixOutMinus").disabled = outN <= 1;
+                $("wkTixOutPlus").disabled = outN >= t.used;
+                $("wkTixOutAll").hidden = t.used <= 1;
+                $("wkTixOutBtn").textContent = `↩️ Take out ${tixWord(outN)}`;
                 if (!t.open) tixMsg(t.have ? "🔒 Entries are closed today — it's the draw. Use your tickets from Monday, on next week's giveaway." : "🔒 Entries are closed today — it's the draw.");
                 else if (!t.joined) tixMsg(t.have ? "Enter this week's giveaway first (← back to the giveaway, pick your device) — then your tickets can go in with you." : "Enter this week's giveaway first (← back to the giveaway, pick your device).");
                 else if (!t.have) tixMsg(t.used ? "✅ All your tickets are in this week. Win more — where, just below." : "No tickets yet — where to win them, just below.", !!t.used);
@@ -2459,18 +2494,42 @@ function showDrawDayModal() {
             window.useTickets = async function () {
                 if (tixBusy || !myTix || !(myTix.have > 0)) return;
                 const n = Math.max(1, Math.min(tixN, myTix.have));
-                if (!await showConfirmModal(`Use ${tixWord(n)}?`, `${n === 1 ? "It goes" : "They go"} into this week's draw as ${n === 1 ? "one more chance" : n + " more chances"}. Used tickets stay on this week — they don't come back to use again.`, "Use")) return;
+                if (!await showConfirmModal(`Use ${tixWord(n)}?`, `${n === 1 ? "It goes" : "They go"} into this week's draw as ${n === 1 ? "one more chance" : n + " more chances"}. Changed your mind later? Take ${n === 1 ? "it" : "them"} back out any day but Sunday.`, "Use")) return;
                 const btn = document.getElementById("wkTixUseBtn");
                 tixBusy = true; btn.disabled = true;
                 try {
                     const r = await AppState.useGiveawayTickets(n);
                     myTix.have = r.have; myTix.used = r.used; tixN = 1;
-                    renderTickets();
+                    renderTickets(); boxBy(n);
                     tixMsg(`✅ ${tixWord(n)} in — ${1 + myTix.items + myTix.used} chances in this week's draw.${myTix.have ? "" : " That's all of them."} Good luck 🍀`, true);
                     burst(document.getElementById("wkTixHaveBox"), ["🎟️", "✨", "🍀", "⭐"]);
                 } catch (e) {
                     await refreshTickets();
                     tixMsg("⚠️ " + (e.unknownAction || /Unknown action/.test(e.message || "") ? "Tickets can't be used just yet — try again a little later." : (e.message || "Couldn't use them — try again.")));
+                } finally {
+                    tixBusy = false; btn.disabled = false;
+                }
+            };
+            window.stepOut = function (d) {
+                if (!myTix) return;
+                outN = d === Infinity ? myTix.used : outN + d;
+                renderTickets();
+            };
+            // ↩️ take tickets you put in back out: back to your tickets to use (api/progress.js unuseTicket — not on Sunday)
+            window.unuseTickets = async function () {
+                if (tixBusy || !myTix || !(myTix.used > 0)) return;
+                const n = Math.max(1, Math.min(outN, myTix.used));
+                if (!await showConfirmModal(`Take ${tixWord(n)} out?`, `${n === 1 ? "It comes" : "They come"} out of this week's draw and back to your tickets to use — this week or a later one.`, "Take out")) return;
+                const btn = document.getElementById("wkTixOutBtn");
+                tixBusy = true; btn.disabled = true;
+                try {
+                    const r = await AppState.unuseGiveawayTickets(n);
+                    myTix.have = r.have; myTix.used = r.used; outN = 1;
+                    renderTickets(); boxBy(-n);
+                    tixMsg(`↩️ ${tixWord(n)} out — back to your tickets to use. ${1 + myTix.items + myTix.used} chance${1 + myTix.items + myTix.used === 1 ? "" : "s"} in this week's draw.`, true);
+                } catch (e) {
+                    await refreshTickets();
+                    tixMsg("⚠️ " + (e.unknownAction || /Unknown action/.test(e.message || "") ? "Tickets can't be taken out just yet — try again a little later." : (e.message || "Couldn't take them out — try again.")));
                 } finally {
                     tixBusy = false; btn.disabled = false;
                 }
