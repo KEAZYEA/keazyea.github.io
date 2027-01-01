@@ -97,7 +97,9 @@
         .fx-k, .fx-go { min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.4); background: #2a2a55; color: #fff; font: 800 13px Arial, sans-serif; cursor: pointer; }
         .fx-k.on { background: #6c63ff; border-color: #a49dff; }
         .fx-go { margin-top: 8px; background: linear-gradient(#ffcf4a, #e0a100); color: #3a2500; border-color: #ffd75e; font-size: 15px; }
-        .fx-go.fx-clear { background: #2a2a55; color: #fff; border-color: rgba(140, 160, 255, 0.4); font-size: 13px; }
+        .fx-price { margin-bottom: 4px; font-size: 17px; font-weight: 800; color: #fff; }
+        .fx-price b, .fx-got small { white-space: nowrap; }
+        .fx-got small { display: block; margin-top: 2px; color: #cfd3ff; font-weight: 700; }
         .fx-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
         .fx-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
         .fx-slot img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
@@ -199,7 +201,7 @@
                         <li>The Hunt Leaderboard has the players of both clans.</li>
                         <li>You earn personal points for your damage; at the end they turn into <b>clan currency</b> — only if you're in the clan that's hunting.</li>
                         <li>Joined the clan after the hunt started? You can't take part in that one.</li>
-                        <li>Afterwards the clan's rating changes (a win, a loss or a draw), and everyone who took part gets a message with the clan currency they earned.</li>
+                        <li>Afterwards the clan's rating changes (a win, a loss or a draw), and everyone who took part gets a message with the clan currency they earned. E.g. a win: <b>+262</b> clan rating — how much depends on the two clans (the game doesn't show the sum).</li>
                     </ul>
                 </div></details>
 
@@ -480,7 +482,7 @@
             }
             const FX_KINDS = [["common", "⚪ → 🔵 Common → rare"], ["rare", "🔵 → 🟣 Rare → epic"], ["epic", "🟣 → 🟡 Epic → legendary"]];
             const FX_NEXT = { common: "rare", rare: "epic", epic: "legendary" };
-            let fxKind = "common", fxTry = [];
+            let fxKind = "common";
             DRAW.fusion = () => {
                 const F = G.fusion, P = F.price, cur = (p) => p.cur === "Gold" ? `${num(p.c)} 🪙` : `${num(p.c)} 💎`;
                 return `<ul><li>Opens at <b>level ${F.opens}</b>. Fuse <b>3 troops of the same rarity</b> for 1 troop of the next rarity — the 3 are gone for good. Common, rare and epic troops can be fused; <b>legendary troops can't</b>.</li>
@@ -492,11 +494,8 @@
                     <div class="calc" id="fxCalc"><div class="fx-kinds" role="group" aria-label="Which fusion">${FX_KINDS.map(([k, t], i) => `<button type="button" class="fx-k${i ? "" : " on"}" data-fx="${k}" aria-pressed="${i ? "false" : "true"}">${t}</button>`).join("")}</div>
                         <div class="fx-slots">${[0, 1, 2].map(i => `<div class="fx-slot"><img id="fxP${i}" alt="" src=""><select id="fxT${i}" aria-label="Troop ${i + 1}"></select><label title="Level">⭐ <select id="fxL${i}" aria-label="Troop ${i + 1}'s level">${Array.from({ length: F.maxLv }, (_, l) => `<option value="${l + 1}"${l ? "" : " selected"}>${l + 1}</option>`).join("")}</select></label></div>`).join("")}</div>
                         <div class="calc-out" id="fxOut" aria-live="polite"></div>
-                        <button type="button" class="fx-go" id="fxGo">⚗️ Fuse</button> <button type="button" class="fx-go fx-clear" id="fxClear" hidden>Clear</button>
+                        <button type="button" class="fx-go" id="fxGo">⚗️ Fuse <span id="fxGoP"></span></button>
                         <div class="fx-res" id="fxRes" aria-live="polite"></div></div>
-                    <h3>🧪 Try it: how many fusions your troops make</h3>
-                    <div class="calc" id="fuseCalc"><label>⚪ Common <input type="number" id="fuC" value="9" min="0" max="100000" inputmode="numeric"></label><label>🔵 Rare <input type="number" id="fuR" value="0" min="0" max="100000" inputmode="numeric"></label><label>🟣 Epic <input type="number" id="fuE" value="0" min="0" max="100000" inputmode="numeric"></label>
-                        <label><input type="checkbox" id="fuUp" checked> keep fusing what comes out</label><div class="calc-out" id="fuOut" aria-live="polite"></div></div>
                     <h3>🚫 These never come out of a fusion</h3><p>Fusing gives a random troop of the next rarity — but never one of these:</p><div class="rw-list">${F.banned.map(id => rwCard({ k: "troop", id, n: id, c: 1 }, "not from fusing").replace(/ ×1</, "<")).join("")}</div>`;
             };
             // 🛡️ the Clan Shop: every item, its price and the clan rank it needs; its legendary hero (a different one each day); clan ranks
@@ -511,9 +510,18 @@
                 return Array.from({ length: N }, (_, k) => { const i = (at + k) % N, d = new Date((today + k) * 864e5);
                     return { hero: C.loop[i] === null ? null : C.heroDays[C.loop[i]], today: k === 0, when: k === 0 ? "Today" : k === 1 ? "Tomorrow" : `${DAYN[d.getUTCDay()]} ${d.getUTCDate()} ${MONN[d.getUTCMonth()]}` }; });
             }
+            // 🪙 a Clan Hunt's / Clash's tokens → clan coins: +5% a rank after the 1st (up to 15), the coins' tier by rank, then a bonus by rank
+            // (the user's Clan Hunt mail, 2027-01-01: 18,000 at rank 10 → 26,100 + a 1,750 bonus for rank 10 — the only rank bonus seen so far)
+            const RANK_BONUS = { 10: 1750 };
+            const coinTier = (rank) => rank >= 9 ? 3 : rank >= 5 ? 2 : 1;
+            const coinPct = (rank) => Math.min(Math.max(rank, 1), 15) * 5 - 5;
+            function clanCoins(tokens, rank) { const c = Math.round(tokens * (100 + coinPct(rank)) / 100), b = RANK_BONUS[rank]; return { coins: c, pct: coinPct(rank), tier: coinTier(rank), bonus: b == null ? null : b, total: b == null ? null : c + b }; }
             DRAW.clanShop = () => {
                 const C = G.clans;
-                return `<h3>🛍️ What it sells</h3>` +
+                return `<h3>🧮 Your tokens → clan coins</h3>
+                    <p>After a Clan Hunt or Clash, the tokens you earned turn into clan coins: <b>+5%</b> for each clan rank after the 1st (up to rank 15), then a bonus for the clan's rank. E.g. a Clan Hunt mail: <b>18,000</b> tokens at clan rank 10 → +45% = <b>26,100</b> Tier 3 coins, plus a <b>1,750</b> bonus for rank 10 = <b>27,850</b>.</p>
+                    <div class="calc" id="coinCalc"><label>Tokens <input type="number" id="ccTok" value="18000" min="0" max="10000000" inputmode="numeric"></label><label>Clan rank <input type="number" id="ccRank" value="10" min="1" max="99" inputmode="numeric"></label><div class="calc-out" id="ccOut" aria-live="polite"></div></div>
+                    <h3>🛍️ What it sells</h3>` +
                     table(["Item", "$Price", "#Rank", "Limit"], C.shop.slice().sort((a, b) => a.rank - b.rank || a.price - b.price).map(it => `<tr><td>${shopWhat(it)}</td><td class="n"><b>${num(it.price)}</b> 🪙 ${COIN[it.cur] || ""}</td><td class="n">${it.rank}</td><td>${shopLim(it)}</td></tr>`)) +
                     `<h3>🦸 The Clan Shop's legendary hero — a different one each day</h3>
                     <p>From clan rank <b>${C.heroDays[0].rank}</b>, the Clan Shop sells one legendary hero for <b>${num(C.heroDays[0].price)} 🪙 ${COIN[C.heroDays[0].cur]}</b> (${shopLim(C.heroDays[0])}) — which hero changes every day. The shop goes round <b>${C.loop.length} days</b> — one day with no hero, then these ${C.heroDays.length}, one a day — and starts again:</p>
@@ -531,30 +539,6 @@
             };
             DRAW.clanChest = () => `<ul><li>Opening it is like an <b>Epic Chest</b>: <b>${G.clans.chest.troop}%</b> an epic or legendary troop, <b>${G.clans.chest.hero}%</b> a hero (rare, epic or legendary).</li></ul>
                 <p class="md-see">📦 Open some to try it — <a href="odds.html#chests" data-guide="odds">🎡 Spin odds → 📦 Chests</a>.</p>`;
-            // ⚗️ fuse common → rare → epic → legendary: how many fusions, what's left, and the gold and gems for it
-            function fuseSim(c, r, e, up) {
-                const P = G.fusion.price, next = { common: "rare", rare: "epic", epic: "legendary" }, steps = [];
-                const have = { common: c, rare: r, epic: e, legendary: 0 }, made = { rare: 0, epic: 0, legendary: 0 };
-                let gold = 0, gems = 0;
-                for (const k of ["common", "rare", "epic"]) {
-                    const n = Math.floor(have[k] / 3);
-                    if (!n) continue;
-                    steps.push({ from: k, to: next[k], n, cost: P[k].c * n, cur: P[k].cur });
-                    if (P[k].cur === "Gold") gold += P[k].c * n; else gems += P[k].c * n;
-                    have[k] -= n * 3; made[next[k]] += n;
-                    if (up) have[next[k]] += n; // (what comes out goes into the next fusion)
-                }
-                if (!up) for (const k in made) have[k] += made[k];
-                return { steps, gold, gems, have, made };
-            }
-            function paintFuse() {
-                const v = (id) => Math.max(0, Math.min(100000, Math.floor(Number($(id).value) || 0)));
-                const s = fuseSim(v("fuC"), v("fuR"), v("fuE"), $("fuUp").checked), nm = { common: "⚪ common", rare: "🔵 rare", epic: "🟣 epic", legendary: "🟡 legendary" };
-                if (!s.steps.length) { $("fuOut").innerHTML = "You need at least <b>3</b> troops of one rarity."; return; }
-                const left = ["common", "rare", "epic", "legendary"].filter(k => s.have[k]).map(k => `<b>${num(s.have[k])}</b> ${nm[k]}`);
-                $("fuOut").innerHTML = s.steps.map(x => `${nm[x.from]} → ${nm[x.to]}: <b>${num(x.n)}</b> fusion${x.n > 1 ? "s" : ""} (${num(x.cost)} ${x.cur === "Gold" ? "🪙" : "💎"})`).join("<br>") +
-                    `<br>Cost in all: <b>${num(s.gold)} 🪙</b> and <b>${num(s.gems)} 💎</b><br>You end up with: ${left.join(", ")}`;
-            }
             // ⚗️ the fusion trial: fill the 3 troop lists for the fusion picked, then the price / level / chance; ⚗️ Fuse rolls it
             function fxFill() {
                 const F = G.fusion, ids = F.troops[fxKind];
@@ -566,25 +550,28 @@
                 const F = G.fusion, P = F.price[fxKind], lv = [0, 1, 2].map(i => Math.max(1, Math.min(F.maxLv, Number($("fxL" + i).value) || 1)));
                 for (let i = 0; i < 3; i++) $("fxP" + i).src = pic($("fxT" + i).value);
                 const o = fuseOut(lv, P.c), nx = FX_NEXT[fxKind];
-                $("fxOut").innerHTML = `= a random <b>${nx}</b> troop at <b>level ${o.lv}</b>${o.pct ? ` — <b>${o.pct}%</b> chance of <b>level ${o.lv + 1}</b> instead` : ""}. Price: <b>${num(o.cost)} ${P.cur === "Gold" ? "🪙" : "💎"}</b>.`;
+                const price = `${num(o.cost)} ${P.cur === "Gold" ? "🪙" : "💎"}`;
+                $("fxOut").innerHTML = `<div class="fx-price">💰 This fusion costs <b>${price}</b></div>= a random <b>${nx}</b> troop at <b>level ${o.lv}</b>${o.pct ? ` — <b>${o.pct}%</b> chance of <b>level ${o.lv + 1}</b> instead` : ""}.`;
+                $("fxGoP").textContent = "· " + price;
+                $("fxRes").innerHTML = ""; // (a result belongs to the troops that made it)
             }
             function fxGo() {
                 const F = G.fusion, P = F.price[fxKind], lv = [0, 1, 2].map(i => Number($("fxL" + i).value) || 1), o = fuseOut(lv, P.c), nx = FX_NEXT[fxKind];
                 const pool = F.troops[nx].filter(id => !F.banned.includes(id)), id = pool[Math.floor(Math.random() * pool.length)];
                 const got = o.lv + (Math.random() < o.chance ? 1 : 0);
-                fxTry.push({ kind: fxKind, lv: got, cost: o.cost, cur: P.cur });
-                const by = {}; fxTry.forEach(t => { by[t.lv] = (by[t.lv] || 0) + 1; });
-                const gold = fxTry.filter(t => t.cur === "Gold").reduce((a, t) => a + t.cost, 0), gems = fxTry.filter(t => t.cur !== "Gold").reduce((a, t) => a + t.cost, 0);
-                $("fxRes").innerHTML = `<div class="fx-got"><img src="${pic(id)}" alt=""><span>🎉 <b>${esc(T[id] ? T[id].name : id)}</b> — level <b>${got}</b>${got > o.lv ? " ⭐ the lucky one!" : ""}</span></div>
-                    <p>Fused <b>${fxTry.length}</b> time${fxTry.length === 1 ? "" : "s"}: ${Object.keys(by).sort((a, b) => a - b).map(l => `level ${l} ×<b>${by[l]}</b>`).join(" · ")} — spent ${[gold ? `<b>${num(gold)} 🪙</b>` : "", gems ? `<b>${num(gems)} 💎</b>` : ""].filter(Boolean).join(" and ")}.</p>
-                    <p class="md-note">Which ${nx} troop comes out is random (never ${F.banned.filter(b => F.troops[nx].includes(b)).map(b => esc(T[b] ? T[b].name : b)).join(", ") || "a banned one"}); the game doesn't show if some are likelier, so this trial picks any of them.</p>`;
-                $("fxClear").hidden = false;
+                $("fxRes").innerHTML = `<div class="fx-got"><img src="${pic(id)}" alt=""><span>🎉 <b>${esc(T[id] ? T[id].name : id)}</b> — level <b>${got}</b>${got > o.lv ? " ⭐ the lucky one!" : ""}<small>This fusion: ${num(o.cost)} ${P.cur === "Gold" ? "🪙" : "💎"}</small></span></div>
+                    <p class="md-note">Which ${nx} troop comes out is random${(ban => ban.length ? ` (never ${ban.join(", ")})` : "")(F.banned.filter(b => F.troops[nx].includes(b)).map(b => esc(T[b] ? T[b].name : b)))}; the game doesn't show if some are likelier, so this trial picks any of them. Tap ⚗️ Fuse again to try these 3 again.</p>`;
             }
             // 💰 the Gold Keeper at the level typed (or stepped with − ＋): the damage to get him there and the gold
             function paintKeeper() {
                 const L = G.clans.keeper.levels, i = $("kpLv"); if (!i) return;
                 const lv = Math.max(1, Math.min(L.length, Math.floor(Number(i.value) || 1))), l = L[lv - 1];
                 $("kpOut").innerHTML = `Level <b>${lv}</b>: <b>${num(l.gold)}</b> gold — reached at <b>${num(l.dmg)}</b> damage.${lv < L.length ? ` The next level (${lv + 1}): ${num(L[lv].gold)} gold at ${num(L[lv].dmg)} damage.` : " That's his top level."}`;
+            }
+            function paintCoins() {
+                const t = $("ccTok"), r = $("ccRank"); if (!t) return;
+                const tok = Math.max(0, Math.min(1e7, Math.floor(Number(t.value) || 0))), rank = Math.max(1, Math.min(99, Math.floor(Number(r.value) || 1))), o = clanCoins(tok, rank);
+                $("ccOut").innerHTML = `<b>${num(o.coins)}</b> Tier ${o.tier} coins (+${o.pct}%)` + (o.bonus != null ? ` + a <b>${num(o.bonus)}</b> bonus for rank ${rank} = <b>${num(o.total)}</b>.` : `, plus the bonus for rank ${rank} (not known yet — only rank 10's, 1,750, so far).`);
             }
             function paintLeague() {
                 const i = $("lgTr"); if (!i) return;
@@ -628,7 +615,6 @@
             document.addEventListener("click", (e) => {
                 const fk = e.target.closest(".fx-k"); if (fk) { fxKind = fk.dataset.fx; document.querySelectorAll(".fx-k").forEach(b => { b.classList.toggle("on", b === fk); b.setAttribute("aria-pressed", String(b === fk)); }); fxFill(); fxPaint(); return; }
                 if (e.target.closest("#fxGo")) { fxGo(); return; }
-                if (e.target.closest("#fxClear")) { fxTry = []; $("fxRes").innerHTML = ""; $("fxClear").hidden = true; return; }
                 const kp = e.target.closest(".kp-step"); if (kp) { const i = $("kpLv"), L = G.clans.keeper.levels; i.value = Math.max(1, Math.min(L.length, (Math.floor(Number(i.value)) || 1) + Number(kp.dataset.kp))); paintKeeper(); return; }
                 const k = e.target.closest("#ppKinds button"); if (k) { ppKind = k.dataset.kind; ppId = null; paintPasses(); return; }
                 const b = e.target.closest("#ppList button"); if (b) { ppId = b.dataset.pp; paintPasses(); return; }
@@ -641,12 +627,12 @@
                 el.scrollIntoView({ block: "start" });
             });
             document.addEventListener("input", (e) => {
-                if (["fuC", "fuR", "fuE", "fuUp"].includes(e.target.id)) paintFuse();
                 if (["arMe", "arThem"].includes(e.target.id)) paintArena();
                 if (e.target.id === "lgTr") paintLeague();
+                if (e.target.id === "ccTok" || e.target.id === "ccRank") paintCoins();
                 if (e.target.id === "kpLv") paintKeeper();
             });
-            document.addEventListener("change", (e) => { if (e.target.id === "fuUp") paintFuse(); if (/^fx[TL]\d$/.test(e.target.id)) fxPaint(); });
+            document.addEventListener("change", (e) => { if (/^fx[TL]\d$/.test(e.target.id)) fxPaint(); });
 
             // 🏟️ the Arena pass on now and the next one: the admin's 🗓️ calendar has 🏟️ Arena pass lines ("Stone Golem", 2–15 Jan)
             const letters = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
@@ -675,7 +661,7 @@
             window.ModesDebug = { arenaNowNext: (plans, day) => { const r = arenaNowNext(plans, day); return { now: r.now && r.now.p.id, next: r.next && r.next.p.id }; }, paintArenaPass };
             function drawAll() {
                 document.querySelectorAll("[data-draw]").forEach(el => { el.innerHTML = DRAW[el.dataset.draw](); });
-                paintArena(); paintLeague(); paintFuse(); fxPaint(); paintKeeper(); paintPasses(); loadPlans();
+                paintArena(); paintLeague(); paintCoins(); fxPaint(); paintKeeper(); paintPasses(); loadPlans();
             }
             Promise.all(["data/guide-modes.json", "data/gear.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(); return r.json(); }))).then(([g, d]) => {
                 G = g; D = d; T = Object.fromEntries(d.troops.map(t => [t.id, t])); H = Object.fromEntries(d.heroes.map(x => [x.id, x])); GEAR = Object.fromEntries(d.gear.map(x => [x.id, x]));

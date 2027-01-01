@@ -5,7 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Spin odds — Wheel of Fortune, event wheels &amp; chests | Keazyea's Intelligence Hub</title>
-    <meta name="description" content="Kingdom Clash's Wheel of Fortune, event wheels and chests (Epic Chest, Legendary Bundle, troops for gold): every prize's exact chance, the guaranteed spins, and a wheel and chests to try.">
+    <meta name="description" content="Kingdom Clash's Wheel of Fortune, event wheels and chests (the Epic Chest ×1 or ×10, Arena and clan chests, troops for gold): every prize's exact chance, the guaranteed spins, and a wheel and chests to try.">
     <link rel="canonical" href="https://keazyea.github.io/odds.html">
     <link rel="icon" href="images/KIH.jpg">
     <link rel="stylesheet" href="style.css">
@@ -141,6 +141,15 @@
         .ch-box p { margin: 6px 0 0; }
         .ch-big { font-size: 84px; line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
         .ch-big img { width: 132px; height: 132px; object-fit: contain; display: block; margin: 0 auto; }
+        button.ch-big { display: block; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 84px; color: inherit; -webkit-tap-highlight-color: transparent; transition: transform 0.12s; }
+        button.ch-big:active { transform: scale(0.94); }
+        button.ch-big.small { font-size: 40px; margin-bottom: 6px; }
+        button.ch-big.small img { width: 60px; height: 60px; }
+        .ch-stars.ch-stars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .ch-star.ch-star { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 6px 2px; }
+        .ch-star img { width: 44px; height: auto; display: block; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
+        .ch-star .cs-st { color: #ffc531; font-size: 13px; line-height: 1; letter-spacing: -1px; text-shadow: 0 1px 2px #000; margin-bottom: -8px; position: relative; z-index: 1; }
+        .ch-star b { font-size: 12px; white-space: nowrap; color: #ffd75e; }
         .ch-h-img { width: 34px; height: 34px; object-fit: contain; vertical-align: -8px; margin-right: 6px; }
         .ch-hit { display: flex; flex-direction: column; align-items: center; gap: 6px; }
         .ch-hit img, .ch-hit .ic { width: 120px; height: 120px; border-radius: 16px; object-fit: cover; border: 3px solid var(--r); box-shadow: 0 0 22px var(--r); display: grid; place-items: center; font-size: 56px; background: #1a1a33; }
@@ -307,11 +316,17 @@
                 CH = d;
                 for (const c of [...d.chests, ...goldParts().map(g => g.chest)]) for (const o of C.outcomes(c)) META.set(o.key, o);
             }
+            const sameTables = (a, b) => JSON.stringify([a.troop, a.hero, a.troopW, a.heroW]) === JSON.stringify([b.troop, b.hero, b.troopW, b.heroW]);
+            const bundleOf = (c) => c.count === 1 && CH.chests.find(o => o !== c && o.count > 1 && o.cur === c.cur && sameTables(o, c)) || null;
+            const isBundle = (c) => c.count > 1 && CH.chests.some(o => o !== c && o.count === 1 && sameTables(o, c));
+            // n chests' price: in bundles where there is one (10 Epic Chests = 3,000 💎, not 3,500), the rest one by one
+            const costN = (c, n) => { const b = bundleOf(c); return b ? Math.floor(n / b.count) * b.price + (n % b.count) * c.price : n * c.price; };
             function chestItems() {
                 if (!CH) return [];
-                return [...CH.chests.map(c => ({ id: c.id, ic: c.icon, img: c.img || null, label: (c.where === "clan" ? "Clan · " : c.where === "arena" && c.id !== "pvpOffer_Chest" ? "Arena · " : "") + c.name, title: c.name, chest: c })),
-                    { id: "goldDraw", ic: "🃏", label: "Troops for gold", title: "🃏 Troops for gold", gold: CH.gold }];
+                return [...CH.chests.filter(c => !isBundle(c)).map(c => ({ id: c.id, ic: c.icon, img: c.img || null, label: (c.where === "clan" ? "Clan · " : c.where === "arena" && c.id !== "pvpOffer_Chest" ? "Arena · " : "") + c.name, title: c.name, chest: c })),
+                    { id: "goldDraw", ic: "🃏", img: CARD_IMG, label: "Troops for gold", title: "🃏 Troops for gold", gold: CH.gold }];
             }
+            const CARD_IMG = "images/chests/troop-card.webp"; // (the game's troop card, cut from the user's screenshot)
             const freshChest = () => ({ got: {}, opened: 0, spent: 0, last: null, done: 0, stars: 1, draws: 0 });
             // the draw to come (from 0): its price and card — before the last step it's set; from then on, the card you pick
             const goldNext = (k) => C.goldPlan(CH.gold, chs.done, k || 1, chs.stars);
@@ -338,6 +353,8 @@
                 const f = [`<span class="od-fact">${c.price ? cost(c.cur, c.price) : "🆓 <b>Free</b>"}${c.perDay ? " · <b>once a day</b>" : ""}</span>`, `<span class="od-fact">${WHERE[c.where]}</span>`];
                 // the bundle: the same chest as one of the others, so many in one (and what one costs in it)
                 const same = c.count > 1 && CH.chests.find(o => o !== c && o.count === 1 && JSON.stringify([o.troop, o.hero, o.troopW, o.heroW]) === JSON.stringify([c.troop, c.hero, c.troopW, c.heroW]));
+                const b = bundleOf(c);
+                if (b) f.push(`<span class="od-fact">📦 <b>×${b.count}</b>: ${cost(b.cur, b.price)} — <b>${num(b.price / b.count)}</b> each, <b>${num(c.price - b.price / b.count)}</b> less than one on its own (the ${esc(b.name)})</span>`);
                 if (c.count > 1) f.push(`<span class="od-fact">📦 <b>${c.count}</b> ${same ? esc(same.name) + "s" : "chests"} in one — <b>${num(c.price / c.count)}</b> each${same && same.cur === c.cur && same.price > c.price / c.count ? `, <b>${num(same.price - c.price / c.count)}</b> less than one on its own` : ""}</span>`);
                 if (c.troopW && c.heroW && c.troop && c.hero) f.push(`<span class="od-fact">🪖 Troop <b>${O.pctText(c.troopW, c.troopW + c.heroW)}</b> · 🦸 Hero <b>${O.pctText(c.heroW, c.troopW + c.heroW)}</b></span>`);
                 return f.join("");
@@ -351,30 +368,31 @@
             }
             function goldPicker() {
                 return `<div class="od-calc ch-gold">🃏 Draws you've made already: <input type="number" id="gDone" min="0" max="9999" value="${chs.done}" inputmode="numeric" aria-label="Draws made already">
-                    <div class="ch-stars" role="group" aria-label="The card from the ${ord(goldTop() + 1)} draw on">${CH.gold.steps.filter(s => s.n === goldTop()).map(s => `<button type="button" class="ch-star${chs.stars === s.stars ? " on" : ""}" data-star="${s.stars}" aria-pressed="${chs.stars === s.stars}">${s.stars}★ · ${num(s.price)}</button>`).join("")}</div>
-                    <small>The card is for the ${ord(goldTop() + 1)} draw and on.</small></div>`;
+                    <div class="ch-stars" role="group" aria-label="The card from the ${ord(goldTop() + 1)} draw on">${CH.gold.steps.filter(s => s.n === goldTop()).map(s => `<button type="button" class="ch-star${chs.stars === s.stars ? " on" : ""}" data-star="${s.stars}" aria-pressed="${chs.stars === s.stars}" aria-label="${s.stars}★ card, ${num(s.price)} gold"><span class="cs-st" aria-hidden="true">${"★".repeat(s.stars)}</span><img src="${CARD_IMG}" alt=""><b>${num(s.price)}</b></button>`).join("")}</div>
+                    <small>🪙 gold a draw · the card is for the ${ord(goldTop() + 1)} draw and on.</small></div>`;
             }
             const maxN = () => cur.gold ? 10000 : Math.floor(100000 / (cur.chest.count || 1));
             function chBtnsHtml() {
-                const ks = cur.gold ? [1, 10, 36] : cur.chest.perDay ? [1, 7, 30, 365] : [1, 10, 100, 1000];
+                const ks = cur.gold ? [1, 10, 36] : cur.chest.perDay ? [1, 7, 30] : [1, 10]; // (10 at a time, like the game — a bigger number: the box under)
                 return ks.map(k => `<button type="button" class="od-btn" data-open="${k}">${cur.gold ? "Draw" : "Open"} ${k === 1 ? "1" + (cur.chest && cur.chest.count > 1 ? " bundle" : "") : "×" + num(k)}${cur.chest && cur.chest.perDay ? ` <small>(${k === 1 ? "a day" : k === 7 ? "a week" : k === 30 ? "a month" : "a year"})</small>` : ""} · ${priceOf(k)}</button>`).join("")
                     + `<button type="button" class="od-btn alt" data-chdo="reset">↺ Start again</button>`;
             }
             function priceOf(k) {
                 if (cur.gold) return `${num(goldNext(k).gold)} 🪙`;
                 const c = cur.chest;
-                return c.price ? `${num(c.price * k)} ${CUR[c.cur][0]}` : "free";
+                return c.price ? `${num(costN(c, k))} ${CUR[c.cur][0]}` : "free";
             }
             function ownCost() { const n = ownN(); return n ? "= " + priceOf(n) : ""; }
             function ownN() { const i = $("chN"); const n = Math.floor(Number(i ? i.value : 0)); return n >= 1 ? Math.min(n, maxN()) : 0; }
             function revealHtml() {
-                const L = chs.last;
-                if (!L) return `<div class="ch-big" aria-hidden="true">${cur.gold ? "🃏" : cur.chest.img ? `<img src="${esc(cur.chest.img)}" alt="">` : esc(cur.chest.icon)}</div><p>Tap <b>${cur.gold ? "Draw" : "Open"}</b> to try it.</p>`;
-                if (L.one) { const m = META.get(L.one); return `<div class="ch-hit r-${m.rar} pop">${picOf(m)}<b>${esc(m.n)}</b><span>${kindOf(m)}</span></div>`; }
-                const all = Object.entries(L.keys).sort(rank), top = all.slice(0, 6);
-                return `<p class="ch-many">🎉 <b>${num(L.n)}</b> ${L.what} — the best first</p><div class="ch-grid ch-top pop">${top.map(([k, n]) => tile(k, n)).join("")}</div>${all.length > top.length ? `<p class="ch-more">…and ${num(all.length - top.length)} more kinds — all in 🧮 Your total</p>` : ""}`;
+                const L = chs.last, pic = cur.gold ? `<img src="${CARD_IMG}" alt="">` : cur.chest.img ? `<img src="${esc(cur.chest.img)}" alt="">` : esc(cur.chest.icon);
+                const tap = `<button type="button" class="ch-big${L ? " small" : ""}" data-open="1" aria-label="${cur.gold ? "Draw 1" : "Open 1"}">${pic}</button>`;
+                if (!L) return `${tap}<p>Tap the ${cur.gold ? "card" : "chest"} (or <b>${cur.gold ? "Draw" : "Open"}</b>) to try it.</p>`;
+                if (L.one) { const m = META.get(L.one); return `${tap}<div class="ch-hit r-${m.rar} pop">${picOf(m)}<b>${esc(m.n)}</b><span>${kindOf(m)}</span></div>`; }
+                const seq = L.seq.slice().sort((a, b) => rank([a, 1], [b, 1]));
+                return `${tap}<p class="ch-many">🎉 <b>${num(L.n)}</b> ${L.what}${L.n > seq.length ? ` — the first ${seq.length}` : ""}</p><div class="ch-grid ch-top pop">${seq.map(k => tile(k)).join("")}</div>${L.n > seq.length ? `<p class="ch-more">All ${num(L.n)} are in 🧮 Your total.</p>` : ""}`;
             }
-            const tile = (k, n) => { const m = META.get(k); return `<div class="ch-u r-${m.rar}">${picOf(m)}<span><b>${esc(m.n)}</b>${kindOf(m)}</span><em>×${num(n)}</em></div>`; };
+            const tile = (k, n) => { const m = META.get(k); return `<div class="ch-u r-${m.rar}">${picOf(m)}<span><b>${esc(m.n)}</b>${kindOf(m)}</span>${n ? `<em>×${num(n)}</em>` : ""}</div>`; };
             function chStatsHtml() {
                 if (cur.gold) { const nx = goldNext(1); return `🃏 <b>${num(chs.draws)}</b> draw${chs.draws === 1 ? "" : "s"} in this trial · ${cost("Gold", chs.spent)}<br>Next: the <b>${ord(chs.done + 1)}</b> draw — 🪙 <b>${num(nx.gold)}</b> gold${chs.done >= goldTop() ? ` (the ${chs.stars}★ card)` : ""}`; }
                 const c = cur.chest, k = chs.opened * c.count;
@@ -400,17 +418,23 @@
             function addGot(g) { for (const k in g) chs.got[k] = (chs.got[k] || 0) + g[k]; }
             function openChest(n) {
                 const c = cur.chest; n = Math.max(1, Math.min(maxN(), Math.floor(n) || 0));
-                const g = C.openMany(c, n);
-                addGot(g); chs.opened += n; chs.spent += n * c.price;
-                chs.last = n * c.count === 1 ? { one: Object.keys(g)[0] } : { n: n * c.count, what: "chests opened", keys: g };
+                // the first 10 one at a time (to show each), the rest counted
+                const k = n * c.count, seq = Array.from({ length: Math.min(k, 10) }, () => C.openOne(c, Math.random)), g = {};
+                for (const key of seq) g[key] = (g[key] || 0) + 1;
+                if (k > seq.length) { const more = C.openMany({ ...c, count: 1 }, k - seq.length); for (const key in more) g[key] = (g[key] || 0) + more[key]; }
+                addGot(g); chs.opened += n; chs.spent += costN(c, n);
+                chs.last = k === 1 ? { one: seq[0] } : { n: k, what: "chests opened", seq };
                 paintChest(); bringBox();
             }
             function drawGold(n) {
                 n = Math.max(1, Math.min(maxN(), Math.floor(n) || 0));
-                const P = goldNext(n), g = {};
-                for (const id in P.plan) { const got = C.openMany(C.goldChest(CH.gold, id), P.plan[id].draws); for (const k in got) g[k] = (g[k] || 0) + got[k]; }
-                addGot(g); chs.done += n; chs.draws += n; chs.spent += P.gold;
-                chs.last = n === 1 ? { one: Object.keys(g)[0] } : { n, what: "draws", keys: g };
+                // the first 10 draws one at a time (each has its own price and chest), the rest counted
+                const m = Math.min(n, 10), seq = [], g = {}; let gold = 0;
+                for (let i = 0; i < m; i++) { const P1 = C.goldPlan(CH.gold, chs.done + i, 1, chs.stars), id = Object.keys(P1.plan)[0]; seq.push(C.openOne(C.goldChest(CH.gold, id), Math.random)); gold += P1.gold; }
+                for (const key of seq) g[key] = (g[key] || 0) + 1;
+                if (n > m) { const P = C.goldPlan(CH.gold, chs.done + m, n - m, chs.stars); gold += P.gold; for (const id in P.plan) { const got = C.openMany(C.goldChest(CH.gold, id), P.plan[id].draws); for (const k in got) g[k] = (g[k] || 0) + got[k]; } }
+                addGot(g); chs.done += n; chs.draws += n; chs.spent += gold;
+                chs.last = n === 1 ? { one: seq[0] } : { n, what: "draws", seq };
                 paintChest(); bringBox();
             }
             // on a phone the result is above the buttons: bring it into sight
@@ -583,7 +607,8 @@
             // a link to another wheel on this page (odds.html#casinoEventRoulette_iceMage)
             addEventListener("hashchange", () => { if (DATA) openHash(); });
             function openHash() {
-                const h = decodeURIComponent(location.hash.slice(1));
+                let h = decodeURIComponent(location.hash.slice(1));
+                const bu = CH && CH.chests.find(c => c.id === h && isBundle(c)); if (bu) h = CH.chests.find(o => o !== bu && o.count === 1 && sameTables(o, bu)).id;
                 if (cur && cur.id === h) return;
                 showTab(h === "chests" || chestItems().some(c => c.id === h) ? "chests" : DATA.events.some(e => e.id === h) ? "events" : "wof", h);
             }

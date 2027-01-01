@@ -367,3 +367,11 @@ describe("🏟️ Game modes: only what's in the game now", () => {
         for (const w of ["Headhunt", "281 rewards", "both passes", "the iron cap", "books → gems", "the price, the level and the chance of one more", "every league's reward", "every pass"]) assert.ok(t.a.includes(w), w);
     });
 });
+
+describe("📦 the chests' answer (2027-01-01)", () => {
+    test("no free Wooden Chest (the shop's free gift is iron); the Epic Chest's ×10 is 3,000 💎 (the Legendary Bundle)", () => {
+        const a = H.byId("odds").a;
+        assert.ok(!/Wooden/.test(a), "the Wooden Chest is still in the answer");
+        assert.ok(a.includes("the Epic Chest (350 💎, or ×10 for 3,000 💎 — the Legendary Bundle)"));
+    });
+});

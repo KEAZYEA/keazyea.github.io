@@ -113,14 +113,11 @@ describe("🏟️ modes.html: drawn from the data, a guide (not the game's words
         assert.deepEqual([trophies(A, 100).defWin, trophies(A, 100).defLose], [32, 7]);
         assert.match(PAGE, /t = trophies\(G\.arena, them - me\)/);
     });
-    test("⚗️ the fusion calculator: 9 common → 3 rare → 1 epic for 1,500 gold and 7 💎", () => {
-        const fuseSim = helper(/function fuseSim\(c, r, e, up\) \{[\s\S]*?\n            \}/, "fuseSim", "G")(GM);
-        const a = fuseSim(9, 0, 0, true);
-        assert.deepEqual([a.gold, a.gems, a.have, a.steps.map(s => [s.from, s.n])], [1500, 7, { common: 0, rare: 0, epic: 1, legendary: 0 }, [["common", 3], ["rare", 1]]]);
-        const b = fuseSim(9, 0, 0, false); // (not fusing what comes out: 3 rare, 500 gold each)
-        assert.deepEqual([b.gold, b.gems, b.have], [1500, 0, { common: 0, rare: 3, epic: 0, legendary: 0 }]);
-        const c = fuseSim(0, 7, 6, true); // 7 rare → 2 epic (1 left) → 8 epic → 2 legendary (2 left)
-        assert.deepEqual([c.gold, c.gems, c.have], [0, 2 * 7 + 2 * 20, { common: 0, rare: 1, epic: 2, legendary: 2 }]);
+    test("⚗️ no \"how many fusions\" box (level-1 troops fused again and again — the user: \"whats this for? i dont get that\"): the trial does one fusion at a time", () => {
+        assert.doesNotMatch(PAGE, /fuseSim|paintFuse|id="fuseCalc"|how many fusions your troops make|Cost in all/);
+        assert.doesNotMatch(PAGE, /fxTry|id="fxClear"/, "no running total of the trial's fusions");
+        assert.match(src("fusion"), /<button type="button" class="fx-go" id="fxGo">⚗️ Fuse <span id="fxGoP"><\/span><\/button>/, "the price on the Fuse button, like the game's");
+        assert.match(PAGE, /<div class="fx-price">💰 This fusion costs <b>\$\{price\}<\/b><\/div>/);
     });
     test("🏰 is the premium worth it: what it gives back in gems and horseshoes (120 💎 a spin), and what the rest really costs", () => {
         const s = src("conquests");
@@ -155,8 +152,10 @@ describe("🏟️ modes.html: drawn from the data, a guide (not the game's words
         const all = out.replace(/<[^>]+>/g, " ") + ids.map(text).join(" ");
         const nums = new Set((all.match(/\d[\d,]*/g) || []).map(n => n.replace(/,/g, "")));
         const game = GAME.replace(/(\d),(\d{3})/g, "$1$2") + "\n" + JSON.stringify(GM);
-        // (1,000 💎 for 10 spins: the user's, and odds-core.js's WOF_PRICE — checked above)
-        for (const n of nums) if (n !== "1000") assert.ok(new RegExp(`(^|[^\\d])${n}([^\\d]|$)`).test(game), `${n} isn't in the game's text or data`);
+        // (1,000 💎 for 10 spins: the user's, and odds-core.js's WOF_PRICE — checked above; the user's screenshots, 2027-01-01: the Temple's
+        //  1+3+3 → 9 → 4,500 / 50% and the Clan Hunt mail's 18,000 → 26,100 + 1,750 = 27,850, +262 clan rating — checked in their own tests)
+        const SHOT = new Set(["1000", "9", "4500", "50", "3", "18000", "26100", "1750", "27850", "262", "45"]);
+        for (const n of nums) if (!SHOT.has(n)) assert.ok(new RegExp(`(^|[^\\d])${n}([^\\d]|$)`).test(game), `${n} isn't in the game's text or data`);
     });
     test("Open ▾ / Close ▴ on every part and every fold, so it's clear they open", () => {
         assert.match(PAGE, /\.md-open::before, \.fold-open::before \{ content: "Open ▾"; \}/);
@@ -447,7 +446,7 @@ describe("🆕 the user's answers (2027-01-01): ⚗️ the fusion rule, 🥇 lea
         }
     });
     test("⚗️ the trial on the page: 3 troops in, the price / level / chance, ⚗️ Fuse; only troops that can come out", () => {
-        assert.match(src("fusion"), /id="fxCalc"/); assert.match(src("fusion"), /id="fxGo">⚗️ Fuse</);
+        assert.match(src("fusion"), /id="fxCalc"/); assert.match(src("fusion"), /id="fxGo">⚗️ Fuse <span id="fxGoP">/);
         assert.match(PAGE, /const pool = F\.troops\[nx\]\.filter\(id => !F\.banned\.includes\(id\)\)/);
         assert.match(PAGE, /const got = o\.lv \+ \(Math\.random\(\) < o\.chance \? 1 : 0\)/);
     });
@@ -482,5 +481,18 @@ describe("🆕 the user's answers (2027-01-01): ⚗️ the fusion rule, 🥇 lea
     test("🦸 not \"hero of the day\" (the user didn't know the name): the Clan Shop's legendary hero, a different one each day", () => {
         assert.doesNotMatch(src("clanShop"), /hero of the day/i);
         assert.match(src("clanShop"), /<h3>🦸 The Clan Shop's legendary hero — a different one each day<\/h3>/);
+    });
+});
+
+describe("🪙 the user's Clan Hunt mail (2027-01-01): tokens → clan coins", () => {
+    const clanCoins = new Function(PAGE.match(/const RANK_BONUS = [\s\S]*?\n            function clanCoins\([^\n]*\n/)[0] + "; return clanCoins;")();
+    test("18,000 tokens at clan rank 10 → 26,100 Tier 3 coins + a 1,750 bonus = 27,850 (the mail's 27.85K)", () => {
+        assert.deepEqual(clanCoins(18000, 10), { coins: 26100, pct: 45, tier: 3, bonus: 1750, total: 27850 });
+    });
+    test("+5% a rank after the 1st, up to rank 15; the tier by rank; other ranks' bonus not known yet", () => {
+        assert.deepEqual([1, 4, 5, 8, 9, 15, 20].map(r => [clanCoins(1000, r).pct, clanCoins(1000, r).tier]), [[0, 1], [15, 1], [20, 2], [35, 2], [40, 3], [70, 3], [70, 3]]);
+        assert.deepEqual([clanCoins(1000, 12).coins, clanCoins(1000, 12).bonus, clanCoins(1000, 12).total], [1550, null, null]);
+        assert.match(src("clanShop"), /id="coinCalc"/);
+        assert.match(text("c-hunt"), /a win: \+262 clan rating/);
     });
 });
