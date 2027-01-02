@@ -1431,7 +1431,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         const add = (color, fn, em, blend, alpha) => { const g = new Geo(); fn(g); if (g.p.length) B.push({ mesh: eng.mesh(g), col: hex(color), em: em || 0, blend: blend || 0, alpha: alpha == null ? 1 : alpha }); };
         // (🛣️ every road: a map can have more — each comes in from the top or the bottom, down one column)
         const tiles = map.tiles || map.path, sides = (map.roads || []).slice(1);
-        const road = new Set(tiles.map(([c, r]) => c + "," + r)), pad = new Set(map.pads.map(([c, r]) => c + "," + r));
+        // (🏯 Gatekeepers 2 — map.blocks: no pads; on the map, trees and rocks only where nothing can be built)
+        const v3 = Array.isArray(map.blocks), pads = v3 ? [] : map.pads;
+        const road = new Set(tiles.map(([c, r]) => c + "," + r)), pad = new Set(pads.map(([c, r]) => c + "," + r));
         const first = map.path[0], last = map.path[map.path.length - 1];
         const offEdge = (c, rr) => sides.some(w => c === w.col && (w.from === "top" ? rr < 0 : rr >= map.rows)); // (a road's way in, off the map)
         const r = seeded(map.path.reduce((h, [c, rr]) => (h * 31 + c * 7 + rr) >>> 0, 17));
@@ -1459,13 +1461,14 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             });
         }));
         // the pads: round stone platforms, a rim of lighter stone
-        add("#6f6a78", g => map.pads.forEach(([c, rr]) => g.cyl(0.42, 0.46, 0.14, 16, at(c - X0, 0.07, rr - Z0))));
-        add("#9c96a8", g => map.pads.forEach(([c, rr]) => g.ring(0.42, 0.035, 20, 3, at(c - X0, 0.145, rr - Z0))));
+        add("#6f6a78", g => pads.forEach(([c, rr]) => g.cyl(0.42, 0.46, 0.14, 16, at(c - X0, 0.07, rr - Z0))));
+        add("#9c96a8", g => pads.forEach(([c, rr]) => g.ring(0.42, 0.035, 20, 3, at(c - X0, 0.145, rr - Z0))));
         // trees and rocks: on the grass away from the road (and around the edges)
-        const free = [];
+        const free = [], bigRocks = [];
         for (let c = -2; c < map.cols + 2; c++) for (let rr = -1; rr < map.rows + 1; rr++) {
             const k = c + "," + rr;
             if (road.has(k) || pad.has(k)) continue;
+            if (v3 && c >= 0 && c < map.cols && rr >= 0 && rr < map.rows) continue; // (on the map: map.blocks, below)
             if (tiles.some(([pc, pr]) => Math.abs(pc - c) <= 1 && Math.abs(pr - rr) <= 1)) continue;
             if ((rr === first[1] && c < 1) || (rr === last[1] && c > map.cols - 2)) continue;
             if (sides.some(w => Math.abs(c - w.col) <= 1 && (w.from === "top" ? rr < 1 : rr > map.rows - 2))) continue; // (a road's portal)
@@ -1473,12 +1476,15 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             free.push([c, rr]);
         }
         const trees = free.filter(() => r() < (TH.trees || 0.45)), rocks = free.filter(() => r() < (TH.rocks || 0.12));
+        // 🌳 🪨 the map's own: a tree on most, a big rock on every third — right in the middle of its tile (nothing builds there)
+        if (v3) map.blocks.forEach(([c, rr]) => { if ((c * 7 + rr * 3) % 3) trees.push([c, rr]); else bigRocks.push([c, rr]); });
         const T = trees.map(([c, rr]) => [c - X0 + (r() - 0.5) * 0.4, rr - Z0 + (r() - 0.5) * 0.4, 0.75 + r() * 0.5]);
         add(TH.trunk, g => T.forEach(([x, z, s]) => g.cyl(0.06 * s, 0.09 * s, 0.5 * s, 6, at(x, 0.25 * s, z))));
         add(TH.leaf[0], g => T.forEach(([x, z, s]) => g.cyl(0, 0.42 * s, 0.7 * s, 7, at(x, 0.72 * s, z)).cyl(0, 0.32 * s, 0.55 * s, 7, at(x, 1.08 * s, z))));
         add(TH.leaf[1], g => T.forEach(([x, z, s]) => g.cyl(0, 0.22 * s, 0.4 * s, 7, at(x, 1.38 * s, z))));
         if (TH.ember) add(TH.ember, g => rocks.concat(free.filter(() => r() < 0.08)).forEach(([c, rr]) => g.box(0.18 + r() * 0.2, 0.02, 0.04, ry(at(c - X0 + (r() - 0.5) * 0.6, 0.04, rr - Z0 + (r() - 0.5) * 0.6), r() * 3))), 1);
         add(TH.rock, g => rocks.forEach(([c, rr]) => g.ball(0.16 + r() * 0.12, 6, 4, sc(at(c - X0 + (r() - 0.5) * 0.5, 0.05, rr - Z0 + (r() - 0.5) * 0.5), 1.2, 0.7, 1))));
+        add(TH.rock, g => bigRocks.forEach(([c, rr]) => g.ball(0.3, 7, 5, sc(at(c - X0, 0.1, rr - Z0), 1.15, 0.85, 1)).ball(0.17, 6, 4, sc(at(c - X0 + 0.24, 0.06, rr - Z0 + 0.16), 1.2, 0.7, 1))));
         // 🌀 the portal the enemies come out of (on the left): two dark stones and a lintel
         const px = -1.75 - X0, pz = first[1] - Z0, gx = map.cols + 0.55 - X0, gz = last[1] - Z0;
         add("#3a3346", g => g.box(0.26, 1.5, 0.3, at(px, 0.75, pz - 0.62)).box(0.26, 1.5, 0.3, at(px, 0.75, pz + 0.62)).box(0.34, 0.26, 1.6, at(px, 1.55, pz)));
@@ -1500,6 +1506,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         add("#f0c75a", g => g.box(0.05, 0.08, 0.3, at(gx - 0.09, 0.62, gz - 1.25)).box(0.05, 0.08, 0.3, at(gx - 0.09, 0.62, gz + 1.25)), 0.4);
         return { B, portal: [px, pz], portals, gate: [gx, gz], bg: TH.bg };
     }
+    // a hut's other soldiers, beside the first (2 at ▲2, 3 at ▲3)
+    const SOLDIER_AT = { 2: [[0.26, 0.16]], 3: [[0.26, 0.16], [-0.24, 0.2]] };
     function td(host, opts) {
         const cat = opts.cat, map = opts.map;
         host.innerHTML = "";
@@ -1517,18 +1525,35 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         let roadAt = null;
         const count = (k) => { stats.fx[k] = (stats.fx[k] || 0) + 1; };
         let speed = 1, clock = 0, last = performance.now(), raf = 0, alive = true, tick = 0, W = 1, H = 1, vp = ID(), eye = [0, 10, 8];
-        let inset = { top: 0, bottom: 0, left: 0, right: 0 }, glowPads = null, selPad = null, rangeOf = null;
+        let inset = { top: 0, bottom: 0, left: 0, right: 0 }, glowPads = null, selPad = null, rangeOf = null, selAt = null, flagR = null;
         const K = kit(eng, S, { count, speed: () => speed, tick: () => tick, scale: 0.92 });
         const { particle, burst, fxAdd, ringFx, flashFx, pillarFx, shot, meteor, lightning, slash, posOf, scaleOf, handOf, drawUnit } = K;
         const X0 = (map.cols - 1) / 2, Z0 = (map.rows - 1) / 2;
         const wp = (p) => [p[0] - X0, p[1] - Z0];
+        // 🗺️ a big map (wider than 13 tiles): the camera shows a 13 × 7 piece of it — drag to slide it, it starts at the gate;
+        // an arrow at the edge for the monsters out of sight (tap: go to them)
+        const bigMap = map.cols > 13, VIEW = { c: 13, r: 7 };
+        const panMax = [Math.max(0, (map.cols - VIEW.c) / 2), Math.max(0, (map.rows - VIEW.r) / 2)];
+        const clampPan = (p) => [Math.max(-panMax[0], Math.min(panMax[0], p[0])), Math.max(-panMax[1], Math.min(panMax[1], p[1]))];
+        let pan = bigMap ? clampPan(MAP.gate) : [0, 0], panGoal = null;
+        const edges = {};
+        if (bigMap) ["left", "right", "top", "bottom"].forEach(side => {
+            const el = document.createElement("button"); el.type = "button"; el.className = "w3-edge " + side; el.hidden = true; el.dataset.edge = side;
+            el.innerHTML = `<i>${{ left: "◀", right: "▶", top: "▲", bottom: "▼" }[side]}</i><b></b>`;
+            el.addEventListener("pointerdown", (ev) => { ev.stopPropagation(); });
+            el.addEventListener("click", (ev) => { ev.stopPropagation(); const e = edges[side]; if (e.to) panGoal = clampPan(e.to); });
+            ov.appendChild(el); edges[side] = { el, n: 0, to: null };
+        });
         const units = {};
+        // 🏯 Gatekeepers 2 (opts.v3): buildings (🛖 huts, ⚙️ machines) by id, the 🟩/🟥 grid while placing, what's picked
+        const v3 = !!opts.v3, blds = {};
+        let grid = null, sel3 = null;
         // ---- a unit (yours on a pad, an enemy on the road, a helper)
         function addUnit(id, k, p, side, extra) {
             const M = modelOf(k), mine = side !== "foe";
-            const bar = document.createElement("div");
-            bar.className = "w3-bar" + (mine ? " tw" : " foe") + (side === "helper" ? " sum" : "") + (extra && extra.boss ? " boss" : "");
-            bar.innerHTML = mine ? (side === "helper" ? "" : `<span class="w3-cd"></span><em class="w3-st"></em><i class="w3-up" hidden></i>`) : `<b></b>`;
+            const bar = document.createElement("div"), vb = extra && extra.v3bar; // (🏯 v3: a health bar for each of yours too — "hero" or "small")
+            bar.className = "w3-bar" + (vb ? " v3 " + vb : mine ? " tw" : " foe") + ((side === "helper" && !vb) || (extra && extra.noBar) ? " sum" : "") + (extra && extra.boss ? " boss" : "");
+            bar.innerHTML = vb === "hero" ? `<span class="w3-cd"></span><em class="w3-st"></em><i class="w3-up" hidden></i><b></b>` : vb ? `<b></b>` : mine ? (side === "helper" ? "" : `<span class="w3-cd"></span><em class="w3-st"></em><i class="w3-up" hidden></i>`) : `<b></b>`;
             ov.appendChild(bar);
             const face = mine ? -Math.PI / 2 : Math.PI / 2;
             const u = units[id] = {
@@ -1570,6 +1595,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         const later = (fn) => () => { if (alive) fn(); };
         // ---- what the level's state says: units placed, upgraded or sold; enemies walking; helpers
         function sync(st, posAt) {
+            if (st.v === 3) return sync3(st, posAt);
             tick = st.tick; roadAt = posAt;
             const seen = new Set();
             st.towers.forEach(t => {
@@ -1583,6 +1609,16 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                     if (u.s && t.star > u.s) { count("upgrade"); ringFx([u.x, 0, u.z], "#ffd24a", 0.9, 0.6); pillarFx([u.x, 0, u.z], "#fff1a8", 1.8, 0.35); burst([u.x, 0.4, u.z], "#ffd24a", 18, 1.6, 0.08, 2.4); label(u, "▲".repeat(t.star)); }
                     u.s = t.star; if (u.stEl) u.stEl.textContent = "▲".repeat(t.star);
                 }
+                // 🦸 a hero walking where it was sent · 🚩 a hut's soldiers at their flag (the hut stays on its pad)
+                const home = wp(map.pads[t.pad]), spot = t.at ? wp(t.at) : home;
+                u.pad = t.pad; u.hut = !!(opts.hasFlag && opts.hasFlag(t)); u.walker = !!(opts.canWalk && opts.canWalk(t));
+                u.soldiers = u.hut ? Math.max(1, Math.min(3, t.star)) : 1; u.home = home;
+                u.away = Math.abs(spot[0] - home[0]) > 1e-3 || Math.abs(spot[1] - home[1]) > 1e-3 || !!t.to;
+                u.dest = t.to ? wp(t.to) : null; u.flag = u.hut && (t.to || t.at) ? wp(t.to || t.at) : null;
+                if (Math.abs(spot[0] - u.tx) > 1e-4 || Math.abs(spot[1] - u.tz) > 1e-4) {
+                    u.fx = u.x; u.fz = u.z; u.tx = spot[0]; u.tz = spot[1]; u.mvAt = clock; u.mvDur = 0.1;
+                    u.faceTo = Math.atan2(u.tx - u.fx, u.tz - u.fz);
+                }
                 u.rallyUntil = t.hasteT > 0 ? tick + t.hasteT : 0; u.blessUntil = t.blessT > 0 ? tick + t.blessT : 0;
                 const ready = t.ab <= 0, tap = ready && t.auto === false, txt = tap ? "✋ TAP" : ready ? "⚡" : String(Math.ceil(t.ab / 10));
                 if (u.cdEl && u.cdEl.textContent !== txt) { u.cdEl.textContent = txt; u.cdEl.classList.toggle("ready", ready); u.cdEl.classList.toggle("tap", tap); }
@@ -1590,19 +1626,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                 const canUp = !!(opts.canUp && opts.canUp(t)); if (u.upEl && u.upEl.hidden === canUp) u.upEl.hidden = !canUp;
                 if (t.face != null && units["u" + t.face]) faceAt(u, units["u" + t.face]);
             });
-            st.enemies.forEach(e => {
-                const id = "u" + e.id; seen.add(id);
-                let u = units[id];
-                const p = wp(e.pos || posAt(e.d));
-                if (!u) { u = addUnit(id, e.k, p, "foe", { boss: e.boss }); u.hp = e.hp; u.max = e.max; u.s = e.boss ? 5 : 1; setBar(u); }
-                if (Math.abs(p[0] - u.tx) > 1e-4 || Math.abs(p[1] - u.tz) > 1e-4) {
-                    u.fx = u.x; u.fz = u.z; u.tx = p[0]; u.tz = p[1]; u.mvAt = clock; u.mvDur = 0.1;
-                    const back = e.backT > 0;
-                    if (!back) u.faceTo = Math.atan2(u.tx - u.fx, u.tz - u.fz);
-                } else if (e.holdBy && units["u" + e.holdBy]) faceAt(u, units["u" + e.holdBy]);
-                u.stunned = e.stunT > 0; u.feared = e.backT > 0; u.slowed = e.slowT > 0;
-                const bur = e.burT > 0; if (bur !== !!u.burrowed) { u.burrowed = bur; burst([u.x, 0.1, u.z], "#c8a46a", 12, 1.4, 0.07, 1.6); }
-            });
+            syncFoes(st, posAt, seen);
             st.helpers.forEach(h => {
                 const id = "u" + h.id; seen.add(id);
                 if (!units[id]) {
@@ -1618,9 +1642,125 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                 else if (u.side === "helper") die(u);
             });
         }
+        // the monsters on the road
+        function syncFoes(st, posAt, seen) {
+            st.enemies.forEach(e => {
+                const id = "u" + e.id; seen.add(id);
+                let u = units[id];
+                const p = wp(e.pos || posAt(e.d));
+                if (!u) { u = addUnit(id, e.k, p, "foe", { boss: e.boss }); u.hp = e.hp; u.max = e.max; u.s = e.boss ? 5 : 1; setBar(u); }
+                if (Math.abs(p[0] - u.tx) > 1e-4 || Math.abs(p[1] - u.tz) > 1e-4) {
+                    u.fx = u.x; u.fz = u.z; u.tx = p[0]; u.tz = p[1]; u.mvAt = clock; u.mvDur = 0.1;
+                    const back = e.backT > 0;
+                    if (!back) u.faceTo = Math.atan2(u.tx - u.fx, u.tz - u.fz);
+                } else if (e.holdBy && units["u" + e.holdBy]) faceAt(u, units["u" + e.holdBy]);
+                else if (e.blk != null && units["u" + e.blk]) faceAt(u, units["u" + e.blk]); // (🏯 v3: the unit it's fighting)
+                else if (e.siege != null && blds[e.siege]) faceAt(u, blds[e.siege]); // (… the building it's hitting)
+                u.stunned = e.stunT > 0; u.feared = e.backT > 0; u.slowed = e.slowT > 0;
+                const bur = e.burT > 0; if (bur !== !!u.burrowed) { u.burrowed = bur; burst([u.x, 0.1, u.z], "#c8a46a", 12, 1.4, 0.07, 1.6); }
+            });
+        }
+        // 🏯 Gatekeepers 2: buildings (with health; a ruin), your units and heroes walking where they're sent
+        const setBBar = (B) => { if (B.fill) B.fill.style.width = (B.dead ? 0 : Math.max(0, 100 * B.hp / B.max)) + "%"; };
+        function sync3(st, posAt) {
+            tick = st.tick; roadAt = posAt;
+            const seen = new Set(), bseen = new Set();
+            st.buildings.forEach(b => {
+                bseen.add(b.id);
+                let B = blds[b.id];
+                const p = wp(b.pos), c = cat[b.k];
+                if (!B) {
+                    const bar = document.createElement("div"); bar.className = "w3-bar v3 bld";
+                    bar.innerHTML = `<span class="w3-cd"></span><em class="w3-st"></em><i class="w3-up" hidden></i><b></b>`; ov.appendChild(bar);
+                    B = blds[b.id] = { id: b.id, k: b.k, kind: b.kind, x: p[0], z: p[1], tiles: b.tiles.map(wp), s: 0, hp: b.hp, max: b.max, dead: false, bar, fill: bar.querySelector("b"), cdEl: bar.querySelector(".w3-cd"), stEl: bar.querySelector(".w3-st"), upEl: bar.querySelector(".w3-up"), bornAt: clock, hitAt: -9,
+                        roof: c.attack !== "Melee" ? "#4f7fc9" : c.ability.kind === "heal" ? "#4fae6a" : "#c9a25a" };
+                    count("build"); ringFx([B.x, 0, B.z], "#ffe27a", b.kind === "machine" ? 1.1 : 0.7, 0.5); pillarFx([B.x, 0, B.z], "#ffe27a", 1.4, 0.3); burst([B.x, 0.2, B.z], "#ffe27a", 14, 1.4, 0.07, 2);
+                }
+                B.hp = b.hp; B.max = b.max;
+                if (B.s !== b.star) {
+                    if (B.s && b.star > B.s) { count("upgrade"); ringFx([B.x, 0, B.z], "#ffd24a", 0.9, 0.6); pillarFx([B.x, 0, B.z], "#fff1a8", 1.8, 0.35); burst([B.x, 0.4, B.z], "#ffd24a", 18, 1.6, 0.08, 2.4); }
+                    B.s = b.star; B.stEl.textContent = "▲".repeat(b.star);
+                }
+                if (B.dead !== b.dead) {
+                    B.dead = b.dead;
+                    if (b.dead) { count("ruin"); burst([B.x, 0.4, B.z], "#8a8494", 22, 1.8, 0.1, 2.2); burst([B.x, 0.3, B.z], "#ffb02e", 10, 2.2, 0.07, 1.4); K.shake = Math.max(K.shake, 0.12); }
+                    else { count("rebuild"); ringFx([B.x, 0, B.z], "#6fe39a", 0.9, 0.6); burst([B.x, 0.4, B.z], "#8cff9c", 16, 1.5, 0.07, 2); }
+                    B.bar.classList.toggle("ruin", b.dead);
+                }
+                setBBar(B);
+                const ready = b.ab <= 0, tap = ready && b.auto === false && !b.dead, txt = b.dead ? "💥" : tap ? "✋ TAP" : ready ? "⚡" : String(Math.ceil(b.ab / 10));
+                if (B.cdEl.textContent !== txt) { B.cdEl.textContent = txt; B.cdEl.classList.toggle("ready", ready && !b.dead); B.cdEl.classList.toggle("tap", tap); }
+                const canUp = !b.dead && !!(opts.canUp && opts.canUp(b)); if (B.upEl.hidden === canUp) B.upEl.hidden = !canUp;
+                // ⚙️ a machine: its own model on its tiles (a ruin: none)
+                if (b.kind === "machine") {
+                    const id = "u" + b.id; let u = units[id];
+                    if (!b.dead) {
+                        seen.add(id);
+                        if (u && u.deadAt != null) { drop(u); u = null; }
+                        if (!u) u = addUnit(id, b.k, p, "mine", { noBar: true, machine: b.id });
+                        u.s = b.star;
+                        if (b.face != null && units["u" + b.face]) faceAt(u, units["u" + b.face]);
+                    } else if (u) { seen.add(id); if (u.deadAt == null) die(u); }
+                }
+            });
+            Object.values(blds).forEach(B => { if (bseen.has(B.id)) return; count("sell"); burst([B.x, 0.4, B.z], "#ffd24a", 16, 1.4, 0.07, 2); ringFx([B.x, 0, B.z], "#ffd24a", 0.6, 0.4); B.bar.remove(); delete blds[B.id]; });
+            st.units.forEach(x => {
+                const id = "u" + x.id;
+                let u = units[id];
+                if (x.dead) { if (u) { seen.add(id); if (u.deadAt == null) die(u); } return; } // (🦸 down — up again later)
+                seen.add(id);
+                if (u && u.deadAt != null) { drop(u); u = null; }
+                const p = wp(x.pos);
+                if (!u) {
+                    u = addUnit(id, x.k, p, x.summoned ? "helper" : "mine", { v3bar: x.hero ? "hero" : "small", hero: !!x.hero, from: x.from });
+                    if (x.summoned) { count("helper"); ringFx([u.x, 0, u.z], "#c08aff", 0.8, 0.7); pillarFx([u.x, 0, u.z], "#b46bff", 1.6, 0.35); burst([u.x, 0.2, u.z], "#c08aff", 16, 1.2, 0.08, 2.5); }
+                    else if (x.hero) { count("place"); ringFx([u.x, 0, u.z], "#ffe27a", 0.7, 0.5); pillarFx([u.x, 0, u.z], "#ffe27a", 1.4, 0.3); }
+                    else burst([u.x, 0.2, u.z], "#ffe27a", 5, 0.9, 0.05, 1);
+                }
+                u.hp = x.hp; u.max = x.max; setBar(u);
+                if (Math.abs(p[0] - u.tx) > 1e-4 || Math.abs(p[1] - u.tz) > 1e-4) {
+                    u.fx = u.x; u.fz = u.z; u.tx = p[0]; u.tz = p[1]; u.mvAt = clock; u.mvDur = 0.1;
+                    u.faceTo = Math.atan2(u.tx - u.fx, u.tz - u.fz);
+                } else if (x.tgt != null && units["u" + x.tgt]) faceAt(u, units["u" + x.tgt]);
+                u.blessUntil = x.blessT > 0 ? tick + x.blessT : 0; u.rallyUntil = x.hasteT > 0 ? tick + x.hasteT : 0;
+                if (x.hero) {
+                    if (u.s !== x.star) { if (u.s && x.star > u.s) { count("upgrade"); ringFx([u.x, 0, u.z], "#ffd24a", 0.9, 0.6); burst([u.x, 0.4, u.z], "#ffd24a", 18, 1.6, 0.08, 2.4); label(u, "▲".repeat(x.star)); } u.s = x.star; if (u.stEl) u.stEl.textContent = "▲".repeat(x.star); }
+                    const ready = x.ab <= 0, tap = ready && x.auto === false, txt = tap ? "✋ TAP" : ready ? "⚡" : String(Math.ceil(x.ab / 10));
+                    if (u.cdEl && u.cdEl.textContent !== txt) { u.cdEl.textContent = txt; u.cdEl.classList.toggle("ready", ready); u.cdEl.classList.toggle("tap", tap); }
+                    const canUp = !!(opts.canUp && opts.canUp(x)); if (u.upEl && u.upEl.hidden === canUp) u.upEl.hidden = !canUp;
+                    u.dest = Math.hypot(x.post[0] - x.pos[0], x.post[1] - x.pos[1]) > 0.05 ? wp(x.post) : null;
+                }
+            });
+            syncFoes(st, posAt, seen);
+            // gone from the level: a unit that fell, went with its hut, or a helper whose time was up
+            Object.values(units).forEach(u => { if (seen.has(u.id) || u.deadAt != null || u.gone || u.side === "foe") return; die(u); });
+        }
+        // 🏯 Gatekeepers 2's own events (true: done here)
+        function event3(e) {
+            const kind = e[0];
+            if (kind === "hurt") { const a = units["u" + e[1]], b = units["u" + e[2]]; if (a && b) { faceAt(a, b); a.atkAt = clock; } if (b) { count("hurt"); hurt(b, e[3], e[4], "a", ++seq); } return true; }
+            if (kind === "bhurt") {
+                const a = units["u" + e[1]], B = blds[e[2]]; if (!B) return true;
+                if (a) { faceAt(a, B); a.atkAt = clock; }
+                count("bhurt"); B.hp = e[4]; B.hitAt = clock; setBBar(B); burst([B.x, 0.45, B.z], "#d8b07a", 4, 1.2, 0.05, 1.2);
+                const m = units["u" + B.id]; if (m && m.deadAt == null) { m.flashAt = clock; m.flashCol = [1, 0.35, 0.3]; }
+                return true;
+            }
+            if (kind === "fall" || kind === "gone") { const u = units["u" + e[1]]; if (u) { count(kind); if (u.pending > 0) u.dieQueued = true; else die(u); } return true; }
+            if (kind === "spawnu") { const B = blds[e[2]]; if (B) { count("spawnu"); burst([B.x, 0.3, B.z], "#ffe27a", 6, 1, 0.05, 1.2); } return true; }
+            if (kind === "fixed" || kind === "rebuilt") { const B = blds[e[1]]; if (B) { count(kind); ringFx([B.x, 0, B.z], "#6fe39a", 0.8, 0.5); burst([B.x, 0.5, B.z], "#8cff9c", 14, 1.4, 0.07, 2); } return true; }
+            if (kind === "move" || kind === "walk") { const p = wp([e[2], e[3]]); count(kind); ringFx([p[0], 0, p[1]], "#7cc4ff", 0.6, 0.6); return true; }
+            if (kind === "gather") { const u = units["u" + e[1]]; count("gather"); if (u) { label(u, e[2] ? "📯" : "🏠"); ringFx([u.x, 0, u.z], "#ffd24a", 1.4, 0.6); } return true; }
+            if (kind === "up-again") { count("upagain"); return true; }
+            if (kind === "build" || kind === "hero" || kind === "sold" || kind === "up" || kind === "ruin") return true; // (sync shows those)
+            if (kind === "skill" && e[5] && e[5].mend) e[5].mend.forEach(([t, id, hp]) => { if (t === "u") { const o = units["u" + id]; if (o && o.deadAt == null) { o.hp = hp; setBar(o); } } else { const B = blds[id]; if (B) { B.hp = hp; setBBar(B); } } });
+            return false;
+        }
         // ---- what happened this tick
         function event(e) {
-            const kind = e[0];
+            let kind = e[0];
+            if (v3 && event3(e)) return;
+            if (v3 && kind === "hit" && typeof e[1] === "string" && e[1][0] === "b") e = [kind, Number(e[1].slice(1)), ...e.slice(2)]; // (⚙️ a machine's shot: from its model)
             if (kind === "spawn" && e[5] != null) { const u = units["u" + e[1]], from = units["u" + e[5]]; if (u) u.bornAt = clock; const q = from || u; if (q) { count("split"); burst([q.x, 0.3, q.z], "#d8ffb0", 10, 1.4, 0.06, 1.6); ringFx([q.x, 0, q.z], "#d8ffb0", 0.6, 0.4); } return; }
             if (kind === "revive") { const u = units["u" + e[1]]; if (!u) return; count("revive"); u.hp = e[2]; setBar(u); u.dieQueued = false; u.bornAt = clock; burst([u.x, 0.3, u.z], "#e6dfc8", 14, 1.4, 0.06, 1.8); label(u, "♻️"); return; }
             if (kind === "heal") { const u = units["u" + e[1]]; count("heal"); if (u) ringFx([u.x, 0, u.z], "#6fe39a", 1.5, 0.6); (e[2] || []).forEach(id => { const o = units["u" + id]; if (o) for (let i = 0; i < 4; i++) particle([o.x + (Math.random() - 0.5) * 0.3, 0.2, o.z + (Math.random() - 0.5) * 0.3], [0, 1.2, 0], 0.6, 0.05, "#8cff9c", true, 0); }); return; }
@@ -1695,7 +1835,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             if (k === "guard") { setTimeout(later(() => { ringFx([u.x, 0, u.z], "#7cc4ff", 1.6, 0.5); burst([u.x, 0.15, u.z], "#c8b89a", 16, 2.6, 0.08, 1.5); K.shake = Math.max(K.shake, 0.08); land(); }), 160 / speed); return; }
             if (k === "fear") { ringFx([u.x, 0, u.z], "#b46bff", 2.4, 0.7); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; particle([u.x, 0.4, u.z], [Math.cos(a) * 2.5, 0.5, Math.sin(a) * 2.5], 0.7, 0.1, "#b46bff"); } land(); return; }
             const allies = (e[6] || []).map(id => units["u" + id]).filter(Boolean);
-            if (k === "heal") { pillarFx([u.x, 0, u.z], "#6fe39a", 2, 0.5); ringFx([u.x, 0, u.z], "#6fe39a", 2.2, 0.7); allies.forEach(o => { for (let i = 0; i < 6; i++) particle([o.x + (Math.random() - 0.5) * 0.4, 0.1, o.z + (Math.random() - 0.5) * 0.4], [0, 1.4, 0], 0.7, 0.06, "#8cff9c", true, 0); }); if (e[5] != null) { label(u, "+1 ❤️", "heal"); count("life"); } land(); return; }
+            if (k === "heal" && e[5] && e[5].mend) e[5].mend.forEach(([t, id]) => { const o = t === "u" ? units["u" + id] : blds[id]; if (o) allies.push(o); });
+            if (k === "heal") { pillarFx([u.x, 0, u.z], "#6fe39a", 2, 0.5); ringFx([u.x, 0, u.z], "#6fe39a", 2.2, 0.7); allies.forEach(o => { for (let i = 0; i < 6; i++) particle([o.x + (Math.random() - 0.5) * 0.4, 0.1, o.z + (Math.random() - 0.5) * 0.4], [0, 1.4, 0], 0.7, 0.06, "#8cff9c", true, 0); }); if (e[5] != null && !(e[5].back === 0)) { label(u, "+1 ❤️", "heal"); count("life"); } land(); return; }
             if (k === "shield") { ringFx([u.x, 0, u.z], "#ffe27a", 2.2, 0.6); allies.forEach(o => { flashFx(posOf(o), "#ffe27a", 0.4); }); land(); return; }
             if (k === "rally") { ringFx([u.x, 0, u.z], "#ff9f43", 2.2, 0.7); allies.forEach(o => { for (let i = 0; i < 6; i++) particle([o.x + (Math.random() - 0.5) * 0.5, 0.2, o.z + (Math.random() - 0.5) * 0.5], [0, 1.6, 0], 0.6, 0.07, "#ffb02e", true, 0); }); land(); return; }
             if (k === "summon") { ringFx([u.x, 0, u.z], "#c08aff", 1.2, 0.6); land(); return; }
@@ -1712,11 +1853,13 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         let dist = 12, fitPts = [];
         function camera() {
             const asp = W / H, pitch = asp < 1.2 ? 1.12 : 0.98, fov = 0.6, P = persp(fov, asp, 0.1, 90);
-            const tgt = [0.25, 0, 0.3];
+            const tgt = [0.25 + pan[0], 0, 0.3 + pan[1]];
             const eyeAt = (d) => [tgt[0], tgt[1] + Math.sin(pitch) * d, tgt[2] + Math.cos(pitch) * d];
-            const x0 = -X0 - 2.2, x1 = map.cols - X0 + 1.1, z0 = -Z0 - 0.6, z1 = map.rows - Z0 - 0.4;
-            const pts = fitPts = [[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, 1.3, z0], [x1, 1.3, z0], [(x0 + x1) / 2, 1.3, z0], [MAP.gate[0] + 0.25, 2.6, MAP.gate[1] - 1.95],
-                ...MAP.portals.slice(1).map(P => [P.x, 1.7, P.z])]; // (🛣️ a road's portal at the top or bottom: in sight too)
+            // (🗺️ a big map: the 13 × 7 piece round where the camera is, not all of it)
+            const vx = bigMap ? pan[0] - (VIEW.c - 1) / 2 : -X0, vz = bigMap ? pan[1] - (VIEW.r - 1) / 2 : -Z0, vc = bigMap ? VIEW.c : map.cols, vr = bigMap ? VIEW.r : map.rows;
+            const x0 = vx - 2.2, x1 = vx + vc + 1.1, z0 = vz - 0.6, z1 = vz + vr - 0.4;
+            const pts = fitPts = [[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, 1.3, z0], [x1, 1.3, z0], [(x0 + x1) / 2, 1.3, z0],
+                ...(bigMap ? [] : [[MAP.gate[0] + 0.25, 2.6, MAP.gate[1] - 1.95], ...MAP.portals.slice(1).map(P => [P.x, 1.7, P.z])])]; // (🛣️ a road's portal at the top or bottom: in sight too)
             // the band between the bars, in screen units (−1 … 1)
             const yTop = 1 - 2 * inset.top / H, yBot = -1 + 2 * inset.bottom / H, xL = -1 + 2 * inset.left / W, xR = 1 - 2 * inset.right / W;
             const hw = Math.max(0.2, (xR - xL) / 2), hh = Math.max(0.2, (yTop - yBot) / 2);
@@ -1735,6 +1878,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         function project(p) { const q = xf(vp, p); if (q[3] <= 0) return null; return [(q[0] / q[3] * 0.5 + 0.5) * W, (1 - (q[1] / q[3] * 0.5 + 0.5)) * H]; }
         // a tap: the pad there (or the unit standing on it)
         function padAt(x, y) {
+            if (v3) return null;
             let best = null, bd = Infinity;
             const p0 = project([0, 0, 0]), p1 = project([1, 0, 0]), tile = p0 && p1 ? Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) : 40;
             map.pads.forEach(([c, rr], i) => {
@@ -1743,15 +1887,61 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                 const d = Math.min(Math.hypot(q[0] - x, q[1] - y), q2 ? Math.hypot(q2[0] - x, q2[1] - y) : Infinity);
                 if (d < bd) { bd = d; best = i; }
             });
+            // (🦸 🚩 one that walked off its pad: tapping it is tapping its pad)
+            Object.values(units).forEach(u => {
+                if (u.side !== "mine" || !u.away || u.deadAt != null) return;
+                const q = project([u.x, 0.15, u.z]), q2 = project([u.x, 0.9, u.z]); if (!q) return;
+                const d = Math.min(Math.hypot(q[0] - x, q[1] - y), q2 ? Math.hypot(q2[0] - x, q2[1] - y) : Infinity);
+                if (d < bd) { bd = d; best = u.pad; }
+            });
             return bd <= Math.max(26, tile * 0.62) ? best : null;
         }
+        // a tap on the ground: where on the map that is, in tiles ([column, row]; null: off it)
+        function groundAt(x, y) {
+            let best = null, bd = Infinity;
+            const look = (c, rr) => { const q = project([c - X0, 0, rr - Z0]); if (!q) return; const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = [c, rr]; } };
+            for (let c = -1; c <= map.cols; c += 0.25) for (let rr = -1; rr <= map.rows; rr += 0.25) look(c, rr);
+            if (!best) return null;
+            const [c0, r0] = best;
+            for (let c = c0 - 0.25; c <= c0 + 0.25; c += 0.02) for (let rr = r0 - 0.25; rr <= r0 + 0.25; rr += 0.02) look(c, rr);
+            return bd <= 40 && best[0] >= -0.5 && best[0] <= map.cols - 0.5 && best[1] >= -0.5 && best[1] <= map.rows - 0.5 ? best : null;
+        }
+        // 🏯 v3: the unit of yours tapped (a hero, a soldier): its id — from its feet to its head on the screen
+        function mineAt(x, y) {
+            let best = null, bd = Infinity;
+            Object.values(units).forEach(u => {
+                if (u.side !== "mine" || u.machine || u.deadAt != null) return;
+                const q = project([u.x, 0.1, u.z]), q2 = project([u.x, u.model.height * scaleOf(u) * 0.8, u.z]); if (!q || !q2) return;
+                const d = Math.min(Math.hypot(q[0] - x, q[1] - y), Math.hypot(q2[0] - x, q2[1] - y), Math.hypot((q[0] + q2[0]) / 2 - x, (q[1] + q2[1]) / 2 - y));
+                const w = u.hero ? 0 : 6; // (a hero first, if they're on top of each other)
+                if (d + w < bd) { bd = d + w; best = Number(u.id.slice(1)); }
+            });
+            return bd <= 24 ? best : null;
+        }
         let down = null;
-        canvas.addEventListener("pointerdown", (ev) => { down = { x: ev.clientX, y: ev.clientY }; });
+        canvas.addEventListener("pointerdown", (ev) => {
+            down = { x: ev.clientX, y: ev.clientY };
+            if (bigMap && canvas.setPointerCapture) { try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* (a finger already gone) */ } }
+        });
+        // 🗺️ a big map: dragging slides the camera (the ground follows the finger)
+        canvas.addEventListener("pointermove", (ev) => {
+            if (!down || !bigMap) return;
+            const dx = ev.clientX - down.x, dy = ev.clientY - down.y;
+            if (!down.pan) {
+                if (Math.hypot(dx, dy) <= 12) return;
+                const o = project([pan[0], 0, pan[1]]), ox = project([pan[0] + 1, 0, pan[1]]), oz = project([pan[0], 0, pan[1] + 1]);
+                down.pan = pan.slice(); down.sx = o && ox ? Math.max(8, ox[0] - o[0]) : 40; down.sz = o && oz ? Math.max(8, oz[1] - o[1]) : 30;
+                panGoal = null;
+            }
+            pan = clampPan([down.pan[0] - dx / down.sx, down.pan[1] - dy / down.sz]);
+        });
+        canvas.addEventListener("pointercancel", () => { down = null; });
         canvas.addEventListener("pointerup", (ev) => {
             if (!down) return; const d = down; down = null;
-            if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
+            if (d.pan || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
             const r = canvas.getBoundingClientRect();
-            if (opts.onTap) opts.onTap(padAt(ev.clientX - r.left, ev.clientY - r.top));
+            const tx = ev.clientX - r.left, ty = ev.clientY - r.top;
+            if (opts.onTap) opts.onTap(padAt(tx, ty), groundAt(tx, ty), v3 ? mineAt(tx, ty) : null);
         });
         function addDrop(id, kind, n, d, pos) {
             if (!roadAt && !pos) return;
@@ -1773,6 +1963,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         // ---- a frame
         function placeBars() {
             Object.values(drops).forEach(x => { const p = project([x.x, 0.35, x.z]); if (p) x.el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`; });
+            Object.values(blds).forEach(B => { const p = project([B.x, B.dead ? 0.45 : B.kind === "machine" ? 1.05 : 1.0, B.z]); if (p) B.bar.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`; });
             Object.values(units).forEach(u => {
                 const gone = u.deadAt != null && clock - u.deadAt > 0.5;
                 if (gone) { if (u.bar.style.display !== "none") u.bar.style.display = "none"; if (clock - u.deadAt > 2) drop(u); return; }
@@ -1780,11 +1971,40 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                 if (!p) return;
                 u.bar.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`;
             });
+            if (bigMap) placeEdges();
+        }
+        // 🗺️ the monsters out of sight: how many past each edge of the band, and the nearest one (an arrow's tap goes there)
+        function placeEdges() {
+            const L = inset.left, R = W - inset.right, T = inset.top, Bm = H - inset.bottom, cx = (L + R) / 2, cy = (T + Bm) / 2;
+            const got = { left: [], right: [], top: [], bottom: [] };
+            Object.values(units).forEach(u => {
+                if (u.side !== "foe" || u.deadAt != null || u.gone || u.burrowed) return;
+                const p = project([u.x, 0.3, u.z]); if (!p) return;
+                if (p[0] >= L && p[0] <= R && p[1] >= T && p[1] <= Bm) return;
+                // (the edge it's furthest past, for the band's shape)
+                const ex = (p[0] - cx) / Math.max(1, (R - L) / 2), ey = (p[1] - cy) / Math.max(1, (Bm - T) / 2);
+                const side = Math.abs(ex) >= Math.abs(ey) ? (ex < 0 ? "left" : "right") : ey < 0 ? "top" : "bottom";
+                got[side].push({ u, d: Math.hypot(u.x - pan[0], u.z - pan[1]), p });
+            });
+            Object.keys(edges).forEach(side => {
+                const e = edges[side], list = got[side];
+                e.n = list.length; e.to = null;
+                if (!list.length) { if (!e.el.hidden) e.el.hidden = true; return; }
+                list.sort((a, b) => a.d - b.d);
+                const n = list[0]; e.to = [n.u.x, n.u.z];
+                if (e.el.hidden) e.el.hidden = false;
+                const b = e.el.lastChild, t = String(list.length); if (b.textContent !== t) b.textContent = t;
+                // (along its edge, level with the nearest one — kept inside the band)
+                const x = side === "left" ? L + 24 : side === "right" ? R - 24 : Math.max(L + 30, Math.min(R - 30, n.p[0]));
+                const y = side === "top" ? T + 24 : side === "bottom" ? Bm - 24 : Math.max(T + 30, Math.min(Bm - 30, n.p[1]));
+                e.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+            });
         }
         function frame(ms) {
             if (!alive) return;
             const dt = Math.min(0.05, (ms - last) / 1000); last = ms; clock += dt * speed;
             const now = clock;
+            if (panGoal) { const k = Math.min(1, dt * 9); pan = [pan[0] + (panGoal[0] - pan[0]) * k, pan[1] + (panGoal[1] - pan[1]) * k]; if (Math.hypot(panGoal[0] - pan[0], panGoal[1] - pan[1]) < 0.02) { pan = panGoal; panGoal = null; } }
             camera();
             K.shake = Math.max(0, K.shake - dt * 0.8);
             MAP.B.forEach(b => eng.draw(b.mesh, ID(), b.col, b.em, b.alpha, b.blend));
@@ -1798,14 +2018,66 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             });
             if (glowPads) glowPads.forEach(i => { const [c, rr] = map.pads[i]; eng.draw(S.ring, sc(at(c - X0, 0.17, rr - Z0), 0.4, 1, 0.4), hex("#6fe39a"), 1, 0.55 + 0.35 * Math.sin(now * 5), 2); });
             if (selPad != null && map.pads[selPad]) {
-                const [c, rr] = map.pads[selPad];
+                const [c, rr] = map.pads[selPad], [ax, az] = selAt ? [selAt[0] - X0, selAt[1] - Z0] : [c - X0, rr - Z0];
                 eng.draw(S.ring, sc(at(c - X0, 0.18, rr - Z0), 0.46, 1, 0.46), hex("#ffd24a"), 1, 0.95, 2);
-                if (rangeOf) { eng.draw(S.disc, sc(at(c - X0, 0.035, rr - Z0), rangeOf, 1, rangeOf), hex("#ffe27a"), 1, 0.1, 1); eng.draw(S.thinRing, sc(at(c - X0, 0.05, rr - Z0), rangeOf, 1, rangeOf), hex("#ffe27a"), 1, 0.7, 2); }
+                if (selAt) eng.draw(S.ring, sc(at(ax, 0.18, az), 0.4, 1, 0.4), hex("#ffd24a"), 1, 0.8, 2);
+                if (rangeOf) { eng.draw(S.disc, sc(at(ax, 0.035, az), rangeOf, 1, rangeOf), hex("#ffe27a"), 1, 0.1, 1); eng.draw(S.thinRing, sc(at(ax, 0.05, az), rangeOf, 1, rangeOf), hex("#ffe27a"), 1, 0.7, 2); }
+                // 🚩 where its flag can go: this far round its hut
+                if (flagR) eng.draw(S.thinRing, sc(at(c - X0, 0.06, rr - Z0), flagR, 1, flagR), hex("#ff6b5a"), 1, 0.55 + 0.25 * Math.sin(now * 4), 2);
             }
+            // 🏯 Gatekeepers 2: 🟩/🟥 where the picked one can go; 🛖 huts, ⚙️ machines' platforms, 🏚️ ruins; what's picked
+            if (v3) {
+                if (grid) grid.forEach(([c, rr, ok]) => eng.draw(S.cube, sc(at(c - X0, 0.045, rr - Z0), 0.9, 0.012, 0.9), hex(ok ? "#5fe08a" : "#ff5a5a"), 1, ok ? 0.42 + 0.12 * Math.sin(now * 5) : 0.3, 1));
+                Object.values(blds).forEach(B => {
+                    const flash = clock - B.hitAt < 0.15 ? 0.6 : 0, born = Math.min(1, (clock - B.bornAt) / 0.25);
+                    if (B.dead) {
+                        // (a ruin: broken walls, rubble, a little smoke)
+                        eng.draw(S.cylinder, sc(at(B.x - 0.12, 0.08, B.z), 0.14, 0.16, 0.14), hex("#4a4048"), 0, 1, 0);
+                        eng.draw(S.cylinder, sc(at(B.x + 0.16, 0.05, B.z + 0.08), 0.1, 0.1, 0.1), hex("#4a4048"), 0, 1, 0);
+                        eng.draw(S.cube, ry(sc(at(B.x + 0.05, 0.04, B.z - 0.18), 0.34, 0.06, 0.08), 0.6), hex("#3a2a1c"), 0, 1, 0);
+                        if (B.kind === "machine") eng.draw(S.cube, sc(at(B.x, 0.03, B.z), 1.6, 0.05, 0.7), hex("#3a2a1c"), 0, 1, 0);
+                        if (Math.random() < 0.15 * speed) particle([B.x + (Math.random() - 0.5) * 0.3, 0.2, B.z + (Math.random() - 0.5) * 0.3], [0, 0.5, 0], 1.2, 0.08, "#5a5560", false, 0);
+                        return;
+                    }
+                    if (B.kind === "machine") { eng.draw(S.cube, sc(at(B.x, 0.05, B.z), 1.7 * born, 0.1, 0.78 * born), hex("#7a5232"), flash, 1, 0); eng.draw(S.cube, sc(at(B.x, 0.11, B.z), 1.5 * born, 0.03, 0.6 * born), hex("#9a6c42"), flash, 1, 0); return; }
+                    const k = 0.9 + 0.1 * born;
+                    eng.draw(S.cylinder, sc(at(B.x, 0.2 * k, B.z), 0.3 * k, 0.4 * k, 0.3 * k), hex("#8a6038"), flash, 1, 0);
+                    eng.draw(S.cone, sc(at(B.x, 0.58 * k, B.z), 0.42 * k, 0.36 * k, 0.42 * k), hex(B.roof), flash, 1, 0);
+                    eng.draw(S.cube, sc(at(B.x, 0.14, B.z + 0.29), 0.13, 0.22, 0.02), hex("#3a2412"), 0, 1, 0);
+                });
+                if (sel3) {
+                    const pulse = 0.85 + 0.15 * Math.sin(now * 6);
+                    if (sel3.bld != null && blds[sel3.bld]) { const B = blds[sel3.bld], w = B.kind === "machine" ? 1.05 : 0.55; eng.draw(S.ring, sc(at(B.x, 0.07, B.z), w, 1, B.kind === "machine" ? 0.6 : 0.55), hex("#ffd24a"), 1, pulse, 2); }
+                    (sel3.ids || []).forEach(id => { const u = units["u" + id]; if (u && u.deadAt == null) eng.draw(S.ring, sc(at(u.x, 0.06, u.z), 0.24, 1, 0.24), hex("#ffd24a"), 1, pulse, 2); });
+                    if (sel3.at) { const p = wp(sel3.at); eng.draw(S.thinRing, sc(at(p[0], 0.06, p[1]), sel3.r || 1, 1, sel3.r || 1), hex("#ffd24a"), 1, 0.6, 2); eng.draw(S.disc, sc(at(p[0], 0.03, p[1]), sel3.r || 1, 1, sel3.r || 1), hex("#ffe27a"), 1, 0.08, 1); }
+                    if (sel3.reach && sel3.reachAt) { const p = wp(sel3.reachAt); eng.draw(S.disc, sc(at(p[0], 0.035, p[1]), sel3.reach, 1, sel3.reach), hex("#ffe27a"), 1, 0.08, 1); eng.draw(S.thinRing, sc(at(p[0], 0.05, p[1]), sel3.reach, 1, sel3.reach), hex("#ffe27a"), 1, 0.55, 2); }
+                }
+                Object.values(units).forEach(u => { if (u.hero && u.dest && u.deadAt == null) eng.draw(S.ring, sc(at(u.dest[0], 0.08, u.dest[1]), 0.28 + 0.05 * Math.sin(now * 6), 1, 0.28 + 0.05 * Math.sin(now * 6)), hex("#7cc4ff"), 1, 0.8, 2); });
+            }
+            // 🛖 a hut on its pad (its soldiers by it, or at their 🚩 flag) · 🦸 a hero's empty pad (a faint ring) and where it's going
+            Object.values(units).forEach(u => {
+                if (u.side !== "mine" || u.deadAt != null || !u.home) return;
+                const [hx, hz] = u.home;
+                if (u.hut) {
+                    eng.draw(S.cylinder, sc(at(hx, 0.17, hz), 0.24, 0.3, 0.24), hex("#8a6038"), 0, 1, 0);
+                    eng.draw(S.cone, sc(at(hx, 0.47, hz), 0.32, 0.3, 0.32), hex("#c9a25a"), 0, 1, 0);
+                    eng.draw(S.cube, sc(at(hx + 0.12, 0.25, hz + 0.22), 0.1, 0.16, 0.02), hex("#3a2412"), 0, 1, 0);
+                } else if (u.away) eng.draw(S.ring, sc(at(hx, 0.17, hz), 0.34, 1, 0.34), hex("#ffe27a"), 1, 0.35, 2);
+                if (u.flag) {
+                    const [fx, fz] = u.flag;
+                    // (behind them and to the side: never hidden by its own soldiers)
+                    eng.draw(S.disc, sc(at(fx - 0.42, 0.03, fz - 0.32), 0.09, 1, 0.09), hex("#3a2412"), 0, 0.6, 1);
+                    eng.draw(S.cube, sc(at(fx - 0.42, 0.6, fz - 0.32), 0.04, 1.2, 0.04), hex("#5a3a1e"), 0, 1, 0);
+                    eng.draw(S.cube, sc(at(fx - 0.26, 1.05, fz - 0.32), 0.32, 0.22, 0.03), hex("#ff4b3a"), 0.5, 1, 0);
+                }
+                if (u.dest && !u.hut) eng.draw(S.ring, sc(at(u.dest[0], 0.08, u.dest[1]), 0.28 + 0.05 * Math.sin(now * 6), 1, 0.28 + 0.05 * Math.sin(now * 6)), hex("#7cc4ff"), 1, 0.8, 2);
+            });
             Object.values(units).forEach(u => {
                 if (u.burrowed && u.deadAt == null) { eng.draw(S.ball, sc(at(u.x, 0.02, u.z), 0.3, 0.1, 0.3), hex("#a8864a"), 0, 1, 0); if (Math.random() < 0.3 * speed) particle([u.x + (Math.random() - 0.5) * 0.3, 0.08, u.z + (Math.random() - 0.5) * 0.3], [0, 0.6, 0], 0.4, 0.05, "#d8b878", false, 1); if (u.bar.style.visibility !== "hidden") u.bar.style.visibility = "hidden"; return; }
                 if (u.bar && u.bar.style.visibility === "hidden") u.bar.style.visibility = "";
                 drawUnit(u, now);
+                // (a hut's other soldiers: two at ▲2, three at ▲3 — beside the first)
+                if (u.hut && u.soldiers > 1 && u.deadAt == null) SOLDIER_AT[u.soldiers].forEach(([dx, dz]) => { const v = Object.assign({}, u, { tx: u.tx + dx, tz: u.tz + dz, fx: u.fx + dx, fz: u.fz + dz, x: u.x + dx, z: u.z + dz, seed: u.seed + dx * 7 }); drawUnit(v, now); });
                 if (u.deadAt == null && u.blessUntil > tick) eng.draw(S.ring, ry(sc(at(u.x, 0.1, u.z), 0.36, 1, 0.36), -now * 3), hex("#ffe27a"), 1, 0.6, 2);
                 if (u.deadAt == null && u.slowed) eng.draw(S.ring, sc(at(u.x, 0.06, u.z), 0.3, 1, 0.3), hex("#7cc4ff"), 1, 0.5, 2);
             });
@@ -1824,8 +2096,17 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             setSpeed(s) { speed = s; },
             setInset(o) { inset = { top: 0, bottom: 0, left: 0, right: 0, ...(o || {}) }; },
             // the pads to glow (where a unit can go), the one picked, and the reach to show round it (tiles)
-            setPads(list, sel, range) { glowPads = list && list.length ? list.slice() : null; selPad = sel == null ? null : sel; rangeOf = range || null; },
+            // (o.at: where it stands now, if it walked off its pad — the reach round that; o.flagR: 🚩 how far its flag can go)
+            setPads(list, sel, range, o) { glowPads = list && list.length ? list.slice() : null; selPad = sel == null ? null : sel; rangeOf = range || null; selAt = (o && o.at) || null; flagR = (o && o.flagR) || null; },
+            groundAt,
             padAt,
+            mineAt,
+            // 🏯 v3: the 🟩/🟥 tiles while placing ([[c, r, ok]] or null); what's picked ({ bld, ids, at, r, reach, reachAt } or null)
+            setGrid(cells) { grid = cells && cells.length ? cells.slice() : null; },
+            setSel(o) { sel3 = o || null; },
+            bld: (id) => { const B = blds[id]; return B ? { dead: B.dead, hp: B.hp, max: B.max, stars: B.s, kind: B.kind, screen: project([B.x, 0.3, B.z]), bar: B.bar.getBoundingClientRect() } : null; },
+            grid: () => (grid ? grid.slice() : null),
+            sel: () => sel3,
             // the map on the screen (its corners, the trees at the back, the gate's towers): { left, right, top, bottom }
             mapBox: () => { const q = fitPts.map(project).filter(Boolean); return { left: Math.min(...q.map(p => p[0])), right: Math.max(...q.map(p => p[0])), top: Math.min(...q.map(p => p[1])), bottom: Math.max(...q.map(p => p[1])) }; },
             padScreen: (i) => { const p = map.pads[i]; return p ? project([p[0] - X0, 0.15, p[1] - Z0]) : null; },
@@ -1833,7 +2114,14 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             drops: () => Object.keys(drops).map(id => { const x = drops[id], p = project([x.x, 0.35, x.z]); return { id: +id, screen: p }; }),
             // 🛣️ where the monsters come in (the left one, and a road's at the top or bottom), on the screen
             portals: () => MAP.portals.map(P => ({ dir: P.dir, x: P.x, z: P.z, screen: project([P.x, 0.8, P.z]) })),
-            unit: (id) => { const u = units["u" + id]; return u ? { burrowed: !!u.burrowed, monster: u.model.monster || null, height: u.model.height, fly: u.model.fly || 0, x: u.x, z: u.z, hp: u.hp, dead: u.deadAt != null, drawn: u.drawn || null, walk: u.walk, walkAmt: u.walkAmt, atkAt: u.atkAt, castAt: u.castAt, now: clock, face: u.face, stars: u.s, stunned: u.stunned, body: u.model.body, weapon: u.model.weapon, screen: project(posOf(u, 0.5)) } : null; },
+            unit: (id) => { const u = units["u" + id]; return u ? { hpBar: !!(u.fill && u.bar.classList.contains("v3")), barW: u.fill ? u.fill.style.width : null, burrowed: !!u.burrowed, monster: u.model.monster || null, height: u.model.height, fly: u.model.fly || 0, x: u.x, z: u.z, hp: u.hp, dead: u.deadAt != null, drawn: u.drawn || null, walk: u.walk, walkAmt: u.walkAmt, atkAt: u.atkAt, castAt: u.castAt, now: clock, face: u.face, stars: u.s, stunned: u.stunned, body: u.model.body, weapon: u.model.weapon, screen: project(posOf(u, 0.5)), hut: !!u.hut, soldiers: u.soldiers || 0, away: !!u.away, flag: u.flag || null, dest: u.dest || null } : null; },
+            // a spot on the map (in tiles) on the screen
+            tileScreen: (c, rr) => project([c - X0, 0, rr - Z0]),
+            // 🗺️ a big map: where the camera is (in tiles), sliding it there, the arrows at the edges
+            big: bigMap,
+            pan: () => [pan[0] + X0, pan[1] + Z0],
+            panTo(c, rr, now) { const g = clampPan([c - X0, rr - Z0]); if (now) { pan = g; panGoal = null; camera(); } else panGoal = g; }, // (now: there at once — the screen spots too)
+            edges: () => Object.fromEntries(Object.keys(edges).map(k => [k, { n: edges[k].n, shown: !edges[k].el.hidden, to: edges[k].to && [edges[k].to[0] + X0, edges[k].to[1] + Z0], screen: edges[k].el.hidden ? null : edges[k].el.getBoundingClientRect() }])),
             resize: fit,
             destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); eng.free(); host.innerHTML = ""; host.classList.remove("w3-host"); }
         };
@@ -2135,6 +2423,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         voidWisp: { b: mWraith, wisp: 1, col: "#b46bff", ring: "#e8d8ff", scale: 0.9, fly: 0.3 },
         shade: { b: mWraith, col: "#1a1626", hood: "#120e1c", eye: "#b46bff", alpha: 0.7, tatters: "#2a2238", scale: 0.95 },
         voidSpider: { b: mSpider, body: "#1a1430", abdomen: "#2a1a4a", glow: "#b46bff", eye: "#e8a0ff", legCol: "#2a2040", scale: 0.95 },
+        // 🗺️ the big maps' own
+        ironWarden: { b: mHumanoid, skin: "#9a7a5a", cloth: "#3a4a5e", plate: "#a4aebb", pants: "#2a303c", hat: "helm", hatCol: "#8a94a4", weapon: "sword", wpnCol: "#c0c6cc", shield: "#c8a040", wide: 1.2, scale: 0.98, eye: "#ffd24a", sleeves: 1 },
+        boneReaver: { b: mHumanoid, skin: "#ddd4b6", bones: 1, cloth: "#5a2424", horns: "#efe6cc", weapon: "axe", wpnCol: "#9aa2aa", wide: 1.15, arms: 1.25, scale: 1.08, eye: "#ff3a3a" },
         shadowKnight: { b: mHumanoid, skin: "#2a2a34", cloth: "#1c1c26", plate: "#3a3a4a", pants: "#1c1c26", cape: "#3a1a4a", hat: "helm", hatCol: "#2a2a36", weapon: "sword", wpnCol: "#6a5a8a", shield: "#2a2a36", eye: "#b46bff", wide: 1.1, scale: 1.0, sleeves: 1 },
         starSerpent: { b: mWorm, serpent: 1, col: "#2a3a8a", stars: "#ffffff", eye: "#ffd24a", scale: 1.1 },
         crystalGolem: { b: mGolem, stone: "#6a4aa8", deep: "#4a2a7a", glow: "#e8a0ff", crystals: 1, scale: 1.0, em: 0.15 },
@@ -2355,8 +2646,8 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         return { canvas, attacks: () => n + 1, fit: () => fit && { d: fit.d, ty: fit.ty, asp: fit.asp }, destroy() { alive = false; cancelAnimationFrame(raf); eng.free(); host.innerHTML = ""; } };
     }
 
-    // BUILD: which update of this file it is (gatekeepers.html checks it, as it does gatekeepers-core.js's; warband.html needs 10: 👑 faces, 🎯 dummies and the modes, ⚔️ commanders' powers and 🐺 wolves, 🏠 the home's live hero, 🎨 skins, 🕳️ 🌌 tiles)
-    const api = { BUILD: 10, SKIN_TINT, SKIN_KEYS: SKIN_KEYS3, skinLook, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, hero, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    // BUILD: which update of this file it is (gatekeepers.html needs 12: 🏯 Gatekeepers 2 — buildings with health, units that walk, 🟩/🟥 tiles; warband.html needs 10: 👑 faces, 🎯 dummies and the modes, ⚔️ commanders' powers and 🐺 wolves, 🏠 the home's live hero, 🎨 skins, 🕳️ 🌌 tiles)
+    const api = { BUILD: 13, SKIN_TINT, SKIN_KEYS: SKIN_KEYS3, skinLook, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, hero, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);

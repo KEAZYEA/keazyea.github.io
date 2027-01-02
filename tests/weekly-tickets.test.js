@@ -181,3 +181,112 @@ test("🎟️ where to win tickets (PC.TICKET_WAYS) = the games' own: Warband's 
     assert.deepEqual(keepLuck.list.map(x => x[1]), [pct(KQ.BONUS_LUCK.day)[2] + "%", pct(KQ.BONUS_LUCK.week)[2] + "%"], "🍀 The Keep: the day's and the week's big reward");
     assert.deepEqual(P.TICKET_WAYS.map(w => w.go), ["warband", "gatekeepers", "keep"]);
 });
+
+/* ↩️ Taking them back out (api/progress.js unuseTicket — 2027-01-01, the user: "users should be able to remove their extra
+   tickets once they put it in"): tickets put in THIS week (used[week]) go back to the ones you have — any day but Sunday
+   (the draw), never more than you put in, other weeks left alone. */
+describe("↩️ take tickets you put in back out (api/progress.js unuseTicket)", () => {
+    let db;
+    const act = (body, token = "player-token") => call("progress.js", { token, body: { action: "unuseTicket", ...body } });
+    const inv = () => db._data.get("inventories/player1") || {};
+    const at = (y, m, d, h = 4) => Date.UTC(y, m - 1, d, h);
+    async function withClock(ms, fn) { const realNow = Date.now; Date.now = () => ms; try { return await fn(); } finally { Date.now = realNow; } }
+    beforeEach(() => {
+        db = memoryFirestore();
+        db._data.set("users/player1", { name: "Ezra" });
+        db._data.set("inventories/player1", { stardust: 5, gwTickets: { have: 1, used: { "2026-12-27": 4, "2027-01-03": 10 } } });
+        db._data.set("giveawayEntries/player1_2027-01-03", { uid: "player1", weekId: "2027-01-03" });
+        state.db = db;
+    });
+    test("10 in this week: take 3 out → 7 in, 4 to use; then all 7 → none in (the week's gone from used); last week's left alone", async () => {
+        await withClock(at(2026, 12, 30), async () => {
+            const r = await act({ n: 3, weekId: "2027-01-03" });
+            assert.equal(r.status, 200, JSON.stringify(r.body));
+            assert.deepEqual([r.body.week, r.body.have, r.body.used], ["2027-01-03", 4, 7]);
+            assert.deepEqual(inv().gwTickets, { have: 4, used: { "2026-12-27": 4, "2027-01-03": 7 } });
+            const r2 = await act({ n: 7 });
+            assert.deepEqual([r2.status, r2.body.have, r2.body.used], [200, 11, 0]);
+            assert.deepEqual(inv().gwTickets, { have: 11, used: { "2026-12-27": 4 } });
+            assert.equal(inv().stardust, 5, "nothing else touched");
+            const r3 = await act({});
+            assert.deepEqual([r3.status, r3.body.error], [400, "You have no tickets in this week."]);
+        });
+    });
+    test("more than you put in, or a silly number: nothing taken out; no n = 1", async () => {
+        await withClock(at(2026, 12, 30), async () => {
+            assert.deepEqual([(await act({ n: 11 })).body.error], ["You have 10 tickets in this week."]);
+            for (const n of [0, -1, 1.5, "2", null, 1001]) assert.equal((await act({ n })).status, 400, String(n));
+            assert.deepEqual(inv().gwTickets, { have: 1, used: { "2026-12-27": 4, "2027-01-03": 10 } });
+            const r = await act({});
+            assert.deepEqual([r.status, r.body.used, inv().gwTickets.have], [200, 9, 2]);
+        });
+    });
+    test("left the giveaway: still yours to take back; signed out: no", async () => {
+        db._data.delete("giveawayEntries/player1_2027-01-03");
+        await withClock(at(2026, 12, 31), async () => {
+            const r = await act({ n: 10 });
+            assert.deepEqual([r.status, r.body.have], [200, 11], JSON.stringify(r.body));
+            assert.equal((await act({ n: 1 }, null)).status, 401);
+        });
+    });
+    test("Sunday in Singapore (the draw): they stay in; the page on another week: try again", async () => {
+        await withClock(Date.UTC(2027, 0, 2, 17), async () => { // Sunday 01:00 in Singapore
+            const r = await act({ n: 1 });
+            assert.equal(r.status, 400); assert.match(r.body.error, /draw today/);
+        });
+        await withClock(at(2026, 12, 30), async () => {
+            assert.equal((await act({ n: 1, weekId: "2026-12-27" })).status, 409);
+        });
+        assert.deepEqual(inv().gwTickets, { have: 1, used: { "2026-12-27": 4, "2027-01-03": 10 } });
+    });
+    test("in, out, in again: the same tickets", async () => {
+        await withClock(at(2026, 12, 30), async () => {
+            assert.equal((await act({ n: 10 })).status, 200);
+            const r = await call("progress.js", { token: "player-token", body: { action: "useTicket", n: 11 } });
+            assert.deepEqual([r.status, r.body.have, r.body.used], [200, 0, 11]);
+        });
+    });
+});
+
+/* 🗳️ The box (api/progress.js giveawayBox — 2027-01-01, the user: "this should be the total number of tickets. not people"):
+   every ticket in this week's box — each entry's 1 free + its items' (perks.weeklyTickets) + the ones its player put in this
+   week — the admin's count (the user's table: 31 entries, 49 tickets). No sign-in needed; only numbers come back. */
+describe("🗳️ every ticket in this week's box (api/progress.js giveawayBox)", () => {
+    let db;
+    const box = (token) => call("progress.js", { token, body: { action: "giveawayBox" } });
+    const at = (y, m, d, h = 4) => Date.UTC(y, m - 1, d, h);
+    async function withClock(ms, fn) { const realNow = Date.now; Date.now = () => ms; try { return await fn(); } finally { Date.now = realNow; } }
+    beforeEach(() => {
+        db = memoryFirestore();
+        // like the user's table: 1 free each; +5 from items; +4 items and 10 put in; a broken inventory; no inventory; last week's entry
+        db._data.set("giveawayEntries/a_2027-01-03", { uid: "a", weekId: "2027-01-03", name: "A" });
+        db._data.set("giveawayEntries/b_2027-01-03", { uid: "b", weekId: "2027-01-03", name: "B" });
+        db._data.set("giveawayEntries/c_2027-01-03", { uid: "c", weekId: "2027-01-03", name: "C" });
+        db._data.set("giveawayEntries/d_2027-01-03", { uid: "d", weekId: "2027-01-03", name: "D" });
+        db._data.set("giveawayEntries/a_2026-12-27", { uid: "a", weekId: "2026-12-27", name: "A" });
+        db._data.set("inventories/a", { perks: { weeklyTickets: 5 }, gwTickets: { have: 3, used: { "2026-12-27": 2 } } });
+        db._data.set("inventories/b", { perks: { weeklyTickets: 4 }, gwTickets: { have: 0, used: { "2027-01-03": 10 } } });
+        db._data.set("inventories/c", { perks: { weeklyTickets: "x" }, gwTickets: { have: 9, used: { "2027-01-03": "lots" } } });
+        state.db = db;
+    });
+    test("4 entries: 6 + 15 + 1 + 1 = 23 tickets (have-to-use and last week's don't count) — signed out too", async () => {
+        await withClock(at(2026, 12, 30, 1), async () => {
+            const r = await box(null);
+            assert.equal(r.status, 200, JSON.stringify(r.body));
+            assert.deepEqual(r.body, { ok: true, week: "2027-01-03", entries: 4, tickets: 6 + 15 + 1 + 1 });
+            assert.deepEqual(Object.keys(r.body).sort(), ["entries", "ok", "tickets", "week"], "only numbers — no names, no uids");
+        });
+    });
+    test("someone puts tickets in / takes them out: the box says so at once (not the 30 s kept count)", async () => {
+        db._data.set("users/player1", { name: "Ezra" });
+        db._data.set("giveawayEntries/player1_2027-01-03", { uid: "player1", weekId: "2027-01-03" });
+        db._data.set("inventories/player1", { gwTickets: { have: 2, used: { "2027-01-03": 10 } } });
+        await withClock(at(2026, 12, 30, 2), async () => {
+            assert.equal((await box(null)).body.tickets, 23 + 11);
+            assert.equal((await call("progress.js", { token: "player-token", body: { action: "unuseTicket", n: 4 } })).status, 200);
+            assert.equal((await box(null)).body.tickets, 23 + 7, "4 out");
+            assert.equal((await call("progress.js", { token: "player-token", body: { action: "useTicket", n: 6 } })).status, 200);
+            assert.equal((await box("player-token")).body.tickets, 23 + 13, "6 in");
+        });
+    });
+});

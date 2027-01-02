@@ -20,11 +20,19 @@
  * Year Calendar on 1 January): on its first day, one inbox post and one
  * Chrome notification — "go to the 🛒 Store and check it out". Once, the
  * same way (`cal-<id>` + .create()).
+ *
+ * 🗓️ And on the 1st of a month, the month's plan the admin put in (api/_month-plan.js — battle pass, boss
+ * battles, clan hunts…): one inbox post (`month-<YYYY-MM>` + .create()) and one push.
+ *
+ * 📣 One push a run: the service worker shows whatever notice is the latest, so a second push in the same run would
+ * show the second notice twice. First come the 📅 calendar's, then the 🗓️ month's, then the weekly giveaway's —
+ * a run that already pushed one still puts the others' posts in the inbox, just without a push.
  */
 
 const { getFirebaseAdmin } = require("./_lib");
 const { sendPush } = require("./_push"); // 📣 and a Chrome notification, for whoever turned them on
 const P = require("../progress-core.js");
+const { makeMonthPlan } = require("./_month-plan");
 
 // The browser computes getWeekId() from each visitor's OWN local clock, so
 // clients in different timezones already disagree about the current week by
@@ -89,6 +97,10 @@ module.exports = async (req, res) => {
   let calendar = null;
   try { calendar = await calendarNews(db, Date.now()); }
   catch (e) { console.error("calendar news failed:", e); calendar = { error: e.message }; }
+  // 🗓️ the 1st: this month's plan (whatever the weekly post does)
+  let month = null;
+  try { month = await makeMonthPlan((s, m) => Object.assign(new Error(m), { status: s })).monthNews(db, Date.now(), { push: !(calendar && calendar.push) }); }
+  catch (e) { console.error("month plan failed:", e); month = { error: e.message }; }
   try {
     const weekId = getWeekId();
     const docId = `weekly-${weekId}`;
@@ -109,16 +121,17 @@ module.exports = async (req, res) => {
     });
 
     // 📣 Chrome notifications too — only after the post went in (so a repeat run never pushes it twice);
-    // failing to push doesn't undo the post.
+    // failing to push doesn't undo the post. Not if the calendar's or the month's went this run (one a run).
     let push = null;
-    try { push = await sendPush(db, { title: "🎡 New Weekly Giveaway!", body: "This week's giveaway is now open — spin and take part.", url: "?open=inbox", tag: "weekly" }, Date.now()); }
+    if ((calendar && calendar.push) || (month && month.push)) push = { skipped: "another notice went this run" };
+    else try { push = await sendPush(db, { title: "🎡 New Weekly Giveaway!", body: "This week's giveaway is now open — spin and take part.", url: "?open=inbox", tag: "weekly" }, Date.now()); }
     catch (e) { console.warn("weekly-notify push:", e.message); }
-    res.status(200).json({ ok: true, posted: true, weekId, push, calendar });
+    res.status(200).json({ ok: true, posted: true, weekId, push, calendar, month });
   } catch (e) {
     // create() on an existing doc — this week was already announced, which is
     // the expected outcome for every run after the first one each week.
     if (e && e.code === 6) {
-      res.status(200).json({ ok: true, posted: false, reason: "already announced this week", calendar });
+      res.status(200).json({ ok: true, posted: false, reason: "already announced this week", calendar, month });
       return;
     }
     console.error("weekly-notify failed:", e);

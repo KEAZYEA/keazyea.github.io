@@ -66,6 +66,7 @@
         .keep-card.has-claim .keep-new { right: 46px; }
         .keep-card.has-claim .keep-top { padding-right: 46px; } /* (its words clear of the number) */
         .claim-line { display: block; margin: 0 14px 8px; padding: 6px 10px; border-radius: 10px; background: rgba(229, 57, 53, 0.16); border: 1px solid rgba(255, 120, 110, 0.45); color: #ffd9d6; font-size: 0.8rem; font-weight: 800; line-height: 1.35; }
+        .claim-line[hidden], .claim-n[hidden] { display: none; } /* (nothing to claim: no empty red box — its display: block beat [hidden]) */
         .keep-new { position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 900; color: #2a1200; background: linear-gradient(90deg, #ffe27a, #ff9f43); }
         .keep-stats { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 10px; }
         .keep-stats span { padding: 4px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.76rem; font-weight: 800; white-space: nowrap; }

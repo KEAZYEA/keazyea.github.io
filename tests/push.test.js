@@ -180,16 +180,22 @@ describe("📣 api/push.js — turning it on and off, the latest notice, the adm
 describe("📣 the weekly giveaway: pushed when its post goes in — and only then", () => {
     afterEach(() => { global.fetch = realFetch; delete process.env.VAPID_PUBLIC_KEY; delete process.env.VAPID_PRIVATE_KEY; });
     test("the first run of a new week posts and pushes; the next run that week does neither", async () => {
-        const db = memoryFirestore(); state.db = db; fakePushServices();
-        process.env.VAPID_PUBLIC_KEY = PUB; process.env.VAPID_PRIVATE_KEY = PRIV;
-        db._data.set("pushSubs/a", { endpoint: FCM, uid: null, createdAt: 1 });
-        const cron = () => call("weekly-notify.js", { method: "GET", auth: "Bearer ci-cron-secret" });
-        const r = await cron();
-        assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.posted, true); assert.equal(r.body.push.sent, 1);
-        assert.equal(db._data.get("pushNotices/latest").title, "🎡 New Weekly Giveaway!");
-        const r2 = await cron();
-        assert.equal(r2.body.posted, false); assert.equal(pushed.length, 1, "not twice");
-        assert.equal(r.body.calendar, null, "no calendar starts today");
+        // an ordinary day (no calendar's first day, not the 1st): on those days the run's one push is the calendar's or the
+        // month's — this ran on the real clock and failed on 1 January 2027 (the New Year calendar's first day)
+        const realNow = Date.now;
+        try {
+            Date.now = () => Date.UTC(2027, 0, 13, 4);
+            const db = memoryFirestore(); state.db = db; fakePushServices();
+            process.env.VAPID_PUBLIC_KEY = PUB; process.env.VAPID_PRIVATE_KEY = PRIV;
+            db._data.set("pushSubs/a", { endpoint: FCM, uid: null, createdAt: 1 });
+            const cron = () => call("weekly-notify.js", { method: "GET", auth: "Bearer ci-cron-secret" });
+            const r = await cron();
+            assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.posted, true); assert.equal(r.body.push.sent, 1);
+            assert.equal(db._data.get("pushNotices/latest").title, "🎡 New Weekly Giveaway!");
+            const r2 = await cron();
+            assert.equal(r2.body.posted, false); assert.equal(pushed.length, 1, "not twice");
+            assert.equal(r.body.calendar, null, "no calendar starts today");
+        } finally { Date.now = realNow; }
     });
     test("📅 a calendar's first day: one inbox post and one push — go to the 🛒 Store; not again that day, not on other days; the weekly post still goes in", async () => {
         const realNow = Date.now;

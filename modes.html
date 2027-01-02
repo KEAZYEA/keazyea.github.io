@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game modes &amp; clans — Arena, Glory Road, Conquests, Expeditions, Library, passes | Keazyea's Intelligence Hub</title>
+    <meta name="description" content="Kingdom Clash's game modes with every number: Arena trophies, Glory Road, Glorious Hunt, Headhunt, Conquests and both their passes, Expeditions, the Library, the Challenge Tower, the Temple of Fusion, every battle pass — and clans.">
+    <link rel="canonical" href="https://keazyea.github.io/modes.html">
+    <link rel="icon" href="images/KIH.jpg">
+    <link rel="stylesheet" href="style.css">
+    <script>/* inside the app (📖 Kingdom Clash Guide): the app's own bar has ← Guide, so not this page's; links open in the whole window */
+        if (window.self !== window.top) { document.documentElement.classList.add("in-app"); document.head.appendChild(Object.assign(document.createElement("base"), { target: "_top" }));
+            /* a link to another page of the Guide (data-guide="bonus" …): the app opens it, with ← Back to this one (the phone's Back too) */
+            document.addEventListener("click", function (e) {
+                var a = e.target.closest && e.target.closest("a[data-guide]");
+                if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+                try { if (window.parent.kihGuideLink && window.parent.kihGuideLink(a.dataset.guide)) e.preventDefault(); } catch (err) { /* not the app: the link as it is */ }
+            }); }</script>
+    <style>
+        body { margin: 0; padding-top: 58px; overflow-x: clip; }
+        #pageScroll { max-width: 820px; margin: 0 auto; padding: 0 10px 40px; box-sizing: border-box; }
+        .guide-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 10px; box-sizing: border-box;
+            background: rgba(22, 22, 44, 0.97); border-bottom: 1px solid rgba(140, 160, 255, 0.18); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
+        .guide-bar a, .guide-bar button { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.16);
+            background: linear-gradient(180deg, #2f2f56, #25254a); color: #fff; font: 700 14px/1 Arial, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+        .guide-bar .gb-back { background: #fff; color: #111; border-color: #fff; }
+        .guide-bar .gb-title { flex: 1; min-width: 0; text-align: center; color: #fff; font: 700 14px Arial, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        h1 { font-size: clamp(26px, 7vw, 42px); margin: 14px 0 6px; text-align: center; }
+        .md-intro { max-width: 620px; margin: 0 auto 12px; color: #c8c8e0; text-align: center; line-height: 1.5; font-size: 15px; }
+        .tabs { top: 50px; }
+        .in-app body { padding-top: 0; } .in-app .guide-bar { display: none; } .in-app .tabs { top: 0; }
+        .tabs[hidden] { display: none; }
+        .tabs .tab-btn { padding: 10px 6px; }
+        .page { display: none; } .page.active { display: block; }
+        /* each part: one line folded (what it is + its key numbers) and an "Open ▾" button — tap for everything */
+        .md-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+        .md { scroll-margin-top: 112px; } .in-app .md { scroll-margin-top: 12px; } /* (a #link: not under the bar and tabs) */
+        .md { border-radius: 16px; background: linear-gradient(180deg, #23234a, #1c1c38); border: 1px solid rgba(140, 160, 255, 0.18); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3); }
+        .md > summary { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-height: 64px; padding: 10px 14px; box-sizing: border-box; cursor: pointer; list-style: none; }
+        .md > summary::-webkit-details-marker, .fold > summary::-webkit-details-marker { display: none; }
+        /* the button that says it opens (and closes) */
+        .md-open, .fold-open { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; background: #ffd75e; color: #2a1f00; font: 800 12.5px/1 Arial, sans-serif; white-space: nowrap; box-shadow: 0 2px 0 #a8862a; }
+        .md-open::before, .fold-open::before { content: "Open ▾"; }
+        .md[open] > summary .md-open, .fold[open] > summary .fold-open { background: #3a3a6a; color: #e6e6ff; box-shadow: none; }
+        .md[open] > summary .md-open::before, .fold[open] > summary .fold-open::before { content: "Close ▴"; }
+        .md .md-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; font-size: 26px; background: rgba(var(--c), 0.25); border: 1px solid rgba(var(--c), 0.5); }
+        .md .md-t { min-width: 0; }
+        .md .md-t b { display: block; color: #fff; font-size: 17px; line-height: 1.25; }
+        .md .md-t small { display: block; color: #b8b8d8; font-size: 13px; font-weight: 600; line-height: 1.35; margin-top: 2px; }
+        .md-body { padding: 0 16px 14px; color: #dcdcf0; font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; }
+        .md-body ul { margin: 0; padding-left: 20px; }
+        .md-body li { margin: 3px 0; }
+        .md-body li b, .md-body p b { color: #fff; }
+        .md-body h3 { margin: 14px 0 4px; font-size: 15px; color: #ffe9a8; }
+        .md-body h3:first-child { margin-top: 2px; }
+        .md-body p { margin: 4px 0 8px; }
+        .md-body a { color: #9fc0ff; font-weight: 700; }
+        .md-body .md-see { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(255, 215, 94, 0.1); border: 1px solid rgba(255, 215, 94, 0.3); color: #fff3c4; font-size: 13.5px; font-weight: 700; }
+        .md-good { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(76, 175, 80, 0.13); border: 1px solid rgba(76, 175, 80, 0.45); color: #e8ffe9; }
+        .md-good b { color: #fff; }
+        .md-boss { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(200, 60, 90, 0.1); border-left: 4px solid rgba(200, 60, 90, 0.7); }
+        .md-boss > b { color: #fff; font-size: 15px; }
+        .md-boss ul { margin: 6px 0 0; padding-left: 18px; }
+        .md-steps { margin: 6px 0 0; padding-left: 22px; }
+        .path { list-style: none; margin: 8px 0; padding: 0 0 0 14px; border-left: 3px solid rgba(46, 196, 182, .55); }
+        .path > li { position: relative; margin: 0 0 12px; padding-left: 10px; }
+        .path > li::before { content: ""; position: absolute; left: -22px; top: 3px; width: 13px; height: 13px; border-radius: 50%; background: rgb(46, 196, 182); box-shadow: 0 0 0 3px rgba(46, 196, 182, .25); }
+        .path-lv { display: block; font-size: 14px; color: rgb(120, 230, 215); margin-bottom: 2px; }
+        .path ul { margin: 0; padding-left: 18px; }
+        .path ul li { margin: 4px 0; line-height: 1.45; }
+        .cq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-top: 8px; }
+        .cq-card { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+        .cq-card img { width: 100%; height: auto; aspect-ratio: 294 / 518; object-fit: cover; display: block; }
+        .cq-b { padding: 8px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+        .cq-b small { opacity: .8; }
+        .cq-goals { list-style: none; margin: 2px 0; padding: 0; font-size: 13px; line-height: 1.35; }
+        .cq-goals li { margin: 3px 0; }
+        .md-body a.cq-yt, .cq-yt { margin-top: auto; display: block; text-align: center; padding: 7px 6px; border-radius: 8px; background: #c4302b; color: #fff; font-weight: 700; text-decoration: none; font-size: 13px; }
+        .md-qtip { line-height: 1.5; }
+        .md-qtip .md-steps { margin-top: 4px; }
+        .q-dated tr:not(.q-open) td { opacity: .5; } /* (days not open yet) */
+        .md-steps > li { margin: 4px 0; }
+        .md-form { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); gap: 3px; margin: 8px 0 4px; }
+        .md-form img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 6px; display: block; }
+        .md-form-key { font-size: 12px; opacity: .85; margin: 0; }
+        .md-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0 2px; }
+        .md-days span { padding: 6px 0; border-radius: 8px; text-align: center; font: 800 12px Arial, sans-serif; background: rgba(255, 255, 255, 0.05); color: #8a8aa8; }
+        .md-days span.h { background: rgba(230, 120, 60, 0.35); color: #fff; }
+        .md-days span.c { background: rgba(110, 120, 255, 0.4); color: #fff; }
+        .md-note { color: #a9a9c8; font-size: 13px; margin: 6px 0; }
+        /* tables (they scroll inside themselves on a narrow phone, never the page) */
+        .mt-wrap { max-width: 100%; overflow-x: auto; margin: 6px 0 10px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.14); }
+        .mt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .mt th, .mt td { padding: 6px 9px; text-align: left; border-top: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; overflow-wrap: normal; word-break: normal; }
+        .mt thead th { border-top: 0; color: #a9a9c8; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; background: rgba(255, 255, 255, 0.03); }
+        .mt td.n, .mt th.n { text-align: right; white-space: nowrap; }
+        .mt td b { color: #ffd75e; }
+        .mt tr.on td { background: rgba(255, 215, 94, 0.1); }
+        @media (max-width: 400px) { .mt th, .mt td { padding: 6px 6px; } .mt thead th { letter-spacing: 0; font-size: 11px; } }
+        @media (max-width: 340px) { .mt th, .mt td { padding: 6px 4px; } .mt { font-size: 13px; } }
+        /* inner folds: "Open ▾" too */
+        .fold { margin: 6px 0; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(140, 160, 255, 0.14); }
+        .fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 6px 10px 6px 12px; cursor: pointer; font-weight: 800; color: #e6e6ff; list-style: none; }
+        .fold > div { padding: 0 10px 8px; }
+        /* reward chips: a picture or an icon, then what and how many */
+        .rw-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 4px 0 8px; }
+        .rw { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: #fff; text-decoration: none; font-size: 13px; font-weight: 800; line-height: 1.2; }
+        .rw img, .rw .rw-ic { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #1a1a33; display: grid; place-items: center; font-size: 19px; }
+        .rw span { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+        .rw small { color: #ffd75e; font-size: 12px; font-weight: 800; }
+        a.rw:hover { background: rgba(140, 160, 255, 0.14); }
+        .coin { width: 20px; height: 21px; vertical-align: -5px; margin: 0 2px; }
+        .cn { white-space: nowrap; } /* a coin and its number on one line */
+        .md .md-ic img { width: 32px; height: 34px; }
+        .mini { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; vertical-align: -6px; margin-right: 3px; }
+        /* calculators */
+        .calc { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(108, 99, 255, 0.12); border: 1px solid rgba(140, 160, 255, 0.3); }
+        .calc label { display: inline-flex; align-items: center; gap: 6px; margin: 3px 10px 3px 0; font-weight: 700; color: #e6e6ff; }
+        .calc input[type=number] { width: 92px; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #1a1a33; color: #fff; font: 700 15px Arial, sans-serif; }
+        .calc-out { margin-top: 6px; line-height: 1.55; }
+        .calc-out b { color: #ffd75e; }
+        .kp-lv { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .kp-lv label { font-weight: 700; color: #e6e6ff; margin: 0; }
+        .kp-lv output { font: 900 28px/1 Arial, sans-serif; color: #ffd75e; }
+        .kp-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+        .kp-row input[type=range] { flex: 1; min-width: 0; height: 34px; margin: 0; background: transparent; accent-color: #ffb43c; -webkit-appearance: none; appearance: none; cursor: pointer; }
+        .kp-row input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ffb43c var(--kp, 0%), #2a2a55 var(--kp, 0%)); }
+        .kp-row input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ffb43c var(--kp, 0%), #2a2a55 var(--kp, 0%)); }
+        .kp-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #ffd75e; border: 3px solid #1a1a33; box-shadow: 0 0 0 2px #ffb43c; }
+        .kp-row input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #ffd75e; border: 3px solid #1a1a33; box-shadow: 0 0 0 2px #ffb43c; }
+        .kp-row input[type=range]:focus-visible { outline: 2px solid #ffd75e; outline-offset: 2px; border-radius: 8px; }
+        .kp-ends { display: flex; justify-content: space-between; padding: 0 42px; font-size: 11px; color: #9a9acb; }
+        .kp-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-top: 8px; }
+        .kp-stat { padding: 8px 10px; border-radius: 10px; background: #1a1a33; border: 1px solid rgba(140, 160, 255, 0.25); min-width: 0; }
+        .kp-stat small { display: block; font-size: 11px; color: #b8b8e0; }
+        .kp-stat b { display: block; font: 900 18px/1.25 Arial, sans-serif; color: #ffd75e; white-space: nowrap; }
+        .kp-next { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: #c8c8ee; }
+        .kp-step { width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #2a2a55; color: #fff; font: 900 18px/1 Arial, sans-serif; cursor: pointer; }
+        .fx-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .fx-k, .fx-go { min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.4); background: #2a2a55; color: #fff; font: 800 13px Arial, sans-serif; cursor: pointer; }
+        .fx-k.on { background: #6c63ff; border-color: #a49dff; }
+        .fx-go { margin-top: 8px; background: linear-gradient(#ffcf4a, #e0a100); color: #3a2500; border-color: #ffd75e; font-size: 15px; }
+        .fx-price { margin-bottom: 4px; font-size: 17px; font-weight: 800; color: #fff; }
+        .fx-price b, .fx-got small { white-space: nowrap; }
+        .fx-got small { display: block; margin-top: 2px; color: #cfd3ff; font-weight: 700; }
+        .fx-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+        .fx-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+        .fx-slot img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+        .fx-slot select { width: 100%; min-width: 0; padding: 5px 4px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #1a1a33; color: #fff; font: 700 12px Arial, sans-serif; }
+        .fx-slot label { margin: 0 !important; font-size: 12px; white-space: nowrap; }
+        .fx-slot label select { width: auto; }
+        .fx-got { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px; border-radius: 10px; background: rgba(255, 215, 94, 0.12); border: 1px solid rgba(255, 215, 94, 0.4); }
+        .fx-got img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex: none; }
+        .fx-got span { min-width: 0; overflow-wrap: anywhere; }
+        .rw.today { outline: 2px solid #4caf50; background: rgba(76, 175, 80, 0.16); }
+        .rw.today small { color: #8be28f; font-weight: 900; }
+        /* the pass picker */
+        .pp-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+        .pp-kinds button, .pp-list button { min-height: 38px; padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.28); background: #25254a; color: #e8e8f6; font: 800 13px Arial, sans-serif; cursor: pointer; }
+        .pp-kinds button.on, .pp-list button.on { background: #ffd75e; color: #2a1f00; border-color: #ffd75e; }
+        .pp-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+        .pp-list button { display: inline-flex; align-items: center; gap: 6px; }
+        .pp-list button .now { color: #4caf50; }
+        .pp-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        @media (max-width: 620px) { .pp-rows { grid-template-columns: minmax(0, 1fr); } }
+        .pp-row { padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(140, 160, 255, 0.16); }
+        .pp-row h4 { margin: 0 0 4px; font-size: 14px; color: #fff; }
+        .pp-row ul { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+        .pp-row li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+        .pp-row li b { color: #ffd75e; white-space: nowrap; }
+        .pick-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+        @media (max-width: 360px) { .md > summary { grid-template-columns: 40px minmax(0, 1fr); gap: 4px 10px; padding: 9px 11px; } .md > summary .md-open { grid-column: 2; justify-self: start; } .md .md-ic { width: 40px; height: 40px; font-size: 22px; } .md .md-t b { font-size: 15.5px; } }
+        /* 🛣️ Glory Road: the totals, the big ones, every reward */
+        .gl-tot { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 4px 0 10px; }
+        .gl-tot span { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 10px; background: rgba(255, 215, 94, 0.08); border: 1px solid rgba(255, 215, 94, 0.25); min-width: 0; }
+        .gl-tot b { color: #ffd75e; font-size: 17px; overflow-wrap: anywhere; } .gl-tot small { color: #c8c8e0; font-size: 12px; font-weight: 700; }
+        .gl-big { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 4px 0 8px; }
+        .gl-it { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: #fff; text-decoration: none; }
+        .gl-it img, .gl-it .gl-ic { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: #1a1a33; display: grid; place-items: center; font-size: 20px; }
+        .gl-it span { min-width: 0; display: flex; flex-direction: column; font-size: 13.5px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+        .gl-it small { color: #ffd75e; font-size: 12px; font-weight: 800; }
+        .gl-it.un { background: rgba(110, 120, 255, 0.18); border: 1px solid rgba(140, 160, 255, 0.4); }
+        .gl-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .gl-table th, .gl-table td { padding: 5px 10px; text-align: left; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+        .gl-table th { color: #a9a9c8; font-size: 12px; text-transform: uppercase; }
+        .gl-table td:first-child { color: #ffd75e; font-weight: 800; white-space: nowrap; width: 1%; }
+        .gl-table tr.big td:last-child { font-weight: 800; color: #fff; }
+    </style>
+</head>
+
+<body class="kih-glow glow-troops kih-stars">
+    <nav class="guide-bar" aria-label="Site">
+        <button type="button" class="gb-back" onclick="mdBack()">← Back</button>
+        <span class="gb-title" id="mdBarTitle">🏟️ Game modes &amp; clans</span>
+        <a class="gb-app" href="./">🏠 App</a>
+    </nav>
+    <div id="pageScroll">
+        <h1 id="mdH1"><span class="h1-ic">🏟️</span> Game modes &amp; clans</h1>
+        <p class="md-intro" id="mdIntro">Every mode with its numbers. Tap <b>Open ▾</b> on one to see it all.</p>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="modes">🏟️ Game modes</button>
+            <button class="tab-btn" data-tab="clans">🛡️ Clans</button>
+        </div>
+
+        <div id="modesPage" class="page active">
+            <p id="dataErr" class="md-note" hidden>Couldn't load the numbers. Check your connection and try again.</p>
+            <div class="md-list">
+                <details class="md" id="m-path" style="--c: 46, 196, 182"><summary><span class="md-ic">🧭</span><span class="md-t"><b>Start here</b><small>New player? What opens when, and what to do — level by level</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="path"></div></details>
+                <details class="md" id="m-basics" style="--c: 81, 207, 102"><summary><span class="md-ic">🎓</span><span class="md-t"><b>The basics</b><small>Your field, merging troops, heroes, gold</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="basics"></div></details>
+                <details class="md" id="m-quests" style="--c: 214, 170, 90"><summary><span class="md-ic">📜</span><span class="md-t"><b>Quests</b><small>Daily &amp; Permanent Quests — and the fastest way to clear each one</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="quests"></div></details>
+                <details class="md" id="m-arena" style="--c: 240, 62, 62"><summary><span class="md-ic">🏟️</span><span class="md-t"><b>Arena</b><small>From level 50 · 20 attacks a day · trophies, leagues, its pass</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="arena"></div></details>
+                <details class="md" id="m-glory" style="--c: 255, 196, 25"><summary><span class="md-ic">🛣️</span><span class="md-t"><b>Glory Road</b><small>A reward each time your power reaches a mark</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body"><div id="gloryBox" aria-live="polite"><p class="md-note">Loading the rewards…</p></div></div></details>
+                <details class="md" id="m-hunt" style="--c: 200, 60, 90"><summary><span class="md-ic">👹</span><span class="md-t"><b>Glorious Hunt (Boss)</b><small>From level 300 · 3-day seasons · 3 tries a day</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="hunt"></div></details>
+                <details class="md" id="m-headhunt" style="--c: 230, 150, 60"><summary><span class="md-ic">🎯</span><span class="md-t"><b>Headhunt</b><small>From level 17 · new missions every 8 hours</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="headhunt"></div></details>
+                <details class="md" id="m-conquests" style="--c: 76, 110, 245"><summary><span class="md-ic">🏰</span><span class="md-t"><b>Conquests</b><small>Castles · 2 chapters · both passes, and are they worth it</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="conquests"></div></details>
+                <details class="md" id="m-exp" style="--c: 34, 184, 207"><summary><span class="md-ic">🗺️</span><span class="md-t"><b>Expeditions</b><small>Gold and iron · 550 iron a piece of equipment</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="exp"></div></details>
+                <details class="md" id="m-library" style="--c: 132, 94, 247"><summary><span class="md-ic">📚</span><span class="md-t"><b>Library</b><small>From level 300 · 156 books a season · a key an hour</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="library"></div></details>
+                <details class="md" id="m-tower" style="--c: 120, 200, 255"><summary><span class="md-ic">🗼</span><span class="md-t"><b>Challenge Tower</b><small>4 days · a new troop · its pass and shop</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="tower"></div></details>
+                <details class="md" id="m-fusion" style="--c: 180, 90, 220"><summary><span class="md-ic">⚗️</span><span class="md-t"><b>Temple of Fusion</b><small>From level 500 · 3 troops → 1 of the next rarity · try it</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="fusion"></div></details>
+                <details class="md" id="m-passes" style="--c: 252, 120, 160"><summary><span class="md-ic">🎟️</span><span class="md-t"><b>Passes &amp; wheels</b><small>Every battle pass, Arena, event and tower pass — row by row</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="passes"></div></details>
+                <details class="md" id="m-coll" style="--c: 255, 215, 94"><summary><span class="md-ic">🖼️</span><span class="md-t"><b>Hero collections</b><small>Right now: just a wallpaper</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <ul><li>Right now a finished collection is just a <b>wallpaper</b> — it gives your army no bonus.</li></ul>
+                </div></details>
+            </div>
+        </div>
+
+        <div id="clansPage" class="page">
+            <div class="md-list">
+                <details class="md" id="c-clans" style="--c: 76, 110, 245"><summary><span class="md-ic">👥</span><span class="md-t"><b>Clans</b><small>Chat, the Leader, Advisors and Members</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <ul>
+                        <li>Every clan has a chat: talk, share your wins and ask for help.</li>
+                        <li>A clan has <b>one Leader</b>, Advisors and Members.</li>
+                        <li><b>The Leader</b> changes the clan's settings and can promote, demote or remove anyone. The Leader can hand the job over (and becomes an Advisor) — and must, before leaving the clan.</li>
+                        <li><b>Advisors</b> can remove players ranked below them. A removed player can join again later.</li>
+                        <li id="tipShare"><b>Share a formation</b> with your clan: tap <b>Share</b> on your formation and add a description — it goes into the clan chat, where clanmates tap <b>View</b> to see it. A formation needs a hero to be shared. Handy for showing what beats a Boss, or asking for help with a level.</li>
+                        <li>A member's <b>Weekly Activity</b> shows their Arena fights, Boss fights and the points they've put into the <b>Clan Chest</b> over the last 7 days.</li>
+                        <li id="tipLimited">🚫 <b>Limited PVP</b> on a member: the game caught them cheating. They can still help clanmates, but they bring the clan <b>no points in Clan Clashes</b>, and they can't appear on the <b>Arena</b> or <b>Boss</b> leaderboards. If their trophies are high, your clan may be matched with stronger opponents in Clan Clashes. Keep them or remove them: it's the clan's choice.</li>
+                    </ul>
+                </div></details>
+
+                <details class="md" id="c-week" style="--c: 81, 207, 102"><summary><span class="md-ic">📅</span><span class="md-t"><b>A clan's week</b><small>🏹 Hunts Monday–Wednesday · ⚔️ Clashes Thursday–Sunday</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <div class="md-days" aria-label="Monday to Wednesday: Clan Hunt. Thursday to Sunday: Clan Clash."><span class="h">Mon</span><span class="h">Tue</span><span class="h">Wed</span><span class="c">Thu</span><span class="c">Fri</span><span class="c">Sat</span><span class="c">Sun</span></div>
+                    <ul><li><b>🏹 Clan Hunt</b> Monday to Wednesday, <b>⚔️ Clan Clash</b> Thursday to Sunday — every week.</li></ul>
+                </div></details>
+
+                <details class="md" id="c-hunt" style="--c: 230, 120, 60"><summary><span class="md-ic">🏹</span><span class="md-t"><b>Clan Hunts</b><small>Monday–Wednesday · two clans, one boss</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <ul>
+                        <li>Every week, <b>Monday to Wednesday</b>. Two clans race for the most total damage to the boss — the clan that deals the most wins.</li>
+                        <li>The Hunt Leaderboard has the players of both clans.</li>
+                        <li>You earn personal points for your damage; at the end they turn into <b>clan currency</b> — only if you're in the clan that's hunting.</li>
+                        <li>Joined the clan after the hunt started? You can't take part in that one.</li>
+                        <li>Afterwards the clan's rating changes (a win, a loss or a draw), and everyone who took part gets a message with the clan currency they earned. E.g. wins of <b>+262</b> and <b>+258</b> clan rating — how much depends on the two clans (the game doesn't show the sum).</li>
+                    </ul>
+                </div></details>
+
+                <details class="md" id="c-clash" style="--c: 110, 120, 255"><summary><span class="md-ic">⚔️</span><span class="md-t"><b>Clan Clashes</b><small>Thursday–Sunday · 3 battles a day</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <ul>
+                        <li>Every week, <b>Thursday to Sunday</b>.</li>
+                        <li><b>Day 1 — preparation:</b> Set and save your formation. It's locked for the event.</li>
+                        <li><b>Days 2–4 — battles:</b> Fight enemy clan players up to <b>3 times a day</b>. Battles are automatic, <b>5 minutes</b> at the most.</li>
+                        <li>Your points depend on your army's power, the enemy's strength and the units you defeat. The clan with the most points wins.</li>
+                        <li>Joined the clan while it's on? You can't battle in that one.</li>
+                        <li>At the end your points turn into clan currency.</li>
+                    </ul>
+                </div></details>
+
+                <details class="md" id="c-revenge" style="--c: 220, 80, 80"><summary><span class="md-ic">🔁</span><span class="md-t"><b>Help &amp; revenge</b><small>Your clan has your back</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <ul>
+                        <li>Join a clan to ask for help in fights — you'll see who's helping.</li>
+                        <li>Clan revenge: one clan member takes it at a time, and a new member has to stay in the clan for a while first.</li>
+                        <li>Revenge rewards: up to <b>20</b> a day — after that, come back the next day.</li>
+                    </ul>
+                </div></details>
+
+                <details class="md" id="c-shop" style="--c: 255, 196, 25"><summary><span class="md-ic"><img src="images/clan/coin-3.webp" alt=""></span><span class="md-t"><b>Clan Shop &amp; clan rank</b><small>Clan coins · 3 tiers · +5% a rank up to 15</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <ul>
+                        <li>The Clan Shop sells for <b>clan coins</b>, which you get for taking part in Clan Clashes (your <span class="cn"><img class="coin" src="images/clan/token.webp" alt="">tokens</span> turn into them). It changes every day.</li>
+                        <li>The coins' tier depends on the clan's rank: ranks <b>1–4: <span class="cn"><img class="coin" src="images/clan/coin-1.webp" alt="">Tier 1</span></b>, ranks <b>5–8: <span class="cn"><img class="coin" src="images/clan/coin-2.webp" alt="">Tier 2</span></b>, rank <b>9 on: <span class="cn"><img class="coin" src="images/clan/coin-3.webp" alt="">Tier 3</span></b>. Higher-tier coins buy lower-ranked items, 1 for 1.</li>
+                        <li>Each new clan rank gives <b>5% more</b> clan coins from Clan Clashes, and after each clash everyone gets bonus coins by the clan's rank.</li>
+                        <li>New items open in the Clan Shop as the clan ranks up. The rank never stops going up, but after rank <b>15</b> there are no new bonuses.</li>
+                    </ul>
+                    <div class="md-drawn" data-draw="clanShop"></div>
+                </div></details>
+
+                <details class="md" id="c-keeper" style="--c: 255, 170, 60"><summary><span class="md-ic">💰</span><span class="md-t"><b>Gold Keeper</b><small>Beat yours, then summon him for your clan</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <ul>
+                        <li>Attack your own Gold Keeper <b>once a day</b>, then summon him for your clan.</li>
+                        <li>Attack every Gold Keeper your clanmates summon — <b>each once</b>, within <b>3 minutes</b> of it being summoned.</li>
+                        <li>Battles are automatic and last <b>30 seconds</b> at the most — they end when your army's gone or time runs out.</li>
+                        <li>Your reward depends on his level at the end of the battle. His top level is limited by the level of the player who summoned him.</li>
+                    </ul>
+                    <div class="md-drawn" data-draw="keeper"></div>
+                </div></details>
+
+                <details class="md" id="c-chest" style="--c: 160, 120, 80"><summary><span class="md-ic">📦</span><span class="md-t"><b>Clan chest</b><small>Everyone's points fill it</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
+                    <ul>
+                        <li>Clan members add points to the clan chest; the clan can see who added what over the last 7 days.</li>
+                        <li>The chest can be upgraded, and opening it gives troops.</li>
+                    </ul>
+                    <div class="md-drawn" data-draw="clanChest"></div>
+                </div></details>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function mdBack() {
+            try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { history.back(); return; } } catch (e) { }
+            location.href = "./";
+        }
+        (function () {
+            const $ = (id) => document.getElementById(id);
+            const ONLY = { modes: "modes", clans: "clans" }[new URLSearchParams(location.search).get("only")] || null;
+            if (ONLY) {
+                document.querySelector(".tabs").hidden = true;
+                const t = ONLY === "modes" ? ["🏟️", "Game modes", "Every mode with its numbers. Tap Open ▾ on one to see it all."] : ["🛡️", "Clans", "Clan Hunts, Clan Clashes, the Clan Shop and more. Tap Open ▾ on one to see it all."];
+                $("mdH1").innerHTML = `<span class="h1-ic">${t[0]}</span> ${t[1]}`; $("mdIntro").textContent = t[2]; $("mdBarTitle").textContent = t[0] + " " + t[1];
+                document.title = t[1] + " — Keazyea's Intelligence Hub";
+            }
+            function showTab(t) {
+                t = t === "clans" ? "clans" : "modes";
+                document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+                $("modesPage").classList.toggle("active", t === "modes"); $("clansPage").classList.toggle("active", t === "clans");
+            }
+            document.addEventListener("click", (e) => {
+                const tb = e.target.closest(".tab-btn");
+                if (tb) { showTab(tb.dataset.tab); history.replaceState(null, "", tb.dataset.tab === "clans" ? "#clans" : location.pathname + location.search); }
+            });
+
+            const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+            const num = (n) => Number(n).toLocaleString("en-US");
+            // 7200 → "2 h", 5400 → "1 h 30 min", 2700 → "45 min"
+            const dur = (s) => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return [h ? h + " h" : "", m ? m + " min" : ""].filter(Boolean).join(" ") || s + " s"; };
+            const durS = (s) => dur(s).replace(/ (h|min)\b/g, (_, u) => u === "h" ? "h" : "m"); // (a narrow table: "1h 30m")
+            const table = (head, rows, cls) => `<div class="mt-wrap"><table class="mt${cls ? " " + cls : ""}"><thead><tr>${head.map(h => `<th${/^[#$]/.test(h) ? ' class="n"' : ""}>${esc(h.replace(/^[#$]/, ""))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+            const fold = (title, inner, open) => `<details class="fold"${open ? " open" : ""}><summary><span>${title}</span><span class="fold-open" aria-hidden="true"></span></summary><div>${inner}</div></details>`;
+
+            /* the numbers (data/guide-modes.json, from the game's data) and the site's troops, heroes, pictures and pages (data/gear.json) */
+            let G = null, D = null, T = {}, H = {}, GEAR = {};
+            const pic = (id) => `images/thumbs/${esc(String(id).toUpperCase())}.jpg`;
+            // 🧩 a Boss formation from Keazyea's video: 7 rows ("monk*3 alchemist" …), the top row nearest the Boss — pictures, then how many of each
+            const formation = (rows) => {
+                const F = rows.map(r => r.split(" ").flatMap(x => { const [k, n] = x.split("*"); return Array(+(n || 1)).fill(k); }));
+                const nm = (k) => (T[k] ? T[k].name : k), count = {}; F.flat().forEach(k => { count[k] = (count[k] || 0) + 1; });
+                return fold("🧩 The formation that did best", `<p class="md-form-key">Laid out as on the formation screen: the top row is your first row, closest to the Boss.</p><div class="md-form">${F.flat().map(k => `<img src="${pic(k)}" alt="${esc(nm(k))}" title="${esc(nm(k))}" loading="lazy">`).join("")}</div>
+                    <p class="md-form-key">${Object.keys(count).map(k => `${esc(nm(k))} ×${count[k]}`).join(" · ")}</p>`);
+            };
+            const unitName = (r) => (r.k === "troop" ? T[r.id] : H[r.id]) ? (r.k === "troop" ? T[r.id] : H[r.id]).name : r.n;
+            const page = (name) => D && D.pages[name] || null;
+            const ICON = { gold: ["🪙", "Gold"], gems: ["💎", "Gems"], x2: ["✖️", "Double Gold"], x4: ["✖️", "Quadruple Gold"], horseshoe: ["🧲", "Horseshoe"], sphere: ["📘", "Books of knowledge"], ticket: ["🎟️", "Event tickets"],
+                kticket: ["🎟️", "Gear wheel tickets"], hticket: ["🎟️", "Hero wheel tickets"], auto: ["⚙️", "Auto battles"], shards: ["🔩", "Iron"] };
+            // a reward as words: "🪙 15,000 Gold", "⚔️ Paladin ×4 (level 1)"
+            function rwText(r) {
+                if (r.k === "troop" || r.k === "hero") return `${r.k === "troop" ? "⚔️" : "🦸"} ${unitName(r)} ×${num(r.c)}${r.lv ? ` (level ${r.lv})` : ""}`;
+                if (ICON[r.k]) return `${ICON[r.k][0]} ${num(r.c)} ${ICON[r.k][1]}`;
+                if (r.k === "chest") return `${r.n}${r.c > 1 ? " ×" + num(r.c) : ""}`;
+                if (r.k === "gear") return `🛡️ ${GEAR[r.id] ? GEAR[r.id].name : r.n} ×${num(r.c)}`;
+                if (r.k === "gearchest") return `🎁 ${String(r.n).replace(/\s*x\d+$/, "")} chest ×${num(r.c)}`;
+                return `${r.n}${r.c > 1 ? " ×" + num(r.c) : ""}`;
+            }
+            // a reward as [what, how many]: ["🪙 Gold", "15,000"], ["⚔️ Paladin (level 1)", "×4"]
+            function rwParts(r) {
+                if (r.k === "troop" || r.k === "hero") return [`${r.k === "troop" ? "⚔️" : "🦸"} ${unitName(r)}${r.lv ? ` (level ${r.lv})` : ""}`, "×" + num(r.c)];
+                if (ICON[r.k]) return [`${ICON[r.k][0]} ${ICON[r.k][1]}`, num(r.c)];
+                return [rwText({ ...r, c: 1 }).replace(/\s×1$/, ""), "×" + num(r.c)];
+            }
+            // a reward as a card: a troop's or hero's picture (to its page), or its icon
+            function rwCard(r, sub) {
+                if (r.k === "troop" || r.k === "hero") {
+                    const n = unitName(r), pg = page(n);
+                    return `<${pg ? `a href="${esc(pg)}"` : "div"} class="rw"><img src="${pic(r.id)}" alt="" loading="lazy" decoding="async"><span>${esc(n)} ×${num(r.c)}<small>${esc(sub || (r.lv ? "Level " + r.lv : ""))}</small></span></${pg ? "a" : "div"}>`;
+                }
+                const t = rwText(r), m = /^(\S+)\s(.*)$/.exec(t) || [, "🎁", t];
+                return `<div class="rw"><span class="rw-ic">${m[1]}</span><span>${esc(m[2])}${sub ? `<small>${esc(sub)}</small>` : ""}</span></div>`;
+            }
+            // the same kind of reward added up (gold with gold, Paladins with Paladins…)
+            function addUp(list) {
+                const m = new Map();
+                for (const r of list) { if (!r) continue; const key = [r.k, r.id || "", r.n || "", r.lv || ""].join("|"); if (m.has(key)) m.get(key).c += r.c; else m.set(key, { ...r }); }
+                const order = ["gold", "gems", "x2", "x4", "horseshoe", "sphere", "ticket", "kticket", "hticket", "chest", "gear", "gearchest", "troop", "hero", "emoji"];
+                return [...m.values()].sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
+            }
+            const tot = (list, k) => list.reduce((s, r) => s + (r && r.k === k ? r.c : 0), 0);
+
+            const DRAW = {};
+            DRAW.basics = () => {
+                const B = G.basics, F = B.field, cap = B.goldCap;
+                return `<h3>🧩 Your army's field</h3>
+                    <p>You place your troops and heroes on a grid. It grows as you go up the campaign:</p>
+                    ${table(["From level", "$Field", "$Squares"], F.map(f => `<tr><td>${f.from ? "Level " + f.from : "The start"}</td><td class="n"><b>${f.w} × ${f.h}</b></td><td class="n">${f.w * f.h}</td></tr>`))}
+                    <h3>⬆️ Merging troops</h3>
+                    <ul><li>Drag a troop onto an <b>identical troop of the same level</b> to merge them into one of the next level.</li>
+                        <li>Troops you don't need: drag them onto the <b>Archive</b> button to send them to the archive.</li></ul>
+                    <div class="md-good" id="tipMerge">💡 <b>Before you merge:</b>
+                        <ul><li>Merge only when <b>every square on your field is filled</b> and you have a <b>substitute</b> on the bench to fill the square the merge empties.</li>
+                            <li>Look at what takes that square. Merging two Tanks when there's <b>no other Tank on your bench</b> means a ranged troop ends up playing in their place — that can lose you the battle. Find a troop that does the <b>same job</b> first.</li>
+                            <li>Troops in the <b>Archive</b> don't show up in the <a href="#m-fusion" data-open="m-fusion">⚗️ Temple of Fusion</a>, and you can't merge them.</li></ul></div>
+                    <h3>🦸 Heroes</h3>
+                    <ul><li>Tap a hero during a battle to use its ability — the first time after <b>${B.heroCooldown} seconds</b>.</li>
+                        <li>A <b>second hero</b> on the field and <b>×${B.speedX} speed</b> battles come from the <a href="#m-glory" data-open="m-glory">🛣️ Glory Road</a>.</li></ul>
+                    <div class="md-good" id="tipHeroes">💡 <b>The best ways to get heroes:</b> the <b>battle pass</b>, the <b>Clan Shop</b> (a legendary hero every day) and, now and then, the <b>Wheel of Fortune</b> — its hero x1 is yours for sure at <b>25 spins</b>.</div>
+                    <h3>🪙 Gold from a battle</h3>
+                    <p>The gold for defeated units has a top limit in each mode:</p>
+                    ${table(["Mode", "$Most gold a battle"], [["Campaign", cap.campaign], ["Arena", cap.arena], ["Headhunt", cap.headHunt], ["Library", cap.library]].map(([n, v]) => `<tr><td>${n}</td><td class="n"><b>${num(v)}</b></td></tr>`))}
+                    <div class="md-good" id="tipGold">💡 <b>More gold from your battles:</b>
+                        <ul><li>After a battle that gives <b>more than 7,000 gold</b>, use a <b>×2 gold</b> multiplier and <b>watch the ad</b> — that's when they're worth the most.</li>
+                            <li>The gold is for the units you defeat — so pick opponents with <b>more units</b> on their field. The best is a <b>443</b>: every tile holds a troop of <b>9 units</b> (any kind), so you get the most gold as they fall.</li>
+                            <li>Take <b>Baron Benua</b> (a rare hero): his <b>Gold Mark</b> "gives an additional reward for enemy heads" — extra gold for enemies defeated near him. Use him in <a href="#m-headhunt" data-open="m-headhunt">🎯 Headhunt</a> and other battles where you're there for the gold.</li>
+                            <li>Fewer ×2 multipliers? Save them for battles over <b>8,000 gold</b>, with the ad. Don't use one without the ad, or on a small haul.</li>
+                            <li>A <b>coin farming formation</b> for weaker opponents and Headhunt: melee troops in a <b>staircase</b> or a <b>square</b>, with <b>Baron Benua</b> at the side — add <b>Night Hunters</b> to push the enemies back, so Baron's ability has time to work.</li>
+                            <li id="tipLv10k">Past <b>level 10,000</b> the campaign gives no more rewards ("You've already reached level 10000"). Your gold then comes from 🎯 Headhunt: <b>leave the day's last mission unplayed</b>. Put in a formation built for gold, fight it and <b>lose on purpose</b>. You still keep the gold for every unit you defeated, the mission stays, and you can play it again.</li></ul></div>
+                    <h3>🛡️ Counters</h3>
+                    <div class="md-good" id="tipCounters">💡 <b>What beats what</b> (from Keazyea's videos):
+                        <ul><li><b>Assassins:</b> put <b>Explosive Spiders</b> at the back. If the enemy also plays <b>Magic Archers</b>, the spiders do less — put <b>Storm Mistresses</b> at the back instead: the Assassins chase them and take damage doing it.</li>
+                            <li><b>Gravediggers:</b> tanky ranged troops (<b>Alchemists</b> or <b>Imps</b> — 4 or more) in your <b>third row from the back</b>, and melee troops in the last two rows. Your troops turn back to clear them, and the Gravediggers end up in front, in your splash damage.</li>
+                            <li><b>Enemy heroes:</b> hero at the back? <b>Gravediggers</b> or <b>Assassins</b> reach it. If not: <b>Zaheer the Airlord</b> opposite it, <b>Assassins</b> and <b>Night Hunters</b> to push the enemy troops back, <b>Monks</b> to break into their lines and <b>Storm Mistresses</b> to back the Monks up — Zaheer's ability lifts the troops guarding the hero into the air, so it's left open.</li></ul></div>
+                    <ul><li>🎁 Follow the game's Facebook, Discord and Instagram: they post a <b>promo code</b> about once a month, and hold giveaways now and then.</li></ul>
+                    <ul><li>The idle chest fills up in <b>${B.idleChestHours} hours</b> (<b>${B.idleChestVipHours} hours</b> with VIP) — after that it stops filling, so open it at least that often.</li></ul>`;
+            };
+            // 🧭 a new player's path: what opens at which campaign level (the game's data), with the tips to use there — every step links to its part
+            DRAW.path = () => {
+                const B = G.basics, A = G.arena, steps = [];
+                const at = (lv, html) => { let s = steps.find(x => x.lv === lv); if (!s) steps.push(s = { lv, items: [] }); s.items.push(html); };
+                at(0, `🧩 Your field is <b>${B.field[0].w} × ${B.field[0].h}</b>. Merge two identical troops of the same level into one of the next level — but only when your field is full and a substitute can take the empty square. ${goTo("m-basics", "🎓 The basics")}`);
+                at(0, `📜 Every day: your <b>${G.quests.perDay} Daily Quests</b>, the Idle Chest (it stops filling after <b>${B.idleChestHours} hours</b>) and the Wheel of Fortune's free spin. ${goTo("m-quests", "📜 Quests")}`);
+                for (const f of B.field.slice(1)) at(f.from, `🧩 Your field grows to <b>${f.w} × ${f.h}</b> — room for more troops.`);
+                at(G.headhunt.opens, `🎯 <b>Headhunt</b> opens: up to <b>${num(G.headhunt.goldCap)}</b> gold a battle. Take <b>Baron Benua</b> for more gold, and stack the missions before they refresh. ${goTo("m-headhunt", "🎯 Headhunt")}`);
+                at(A.opens, `🏟️ The <b>Arena</b> opens: <b>${A.attacks}</b> attacks a day. Play it seriously — wins give rewards — and pick opponents you can beat. Its pass opens at <b>${num(A.passRating)}</b> trophies. ${goTo("m-arena", "🏟️ Arena")}`);
+                for (const c of G.conquests.chapters) at(c.needLevel, `🏰 <b>Conquests</b>, chapter ${c.n}: <b>${c.levels}</b> missions — each one's goals and Keazyea's video are on its card. ${goTo("m-conquests", "🏰 Conquests")}`);
+                at(G.boss.opens, `👹 The <b>Glorious Hunt</b> (Boss) opens: <b>${G.boss.tries} tries a day</b>. Follow ⚔️ Boss by Boss, step by step, and test in the demo battle first. ${goTo("m-hunt", "👹 Glorious Hunt")}`);
+                at(G.library.opens, `📚 The <b>Library</b> opens. ${goTo("m-library", "📚 Library")}`);
+                at(G.fusion.opens, `⚗️ The <b>Temple of Fusion</b> opens: 3 troops → 1 of the next rarity. Fuse troops you don't use. ${goTo("m-fusion", "⚗️ Temple of Fusion")}`);
+                steps.sort((a, b) => a.lv - b.lv);
+                return `<p>Your campaign level opens new modes. Here's what comes when — and what to do with it:</p>
+                    <ol class="path" id="pathSteps">${steps.map(s => `<li><span class="path-lv">${s.lv ? `Level <b>${s.lv}</b>` : "<b>From the start</b>"}</span><ul>${s.items.map(i => `<li>${i}</li>`).join("")}</ul></li>`).join("")}</ol>
+                    <div class="md-good">💡 <b>All the way through:</b> get heroes from the battle pass, the Clan Shop and the Wheel of Fortune (${goTo("m-basics", "🦸 Heroes")}); when you draw troops for gold, the <b>${num(120000)}</b> draw has the most epics and fills Lucky Time fastest (${goTo("m-quests", "🍀 Bonus Cards")}).</div>`;
+            };
+            // 📜 quests: the game's daily pool and this season's Permanent Quests; the tips are Keazyea's (the user, 2027-01-02: "if they get stuck on a mission … whats the best way to clear it")
+            const goTo = (id, label) => `<a href="#${id}" data-open="${id}">${label}</a>`;
+            const QTIP = {
+                ads: () => `After a battle, tap <b>watch the ad</b> for <b>×3 gold</b> — each one counts. Ads can also cut a chest's timer, but there's no rush to open chests.`,
+                anyChest: () => { const ap = G.passes.find(p => p.kind === "arena"); return `Keep a chest (a <b>Wooden Chest</b>, say) unopened until this quest comes up, then open it. After the Arena pass's last level (<b>${ap.levels}</b>), its chests count too.`; },
+                arenaPlay: () => `Don't lose on purpose — play the Arena seriously: wins give rewards. Pick opponents you know you can beat; for gold, go after the <b>443</b> formations. After a win, watch the ad and use the <b>×2 gold</b> multiplier. ${goTo("m-arena", "🏟️ Arena")}`,
+                boss: () => `Only real fights count: the <b>demo battle</b> doesn't (it's for testing troops and where they stand). You get <b>${G.boss.tries} tries a day</b> — see <b>⚔️ Boss by Boss</b> in ${goTo("m-hunt", "👹 Glorious Hunt")} for what to bring.`,
+                campaign: () => `Play the campaign. It has <b>10,000</b> levels, and there's no gold after level 10,000 — players who've cleared them all don't seem to get this quest any more.`,
+                epicHero: () => `Two ways:<ol class="md-steps"><li><b>Fastest:</b> in the campaign, a formation with just <b>2 epic heroes</b> and no troops — start, lose, repeat. Every battle counts, win or lose.</li>
+                        <li><b>Or</b> keep your main formation and put any 2 epic heroes in it. If you lose, pick a stronger epic hero, like <b>Cleric Tristan</b> or <b>Malium the Herald of Corruption</b>.</li></ol>`,
+                golden: () => `This one seems to have been taken out — some players had already opened every Golden Chest.`,
+                headhunt: () => `Each refresh (every <b>${dur(G.headhunt.refreshSec)}</b>) brings <b>10</b> normal and <b>10</b> hard missions; the quest only counts how many you complete. ${goTo("m-headhunt", "🎯 Headhunt")}`,
+                hero: () => `The <b>battle pass</b> (its hero, and its <b>Gold</b> and <b>Epic</b> chests can drop heroes too — Wooden chests never do), the <b>Wheel of Fortune</b> — its hero is yours for sure at <b>25 spins</b> — the <b>Clan Chest</b> (<b>${G.clans.chest.hero}%</b> a hero), and the <b>Clan Shop</b>'s legendary or epic hero. If you're desperate, buy an <b>Epic Chest</b> (<b>${G.clans.chest.hero}%</b> a hero).`,
+                idle: () => `The Idle Chest fills for <b>${G.basics.idleChestHours} hours</b>, then stops — collect it each time you're on. ${goTo("m-basics", "🎓 The basics")}`,
+                kill_bomber: () => `Play the <b>campaign</b> and <b>Headhunt</b> — most players in the Arena don't play Bombers. Bring strong troops like <b>Magic Archers</b> and <b>Immortals</b>. Bombers at the back? Troops that teleport reach them: <b>Assassins</b> or <b>Gravediggers</b>.`,
+                kill_infantry: () => `Play the <b>campaign</b> and <b>Headhunt</b> — most players in the Arena don't play Infantry. Bring strong troops like <b>Magic Archers</b> and <b>Immortals</b>. Infantry is a <b>9-unit</b> troop, weak to splash damage.`,
+                upgrade: () => `It doesn't have to be troops from the gold draws: troops from chests come at <b>level 1</b> — merge them up to level 2, then 3. ${goTo("m-basics", "⬆️ Merging troops")}`,
+                merge4: () => `Merge two level-4 troops into a level 5. Most players do it with the <b>120,000</b> gold draw — the best epic chance (<b>6%</b>), level-4 troops — and merge when they've got spares that do the same job.`,
+                dailies: () => `Just do your daily quests: <b>${G.quests.perDay}</b> a day (<b>${G.quests.perDay - 1}</b> without the premium pass).`,
+                killHero: () => `Play the <b>Arena</b> or the ${goTo("m-library", "📚 Library")} — that's where enemies bring heroes.`,
+                bonusCards: () => { const L = G.luck, P = L.points, top = L.need[L.need.length - 1], b = L.bonus.filter(x => x.x > 1);
+                    return `How it works:<ol class="md-steps"><li>Every troop you get from a <b>gold draw</b> adds <b>luck points</b> — more for a higher rarity, and double for each ★:</li></ol>
+                        ${table(["Rarity", "#1★", "#2★", "#3★", "#4★"], Object.entries(P).map(([r, n]) => `<tr><td>${r[0].toUpperCase() + r.slice(1)}</td>${[0, 1, 2, 3].map(k => `<td class="n">${n * 2 ** k}</td>`).join("")}</tr>`))}
+                        <ol class="md-steps" start="2"><li>When the bar is full, it's <b>Lucky Time</b>: choose one of 3 cards (2★) — that's a <b>Bonus Card</b>. The bar needs <b>${L.need[0]}</b> points the first time, more each time, up to <b>${top}</b> from your ${L.need.length}th Lucky Time on.</li>
+                        <li>From your ${L.bonusFrom}th Lucky Time on, a draw's points can get a random <b>bonus multiplier</b>: ${b.map(x => `×${x.x} (${x.pct}%)`).join(", ")}.</li>
+                        <li><b>Always draw the ${num(120000)}</b> one (4★): the most epics, so the most points and the most Lucky Time.</li>
+                        <li>Pick <b>Bonebreaker</b>, <b>Magic Archer</b>, <b>Immortal</b> or <b>Lava Golem</b> if one's there; if not, the highest rarity, or one you'll use (like <b>Imps</b> or <b>Alchemists</b>).</li></ol>`; },
+                expedition: () => { const X = G.expeditions.tasks; return `Send your <b>highest-rarity heroes</b> — they come back fastest. Do all three in a day: the Short one (up to <b>${dur(X[0].sec)}</b>) while you play, the Medium (up to <b>${dur(X[1].sec)}</b>), and the Long (up to <b>${dur(X[2].sec)}</b>) before you sleep. ${goTo("m-exp", "🗺️ Expeditions")}`; },
+                expTroops: () => `Tap <b>Claim</b> on your expeditions: every <b>${G.expeditions.factionChestEvery}</b> expeditions for a faction give a 2★ troop.`,
+                passHero: () => { const s = qSeason(), p = s && G.passes.find(x => x.id === s.pass), h = p && H[p.feat], f = p && p.rows.free.find(r => r.r.n === (h && h.name));
+                    return `Play with the season's pass hero${h ? ` (<b>${esc(h.name)}</b> this season)` : ""} once you have it — the free pass gives it${f ? ` at level <b>${f.lv}</b>` : ""}.`; },
+                legendaryHero: () => `Use the pass hero once you have it. Fastest: <b>2 legendary heroes</b> and no troops in the campaign — start, lose, repeat.`,
+                fusion: () => `Epics are the strongest: many players fuse <b>3 level-4 rare troops</b> into an epic. For a number of fusions, fuse troops you don't use, like <b>Butchers</b> and <b>Bombers</b>. ${goTo("m-fusion", "⚗️ Temple of Fusion")}`,
+                heal: () => `Play healers, like <b>Calyra, Celestial Healer</b> or <b>Alchemists</b>.`,
+                undeadWin: () => `<b>Every Undead hero on your field counts</b>: with 2 Undead heroes it takes half the battles. Want gold at the same time? <b>Baron Benua</b> + 1 Undead hero takes twice the battles, but his Gold Mark brings in more gold — time or gold, your pick. Fastest in the Library, the tower and other events, or Headhunt.`,
+                wheel: () => `A <b>×10 spin counts as 10</b>, so one ×10 clears it — best when the wheel has <b>Immortals</b>. Or take the <b>free spin</b> each day.`,
+            };
+            QTIP.arenaWin = QTIP.arenaPlay; QTIP.toLevel3 = QTIP.toLevel4 = QTIP.upgrade;
+            const qSeason = () => G.seasonSchedule.find(x => x.from <= today() && today() < x.to); // (on the day one ends, the next one's day 1)
+            const qText = (t) => esc(t).replace(/\b1 times\b/, "once");
+            DRAW.quests = () => {
+                const Q = G.quests, s = qSeason();
+                const len = s ? Math.round((Date.parse(s.to) - Date.parse(s.from)) / 864e5) : 0, day = s ? Math.floor((Date.parse(today()) - Date.parse(s.from)) / 864e5) + 1 : 0;
+                const perm = Q.perm.filter(r => !len || r.d <= len), premDays = Math.max(...Q.perm.filter(r => r.prem).map(r => r.d));
+                const star = (q) => q.prem ? (q.free === false ? " ⭐ <small>premium only</small>" : " ⭐") : "";
+                const tipFold = (title, tip) => fold(title, `<div class="md-qtip">💡 ${tip}</div>`);
+                let h = `<ul><li>Every day: <b>${Q.perDay} Daily Quests</b> — ${Q.perDay - 1} for everyone and one ⭐ <b>Premium Quest</b> that needs the premium battle pass. Together they give <b>${num(G.clans.chest.quests.day)}</b> points, for your pass and your clan's <b>📦 Clan Chest</b>.</li>
+                        <li><b>Permanent Quests</b> run through the pass season (<b>${len} days</b>): new ones open day by day and stay until the season ends. The ⭐ ones, in the first <b>${premDays}</b> days, need the premium pass.</li></ul>
+                    <h3>☀️ Daily Quests — tap yours</h3>
+                    <p class="md-note">A ⭐ quest can be the day's Premium Quest. The numbers change day to day.</p>
+                    <div id="qDaily">${Q.daily.map(q => tipFold(`${qText(q.t)} · <b>${q.pts.map(num).join(" / ")}</b> points${star(q)}`, QTIP[q.k] ? QTIP[q.k]() : "")).join("")}</div>
+                    <h3>📅 Permanent Quests</h3>
+                    ${s ? `<p>This season: <b>${dayText(s.from)} → ${dayText(s.to)}</b>${day >= 1 && day <= len ? ` — today is day <b>${day}</b>, so the quests up to day ${day} are open (the rest are greyed out)` : ""}.</p>` : ""}
+                    ${fold(`All ${perm.length} quests, day by day`, table(["#Day", "Quest", "$Points", "$Gold", "$Gems"], perm.map(r => `<tr${day && r.d <= day ? ' class="q-open"' : ""}><td class="n"><b>${r.d}</b></td><td>${qText(r.t)}${r.prem ? " ⭐" : ""}</td><td class="n">${num(r.pts)}</td><td class="n">${num(r.coins)}</td><td class="n">${num(r.gems)}</td></tr>`), day >= 1 && day <= len ? "q-perm q-dated" : "q-perm"))}
+                    <p>How to clear them — tap yours:</p>
+                    <div id="qPerm">${[...new Set(perm.map(r => r.k))].map(k => { const rs = perm.filter(r => r.k === k);
+                        return tipFold(`${[...new Set(rs.map(r => qText(r.t)))].join(" · ")}`, QTIP[k] ? QTIP[k]() : ""); }).join("")}</div>`;
+                return h;
+            };
+            // 🏟️ the trophies for a win or a loss, by how far apart the two ratings are (the game's +25 / −15 for an equal fight, on its 400-point scale)
+            const trophies = (A, gap) => { const e = 1 / (1 + Math.pow(10, gap / A.scale)); return { win: Math.round(2 * A.win * (1 - e)), lose: Math.round(2 * A.lose * e), defWin: Math.round(2 * A.defWin * (1 - e)), defLose: Math.round(2 * A.defLose * e) }; };
+            // 🥇 the league for some trophies (the last one whose "at" they reach) — and the one after it
+            const LG_IC = { Bronze: "🟫", Silver: "⚪", Gold: "🟨", Platinum: "🟪", Diamond: "💠", Master: "🏆" };
+            const lgName = (l) => `${LG_IC[l.league.split(" ")[0]] || ""} ${esc(l.league)}`;
+            const lgRew = (l) => [`💎 ${num(l.gems)}`, `🪙 ${num(l.gold)}`, l.crowns ? `👑 ${num(l.crowns)}` : ""].filter(Boolean).join(" · ");
+            function leagueAt(A, tr) {
+                const L = A.leagueRewards; let i = 0;
+                while (i + 1 < L.length && tr >= L[i + 1].at) i++;
+                return { now: L[i], next: L[i + 1] || null, over: Math.max(0, tr - A.over) };
+            }
+            DRAW.arena = () => {
+                const A = G.arena, gaps = [-400, -200, -100, 0, 100, 200, 400];
+                const ap = G.passes.filter(p => p.kind === "arena");
+                return `<h3>⚔️ Attacks</h3>
+                    <ul><li>Opens at <b>level ${A.opens}</b>. <b>${A.attacks} attacks a day</b> — you can't buy more.</li>
+                        <li>Gold for defeated units is <b>×${A.goldX}</b> here — up to <b>${num(A.goldCap)}</b> gold a battle.</li></ul>
+                    <h3>🏆 Trophies</h3>
+                    <ul><li>Beat a player with the <b>same</b> trophies as you: <b>+${A.win}</b>. Lose: <b>−${A.lose}</b>.</li>
+                        <li>Someone attacks you: you win the defence <b>+${A.defWin}</b>, you lose it <b>−${A.defLose}</b>.</li>
+                        <li>The further apart you are, the more it changes: beating someone <b>higher</b> gives more, losing to someone <b>lower</b> costs more.</li></ul>
+                    ${table(["They have…", "$You win", "$You lose"], gaps.map(g => { const t = trophies(A, g); return `<tr${g === 0 ? ' class="on"' : ""}><td>${g === 0 ? "the same as you" : `${num(Math.abs(g))} ${g > 0 ? "more" : "less"}`}</td><td class="n"><b>+${t.win}</b></td><td class="n">−${t.lose}</td></tr>`; }))}
+                    <div class="calc" id="arenaCalc"><label>Your trophies <input type="number" id="arMe" value="1500" min="0" max="20000" inputmode="numeric"></label><label>Theirs <input type="number" id="arThem" value="1600" min="0" max="20000" inputmode="numeric"></label><div class="calc-out" id="arOut" aria-live="polite"></div></div>
+                    <h3>🥇 Leagues and the season</h3>
+                    <ul><li>A season lasts <b>${A.seasonDays} days</b>. At the end you get a reward for the highest league you reached:</li></ul>
+                    ${table(["League", "$Trophies", "Reward"], A.leagueRewards.slice().reverse().map(l => `<tr><td><b>${lgName(l)}</b></td><td class="n">${num(l.at)}</td><td>${lgRew(l)}</td></tr>`))}
+                    <ul><li>Trophies above <b>${num(A.over)}</b> are exchanged for <b>👑 crowns</b> at the end of the season.</li>
+                        <li>Top ${A.frames.map(n => num(n)).join(", top ")} at the end: an avatar frame for <b>14 days</b>.</li></ul>
+                    <div class="calc" id="leagueCalc"><label>Your trophies this season <input type="number" id="lgTr" value="2500" min="0" max="20000" inputmode="numeric"></label><div class="calc-out" id="lgOut" aria-live="polite"></div></div>
+                    <h3>🔁 Revenge</h3>
+                    <ul><li>Someone attacked you? Tap <b>Revenge</b> in the Duels Archive to attack them back — it gives back <b>half</b> of the trophies you lost.</li></ul>
+                    <div class="md-good" id="tipRevenge">💡 <b>Gold from the Arena:</b>
+                        <ul><li>Play <b>as many revenges as you can</b> — a win gives extra gold. Set a time with your clanmates to come online together and share revenges, so everyone gets in.</li>
+                            <li id="tipCC">Lost a revenge? First <b>move your heroes to other spots</b> and try again. Still no? Turn <b>Auto off</b> and use your crowd-control heroes' abilities <b>one after the other</b> yourself — <b>Zaheer the Airlord</b>, <b>Bumi the Dreamwalker</b>, <b>Mortimer the Damned</b>. On Auto two can go off at once: the enemy is held twice over for <b>7–8 s</b>, then not at all for the next <b>6–7 s</b>. Timed by hand, they're held the whole time. Heroes that only heal or boost: leave them on Auto.</li>
+                            <li>For gold, look for players <b>under ${num(A.over)} trophies</b> with low power: they usually play more troops (<b>250+</b> is a good haul). Against weaker players, use a coin farming formation (🎓 ${goTo("m-basics", "gold tips")}).</li>
+                            <li>A win gives at most <b>${A.win}</b> trophies — <b>${num(A.win * A.attacks)}</b> a day with your ${A.attacks} attacks — so count the days you need to climb before the season ends.</li></ul></div>
+                    <h3>🎟️ The Arena pass</h3>
+                    <div id="arPassNow" hidden></div>
+                    <ul><li>Opens at <b>${num(A.passRating)} trophies</b>. Win in the Arena for pass points: <b>${ap[0].step}</b> a level, <b>${ap[0].levels}</b> levels — then a chest every <b>${ap[0].endlessStep}</b> points, with a <b>15%</b> chance of the pass's troop.</li>
+                        <li>${ap.length} Arena passes: ${ap.map(p => `<a href="#m-passes" data-pass="${esc(p.id)}">${esc(p.title)}</a>`).join(" · ")}.</li></ul>
+                    <p class="md-see">📈 Your heroes' ownership bonus and your equipment work here (and in Boss modes) — <a href="gear.html?only=bonus" data-guide="bonus">📈 My bonuses</a>.</p>`;
+            };
+            DRAW.hunt = () => {
+                const B = G.boss;
+                return `<ul><li>Opens at <b>level ${B.opens}</b>. A season lasts <b>${B.days} days</b>, with <b>${B.tries} tries a day</b>.</li>
+                        <li>Players are ranked by the <b>total damage</b> they deal to the Boss over the season; after each battle you get gold for your damage.</li>
+                        <li>The <b>demo battle</b> costs <b>${B.demoGems} 💎</b>. It doesn't use up a try — but it gives no gold. Use it to test a formation.</li>
+                        <li>The Boss gets stronger every time it levels up during the fight, and some troop and hero skills don't work on it.</li>
+                        <li>Top 10, top 100 or top 1,000 at the end of the season: an avatar frame for <b>12 days</b>.</li></ul>
+                    <div class="md-good" id="tipBoss">💡 <b>Finding a formation that works on the Boss:</b>
+                        <ul><li>After a try, open the <b>Battle Report</b>: it shows which of your troops did the damage — keep those, and swap out the ones that did little.</li>
+                            <li>Look at what the <b>top players</b> of the Boss ranking are running, and copy what fits your troops.</li>
+                            <li>Test a new one in the <b>demo battle</b> first — it doesn't use up a try.</li></ul></div>
+                    <h3 id="bossTactics">⚔️ Boss by Boss</h3>
+                    <p class="md-note">From Keazyea's Boss videos — tested with one account's troops, so check yours in the demo battle.</p>
+                    <div class="md-good" id="bossSteps">🪜 <b>For every Boss, step by step:</b><ol class="md-steps">
+                        <li><b>🪖 Troops</b> — start from what worked on that Boss (below) and your strongest troops.</li>
+                        <li><b>📍 Where they stand</b> — swapping places alone can add a lot of damage.</li>
+                        <li><b>🦸 Heroes</b> — pick the ones that fit your troops (see <b>Which hero?</b> below).</li>
+                        <li><b>🛡️ Equipment</b> — the Mirage set added damage on Dagon, Balthazar and Kalidor; the Absorption set only matters against reflected damage.</li>
+                        <li><b>🔁 Test</b> — run the <b>demo battle</b> (${G.boss.demoGems} 💎, no try used — and it doesn't count for quests), open the <b>Battle Report</b>, swap out the troops that did little, and go again. A troop that took a lot of damage and lived only a few seconds needs a new spot.</li></ol></div>
+                    <div class="md-boss"><b>🕷️ Ashira (Spider Queen)</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> Her spiders are the problem: after you press the <b>retreat</b> button, your melee troops walk back to kill them, and her poison lands first. <b>Storm Mistresses</b> teleport, so the spiders die sooner and your troops get back to her — <b>4</b> of them worked best (more did less). <b>Imps</b> did more damage here than <b>Necromancers</b>.</li>
+                        <li><b>🦸 Heroes:</b> <b>Drake Terror of the Seas</b> did the most (his Ghost Ship makes enemies take more damage, from every troop). With mostly Undead troops and a high-level Bone Dragon, try <b>Bone Dragon</b> too.</li>
+                        <li><b>🛡️ Equipment:</b> Makes almost no difference on her.</li></ol></div>
+                    <div class="md-boss"><b>🐙 Dagon (Ancient Kraken)</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> <b>Necromancers</b> — their skeletons make it less likely your troops get swallowed by his second skill. Add <b>Paladins</b> — their shields keep the skeletons alive. <b>Alchemists</b> heal.</li>
+                        <li><b>📍 Where they stand:</b> Place the Necromancers so the skeletons don't have to walk out in front.</li>
+                        <li><b>🦸 Heroes:</b> <b>Drake Terror of the Seas</b> did the most, just ahead of Bone Dragon and Dragon Rider.</li>
+                        <li><b>🛡️ Equipment:</b> Wear the <b>Mirage Robe + Mirage Glaive</b> — they added damage. The Absorption set doesn't help: it's only for reflected damage.</li>
+                        <li><b>⚔️ In the battle:</b> Use the <b>cannon</b> on his second and third skills, turn about; when it's still cooling down, let that skill land.</li></ol></div>
+                    <div class="md-boss"><b>🐉 Balthazar (Fire Dragon)</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> <b>Storm Mistresses</b> did more here than Lava Golems, Stone Golems or Necromancers.</li>
+                        <li><b>📍 Where they stand:</b> Where your hero stands matters — <b>Drake at the back</b> did more than Drake at the side.</li>
+                        <li><b>🦸 Heroes:</b> <b>Cleric Tristan</b> heals <i>and</i> raises their attack — he did better than a healer alone.</li>
+                        <li><b>🛡️ Equipment:</b> The Mirage set adds a little; the Absorption set adds nothing.</li>
+                        <li><b>⚔️ In the battle:</b> Press the <b>retreat</b> button on his first and second skills — not on the third: it can't be dodged, so keep hitting. In a long fight, keep saving the retreat for the second.</li></ol></div>
+                    <div class="md-boss"><b>🏜️ Kalidor</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> His <b>Wind Mantle</b> takes <b>30%</b> off ranged damage, and ranged troops usually end up standing in his abilities, so they take more damage and fall sooner — <b>go melee</b>. With every troop tested, <b>Bonebreakers</b> did the most damage, then <b>Lava Golems</b>, <b>Storm Mistresses</b> and <b>Headless</b>. <b>Iron Guards</b>, <b>Stone Golems</b> and <b>Paladins</b> weren't worth a place.</li>
+                        <li><b>📍 Where they stand:</b> The formation below.</li>
+                        <li><b>🦸 Heroes:</b> With mostly Humans, <b>Dragon Rider</b> and <b>Lirael</b> didn't do much. <b>Firetamer Anavin</b> did best — she can't die, and she buffs your troops (<b>28.69M → 34.87M</b> damage with the formation below).</li>
+                        <li><b>🛡️ Equipment:</b> The <b>Mirage</b> set (Tricksters dodge basic AoE attacks and hit harder after a dodge). The Absorption set is useless — he has no reflected damage.</li>
+                        <li><b>⚔️ In the battle:</b> No abilities to press — nothing to time.</li></ol>
+                        ${formation(["mountainsChampion*5 undeadHeadless*2", "undeadHeadless assasin*6", "assasin monk assasin monk assasin monk monk", "stormSpearman eliteWarrior stormSpearman monk stormSpearman eliteWarrior stormSpearman", "vulkanGolem stormSpearman vulkanGolem stormSpearman vulkanGolem stormSpearman vulkanGolem", "stormSpearman alchemist eliteWarrior alchemist eliteWarrior alchemist stormSpearman", "alchemist*7"])}</div>
+                    <div class="md-boss"><b>❄️ Shai-Khold</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> Melee troops did best — the top ones were <b>Bonebreakers</b>, <b>Assassins</b>, <b>Lava Golems</b> and <b>Storm Mistresses</b>. <b>Monks</b> and <b>Alchemists</b> didn't do much. To get A.D.E.P.T.s, play against the Boss: more damage, more points toward its Summon.</li>
+                        <li><b>📍 Where they stand:</b> Put <b>A.D.E.P.T.s</b> in the <b>front row</b>: their Impenetrable Shield stops his piercing Frost Needles and cuts their damage by <b>75%</b> — even at level 1 — so the troops behind take less. <b>Don't merge them</b>: 3 did better than 2. Just swapping places added <b>1M+</b> damage (<b>30.64M</b> with the formation below).</li>
+                        <li><b>🦸 Heroes:</b> <b>Lirael</b> and <b>Bone Dragon</b>.</li>
+                        <li><b>🔁 Test:</b> A new A.D.E.P.T. can change what works best — keep testing in the demo battle and reading the Battle Report.</li></ol>
+                        ${formation(["mountainsChampion humanAdept humanAdept mountainsChampion humanAdept humanAdept mountainsChampion", "assasin mountainsChampion assasin mountainsChampion assasin mountainsChampion assasin", "imp assasin*6", "imp*7", "imp*7", "imp imp stormSpearman*3 imp imp", "stormSpearman*7"])}</div>
+                    <div class="md-good">💡 <b>Which hero?</b> It depends on its level and how many of your troops share its faction — <b>Bone Dragon</b> with lots of Undead (like Imps), <b>Dragon Rider</b> with lots of Humans (like Alchemists and Bonebreakers). Try each in the demo battle.</div>
+                    <p class="md-see">👹 Each Boss's attacks at any level — <a href="troopsandheroes.html?tab=bosses" data-guide="bosses">👹 Bosses</a>.</p>`;
+            };
+            DRAW.headhunt = () => {
+                const X = G.headhunt;
+                return `<ul><li>Opens at <b>level ${X.opens}</b>. Normal and hard missions; new ones every <b>${dur(X.refreshSec)}</b>.</li>
+                        <li>Up to <b>${num(X.goldCap)}</b> gold a battle — a good place to earn gold for new units.</li></ul>
+                    <div class="md-good" id="tipBaron">💡 <b>Take Baron Benua.</b> His <b>Gold Mark</b> gives extra gold for enemies defeated near him — the most useful hero in a mode you play for gold.</div>
+                    <div class="md-good">💡 <b>Stack them:</b> tap <b>Play</b> on a mission, leave the match, and come back <b>7 h 45 min</b> later — just before the missions refresh (every ${dur(X.refreshSec)}) — so you've got them lined up. Then take the free <b>${X.midas.demoMin}-minute ${esc(X.midas.name)}</b>: ×${X.midas.x} coins without watching ads, so you get the most gold from all of them with no ads.</div>
+                    <h3>🎁 Rewards for hard missions done</h3>
+                    ${table(["#Missions", "Reward"], X.steps.map(s => `<tr><td class="n"><b>${s.at}</b></td><td>${esc(rwText(s.r))}</td></tr>`))}`;
+            };
+            // ⚔️ a Conquest mission: the map at the start (from Keazyea's video), its time, first-clear gold and 3 goals (the game's mwLocation), and the video
+            const missionCard = (ch, m) => { const id = `c${ch}-${String(m.n).padStart(2, "0")}`, gold = G.conquests.chapters.find(c => c.n === ch).firstGold[m.n - 1];
+                return `<div class="cq-card" id="cq-${id}"><img src="images/conquest/${id}.webp" alt="Chapter ${ch}, mission ${m.n}: the map" loading="lazy" width="294" height="518">
+                    <div class="cq-b"><b>Mission ${m.n}</b><small>⏱️ ${dur(m.sec)} · 🪙 ${num(gold)} the first time</small>
+                    <ol class="cq-goals">${m.goals.map(g => `<li>⭐ ${esc(g)}</li>`).join("")}</ol>
+                    <a class="cq-yt" href="https://www.youtube.com/watch?v=${esc(m.yt)}" target="_blank" rel="noopener noreferrer" aria-label="Watch Keazyea clear chapter ${ch}, mission ${m.n} on YouTube">▶ Watch how</a></div></div>`; };
+            DRAW.conquests = () => {
+                const Q = G.conquests, Bd = Q.buildings;
+                const castle = { Infantry: "🏰 Castle", HeavyInfantry: "🛡️ Fortified Castle", Cavalry: "🐎 Cavalry Castle", ArcherTower: "🏹 Archer Tower" };
+                const unitW = { Infantry: "Infantry", IronGuard: "Iron Guards", Lancer: "Lancers" };
+                let h = `<h3>🎮 How it plays</h3>
+                    <ul><li>Your buildings are <b>blue</b>, the enemy's <b>red</b>, empty ones <b>grey</b>. Swipe from your buildings to a target to send troops there — swipe through several to send from all of them.</li>
+                        <li><b>Double-tap</b> a building to upgrade it — it costs troops from inside it. A higher level holds more and makes troops faster.</li>
+                        <li>Each level gives up to <b>3 stars</b> for its goals (like finishing in time, or taking every building).</li></ul>
+                    <h3>🏰 The buildings</h3>
+                    <ul>${Object.keys(castle).filter(k => Bd[k]).map(k => { const L = Bd[k], f = L[0], l = L[L.length - 1], u = Q.units[f.makes];
+                        return `<li><b>${castle[k]}</b> — ${k === "ArcherTower" ? `makes no troops, but shoots nearby enemies (range ${f.range} → ${l.range})` : `makes ${esc(unitW[f.makes] || f.makes)} (speed ${u ? u.speed : "?"}${u && u.attack !== 1 ? `, attack ×${u.attack}` : ""}), one every ${f.every} → ${l.every} s`}. Holds ${f.hold} → ${l.hold}; upgrading costs ${L.slice(0, -1).map(x => x.up).join(", ")} troops.</li>`; }).join("")}</ul>`;
+                for (const c of Q.chapters) {
+                    const paidList = c.paid.map(x => x.r), freeList = c.free.map(x => x.r);
+                    const gems = tot(paidList, "gems"), shoes = tot(paidList, "horseshoe"), rest = c.premium - gems - shoes * 120;
+                    h += `<h3>📖 Chapter ${c.n} — from campaign level ${c.needLevel}</h3>
+                        <ul><li><b>${c.levels}</b> levels, <b>${c.stars}</b> stars. Clearing a level the first time: ${num(c.firstGold[0])} → ${num(c.firstGold[c.firstGold.length - 1])} gold (<b>${num(c.firstGold.reduce((s, g) => s + g, 0))}</b> for all ${c.levels}).</li>
+                            <li>You can replay a level for more stars, but its reward comes only the first time.</li></ul>
+                        ${table(["#Stars", "Free", `Premium (${num(c.premium)} 💎)`], c.free.map((x, i) => `<tr><td class="n"><b>${x.at}</b></td><td>${esc(rwText(x.r))}</td><td>${c.paid[i] ? esc(rwText(c.paid[i].r)) : ""}</td></tr>`))}
+                        <div class="md-good">💡 <b>Is the premium worth ${num(c.premium)} 💎?</b> It gives back <b>${num(gems)} 💎</b> and <b>${shoes} 🧲 horseshoes</b> (${shoes} Wheel of Fortune spins, worth ${num(shoes * 120)} 💎) — so the rest really costs <b>${num(rest)} 💎</b>: ${addUp(paidList).filter(r => r.k !== "gems" && r.k !== "horseshoe").map(r => esc(rwText(r))).join(", ")}.
+                        Get it if you'll earn all ${c.stars} stars; skip it if you won't.</div>
+                        ${c.missions ? fold(`⚔️ The ${c.missions.length} missions — goals and how Keazyea cleared them`, `<p class="md-note">Each mission's 3 goals, one star each. Keazyea got all ${c.stars} stars — tap ▶ to watch how.</p><div class="cq-grid">${c.missions.map(m => missionCard(c.n, m)).join("")}</div>`) : ""}`;
+                }
+                if (Q.comingChapters) h += `<p class="md-note">Chapter ${Q.chapters.length + 1} isn't out yet.</p>`;
+                return h;
+            };
+            DRAW.exp = () => {
+                const X = G.expeditions;
+                const name = { short: "Short", medium: "Medium", long: "Long" }, fac = { humans: "🧑 Human", undead: "💀 Undead", mages: "🔮 Mage" };
+                const lv = X.levels.filter(l => l.lv > 0);
+                return `<ul><li>Send heroes on expeditions for <b>gold</b> and <b>🔩 iron</b>. A better hero comes back faster:</li></ul>
+                    ${table(["Expedition", "$Gold", "$Iron", "$Takes"], X.tasks.map(t => `<tr><td><b>${name[t.id] || t.id}</b></td><td class="n"><b>${num(t.gold)}</b></td><td class="n"><b>${t.iron}</b></td><td class="n">${dur(t.sec)}</td></tr>`))}
+                    <p>How long it takes, by the hero's rarity:</p>
+                    ${table(["Expedition", "$Rare", "$Epic", "$Legendary", "$Mythic"], X.tasks.map(t => `<tr><td><b>${name[t.id] || t.id}</b></td><td class="n">${durS(t.rare)}</td><td class="n">${durS(t.epic)}</td><td class="n">${durS(t.legendary)}</td><td class="n">${durS(t.mythic)}</td></tr>`))}
+                    <ul><li>You can hold up to <b>${num(X.ironCap)}</b> iron.</li>
+                        <li>🆓 Free in the Expedition Shop: <b>${X.freeIron} iron</b>, a new gift every day (its "Next Gift" timer).</li>
+                        <li>Each of the ${X.gear.length} pieces of equipment costs <b>${X.gearPrice.join(" / ")} iron</b> in the Expedition Shop. Each one you buy is a shard: a level needs more shards (level 1: 1, level 2: 2 …) — see <a href="gear.html?only=gear" data-guide="gear">🛡️ Equipment</a>.</li></ul>
+                    <h3>📈 Expedition levels</h3>
+                    <p>Finish expeditions to level the mode up — more at once, and new factions:</p>
+                    ${table(["#Level", "$At once", "Expeditions by faction"], lv.map(l => `<tr><td class="n"><b>${l.lv}</b></td><td class="n">${l.at}</td><td>${Object.entries(l.fac).map(([f, n]) => `${fac[f] || f} ${n}`).join(" · ")}</td></tr>`))}`;
+            };
+            DRAW.library = () => {
+                const L = G.library, slack = L.days * 24 - L.keys;
+                return `<ul><li>Opens at <b>level ${L.opens}</b>. A season lasts <b>${L.days} days</b> and has <b>${L.floors} floors</b>: <b>${L.battles}</b> battles and <b>${L.floors - L.battles}</b> treasure floors.</li>
+                        <li>Battle floors have buffs and debuffs on your army — pick your units and where they stand for each one.</li></ul>
+                    <h3>🎁 What a whole season gives</h3><div class="rw-list">${L.total.map(r => rwCard(r)).join("")}</div>
+                    <ul><li>The books of knowledge upgrade your <b>legendary heroes' talents</b> (from hero level 5).</li>
+                        <li>You can keep up to <b>${L.bookCap}</b> books. Use them — books over that are exchanged for gems (<b>${L.bookGems} 💎</b> each).</li></ul>
+                    <h3>🗝️ Keys</h3>
+                    <ul><li>Each floor has a price in keys — you pay it to open the floor. You get <b>1 key every ${dur(L.keyEvery)}</b> and can hold up to <b>${L.keyCap}</b>.</li>
+                        <li>A floor costs from <b>${Math.min(...L.each.map(f => f.keys))}</b> to <b>${Math.max(...L.each.map(f => f.keys))}</b> keys; opening all ${L.floors} floors takes <b>${num(L.keys)} keys</b> — that's ${num(L.keys)} hours of keys, out of the season's ${num(L.days * 24)} hours.</li></ul>
+                    <div class="md-good">💡 To reach the top floor, your keys can sit at ${L.keyCap} (full, so not adding up) for only <b>${slack} hours</b> in the whole season — come back at least every <b>${L.keyCap} hours</b>.</div>
+                    <h3>🎁 The rewards along the way</h3>
+                    <p>The treasure floors, and the keys it takes to get to each one <b>from floor 1</b> — every floor before it added up (not on top of the one before):</p>
+                    ${(() => { let k = 0; const rows = []; for (const f of L.each) { k += f.keys; if (f.t) rows.push(`<tr><td class="n"><b>${f.f}</b></td><td class="n">${num(k)}</td><td>${f.r.map(r => esc(rwText(r))).join(" · ")}</td></tr>`); } return table(["#Floor", "$Keys from floor 1", "Reward"], rows); })()}
+                    ${fold(`📋 All ${L.floors} floors: the keys for each one`, table(["#Floor", "$Keys", "What's there"], L.each.map(f => `<tr><td class="n"><b>${f.f}</b></td><td class="n">${f.keys || "free"}</td><td>${f.t ? "🎁 " + f.r.map(r => esc(rwText(r))).join(" · ") : "⚔️ Battle"}</td></tr>`)))}`;
+            };
+            DRAW.tower = () => {
+                const W = G.tower.towers;
+                let h = `<ul><li>An event: it lasts <b>${W[0].days.length} days</b>, and each day a new tower opens — <b>${W[0].days[0].floors} floors</b> (<b>${W[0].days[0].battles}</b> battles, the rest treasure). Battle floors have buffs and debuffs, more with each new tower.</li>
+                        <li>Each tower event gives its own new troop. The ${W.length} so far:</li></ul>
+                    <div class="rw-list">${W.map(t => rwCard({ k: "troop", id: t.troop, n: t.name, c: t.days.reduce((s, d) => s + tot(d.total, "troop"), 0) }, "the Challenge Tower's troop")).join("")}</div>`;
+                for (const t of W) {
+                    const all = addUp(t.days.flatMap(d => d.total)), free = t.shop.find(s => s.free), tn = (id) => esc(T[id] ? T[id].name : id);
+                    h += fold(`<img class="mini" src="${pic(t.troop)}" alt="">${tn(t.troop)} tower`,
+                        `<p><b>Along each day</b> — the treasure floors and what they give:</p>` +
+                        table(["#Day", "#Floor", "Reward"], t.days.flatMap((d, i) => d.each.filter(f => f.t).map((f, j) => `<tr><td class="n">${j ? "" : `<b>${i + 1}</b>`}</td><td class="n">${f.f}</td><td>${f.r.map(r => esc(rwText(r))).join(" · ")}</td></tr>`))) +
+                        table(["#Day", "Rewards for clearing it"], t.days.map((d, i) => `<tr><td class="n"><b>${i + 1}</b></td><td>${addUp(d.total).map(r => esc(rwText(r))).join(" · ")}</td></tr>`)) +
+                        (free ? `<div class="md-good">🆓 Free in its shop: <b>${tn(free.troop)} ×${free.c} (level ${free.lv})</b> once a day — <b>${free.c * t.days.length}</b> over the ${t.days.length} days. With the towers' ${tot(t.days.flatMap(d => d.total), "troop")}, that's <b>${tot(t.days.flatMap(d => d.total), "troop") + free.c * t.days.length} ${tn(t.troop)}</b> without paying.</div>` : "") +
+                        `<p><b>All ${t.days.length} days:</b> ${all.map(r => esc(rwText(r))).join(" · ")}.</p>
+                        <p><b>🛍️ Its event shop</b> (real-money offers, except the free daily one):</p>` +
+                        table(["Offer", "What you get", "#Times"], t.shop.map(s => `<tr><td><b>${esc(s.name.charAt(0) + s.name.slice(1).toLowerCase())}</b>${s.free ? " 🆓" : ""}</td><td>${esc(T[s.troop] ? T[s.troop].name : s.troop)} ×${s.c} (level ${s.lv})</td><td class="n">${s.free ? "1 a day" : s.limit ? s.limit : "no limit"}</td></tr>`)) +
+                        `<p>🎟️ Its pass: <a href="#m-passes" data-pass="${esc(t.pass)}">${esc((G.passes.find(p => p.id === t.pass) || {}).title || t.pass)}</a>.</p>`);
+                }
+                return h;
+            };
+            // ⚗️ fusing 3 troops at these levels: each is worth 2^(level−1); price = base × the sum; level = the average's level, with the rest as the chance of one more
+            // (the user's Temple screenshots, 2027-01-01: 1+3+3 = 4,500 🪙 · 50% · level 2; 1+1+3 = 42 💎 · level 2; 6+6+5 = 1,600 💎 · 66% · level 5)
+            function fuseOut(levels, base) {
+                const sum = levels.reduce((t, l) => t + 2 ** (l - 1), 0), avg = sum / levels.length;
+                let lv = 1; while (2 ** lv <= avg) lv++;
+                const chance = (avg - 2 ** (lv - 1)) / 2 ** (lv - 1);
+                return { lv, chance, pct: Math.floor(chance * 100 + 1e-9), cost: base * sum };
+            }
+            const FX_KINDS = [["common", "⚪ → 🔵 Common → rare"], ["rare", "🔵 → 🟣 Rare → epic"], ["epic", "🟣 → 🟡 Epic → legendary"]];
+            const FX_NEXT = { common: "rare", rare: "epic", epic: "legendary" };
+            let fxKind = "common";
+            DRAW.fusion = () => {
+                const F = G.fusion, P = F.price, cur = (p) => p.cur === "Gold" ? `${num(p.c)} 🪙` : `${num(p.c)} 💎`;
+                return `<ul><li>Opens at <b>level ${F.opens}</b>. Fuse <b>3 troops of the same rarity</b> for 1 troop of the next rarity — the 3 are gone for good. Common, rare and epic troops can be fused; <b>legendary troops can't</b>.</li>
+                        <li>Common → rare is paid in <b>🪙 gold</b>; rare → epic and epic → legendary in <b>💎 gems</b>. With 3 level-1 troops: common → rare <b>${cur(P.common)}</b> · rare → epic <b>${cur(P.rare)}</b> · epic → legendary <b>${cur(P.epic)}</b>.</li>
+                        <li>The levels of the 3 troops change both the price and the new troop's level. A level-<i>L</i> troop counts as <b>2<sup><i>L</i>−1</sup></b> level-1 troops (level 2 = 2, level 3 = 4 … level ${F.maxLv} = ${num(2 ** (F.maxLv - 1))}):</li>
+                        <li>💰 <b>Price</b> = the fusion's price × the 3 added up — e.g. levels 1 + 3 + 3 = 1 + 4 + 4 = 9 → common → rare <b>${cur({ cur: P.common.cur, c: P.common.c * 9 })}</b>.</li>
+                        <li>⭐ <b>Level</b> = the 3 averaged: 9 ÷ 3 = 3, halfway from level 2 (2) to level 3 (4) → a level-2 troop with a <b>50%</b> chance of level 3. Right on a level (1 + 1 + 3 → 2) = that level, no chance of more.</li></ul>
+                    <h3>⚗️ Fusion trial: put 3 troops in</h3>
+                    <div class="calc" id="fxCalc"><div class="fx-kinds" role="group" aria-label="Which fusion">${FX_KINDS.map(([k, t], i) => `<button type="button" class="fx-k${i ? "" : " on"}" data-fx="${k}" aria-pressed="${i ? "false" : "true"}">${t}</button>`).join("")}</div>
+                        <div class="fx-slots">${[0, 1, 2].map(i => `<div class="fx-slot"><img id="fxP${i}" alt="" src=""><select id="fxT${i}" aria-label="Troop ${i + 1}"></select><label title="Level">⭐ <select id="fxL${i}" aria-label="Troop ${i + 1}'s level">${Array.from({ length: F.maxLv }, (_, l) => `<option value="${l + 1}"${l ? "" : " selected"}>${l + 1}</option>`).join("")}</select></label></div>`).join("")}</div>
+                        <div class="calc-out" id="fxOut" aria-live="polite"></div>
+                        <button type="button" class="fx-go" id="fxGo">⚗️ Fuse <span id="fxGoP"></span></button>
+                        <div class="fx-res" id="fxRes" aria-live="polite"></div></div>
+                    <h3>🚫 These never come out of a fusion</h3><p>Fusing gives a random troop of the next rarity — but never one of these:</p><div class="rw-list">${F.banned.map(id => rwCard({ k: "troop", id, n: id, c: 1 }, "not from fusing").replace(/ ×1</, "<")).join("")}</div>`;
+            };
+            // 🛡️ the Clan Shop: every item, its price and the clan rank it needs; its legendary hero (a different one each day); clan ranks
+            const COIN = { ClanCoinGrade1: 1, ClanCoinGrade2: 2, ClanCoinGrade3: 3 };
+            // the game's red clan-coin shield with the tier's numeral (I, II, III) and its gold token (the user's Clan Clash mail)
+            const coinImg = (t) => `<img class="coin" src="images/clan/coin-${t}.webp" alt="Tier ${t}" title="Tier ${t} clan coins">`;
+            const TOKEN_IMG = `<img class="coin" src="images/clan/token.webp" alt="" title="Clan tokens">`;
+            const coinAmt = (t, n) => `<span class="cn">${t ? coinImg(t) : TOKEN_IMG}<b>${n}</b></span>`; // (0 = tokens)
+            const shopWhat = (it) => it.k === "cur" ? `${esc(it.what)} ×${num(it.c)}` : it.k === "troop" || it.k === "hero" ? `<img class="mini" src="${pic(it.troop || it.hero)}" alt="">${esc(it.what)}${it.lv ? ` (level ${it.lv})` : ""}` : `🎁 ${esc(it.what)} (random)`;
+            const shopLim = (it) => it.limit ? `${it.limit}${it.perDay ? " a day" : ""}` : "no limit";
+            // 🦸 the Clan Shop's hero from today: [{ hero, when: "Today" / "Tomorrow" / "Sat 3 Jan", today }] — the shop's day starts at 00:00 UTC.
+            // A hero every day, 7 in turn (the user, 2027-01-02: "clan shop has a hero everyday"; the game's offerClan list has the shop's usual items
+            // as well as the 7 heroes — the usual items are there every day, so they aren't a day of their own; 1 Jan 2027 = Morgrane)
+            const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            function heroLoop(C, now) {
+                const N = C.loop.length, today = Math.floor((now || Date.now()) / 864e5), a = Math.floor(Date.parse(C.loopAnchor.day + "T00:00:00Z") / 864e5);
+                const at = (((C.loopAnchor.at + today - a) % N) + N) % N;
+                return Array.from({ length: N }, (_, k) => { const i = (at + k) % N, d = new Date((today + k) * 864e5);
+                    return { hero: C.heroDays[C.loop[i]], today: k === 0, when: k === 0 ? "Today" : k === 1 ? "Tomorrow" : `${DAYN[d.getUTCDay()]} ${d.getUTCDate()} ${MONN[d.getUTCMonth()]}` }; });
+            }
+            // 🪙 a Clan Hunt's / Clash's tokens → clan coins: +5% a rank after the 1st (up to 15), the coins' tier by rank, then a bonus by rank
+            // (the user's mails, 2027-01-01: a Clan Hunt, 18,000 at rank 10 → 26,100 + a 1,750 bonus; a Clan Clash, 18,000 at rank 11 → 27,000 + a 1,980 bonus — the only rank bonuses seen so far)
+            const RANK_BONUS = { 10: 1750, 11: 1980 };
+            const coinTier = (rank) => rank >= 9 ? 3 : rank >= 5 ? 2 : 1;
+            const coinPct = (rank) => Math.min(Math.max(rank, 1), 15) * 5 - 5;
+            function clanCoins(tokens, rank) { const c = Math.round(tokens * (100 + coinPct(rank)) / 100), b = RANK_BONUS[rank]; return { coins: c, pct: coinPct(rank), tier: coinTier(rank), bonus: b == null ? null : b, total: b == null ? null : c + b }; }
+            DRAW.clanShop = () => {
+                const C = G.clans;
+                return `<h3>🧮 Your tokens → clan coins</h3>
+                    <p>After a Clan Hunt or Clash, the tokens you earned turn into clan coins: <b>+5%</b> for each clan rank after the 1st (up to rank 15), then a bonus for the clan's rank. E.g. a Clan Hunt mail: ${coinAmt(0, "18,000")} tokens at clan rank 10 → +45% = ${coinAmt(3, "26,100")}, plus a ${coinAmt(3, "1,750")} bonus for rank 10 = <b>27,850</b>. A Clan Clash mail: ${coinAmt(0, "18,000")} at rank 11 → +50% = ${coinAmt(3, "27,000")}, plus a ${coinAmt(3, "1,980")} bonus for rank 11 = <b>28,980</b>.</p>
+                    <div class="calc" id="coinCalc"><label><span class="cn">${TOKEN_IMG}Tokens</span> <input type="number" id="ccTok" value="18000" min="0" max="10000000" inputmode="numeric"></label><label>Clan rank <input type="number" id="ccRank" value="10" min="1" max="99" inputmode="numeric"></label><div class="calc-out" id="ccOut" aria-live="polite"></div></div>
+                    <h3>🛍️ What it sells</h3>` +
+                    table(["Item", "$Price", "#Rank", "Limit"], C.shop.slice().sort((a, b) => a.rank - b.rank || a.price - b.price).map(it => `<tr><td>${shopWhat(it)}</td><td class="n">${COIN[it.cur] ? coinAmt(COIN[it.cur], num(it.price)) : `<b>${num(it.price)}</b> 🪙`}</td><td class="n">${it.rank}</td><td>${shopLim(it)}</td></tr>`)) +
+                    `<h3>🦸 The Clan Shop's legendary hero — a different one each day</h3>
+                    <p>From clan rank <b>${C.heroDays[0].rank}</b>, the Clan Shop sells one legendary hero for ${coinAmt(COIN[C.heroDays[0].cur], num(C.heroDays[0].price))} (${shopLim(C.heroDays[0])}) — which hero changes every day. There's a hero every day: these <b>${C.loop.length}</b>, one a day, then it starts again:</p>
+                    <div class="rw-list" id="heroDays">${heroLoop(C).map(d => `<div class="rw${d.today ? " today" : ""}"><img src="${pic(d.hero.hero)}" alt="" loading="lazy" decoding="async"><span>${esc(d.hero.what)}<small>${d.when}</small></span></div>`).join("")}</div>
+                    <h3>📈 Clan ranks</h3>` +
+                    table(["#Rank", "$Clan rating", "Clan coins"], C.ranks.map(r => `<tr><td class="n"><b>${r.rank}</b></td><td class="n">${num(r.need)}</td><td><span class="cn">${coinImg(coinTier(r.rank))}Tier ${coinTier(r.rank)}</span> · +${coinPct(r.rank)}%</td></tr>`)) +
+                    `<p class="md-note">Clan coins: +5% for each rank after the 1st, up to rank 15.</p>`;
+            };
+            DRAW.keeper = () => {
+                const L = G.clans.keeper.levels;
+                return `<ul><li>He levels up as your army damages him: from <b>level 1</b> (${num(L[0].gold)} gold) to <b>level ${L[L.length - 1].lv}</b> (${num(L[L.length - 1].gold)} gold).</li></ul>
+                    <div class="calc kp" id="keeperCalc">
+                        <div class="kp-lv"><label for="kpLv">💰 Gold Keeper level</label><output id="kpNum" for="kpLv">50</output></div>
+                        <div class="kp-row"><button type="button" class="kp-step" data-kp="-1" aria-label="One level down">−</button><input type="range" id="kpLv" value="50" min="1" max="${L.length}" step="1"><button type="button" class="kp-step" data-kp="1" aria-label="One level up">＋</button></div>
+                        <div class="kp-ends" aria-hidden="true"><span>1</span><span>${L.length}</span></div>
+                        <div class="kp-out" id="kpOut" aria-live="polite"></div>
+                    </div>`;
+            };
+            DRAW.clanChest = () => { const C = G.clans.chest, Q = C.quests, all = Q.day, pts = Q.points;
+                return `<ul id="chestQuests"><li>The points come from the <b>daily quests</b>: each one you claim adds its points to the chest — the same ${pts.slice(0, -1).join(", ")} or ${pts[pts.length - 1]} it gives your pass.</li>
+                    <li>There are <b>${Q.perDay}</b> daily quests a day: up to <b>${num(all)}</b> points a player (<b>${num(Q.free[0])}–${num(Q.free[1])}</b> without the premium one, by the day) — <b>${num(all * C.members)}</b> a day for a full clan of ${C.members}. There's no cap: every member's quests keep adding.</li></ul>` + `<ul><li>Opening it is like an <b>Epic Chest</b>: <b>${G.clans.chest.troop}%</b> an epic or legendary troop, <b>${G.clans.chest.hero}%</b> a hero (rare, epic or legendary).</li></ul>
+                <p class="md-see">📦 Open some to try it — <a href="odds.html#chests" data-guide="odds">🎡 Spin odds → 📦 Chests</a>.</p>`; };
+            // ⚗️ the fusion trial: fill the 3 troop lists for the fusion picked, then the price / level / chance; ⚗️ Fuse rolls it
+            function fxFill() {
+                const F = G.fusion, ids = F.troops[fxKind];
+                for (let i = 0; i < 3; i++) { const sel = $("fxT" + i); if (!sel) return; const was = sel.value; sel.innerHTML = ids.map(id => `<option value="${esc(id)}">${esc(T[id] ? T[id].name : id)}</option>`).join(""); sel.value = ids.includes(was) ? was : ids[i % ids.length]; }
+            }
+            function fxPaint() {
+                if (!$("fxT0")) return;
+                if (!$("fxT0").options.length) fxFill();
+                const F = G.fusion, P = F.price[fxKind], lv = [0, 1, 2].map(i => Math.max(1, Math.min(F.maxLv, Number($("fxL" + i).value) || 1)));
+                for (let i = 0; i < 3; i++) $("fxP" + i).src = pic($("fxT" + i).value);
+                const o = fuseOut(lv, P.c), nx = FX_NEXT[fxKind];
+                const price = `${num(o.cost)} ${P.cur === "Gold" ? "🪙" : "💎"}`;
+                $("fxOut").innerHTML = `<div class="fx-price">💰 This fusion costs <b>${price}</b></div>= a random <b>${nx}</b> troop at <b>level ${o.lv}</b>${o.pct ? ` — <b>${o.pct}%</b> chance of <b>level ${o.lv + 1}</b> instead` : ""}.`;
+                $("fxGoP").textContent = "· " + price;
+                $("fxRes").innerHTML = ""; // (a result belongs to the troops that made it)
+            }
+            function fxGo() {
+                const F = G.fusion, P = F.price[fxKind], lv = [0, 1, 2].map(i => Number($("fxL" + i).value) || 1), o = fuseOut(lv, P.c), nx = FX_NEXT[fxKind];
+                const pool = F.troops[nx].filter(id => !F.banned.includes(id)), id = pool[Math.floor(Math.random() * pool.length)];
+                const got = o.lv + (Math.random() < o.chance ? 1 : 0);
+                $("fxRes").innerHTML = `<div class="fx-got"><img src="${pic(id)}" alt=""><span>🎉 <b>${esc(T[id] ? T[id].name : id)}</b> — level <b>${got}</b>${got > o.lv ? " ⭐ the lucky one!" : ""}<small>This fusion: ${num(o.cost)} ${P.cur === "Gold" ? "🪙" : "💎"}</small></span></div>
+                    <p class="md-note">Which ${nx} troop comes out is random${(ban => ban.length ? ` (never ${ban.join(", ")})` : "")(F.banned.filter(b => F.troops[nx].includes(b)).map(b => esc(T[b] ? T[b].name : b)))}; the game doesn't show if some are likelier, so this trial picks any of them. Tap ⚗️ Fuse again to try these 3 again.</p>`;
+            }
+            // 💰 the Gold Keeper at the level on the slider (or stepped with − ＋): his gold and the damage to get him there
+            function paintKeeper() {
+                const L = G.clans.keeper.levels, i = $("kpLv"); if (!i) return;
+                const lv = Math.max(1, Math.min(L.length, Math.floor(Number(i.value) || 1))), l = L[lv - 1];
+                i.value = lv; i.style.setProperty("--kp", ((lv - 1) / (L.length - 1) * 100).toFixed(2) + "%");
+                i.setAttribute("aria-valuetext", `Level ${lv}: ${num(l.gold)} gold`);
+                $("kpNum").textContent = lv;
+                $("kpOut").innerHTML = `<div class="kp-stat"><small>🪙 Gold</small><b>${num(l.gold)}</b></div><div class="kp-stat"><small>⚔️ Damage to reach it</small><b>${num(l.dmg)}</b></div>` +
+                    `<p class="kp-next">${lv < L.length ? `Next, level ${lv + 1}: ${num(L[lv].gold)} gold at ${num(L[lv].dmg)} damage.` : "That's his top level."}</p>`;
+            }
+            function paintCoins() {
+                const t = $("ccTok"), r = $("ccRank"); if (!t) return;
+                const tok = Math.max(0, Math.min(1e7, Math.floor(Number(t.value) || 0))), rank = Math.max(1, Math.min(99, Math.floor(Number(r.value) || 1))), o = clanCoins(tok, rank);
+                $("ccOut").innerHTML = `${coinAmt(o.tier, num(o.coins))} Tier ${o.tier} coins (+${o.pct}%)` + (o.bonus != null ? ` + a ${coinAmt(o.tier, num(o.bonus))} bonus for rank ${rank} = <b>${num(o.total)}</b>.` : `, plus the bonus for rank ${rank} (not known yet — only ${Object.keys(RANK_BONUS).map(k => `rank ${k}'s, ${num(RANK_BONUS[k])}`).join(" and ")}, so far).`);
+            }
+            function paintLeague() {
+                const i = $("lgTr"); if (!i) return;
+                const A = G.arena, tr = Math.max(0, Math.min(20000, Math.floor(Number(i.value) || 0))), r = leagueAt(A, tr);
+                $("lgOut").innerHTML = `<b>${lgName(r.now)}</b> — at the end of the season: <b>${lgRew(r.now)}</b>.` +
+                    (r.over ? `<br>Plus your <b>${num(r.over)}</b> trophies above ${num(A.over)}, exchanged for 👑 crowns.` : "") +
+                    (r.next ? `<br><b>${num(r.next.at - tr)}</b> more for ${lgName(r.next)}: ${lgRew(r.next)}.` : "<br>That's the top league.");
+            }
+            function paintArena() {
+                const me = Number($("arMe").value) || 0, them = Number($("arThem").value) || 0, t = trophies(G.arena, them - me);
+                $("arOut").innerHTML = `Attack them: win <b>+${t.win}</b>, lose <b>−${t.lose}</b>. They attack you: you win <b>+${t.defWin}</b>, you lose <b>−${t.defLose}</b>.`;
+            }
+
+            /* 🎟️ every pass: pick a kind, then a pass — what each row gives in all, then level by level */
+            const KINDS = [["season", "⚔️ Battle passes"], ["arena", "🏟️ Arena"], ["event", "🎰 Event wheels"], ["tower", "🗼 Challenge Tower"]];
+            let ppKind = "season", ppId = null;
+            const today = () => new Date().toISOString().slice(0, 10); // (the game's day: it resets at 00:00 UTC)
+            const nowPass = () => (G.seasonSchedule.find(s => s.from <= today() && today() <= s.to) || {}).pass;
+            const dayText = (d) => { const [y, m, dd] = d.split("-").map(Number); return dd + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]; };
+            DRAW.passes = () => `<h3>🎡 Wheels</h3>
+                    <ul><li><b>Wheel of Fortune:</b> 4 days, with its own hero. <b>1 spin = 120 💎</b>, <b>10 spins = 1,000 💎</b> (one prize, ×10), or 1 🧲 horseshoe a spin. Rewards at 10, 25, 50, 100, 150 and 200 spins.</li>
+                        <li><b>Event wheels</b> spin for the event's tickets, which come from its pass. <b>7-day</b> events: a guaranteed event hero every <b>100</b> spins. <b>3-day</b> equipment events: a guaranteed piece every <b>25</b> spins, and you pick which.</li>
+                        <li>Tickets you haven't used when an event ends are gone.</li></ul>
+                    <p class="md-see">🎡 Every wheel's prizes and exact chances, and a wheel to try — <a href="odds.html" data-guide="odds">🎡 Spin odds</a>.</p>
+                    <div class="md-good" id="tipBuys">💡 <b>Keazyea's best buys:</b> the regular (not Advanced) <b>Weapon</b> and <b>Armor</b> passes, and the regular <b>battle pass</b>.</div>
+                    <h3>🎟️ Every pass</h3>
+                    <p>Each pass has 3 rows: <b>Free</b>, <b>Premium</b> and <b>Advanced</b> (both bought). Pick one:</p>
+                    <div class="pp-kinds" id="ppKinds" role="tablist">${KINDS.map(([k, n]) => `<button type="button" data-kind="${k}" role="tab">${n}</button>`).join("")}</div>
+                    <div class="pp-list" id="ppList"></div><div id="ppBox" aria-live="polite"></div>`;
+            function paintPasses() {
+                const now = nowPass();
+                if (!ppId || !G.passes.some(p => p.id === ppId && p.kind === ppKind)) { const L = G.passes.filter(p => p.kind === ppKind); ppId = (ppKind === "season" && L.find(p => p.id === now) || L[0]).id; }
+                document.querySelectorAll("#ppKinds button").forEach(b => { b.classList.toggle("on", b.dataset.kind === ppKind); b.setAttribute("aria-selected", b.dataset.kind === ppKind); });
+                $("ppList").innerHTML = G.passes.filter(p => p.kind === ppKind).map(p => `<button type="button" data-pp="${esc(p.id)}" class="${p.id === ppId ? "on" : ""}">${p.feat ? `<img class="mini" src="${pic(p.feat)}" alt="">` : ""}${esc(p.title)}${p.id === now ? ' <span class="now">● now</span>' : ""}</button>`).join("");
+                const p = G.passes.find(x => x.id === ppId), R = p.rows;
+                const when = p.kind === "season" ? G.seasonSchedule.filter(s => s.pass === p.id && s.to >= today()).slice(0, 2).map(s => `${dayText(s.from)} – ${dayText(s.to)}`) : [];
+                const rowBox = (t, name) => `<div class="pp-row"><h4>${name}</h4><ul>${addUp(R[t].map(x => x.r)).map(r => { const [w, n] = rwParts(r); return `<li><span>${esc(w)}</span><b>${esc(n)}</b></li>`; }).join("")}</ul></div>`;
+                $("ppBox").innerHTML = `<p><b>${esc(p.title)}</b>${p.feat ? ` — ${esc(T[p.feat] ? T[p.feat].name : H[p.feat] ? H[p.feat].name : p.feat)}` : ""}: <b>${p.levels}</b> levels, <b>${num(p.step)}</b> points a level${R.loop.length ? `; after the last level, ${esc(rwText(R.loop[0].r))} every <b>${num(p.endlessStep)}</b> points` : ""}.${when.length ? ` On ${when.join(", then ")}.` : ""}</p>
+                    <div class="pp-rows">${rowBox("free", "🆓 Free")}${rowBox("premium", "⭐ Premium")}${rowBox("advanced", "💎 Advanced")}</div>
+                    ${fold(`📋 All ${p.levels} levels, row by row`, table(["#Level", "Free", "Premium", "Advanced"], Array.from({ length: p.levels }, (_, i) => i + 1).map(lv => { const at = (t) => (R[t].find(x => x.lv === lv) || {}).r; return `<tr><td class="n"><b>${lv}</b></td>${["free", "premium", "advanced"].map(t => `<td>${at(t) ? esc(rwText(at(t))) : ""}</td>`).join("")}</tr>`; })))}`;
+            }
+            document.addEventListener("click", (e) => {
+                const fk = e.target.closest(".fx-k"); if (fk) { fxKind = fk.dataset.fx; document.querySelectorAll(".fx-k").forEach(b => { b.classList.toggle("on", b === fk); b.setAttribute("aria-pressed", String(b === fk)); }); fxFill(); fxPaint(); return; }
+                if (e.target.closest("#fxGo")) { fxGo(); return; }
+                const kp = e.target.closest(".kp-step"); if (kp) { const i = $("kpLv"), L = G.clans.keeper.levels; i.value = Math.max(1, Math.min(L.length, (Math.floor(Number(i.value)) || 1) + Number(kp.dataset.kp))); paintKeeper(); return; }
+                const k = e.target.closest("#ppKinds button"); if (k) { ppKind = k.dataset.kind; ppId = null; paintPasses(); return; }
+                const b = e.target.closest("#ppList button"); if (b) { ppId = b.dataset.pp; paintPasses(); return; }
+                // a link to a pass, or to another part of this page: open it there
+                const a = e.target.closest("a[data-pass], a[data-open]"); if (!a || !G) return;
+                e.preventDefault();
+                const id = a.dataset.pass ? "m-passes" : a.dataset.open, el = $(id);
+                if (a.dataset.pass) { const p = G.passes.find(x => x.id === a.dataset.pass); if (p) { ppKind = p.kind; ppId = p.id; } }
+                el.open = true; if (a.dataset.pass) paintPasses();
+                el.scrollIntoView({ block: "start" });
+            });
+            document.addEventListener("input", (e) => {
+                if (["arMe", "arThem"].includes(e.target.id)) paintArena();
+                if (e.target.id === "lgTr") paintLeague();
+                if (e.target.id === "ccTok" || e.target.id === "ccRank") paintCoins();
+                if (e.target.id === "kpLv") paintKeeper();
+            });
+            document.addEventListener("change", (e) => { if (/^fx[TL]\d$/.test(e.target.id)) fxPaint(); });
+
+            // 🏟️ the Arena pass on now and the next one: the admin's 🗓️ calendar has 🏟️ Arena pass lines ("Stone Golem", 2–15 Jan)
+            const letters = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
+            function arenaPassOf(title) {
+                const t = letters(title); if (!t) return null;
+                return G.passes.filter(p => p.kind === "arena").find(p => { const f = p.feat && (T[p.feat] || H[p.feat]); return [p.title, f && f.name].some(n => n && (letters(n) === t || letters(n).indexOf(t) === 0 || t.indexOf(letters(n)) >= 0)); }) || null;
+            }
+            function arenaNowNext(plans, day) {
+                const L = [];
+                for (const pl of plans || []) for (const it of (pl && pl.plan && pl.plan.items) || []) if (it.kind === "arena") { const p = arenaPassOf(it.title); if (p) L.push({ p, from: it.from, to: it.to || it.from }); }
+                L.sort((a, b) => a.from < b.from ? -1 : 1);
+                return { now: L.find(x => x.from <= day && day <= x.to) || null, next: L.find(x => x.from > day) || null };
+            }
+            function paintArenaPass(plans) {
+                const el = $("arPassNow"); if (!el || !G) return;
+                const { now, next } = arenaNowNext(plans, today());
+                if (!now && !next) { el.hidden = true; return; }
+                const card = (x, what) => `<a class="rw" href="#m-passes" data-pass="${esc(x.p.id)}">${x.p.feat ? `<img src="${pic(x.p.feat)}" alt="">` : ""}<span>${what}: ${esc(x.p.title)}<small>${dayText(x.from)} – ${dayText(x.to)}</small></span></a>`;
+                el.innerHTML = `<div class="rw-list">${now ? card(now, "● Now") : ""}${next ? card(next, "Next") : ""}</div>`; el.hidden = false;
+            }
+            function loadPlans() {
+                let A = null; try { A = window.parent !== window && window.parent.AppState; } catch (e) { A = null; }
+                if (!A || typeof A.getMonthPlans !== "function") return;
+                A.getMonthPlans().then(paintArenaPass).catch(() => { });
+            }
+            window.ModesDebug = { arenaNowNext: (plans, day) => { const r = arenaNowNext(plans, day); return { now: r.now && r.now.p.id, next: r.next && r.next.p.id }; }, paintArenaPass };
+            function drawAll() {
+                document.querySelectorAll("[data-draw]").forEach(el => { el.innerHTML = DRAW[el.dataset.draw](); });
+                paintArena(); paintLeague(); paintCoins(); fxPaint(); paintKeeper(); paintPasses(); loadPlans();
+            }
+            Promise.all(["data/guide-modes.json", "data/gear.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(); return r.json(); }))).then(([g, d]) => {
+                G = g; D = d; T = Object.fromEntries(d.troops.map(t => [t.id, t])); H = Object.fromEntries(d.heroes.map(x => [x.id, x])); GEAR = Object.fromEntries(d.gear.map(x => [x.id, x]));
+                drawAll();
+            }).catch(() => { $("dataErr").hidden = false; document.querySelectorAll("[data-draw]").forEach(el => { el.innerHTML = `<p class="md-note">Couldn't load the numbers. Check your connection and open it again.</p>`; }); });
+
+            /* 🛣️ the Glory Road's rewards (data/glory-road.json; troops' names and pictures from data/gear.json), drawn the first time it's opened */
+            let gloryDone = false;
+            function drawGlory() {
+                if (gloryDone) return; gloryDone = true;
+                Promise.all(["data/glory-road.json", "data/gear.json"].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(); return r.json(); }))).then(([Gr, Dg]) => {
+                    const TT = Object.fromEntries(Dg.troops.map(t => [t.id, t])), R = Gr.rewards;
+                    const troop = (id) => TT[id] ? TT[id].name : id;
+                    const what = (r) => r.gold ? `🪙 ${num(r.gold)} gold` : r.gems ? `💎 ${num(r.gems)} gems` : r.chest ? (r.chest === "gold" ? "🟨 Gold chest" : "🟫 Wooden chest") : r.troop ? `⚔️ ${troop(r.troop)} (level 1)` : r.unlock === "hero" ? "🦸 Hero limit +1" : "⏩ Speed ×2";
+                    const sum = (k) => R.reduce((s, r) => s + (r[k] || 0), 0), n = (f) => R.filter(f).length;
+                    const at = (u) => (R.find(r => r.unlock === u) || {}).power;
+                    const tt = [[num(sum("gold")), "🪙 gold"], [num(sum("gems")), "💎 gems"], [n(r => r.chest === "gold"), "🟨 gold chests"], [n(r => r.chest === "wooden"), "🟫 wooden chests"], [n(r => r.troop), "⚔️ troops (level 1)"], ["+1", `🦸 hero limit (power ${at("hero")})`], ["×2", `⏩ speed (power ${at("speed")})`]];
+                    const big = R.filter(r => r.troop || r.unlock).map(r => {
+                        const t = r.troop && TT[r.troop], pc = r.troop ? `<img src="images/thumbs/${esc(r.troop.toUpperCase())}.jpg" alt="" loading="lazy" decoding="async">` : `<span class="gl-ic">${r.unlock === "hero" ? "🦸" : "⏩"}</span>`;
+                        const label = r.troop ? esc(troop(r.troop)) : r.unlock === "hero" ? "Hero limit +1" : "Speed ×2";
+                        const pg = t && Dg.pages[t.name];
+                        return `<${pg ? `a href="${esc(pg)}"` : "div"} class="gl-it${r.unlock ? " un" : ""}">${pc}<span>${label}<small>Power ${esc(r.power)}</small></span></${pg ? "a" : "div"}>`;
+                    }).join("");
+                    $("gloryBox").innerHTML = `<p>Every time your army's <b>power</b> reaches a mark, you get a reward — <b>${R.length}</b> of them, up to power <b>${esc(R[R.length - 1].power)}</b>. The 2nd hero on the field and ×2 speed come from here too.</p>
+                        <h3>🏆 Everything on the road</h3><div class="gl-tot">${tt.map(([b, s]) => `<span><b>${b}</b><small>${esc(s)}</small></span>`).join("")}</div>
+                        <h3>⭐ The big ones</h3><div class="gl-big">${big}</div>
+                        <details class="fold gl-all"><summary><span>📋 All ${R.length} rewards, power by power</span><span class="fold-open" aria-hidden="true"></span></summary><div><table class="gl-table"><thead><tr><th>Power</th><th>Reward</th></tr></thead><tbody>${R.map(r => `<tr${r.troop || r.unlock ? ' class="big"' : ""}><td>${esc(r.power)}</td><td>${esc(what(r))}</td></tr>`).join("")}</tbody></table></div></details>`;
+                }).catch(() => { gloryDone = false; $("gloryBox").innerHTML = `<p class="md-note">Couldn't load the rewards. Check your connection and open it again.</p>`; });
+            }
+            $("m-glory").addEventListener("toggle", (e) => { if (e.target.open) drawGlory(); });
+            // a #link opens its tab and that part (#clans, #c-clash, #m-arena …)
+            const h = location.hash.slice(1), el = h && /^[mc]-[a-z]+$/.test(h) ? $(h) : null;
+            showTab(ONLY || (h === "clans" || (el && h[0] === "c") ? "clans" : "modes"));
+            if (el) { el.open = true; setTimeout(() => el.scrollIntoView({ block: "start" }), 0); }
+        })();
+    </script>
+</body>
+
+</html>

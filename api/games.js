@@ -69,12 +69,16 @@
  *                                    scores share a place (gkPlayers.gkScore / keepSaves.keepScore, kept as they're saved)
  *   gamesClaims {}                -> 🔴 how many things wait to be claimed in ⚔️ Warband, 🏯 Gatekeepers and 🏰 The Keep
  *                                    ({ wb, gk, keep }: each { n, …what } or null — a game never opened)
- *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's; wbAch: their 🏅 Warband achievements): ⚔️ Warband's tier and RP this
- *                                    season, 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — and, for your
+ *   gamesProfile { uid? }         -> 🎮 a player's ranks in the games (yours, or uid's; wbAch: their 🏅 Warband achievements): ⚔️ Warband's 🏆 this
+ *                                    season (rp, top) and their most ever (best), 🏯 Gatekeepers' ★ and place, 🏰 The Keep's level and place — and, for your
  *                                    own, The Keep's and Gatekeepers' achievements as they stand (paid in the games)
  *   gameNews    {}                -> 📰 Game news for the games' 📰 News (anyone, signed in or not): balance changes,
  *                                    changes, what's coming, next season — api/_game-news.js
+ *   monthPlan   {}                -> 🗓️ { month, plan|null, months }: this month's and next month's plans once saved (anyone) — api/_month-plan.js
  *   adminGameNewsPost / adminGameNewsDelete -> the admin writes / edits / deletes them (api/_game-news.js)
+ *   adminMonthPlanGet / adminMonthPlanSave / adminMonthPlanSend / adminMonthPlanDelete
+ *                                 -> 🗓️ the month's plan (battle pass, boss battles, clan hunts…) that goes to everyone's
+ *                                    Inbox on the 1st — api/_month-plan.js; the admin only
  *   adminGameView / adminGameGive / adminKeepCancel
  *                                 -> 🎮 the admin's tools: what a player has in each game, and giving them 🏯 Gatekeepers
  *                                    👑 ✴️ units and chests, ⚔️ Warband 🎖️ commanders, shards and chests, 🏰 The Keep's
@@ -134,6 +138,7 @@ const W = require("../warband-core.js");
 const { gkAction, GK_ACTIONS } = require("./_gatekeepers");
 const { makeAdminGames, ADMIN_GAME_ACTIONS } = require("./_admin-games");
 const { makeGameNews, GAME_NEWS_ADMIN } = require("./_game-news");
+const { makeMonthPlan, MONTH_PLAN_ADMIN } = require("./_month-plan");
 const GK = require("../gatekeepers-core.js");
 const D = require("../dungeon-core.js");
 const KQ = require("../keep-quests.js");
@@ -1133,9 +1138,13 @@ async function gamesProfile(db, uid, body, now) {
     own ? db.collection("keepAch").doc(who).get() : null
   ]);
   const ranks = { wb: null, gk: null, keep: null };
-  if (wb.exists && wb.data().rank) {
-    const r = W.rankFor(wb.data().rank, W.seasonOf(dayKeyFor(now))).rank;
-    if (r.played > 0 || r.rp > 0) ranks.wb = { rp: r.rp, top: r.top, played: r.played, season: r.season }; // (🏆 trophies this season)
+  // ⚔️ (2026-12-31, the user: "for warband players profile will show the max rating of warband and the current one"):
+  // 🏆 trophies this season (rp; top: this season's most) and `best`, the most they've ever had — 🏔️ Summit's count (st.top),
+  // last season's and this one's. Shown from their first trophy match on — still there when a new season puts them at 0.
+  if (wb.exists) {
+    const d = wb.data(), { rank: r, ended } = W.rankFor(d.rank, W.seasonOf(dayKeyFor(now))), st = W.metaOf(d).st || {};
+    const best = Math.max(W.rpOf(st.top), r.top, ended ? ended.top : 0, d.lastSeason ? W.rpOf(d.lastSeason.top) : 0);
+    if (r.played > 0 || r.rp > 0 || best > 0) ranks.wb = { rp: r.rp, top: r.top, played: r.played, season: r.season, best };
   }
   // 🏅 their Warband achievements (2026-12-30, the user: "add an achievement tab … in the home page" — anyone's profile, yours
   // too): the 7 and each 👑 mastery they've begun, as they stand (claimed in Warband — shown here, never paid here)
@@ -1170,6 +1179,7 @@ async function gamesProfile(db, uid, body, now) {
 let adminGames = null; // (🎮 made on first use)
 let gameNews = null; // (📰 Game news, made on first use)
 const news = () => gameNews || (gameNews = makeGameNews(HttpError));
+let monthPlan = null; // (🗓️ the month's plan, made on first use)
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -1209,11 +1219,20 @@ module.exports = async (req, res) => {
       case "gamesProfile": result = await gamesProfile(db, await verifyCaller(admin, req, true, body), body, now); break;
       case "gamesClaims": result = await gamesClaims(db, await verifyCaller(admin, req, true, body), now); break;
       case "gameNews": result = await news().list(db, now); break; // 📰 for everyone, signed in or not
+      case "monthPlan": result = await (monthPlan || (monthPlan = makeMonthPlan(HttpError))).current(db, now); break; // 🗓️ for everyone too (📖 Guide)
       default:
         if (GAME_NEWS_ADMIN.includes(body.action)) {
           const caller = await verifyCaller(admin, req, true, body);
           if (caller !== ADMIN_UID) throw new HttpError(403, "Not authorized.");
           result = body.action === "adminGameNewsPost" ? await news().post(db, caller, body, now) : await news().del(db, body);
+          break;
+        }
+        if (MONTH_PLAN_ADMIN.includes(body.action)) {
+          const caller = await verifyCaller(admin, req, true, body);
+          if (caller !== ADMIN_UID) throw new HttpError(403, "Not authorized.");
+          const M = monthPlan || (monthPlan = makeMonthPlan(HttpError));
+          result = body.action === "adminMonthPlanGet" ? await M.get(db, body, now) : body.action === "adminMonthPlanSave" ? await M.save(db, caller, body, now)
+            : body.action === "adminMonthPlanSend" ? await M.sendNow(db, body, now) : await M.del(db, body, now);
           break;
         }
         if (ADMIN_GAME_ACTIONS.includes(body.action)) {
@@ -1236,5 +1255,5 @@ module.exports = async (req, res) => {
 
 // For tests.
 module.exports._internals = { weekOf, weekEndsAt, weeksBefore, finalizeWeek, rescoreWeek, WEEKLY_PRIZES, saveRecord, allRecords, memDeckFor,
-  resetMemKey: () => { memKey = null; }, resetGameNews: () => { if (gameNews) gameNews.resetCache(); },
+  resetMemKey: () => { memKey = null; }, resetGameNews: () => { if (gameNews) gameNews.resetCache(); }, resetMonthPlan: () => { monthPlan = null; },
   resetRecordCache: () => { recordsCache = null; for (const k in recordSeen) delete recordSeen[k]; } };

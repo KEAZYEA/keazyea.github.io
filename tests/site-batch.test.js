@@ -65,3 +65,32 @@ describe("⚔️ Warband's shop: a unit's faction before you buy it (warband.htm
         assert.match(wb, /function factionHave\(faction, but\) \{ return new Set\(W\.units\(me\(\)\)\.filter\(u => cat\[u\.k\] && cat\[u\.k\]\.faction === faction && u\.k !== but\)\.map\(u => u\.k\)\)\.size; \}/, "different units count once");
     });
 });
+
+// (2027-01-01, the user: "for troops and heroes can u sort it default by game order, so put game order as the first button")
+describe("📋 Troops & Heroes: in game order by default, its button first", () => {
+    const th = read("troopsandheroes.html").replace(/\r\n/g, "\n");
+    test("📋 Game order, then 💎 Rarity, then 🔤 A–Z", () => {
+        assert.ok(th.includes(`[["game", "📋 Game order"], ["rarity", "💎 Rarity"], ["az", "🔤 A–Z"]]`));
+    });
+    test("nothing saved (or something odd): 📋 Game order; an old choice (kih_th_sort, from when 💎 Rarity came first) isn't used", () => {
+        const code = between(th, 'const SORT_KEY = "', "function setGallerySort");
+        const sortFor = (saved) => new Function("localStorage", code + "; return gallerySort;")({ getItem: (k) => (k in saved ? saved[k] : null) });
+        assert.equal(sortFor({}), "game");
+        assert.equal(sortFor({ kih_th_sort2: "nonsense" }), "game");
+        assert.equal(sortFor({ kih_th_sort: "rarity" }), "game");
+        assert.equal(sortFor({ kih_th_sort2: "rarity" }), "rarity");
+        assert.equal(sortFor({ kih_th_sort2: "az" }), "az");
+    });
+});
+
+describe("🔢 Troops & Heroes / Bosses: small cards, more a row (not 2 on a phone)", () => {
+    const th = read("troopsandheroes.html").replace(/\r\n/g, "\n");
+    test("a grid of small cards: at least 62px each (5 a row on a phone), 92px from 700px; the row's and the cards' big padding undone", () => {
+        assert.match(th, /#troopsResults div\.unit-gallery, #bossResults div\.unit-gallery \{ display: grid; grid-template-columns: repeat\(auto-fill, minmax\(62px, 1fr\)\); gap: 6px; padding: 2px 0 6px;/);
+        assert.match(th, /#troopsResults div\.gallery-item, #bossResults div\.gallery-item \{ width: auto; min-width: 0; padding: 5px 2px 6px;/);
+        assert.match(th, /@media \(min-width: 700px\) \{\n\s+#troopsResults div\.unit-gallery, #bossResults div\.unit-gallery \{ grid-template-columns: repeat\(auto-fill, minmax\(92px, 1fr\)\);/);
+        // (style.css's "#troopsResults div:not(.gallery-section-label)" — padding 10px 16px on the row and each card — is outweighed: div.… comes later, as strong)
+        assert.match(read("style.css"), /#troopsResults div:not\(\.gallery-section-label\), #bossResults div:not\(\.gallery-section-label\) \{\s+padding: 10px 16px;/);
+        assert.ok(th.indexOf('<link rel="stylesheet" href="style.css">') < th.indexOf("#troopsResults div.unit-gallery"));
+    });
+});

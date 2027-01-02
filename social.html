@@ -2456,6 +2456,8 @@
         .chat-photo-wrap.broken .chat-photo-gone { display: inline-block; }
         .chat-photo-bar { display: none; align-items: center; gap: 10px; padding: 8px 12px; font-size: 0.8rem; color: #c8c8e0; background: #20203a; border-top: 1px solid #2a2a4a; }
         .chat-photo-bar.show { display: flex; }
+        /* ✍️ little room left (a phone's keyboard up): the "Left today" line steps aside for what you're writing */
+        .chat-tight .chat-photo-bar .cp-limits { display: none; }
         .chat-photo-bar img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
         .chat-photo-bar span { flex: 1; min-width: 0; }
         .chat-photo-bar button { background: none; border: none; color: #c8c8e0; font-size: 1rem; cursor: pointer; padding: 4px; }
@@ -3765,6 +3767,42 @@
         // scrolling inside a fixed single row. Setting .value directly
         // (e.g. populating an edit, or clearing after send) doesn't fire an
         // "input" event, so every such call site also calls this manually.
+        /* ✍️ (2027-01-01, the user — a long World Chat message, a photo and a reply waiting, the keyboard up: "I can't
+           scroll the words. Fix this and anywhere that has this issue also"): a chat's message box grows as you type, but
+           never past the room its chat has left — the chat's own box, and what the keyboard leaves of the screen. Past
+           that it stops growing and scrolls inside (so the line you're on is always in sight), a bit of the chat stays
+           above it, and with little room the photo bar's "Left today" line steps aside (.chat-tight). World Chat + DMs. */
+        function roomForChatInput(input, box, list) {
+            if (!input || !box) return Infinity;
+            box.classList.toggle("chat-tight", box.clientHeight < 440 || (!!window.visualViewport && window.visualViewport.height < 520 && document.activeElement === input));
+            // (with the box at its natural height — height: auto — what everything but the messages takes up)
+            const used = [...box.children].filter(el => el !== list && el.offsetParent !== null && getComputedStyle(el).position !== "absolute").reduce((a, el) => a + el.offsetHeight, 0);
+            // (the messages can shrink to nothing but their own padding)
+            const lc = list ? getComputedStyle(list) : null, pad = lc ? (parseFloat(lc.paddingTop) || 0) + (parseFloat(lc.paddingBottom) || 0) + (parseFloat(lc.borderTopWidth) || 0) + (parseFloat(lc.borderBottomWidth) || 0) : 0;
+            let free = box.clientHeight - used - pad;
+            // the keyboard over the bottom of the box (while you're typing in it)
+            const vv = window.visualViewport;
+            if (vv && document.activeElement === input) {
+                const r = box.getBoundingClientRect(), below = r.bottom - (vv.offsetTop || 0) - vv.height;
+                if (below > 0) free -= below;
+            }
+            // a little of the chat still in sight — once what you're writing has room for three lines or so
+            const keep = list ? Math.max(0, Math.min(48, list.scrollHeight, input.offsetHeight + free - 84)) : 0;
+            return Math.max(40, Math.floor(input.offsetHeight + free - keep));
+        }
+        // after it's been fitted: the line you're typing on in sight (writing at the end: the bottom of it)
+        function keepCaretInSight(el) {
+            if (el && document.activeElement === el && el.selectionEnd >= el.value.length - 1 && el.scrollHeight > el.clientHeight) el.scrollTop = el.scrollHeight;
+        }
+        // fit it again when the room changes: the keyboard, the window, a reply or a photo added / taken away
+        function watchChatRoom(input, fit) {
+            if (!input) return;
+            let on = false; const again = () => { if (on) return; on = true; requestAnimationFrame(() => { on = false; if (input.offsetParent !== null) fit(); }); };
+            if (window.visualViewport) window.visualViewport.addEventListener("resize", again);
+            window.addEventListener("resize", again);
+            input.addEventListener("focus", again); input.addEventListener("blur", again);
+            if (window.ResizeObserver) { const box = input.closest(".wc-box, .dm-modal-box"); if (box) { const ro = new ResizeObserver(again); ro.observe(box); box.querySelectorAll(".chat-photo-bar, .wc-reply-bar, .dm-reply-bar").forEach(el => ro.observe(el)); } }
+        }
         function autoGrowCommentTextarea(el) {
             if (!el) return;
             el.style.height = "auto";
@@ -8657,8 +8695,10 @@ window.removeClanIconPreview = function () {
         function autosizeWorldInput() {
             const input = document.getElementById("wcInput");
             input.style.height = "auto";
-            input.style.height = Math.min(input.scrollHeight + 2, 120) + "px";
+            input.style.height = Math.min(input.scrollHeight + 2, 120, roomForChatInput(input, input.closest(".wc-box"), document.getElementById("wcList"))) + "px";
+            keepCaretInSight(input);
         }
+        watchChatRoom(document.getElementById("wcInput"), autosizeWorldInput);
         document.getElementById("wcInput").addEventListener("input", (e) => { autosizeWorldInput(); paintWorldCompose(); keepDraftText("world:" + worldFilter, e.target.value); });
         sendOnCtrlEnter(document.getElementById("wcInput"), () => sendWorldChat()); // ⏎ a new line; Send (or Ctrl+Enter) sends
         window.sendWorldChat = async function () {
@@ -9906,12 +9946,14 @@ function dmPendingAction(kind, id) {
             if (!el._oneLine && !el.style.height) el._oneLine = el.offsetHeight; // its one-line height, as first drawn
             if (!el.dataset.grown && el.scrollHeight <= el.clientHeight + 2) return; // one line, and it fits
             el.style.height = "auto";
-            const h = Math.min(el.scrollHeight + 2, 160);
+            const h = Math.min(el.scrollHeight + 2, 160, roomForChatInput(el, el.closest(".dm-modal-box"), document.getElementById("dmMessages")));
             if (h > (el._oneLine || 0) + 2) { el.style.height = h + "px"; el.dataset.grown = "1"; }
             else { el.style.height = ""; delete el.dataset.grown; }
+            keepCaretInSight(el);
         }
         sendOnCtrlEnter(dmInputEl, () => window.sendDmFromInput()); // ⏎ a new line; Send (or Ctrl+Enter) sends
         dmInputEl.addEventListener("input", fitDmInput);
+        watchChatRoom(dmInputEl, () => { if (dmInputEl.style.height || dmInputEl.scrollHeight > dmInputEl.clientHeight + 2) { dmInputEl.dataset.grown = "1"; fitDmInput(); } });
         let dmDraftTimer = null;
         dmInputEl.addEventListener("input", () => {
             const key = currentDmThreadId && "dm:" + currentDmThreadId;

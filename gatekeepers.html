@@ -54,6 +54,7 @@
         .node.cur { border-color: #fff; background: radial-gradient(circle at 35% 30%, #8fd8ff, #3a6fd6); animation: nodePulse 1.4s ease-in-out infinite; }
         .node.locked { background: #1a1730; color: #6a6488; border-color: rgba(255, 255, 255, 0.14); font-size: .85rem; }
         .node.boss { width: 62px; height: 62px; margin: -31px 0 0 -31px; font-size: 1.2rem; border-width: 4px; }
+        .path .node { transform: scale(var(--ns, 1)); } /* (drawPath: smaller only where they'd touch) */
         .node .bossic { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 1rem; }
         @keyframes nodePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(143, 216, 255, 0.75), 0 4px 10px rgba(0, 0, 0, 0.6); } 50% { box-shadow: 0 0 0 12px rgba(143, 216, 255, 0), 0 4px 10px rgba(0, 0, 0, 0.6); } }
         .dockbar { display: flex; align-items: flex-end; justify-content: center; gap: 7px; }
@@ -261,13 +262,29 @@
         .tw-panel .icon-btn { width: 36px; height: 36px; font-size: .9rem; }
         .tw-panel .cast.ready { background: #6fe39a; color: #0f2a1a; border-color: transparent; }
         .hint { position: absolute; z-index: 4; left: 50%; top: calc(48px + var(--st)); transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: rgba(20, 16, 40, 0.8); color: var(--dim); font-size: .72rem; font-weight: 800; pointer-events: none; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+        /* 👀 the next wave, before you call it (under the top bar, with the hint) */
+        .tips { position: absolute; z-index: 4; left: 50%; top: calc(48px + var(--st)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; max-width: 92vw; }
+        .tips .hint { position: static; transform: none; max-width: 92vw; }
+        .next { display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgba(20, 16, 40, 0.86); border: 1px solid var(--line); font-size: .72rem; font-weight: 900; white-space: nowrap; max-width: 92vw; overflow: hidden; }
+        .next[hidden] { display: none; }
+        .next .lb { color: var(--dim); font-weight: 800; } .next .m { display: inline-flex; align-items: center; gap: 1px; } .next .m small { color: var(--dim); font-size: .62rem; }
+        .next .m.boss { color: #ff9f43; } .next .m.fly small::after { content: "🪽"; font-size: .56rem; }
+        .tw-panel #homeBtn[hidden] { display: none; }
+        /* 🏯 Gatekeepers 2: health bars over your units, heroes and buildings; how many huts of a card; 📯 on */
+        .w3-bar.v3 b { background: #6fe39a; } .w3-bar.v3.small { width: 18px; height: 3px; margin-left: -9px; } .w3-bar.v3.hero { width: 32px; margin-left: -16px; }
+        .w3-bar.v3.hero b { background: #ffd24a; } .w3-bar.v3.bld { width: 36px; height: 5px; margin-left: -18px; } .w3-bar.v3.bld b { background: #7cc4ff; }
+        .w3-bar.v3.bld.ruin { background: rgba(60, 20, 20, 0.8); } .w3-bar.v3 .w3-cd { bottom: 6px; } .w3-bar.v3 .w3-st { bottom: 19px; } .w3-bar.v3 .w3-up { bottom: 5px; left: calc(50% + 18px); }
+        .card .nb { position: absolute; top: 2px; left: 2px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: rgba(10, 8, 22, 0.85); color: #fff; font-size: .6rem; font-weight: 900; line-height: 16px; text-align: center; pointer-events: none; }
+        .card .nb:empty { display: none; }
+        .tw-panel #gatherBtn.on { background: #ffd24a; color: #2a1200; border-color: transparent; }
+        .tw-panel.grp .who { max-width: 220px; }
         /* the short screens (a phone on its side, Chrome's bars showing) */
         @media (max-height: 360px) {
             .chip { height: 30px; font-size: .78rem; padding: 0 8px; } .hud .icon-btn { width: 30px; height: 30px; } .mode-btn { height: 30px; padding: 0 8px; font-size: .72rem; }
             .card { width: 46px; height: 54px; } .card img, .card .cdv { height: 38px; } .card .upb { width: 15px; height: 15px; line-height: 15px; font-size: .6rem; } .card .cost { height: 14px; line-height: 14px; font-size: .56rem; }
             .act { height: 40px; padding: 0 12px; font-size: .84rem; }
             .tw-panel img { width: 34px; height: 34px; } .tw-panel .btn { padding: 6px 7px; font-size: .7rem; } .tw-panel .icon-btn { width: 32px; height: 32px; }
-            .hint { top: calc(40px + var(--st)); }
+            .tips { top: calc(40px + var(--st)); } .next { font-size: .66rem; padding: 2px 8px; }
         }
         @media (max-width: 640px) { .tw-panel .who { max-width: 84px; } .hud .wave { font-size: .68rem; } .mode-btn .t { display: none; } }
         .sheet-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 10px; }
@@ -330,6 +347,11 @@
         .gift { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(111, 227, 154, 0.55); background: linear-gradient(120deg, rgba(111, 227, 154, 0.18), rgba(24, 21, 44, 0.95) 60%); }
         .gift .big { font-size: 2.2rem; line-height: 1; } .gift .mid { flex: 1; min-width: 150px; } .gift b { display: block; } .gift small { display: block; color: var(--dim); font-size: .74rem; margin-top: 2px; }
         .gift.got { opacity: .6; }
+        .gift.wait { border-color: #6fe39a; animation: giftGlow 1.3s ease-in-out infinite alternate; }
+        .gift.wait .big { animation: wobble 1.6s ease-in-out infinite; display: inline-block; }
+        .gift .btn { position: relative; } .gift .btn .dot { right: -7px; top: -8px; }
+        @keyframes giftGlow { from { box-shadow: 0 0 0 1px rgba(111, 227, 154, .4), 0 0 6px rgba(111, 227, 154, .3); } to { box-shadow: 0 0 0 2px #6fe39a, 0 0 20px rgba(111, 227, 154, .65); } }
+        @media (prefers-reduced-motion: reduce) { .gift.wait, .gift.wait .big { animation: none; } }
         .offer.unit { --c: var(--gold); border-color: var(--c); background: radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--c) 26%, transparent), var(--panel) 70%); }
         .offer.unit .art img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; border: 2px solid var(--c); }
         .offer .kind { color: var(--dim); font-size: .66rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; margin-top: -4px; text-align: center; }
@@ -359,6 +381,10 @@
         @keyframes spark { 0% { opacity: 1; transform: translate(0, 0) scale(1.2); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
         @keyframes flipIn { from { opacity: 0; transform: perspective(500px) rotateY(90deg) scale(.7); } to { opacity: 1; transform: none; } }
         /* 💎 a drop on the road: tap it before it fades */
+        .w3-edge { position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0; border: 2px solid rgba(255, 90, 106, .9); border-radius: 50%; background: rgba(40, 10, 16, .82); color: #fff; pointer-events: auto; cursor: pointer; z-index: 5; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); will-change: transform; animation: w3edge 1s ease-in-out infinite alternate; }
+        .w3-edge[hidden] { display: none; } .w3-edge i { font-style: normal; font-size: 18px; line-height: 1; color: #ff8a96; } .w3-edge b { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ff3b5c; font: 800 12px/20px system-ui, sans-serif; }
+        @keyframes w3edge { to { box-shadow: 0 0 0 5px rgba(255, 90, 106, .25), 0 2px 10px rgba(0, 0, 0, .5); } }
+        @media (prefers-reduced-motion: reduce) { .w3-edge { animation: none; } }
         .w3-drop { position: absolute; left: 0; top: 0; width: 52px; height: 52px; margin: -44px 0 0 -26px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; z-index: 4; will-change: transform; }
         .w3-drop i { display: grid; place-items: center; width: 40px; height: 40px; margin: 6px; border-radius: 50%; border: 2px solid #ffe27a; font-style: normal; font-size: 1.4rem; background: radial-gradient(circle, rgba(52, 40, 92, 0.95), rgba(26, 20, 48, 0.95)); box-shadow: 0 0 14px rgba(255, 210, 74, 0.85), 0 3px 6px rgba(0, 0, 0, 0.5); animation: bob .9s ease-in-out infinite alternate; }
         .w3-drop.k-stardust i { border-color: #8fd8ff; box-shadow: 0 0 14px rgba(138, 216, 255, 0.9), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-hearts i { border-color: #ff9fd0; box-shadow: 0 0 14px rgba(255, 122, 176, 0.9), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-tokens i { box-shadow: 0 0 20px rgba(255, 210, 74, 1), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-stones i { border-color: #ffb02e; }
@@ -390,8 +416,9 @@
     // 🔄 after an update a browser can keep an old copy of the game's scripts for a while (and the Games page fetches
     // them ahead of time): with an old one this page can't start — so fresh copies, then once more. (Tried in the last
     // minute already: it says so, with ↻.) BUILD: what this page needs — raise it with gatekeepers-core.js's.
-    const BUILD = 4;
-    if (!GK || (GK.BUILD | 0) < BUILD || !window.Warband3D || (window.Warband3D.BUILD | 0) < BUILD || !W || !G) {
+    const BUILD = 8;
+    const BUILD_3D = 13; // (warband3d.js 13: 🗺️ big maps — the camera slides, ◀ ▶ arrows for the monsters out of sight)
+    if (!GK || (GK.BUILD | 0) < BUILD || !window.Warband3D || (window.Warband3D.BUILD | 0) < BUILD_3D || !W || !G) {
         let tried = 0; try { tried = Number(sessionStorage.getItem("gk_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
             try { sessionStorage.setItem("gk_fresh", String(Date.now())); } catch (e) { }
@@ -578,7 +605,7 @@
     const nextStage = () => GK.STAGES.map((_, i) => i + 1).find(n => !me.stars[n]) || null;
     const firstOf = (L) => (L - 1) * GK.PER_LAND + 1;
     const landStars = (L) => { let t = 0; for (let n = firstOf(L); n < firstOf(L + 1); n++) t += me.stars[n] | 0; return t; };
-    const readyMissions = () => ["d", "w"].reduce((t, kind) => { const Q = me.q && me.q[kind]; if (!Q) return t; return t + GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0); }, 0);
+    const readyMissions = () => ["d", "w"].reduce((t, kind) => { const Q = me.q && me.q[kind]; if (!Q) return t; return t + GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0) + (kind === "d" && GK.giftReady(me, Date.now()) ? 1 : 0); }, 0); // (🎁 today's gift waits on top of the daily missions too)
     const squadUnits = () => (me.squad.length ? me.squad : GK.bestSquad(cat, me)).map(myUnit).filter(Boolean);
     function renderHome() {
         screen = "home"; document.body.classList.remove("playing");
@@ -611,14 +638,31 @@
         // (the stage circles stay clear of the pills above: a boss's circle and its 👹 reach ~48px over its middle — 2026-12-31,
         // with 📰 News the pills' 2nd row on a 320px phone ran into the top one)
         const lo = Math.max(h * 0.2, 48), hi = Math.max(lo, h * 0.8), top = Math.min(h * 0.94, Math.max(h * 0.08, 50));
-        const P = [...Array(GK.PER_LAND).keys()].map(i => { const t = i / (GK.PER_LAND - 1), wave = Math.sin(t * Math.PI * 2.5);
+        let P = [...Array(GK.PER_LAND).keys()].map(i => { const t = i / (GK.PER_LAND - 1), wave = Math.sin(t * Math.PI * 2.5);
             return wide ? [w * (0.06 + 0.88 * t), (lo + hi) / 2 + (hi - lo) / 2 * wave] : [w * (0.5 + 0.32 * wave), h * 0.94 - (h * 0.94 - top) * t]; });
+        // how near the circles come (1 = none closer than their size + 4px); too near (a 320×568 phone): the road as a snake —
+        // rows from the bottom, left → right, then back — if that spaces them better
+        const small = matchMedia("(max-height: 420px)").matches, dia = (i) => ((first + i) % GK.PER_LAND === 0 ? (small ? 52 : 62) : (small ? 42 : 50));
+        const room = (Q) => { let k = 1; for (let a = 0; a < Q.length; a++) for (let b = a + 1; b < Q.length; b++) k = Math.min(k, Math.hypot(Q[a][0] - Q[b][0], Q[a][1] - Q[b][1]) / ((dia(a) + dia(b)) / 2 + 4)); return k; };
+        let snake = false;
+        if (room(P) < 1) {
+            const bottom = wide ? hi : h * 0.94, upTo = wide ? lo : top;
+            [2, 3, 4, 5].forEach(cols => {
+                const rows = Math.ceil(GK.PER_LAND / cols);
+                const Q = P.map((_, i) => { const r = Math.floor(i / cols), c0 = i % cols, c = r % 2 ? cols - 1 - c0 : c0;
+                    return [w * (0.14 + 0.72 * c / (cols - 1)), rows > 1 ? bottom - (bottom - upTo) * r / (rows - 1) : (bottom + upTo) / 2]; });
+                if (room(Q) > room(P)) { P = Q; snake = true; }
+            });
+        }
         const curve = (list) => list.map((p, i) => { if (!i) return `M${p[0].toFixed(1)},${p[1].toFixed(1)}`; const q = list[i - 1], mx = ((q[0] + p[0]) / 2).toFixed(1), my = ((q[1] + p[1]) / 2).toFixed(1);
             return wide ? `C${mx},${q[1].toFixed(1)} ${mx},${p[1].toFixed(1)} ${p[0].toFixed(1)},${p[1].toFixed(1)}` : `C${q[0].toFixed(1)},${my} ${p[0].toFixed(1)},${my} ${p[0].toFixed(1)},${p[1].toFixed(1)}`; }).join(" ");
         let cleared = 0; while (cleared < GK.PER_LAND && me.stars[first + cleared]) cleared++;
         host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${curve(P)}"/>${cleared ? `<path class="done" d="${curve(P.slice(0, Math.min(GK.PER_LAND, cleared + 1)))}"/>` : ""}</svg>`
             + P.map((p, i) => { const n = first + i, s = me.stars[n] | 0, open = GK.stageOpen(me, n), boss = n % GK.PER_LAND === 0;
                 return `<button type="button" class="node${s ? " done" : ""}${n === next ? " cur" : ""}${open ? "" : " locked"}${boss ? " boss" : ""}" data-node="${n}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px" aria-label="Stage ${n}">${boss ? `<span class="bossic">👹</span>` : ""}${open ? n : "🔒"}${open ? `<span class="s3">${stars3(s)}</span>` : ""}</button>`; }).join("");
+        // (a short, narrow screen — a 320×568 phone: the circles came too close and sat on each other — smaller, just enough
+        // that none touch; never below 60%)
+        host.style.setProperty("--ns", Math.max(0.6, room(P)).toFixed(3)); host.classList.toggle("snake", snake);
     }
     // 🎬 behind the home: your squad holding a stage of this land by itself (dimmed), a new one each time it ends
     function stopDemo() { if (!demo) return; cancelAnimationFrame(demo.raf); clearTimeout(demo.again); try { demo.view.destroy(); } catch (e) { } demo = null; }
@@ -628,11 +672,11 @@
         const next = nextStage(), n = next && GK.STAGES[next - 1].chapter === land ? next : firstOf(land) + Math.floor(Math.random() * GK.PER_LAND);
         const sq = squadUnits().map(u => ({ k: u.k, lv: u.lv, asc: u.asc }));
         let g, v;
-        try { g = GK.newGame(cat, n, sq.length ? sq : GK.START_TROOPS); v = window.Warband3D.td(host, { cat, monsters: GK.MONSTERS, map: g.L.map, theme: GK.CHAPTERS[g.L.chapter - 1].theme, abilityIconOf: abIcon, onTap: () => { } }); }
+        try { g = GK.newGame3(cat, n, sq.length ? sq : GK.START_TROOPS, { b: GK.RULES }); v = window.Warband3D.td(host, { cat, v3: true, monsters: GK.MONSTERS, map: g.L.map, theme: GK.CHAPTERS[g.L.chapter - 1].theme, abilityIconOf: abIcon, onTap: () => { } }); }
         catch (e) { return; }
         const at = (x) => GK.posAt(g.L.map, x), me2 = { view: v, st: g, raf: 0, acc: 0, last: performance.now(), again: 0 };
         demo = me2;
-        GK.autoPlay(cat, g); GK.callWave(g); v.sync(g, at);
+        GK.autoPlay3(cat, g); GK.callWave(g); v.sync(g, at);
         const frame = (ms) => {
             if (demo !== me2) return;
             const dt = Math.min(0.25, (ms - me2.last) / 1000); me2.last = ms;
@@ -640,7 +684,7 @@
                 me2.acc += dt;
                 for (let k = 0; me2.acc >= 1 / GK.TPS && k < 6; k++) {
                     me2.acc -= 1 / GK.TPS;
-                    const ev = []; GK.step(cat, g, ev); if (g.tick % GK.TPS === 0) GK.autoPlay(cat, g);
+                    const ev = []; GK.step3(cat, g, ev); if (g.tick % GK.TPS === 0) GK.autoPlay3(cat, g);
                     v.sync(g, at); ev.forEach(e => v.event(e));
                     if (GK.over(g)) { me2.again = setTimeout(() => { if (demo === me2 && screen === "home") startDemo(); }, 2500); return; }
                 }
@@ -662,10 +706,10 @@
     function stageSheet(id) {
         const daily = GK.isDaily(id), L = GK.levelInfo(id).L, C = GK.CHAPTERS[(L.chapter || 1) - 1];
         const open = daily || GK.stageOpen(me, id), s = daily ? (me.daily && me.daily.day === day ? me.daily.stars : 0) : me.stars[id] | 0;
-        const foes = GK.enemyStats(cat, id), sq = squadUnits(), avg = sq.length ? Math.round(sq.reduce((t, u) => t + u.lv, 0) / sq.length) : 0, sug = GK.suggestedLevel(id);
+        const foes = GK.enemyStats(cat, id, { b: GK.RULES }), sq = squadUnits(), avg = sq.length ? Math.round(sq.reduce((t, u) => t + u.lv, 0) / sq.length) : 0, sug = GK.suggestedLevel(id);
         const pay = GK.stagePay(daily ? GK.DAILY_LIKE : id), dk = !daily && GK.DROPS[id], first = !daily && !s;
         // 🛣️ how many roads in; 🪽 fliers — and whether your squad can hit them
-        const roads = GK.level(cat, id).roads, fliers = foes.some(f => f.traits.includes("flying")), air = sq.filter(u => GK.hitsAir(cat[u.k])).length;
+        const roads = GK.level(cat, id, GK.RULES >= 3).roads, fliers = foes.some(f => f.traits.includes("flying")), air = sq.filter(u => GK.hitsAir(cat[u.k])).length;
         const paidToday = daily && me.daily && me.daily.day === day && me.daily.paid;
         const loot = daily ? (paidToday ? `<span>Won today ✓ — again for a little</span>` : `<span>📅 A win today: 👑 +300 · ✴️ +5 · 🥈 chest</span>`)
             : (first ? `<span>🎉 First clear: 👑 +${fmt(GK.firstBonus(id))}</span><span>${id % GK.PER_LAND === 0 ? "🥇 Golden" : "🥈 Silver"} chest</span>${dk && cat[dk] ? `<span>🎁 ${esc(cat[dk].name)} joins you</span>` : ""}` : "");
@@ -690,7 +734,7 @@
         const m = GK.MONSTERS[k]; if (!m) return;
         const kills = (me.codex && me.codex[k]) | 0, known = kills > 0 || !!f, boss = f ? f.boss : !!m.boss, champ = boss && !m.boss;
         const home = m.land ? GK.CHAPTERS[m.land - 1] : null, parents = GK.MON_KEYS.filter(x => GK.MONSTERS[x].split === k);
-        const where = home ? `${home.icon} ${esc(home.name)}` : `🫧 Comes out of ${parents.map(x => known || (me.codex && me.codex[x]) ? esc(GK.MONSTERS[x].name) : "???").join(" and ")}`;
+        const where = home ? `${home.icon} ${esc(home.name)}` : m.roams ? "🗺️ Every land — on the big maps" : `🫧 Comes out of ${parents.map(x => known || (me.codex && me.codex[x]) ? esc(GK.MONSTERS[x].name) : "???").join(" and ")}`;
         const more = (t) => (t === "split" && m.split ? ` Into two ${esc(plural(GK.MONSTERS[m.split].name))}.` : t === "summoner" && m.summon ? ` (${esc(plural(GK.MONSTERS[m.summon].name))})` : "");
         const hp = f ? (f.hpMin === f.hpMax ? fmt(f.hpMin) : `${fmt(f.hpMin)}–${fmt(f.hpMax)}`) : null, spd = f ? f.spd : GK.enemySpeed(m, false);
         sheet(`<div class="md"><div class="md-model${known ? "" : " off"}" id="mdModel">${monPic(k)}</div><div>
@@ -717,6 +761,7 @@
         const seen = (k) => ((me.codex && me.codex[k]) | 0) > 0, main = GK.CODEX.filter(k => !GK.MONSTERS[k].child), kids = GK.CODEX.filter(k => GK.MONSTERS[k].child);
         show(`<div class="menu">${topBar("📖 Codex", `${main.filter(seen).length}/${main.length} monsters defeated`)}
             ${GK.CHAPTERS.map((C, i) => { const list = main.filter(k => GK.MONSTERS[k].land === i + 1); return `<div class="h2">${C.icon} ${esc(C.name)} · ${list.filter(seen).length}/${list.length}</div><div class="cx">${list.map(cxCard).join("")}</div>`; }).join("")}
+            ${(() => { const list = main.filter(k => GK.MONSTERS[k].roams); return list.length ? `<div class="h2">🗺️ Every land — on the big maps · ${list.filter(seen).length}/${list.length}</div><div class="cx">${list.map(cxCard).join("")}</div>` : ""; })()}
             <div class="h2">🫧 Little ones · ${kids.filter(seen).length}/${kids.length}</div><div class="cx">${kids.map(cxCard).join("")}</div>
             <p class="note">Tap one to see what it does · defeat one to learn about it</p>
         </div>`, keepScroll);
@@ -778,10 +823,9 @@
     const offerName = (o) => (o.kind === "chest" ? esc(GK.CHESTS[o.t].name) : o.kind === "unit" ? esc(cat[o.k].name) : `✴️ ×${o.n}`);
     function renderShop(keepScroll) {
         screen = "shop"; document.body.classList.remove("playing");
-        const now = Date.now(), offers = GK.shopFor(me, now, cat), g = GK.giftFor(me), ready = GK.giftReady(me, now);
+        const now = Date.now(), offers = GK.shopFor(me, now, cat);
         show(`<div class="menu">${topBar("🛒 Shop", `New offers in ${untilSgDay()} · the same for everyone`)}
-            <div class="gift${ready ? "" : " got"}" id="gift"><span class="big">🎁</span><div class="mid"><b>Today's free gift</b><small>👑 ${fmt(g.crowns)} · ✴️ ${g.stones} — once a day${ready ? "" : ` · the next in ${untilSgDay()}`}</small></div>
-                <button type="button" class="btn${ready ? " go" : ""}" id="giftBtn"${ready ? "" : " disabled"}>${ready ? "🎁 Claim" : "✓ Claimed"}</button></div>
+            ${giftCard(false)}
             ${[offers.filter(o => o.kind !== "unit"), offers.filter(o => o.kind === "unit")].map((list, n) => (n && list.length ? `<div class="h2">🧙 Today's troop and hero</div>` : "") + `<div class="shop">${list.map(o => `<div class="offer${o.kind === "unit" ? " unit" : ""}${o.bought ? " sold" : ""}"${o.kind === "unit" ? ` style="--c:var(--${o.rarity})"` : ""}><div class="art">${offerArt(o)}</div>${o.kind === "chest" ? `<button type="button" class="info" data-odds="${esc(o.t)}" aria-label="What's in a ${esc(GK.CHESTS[o.t].name)}">ⓘ</button>` : o.kind === "unit" ? `<button type="button" class="info" data-missing="${esc(o.k)}" aria-label="About ${esc(cat[o.k].name)}">ⓘ</button>` : ""}
                 <b>${offerName(o)}</b>${o.kind === "unit" ? `<span class="kind">${RARITY[o.rarity]} ${o.type === "hero" ? "hero" : "troop"}${o.have ? " · you have it: XP for it" : ""}</span>` : ""}<button type="button" class="btn${!o.bought && me.crowns >= o.price ? " go" : ""}" data-buy="${o.i}"${o.bought ? " disabled" : ""}>${o.bought ? "✓ Bought" : `👑 ${fmt(o.price)}`}</button></div>`).join("")}</div>`).join("")}
             <div class="h2">🪙 → 👑</div>
@@ -792,11 +836,18 @@
         </div>`, keepScroll);
         $("cvN").oninput = cvUpd;
     }
+    /* 🎁 today's free gift — in the 🛒 shop, and on top of 📜 Missions → 📅 Daily (the user, 2027-01-02: "whne claiming the
+       dailies make the caim the free gift more obvios"): there it glows and has its own "!" while it's waiting */
+    function giftCard(inMissions) {
+        const g = GK.giftFor(me), ready = GK.giftReady(me, Date.now());
+        return `<div class="gift${ready ? (inMissions ? " wait" : "") : " got"}" id="gift"><span class="big">🎁</span><div class="mid"><b>Today's free gift${inMissions && ready ? " — yours to claim" : ""}</b><small>👑 ${fmt(g.crowns)} · ✴️ ${g.stones} — once a day${ready ? "" : ` · the next in ${untilSgDay()}`}</small></div>
+                <button type="button" class="btn${ready ? " go" : ""}" id="giftBtn"${ready ? "" : " disabled"}>${ready ? "🎁 Claim" : "✓ Claimed"}${ready && inMissions ? `<span class="dot red">!</span>` : ""}</button></div>`;
+    }
     const cvN = () => Math.max(1, Math.min(10000, parseInt($("cvN").value, 10) || 1));
     function cvUpd() { if ($("cvOut")) $("cvOut").textContent = fmt(cvN() * GK.TOKEN_CROWNS); }
     function claimGift() {
         if (!GK.giftReady(me, Date.now())) return;
-        busy(async () => { const r = await api("gkShop", { i: "gift" }); renderShop(true); toast(`🎁 👑 +${fmt(r.gift.crowns)} · ✴️ +${r.gift.stones}`); });
+        busy(async () => { const r = await api("gkShop", { i: "gift" }); if (screen === "missions") renderMissions(); else renderShop(true); toast(`🎁 👑 +${fmt(r.gift.crowns)} · ✴️ +${r.gift.stones}`); });
     }
     function buyOffer(i) {
         const o = GK.shopFor(me, Date.now(), cat).find(x => x.i === i); if (!o || o.bought) return;
@@ -842,10 +893,11 @@
         const Q = me.q[mtab], list = GK.missionsFor(mtab, Q.key), all = mtab === "d" ? GK.DAILY_ALL_PAY : GK.WEEKLY_ALL_PAY, got = Q.c.filter(Boolean).length;
         const dp = GK.dailyMissionPay(me), wp = GK.WEEKLY_MISSION_PAY;
         const payText = mtab === "d" ? `👑 ${fmt(dp.crowns)} · ✴️ ${dp.stones} · XP ${fmt(dp.xp)} for your squad · ✨ ${dp.stardust}` : `${GK.CHESTS[wp.chest].icon} ${GK.CHESTS[wp.chest].name} · ✨ ${wp.stardust}`;
-        const tabDot = (kind) => { const q = me.q[kind]; const n = GK.missionsFor(kind, q.key).filter((m, i) => !q.c[i] && q.p[i] >= m.n).length + (q.c.every(Boolean) && !q.all ? 1 : 0); return n ? `<span class="dot">${n}</span>` : ""; };
+        const tabDot = (kind) => { const q = me.q[kind]; const n = GK.missionsFor(kind, q.key).filter((m, i) => !q.c[i] && q.p[i] >= m.n).length + (q.c.every(Boolean) && !q.all ? 1 : 0) + (kind === "d" && GK.giftReady(me, Date.now()) ? 1 : 0); return n ? `<span class="dot">${n}</span>` : ""; };
         show(`<div class="menu">${topBar("📜 Missions", "The same for everyone — paid when you claim them")}
             <div class="tabs"><button type="button" class="tab${mtab === "d" ? " on" : ""}" data-mtab="d">📅 Daily${tabDot("d")}</button><button type="button" class="tab${mtab === "w" ? " on" : ""}" data-mtab="w">🗓️ Weekly${tabDot("w")}</button></div>
             <p class="resets">${mtab === "d" ? "New daily missions" : "New weekly missions"} in <b>${untilReset(mtab)}</b></p>
+            ${mtab === "d" ? giftCard(true) : ""}
             <div class="bigchest">${chestHtml(all.chest)}<div class="mid"><b>Claim all ${GK.MISSION_COUNT}: ${esc(GK.CHESTS[all.chest].name)}</b><small>+ ${siteText(all)} — to your account${LOCAL ? " (not in 🧪 practice)" : ""}</small><div class="bar"><i style="width:${100 * got / GK.MISSION_COUNT}%"></i><span>${got}/${GK.MISSION_COUNT}</span></div></div>
                 ${Q.all ? `<button type="button" class="btn" disabled>✓ Claimed</button>` : `<button type="button" class="btn go" id="allBtn"${got < GK.MISSION_COUNT ? " disabled" : ""}>🎁 Claim</button>`}</div>
             ${list.map((m, i) => { const M = GK.MISSIONS[m.k], p = Math.min(m.n, Q.p[i]), done = p >= m.n, c = Q.c[i];
@@ -1042,7 +1094,11 @@
             <p><b>🛣️ Roads:</b> some stages have more than one way in — a second (or third) road comes from the top or the bottom and joins the first. The monsters take turns between them.</p>
             <p><b>👹 Monsters</b> have their own tricks: some 🪽 fly — only 🏹 ranged units, and units that fly themselves, can hit them (⚔️ melee units on the ground can't reach them) — 👻 ghosts take half damage, some 💗 heal, 🫧 split, ♻️ rise again or 🕳️ burrow. Tap a stage to see its monsters; tap one for what it does. The 📖 Codex keeps every kind you've met.</p>
             <p><b>💎 Drops:</b> now and then a monster drops something — tap it before it fades. Mostly 👑 and ✴️; now and then the site's ✨ 💗 🪙 (up to ✨ ${GK.DROP_CAPS.stardust}, 💗 ${GK.DROP_CAPS.hearts} and 🪙 ${GK.DROP_CAPS.tokens} a day).</p>
-            <p><b>In a match:</b> tap one of your units at the bottom, then a glowing pad, to place it (💰 gold). Tap a placed unit to ⬆ upgrade it (▲2, ▲3) or sell it. Gold comes from enemies that fall and waves you clear; ⏭ calling the next wave early pays a little more.</p>
+            <p><b>Building:</b> tap one of your units at the bottom — the map shows 🟩 green tiles where it can go and 🟥 red ones where it can't (the road, trees and rocks, other buildings). Tap a green tile (💰 gold). Build as many as your gold allows — even more than one of the same. Gold comes from monsters that fall and waves you clear; ⏭ calling the next wave early pays a little more.</p>
+            <p><b>🛖 Every troop is a hut</b> that sends out its units: 3 at ▲1 (4 at ▲2, 5 at ▲3) — the first ones at once, then one at a time when one falls (quicker at ▲2 and ▲3). Left alone, they stand by their hut and go after the monsters that come near, then walk back. <b>⚙️ War machines</b> (the catapults) send no one: they shoot from where they stand, and take 2 tiles.</p>
+            <p><b>👆 Moving them:</b> tap your units (or near them) — the ones round there are picked together — then tap where they go. Anywhere on the map. <b>🦸 Heroes</b> go once on the map, anywhere: tap one, then the map, and it walks there. <b>📯 Gather</b> (on a hero): all your units follow that hero; tap it again to send them back. A hero that falls gets up again after ${GK.HERO_BACK / GK.TPS} s.</p>
+            <p><b>❤️ Everything has health.</b> Monsters fight your units in their way first, then hit the buildings beside the road. A ruined hut sends no one (its units go with it); a ruined machine stops. Tap a building: <b>🔧 Repair</b> it to full at once, for gold; a ruin can be <b>rebuilt</b> for half of what went into it. <b>Dismantle</b> a standing one (at any health) for half back — a ruin can't be. Some troops and heroes 💚 heal your units and buildings.</p>
+            <p><b>👀 The next wave</b> shows at the top before you call it — who's coming, and how many.</p>
             <p><b>Abilities:</b> 🤖 Auto — your units use them by themselves. ✋ Manual — they wait, ready, until you tap them (at the bottom, or on the map). Switch all at the top, or one unit at a time.</p>
             <p><b>Your units:</b> matches give XP; spend 👑 crowns to turn it into levels. At level 30, 50, 70 and 90 a unit needs ✴️ gatestones to break through — each one gives it a ★ and a perk; at 100 it awakens (★★★★★). Merge units you don't need into one you do, for their XP.</p>
             <p><b>Rewards:</b> ★★★ (every ❤️ kept) pays the most; a defeat pays a little; leaving pays nothing. Clearing a stage for the first time pays more — and some send a new unit to join you (🎁). 📅 Today's map pays extra once a day.</p>
@@ -1062,19 +1118,20 @@
         let r;
         try { r = await api("gkStart", { level: id, squad: squadSel }); } catch (e) { toast(e.message); return; }
         match = r.match; log = []; ending = false; lastResult = null;
-        st = GK.newGame(cat, match.level, match.squad, { salt: match.id, allow: match.allow });
+        v3 = match.v === GK.V3; sel = null; // (🏯 a match from before 2027-01-01 plays out by the old rules)
+        st = (v3 ? GK.newGame3 : GK.newGame)(cat, match.level, match.squad, { salt: match.id, allow: match.allow, b: match.b }); // (🔨🎯 Build 2's rules: a match started after it)
         screen = "play"; document.body.classList.add("playing");
         selCard = null; selPad = null; paused = false; acc = 0;
         show(`<div id="play">
             <div class="w3-stage" id="stage"></div>
             <div class="hud" id="hud"><span class="chip lives" id="hLives">❤️ 20</span><span class="chip" id="hGold">💰 0</span><span class="chip loot" id="hLoot" hidden></span><span class="wave" id="hWave"></span>
                 <button type="button" class="mode-btn" id="modeBtn" aria-label="Abilities: auto or manual"></button><button type="button" class="icon-btn" id="speedBtn" aria-label="Speed">▶</button><button type="button" class="icon-btn" id="pauseBtn" aria-label="Pause">⏸</button></div>
-            <div class="hint" id="hint"></div>
+            <div class="tips"><div class="next" id="nextWave" hidden></div><div class="hint" id="hint"></div></div>
             <div class="dock" id="dock"></div>
         </div>`);
         if (view) { view.destroy(); view = null; }
         if (window.Warband3D && window.Warband3D.supported()) {
-            try { view = window.Warband3D.td($("stage"), { cat, monsters: GK.MONSTERS, map: st.L.map, theme: GK.CHAPTERS[(st.L.chapter || 1) - 1].theme, abilityIconOf: abIcon, onTap: tapPad, canUp: (t) => canUpgrade(t), dropIcon: (k) => GK.DROP_ICON[k] || "💎", onGrab: grabDrop, onLost: () => { toast("The 3D view stopped — reopen the level"); } }); }
+            try { view = window.Warband3D.td($("stage"), { cat, v3, monsters: GK.MONSTERS, map: st.L.map, theme: GK.CHAPTERS[(st.L.chapter || 1) - 1].theme, abilityIconOf: abIcon, onTap: v3 ? tap3 : tapPad, canUp: (t) => canUpgrade(t), canWalk: (t) => GK.canWalk(cat[t.k]), hasFlag: (t) => GK.hasFlag(cat[t.k]), dropIcon: (k) => GK.DROP_ICON[k] || "💎", onGrab: grabDrop, onLost: () => { toast("The 3D view stopped — reopen the level"); } }); }
             catch (e) { view = null; }
         }
         if (!view) $("stage").innerHTML = `<p class="note" style="padding-top:40vh">Gatekeepers needs WebGL (3D) — try another browser.</p>`;
@@ -1085,7 +1142,7 @@
         cancelAnimationFrame(raf); lastMs = performance.now(); raf = requestAnimationFrame(loop);
     }
     // a move: made here now, and kept (with its tick) for the server to play again
-    function move(m, ev) { const r = GK.input(cat, st, [st.tick, ...m], ev); log.push([st.tick, ...m]); return r; }
+    function move(m, ev) { const r = (v3 ? GK.input3 : GK.input)(cat, st, [st.tick, ...m], ev); log.push([st.tick, ...m]); return r; }
     // 💎 you tapped a drop (gone already: nothing happens)
     function grabDrop(id) {
         if (!st || GK.over(st) || ending) return;
@@ -1116,7 +1173,7 @@
     }
     function tickOnce() {
         const ev = [];
-        GK.step(cat, st, ev);
+        (v3 ? GK.step3 : GK.step)(cat, st, ev);
         if (view) view.sync(st, posAt);
         showEvents(ev);
         hud();
@@ -1126,7 +1183,7 @@
        that we can tap to upgrade"): a placed unit you've the gold to upgrade glows gold with ⬆ — its card and over it on
        the map — and its panel's ⬆ button pulses */
     const upCostOf = (t) => GK.upgradeCost(cat[t.k], t.star);
-    const canUpgrade = (t) => { if (!st || !t || GK.over(st)) return false; const up = upCostOf(t); return up != null && st.gold >= up; };
+    const canUpgrade = (t) => { if (!st || !t || GK.over(st) || t.dead) return false; const up = upCostOf(t); return up != null && st.gold >= up; };
     function hud() {
         if (!$("hLives")) return;
         $("hLives").textContent = `❤️ ${st.lives}`;
@@ -1136,6 +1193,7 @@
         const mb = $("modeBtn"), mh = st.auto ? `🤖<span class="t"> Auto</span>` : `✋<span class="t"> Manual</span>`;
         if (mb.innerHTML !== mh) { mb.innerHTML = mh; mb.classList.toggle("manual", !st.auto); }
         document.querySelectorAll(".card").forEach(el => {
+            if (v3) return card3(el);
             const i = Number(el.dataset.slot), s = st.squad[i], c = cat[s.k], t = towerOfSlot(i);
             el.classList.toggle("poor", !t && st.gold < GK.placeCost(c));
             el.classList.toggle("placed", !!t);
@@ -1155,26 +1213,59 @@
             const html = st.phase === "build" ? `▶ Start` : `⏭ Wave ${st.wave + 1}<small>+${bonus} 💰 · in ${bonus} s</small>`;
             if (act.innerHTML !== html) act.innerHTML = html;
         }
-        if (selPad != null) { const t = GK.towerOn(st, selPad); if (!t) { selPad = null; renderDock(); } else updatePanel(t); }
+        if (v3) hud3();
+        else if (selPad != null) { const t = GK.towerOn(st, selPad); if (!t) { selPad = null; renderDock(); } else updatePanel(t); }
         const hint = $("hint");
-        if (hint) { const txt = selCard != null ? `Tap a glowing pad to place ${cat[st.squad[selCard].k].name}` : st.phase === "build" && !st.towers.length ? "Tap a unit below, then a pad beside the road" : ""; if (hint.textContent !== txt) hint.textContent = txt; hint.hidden = !txt; }
+        const nw = $("nextWave");
+        if (nw) {
+            // 👀 who's in the next wave (before you call it)
+            const list = !GK.over(st) && (st.phase === "build" || !st.queue.length) ? GK.nextWave(st) : null;
+            const html = list ? `<span class="lb">${st.wave + 1 === st.L.waves.length ? "👑 Final wave" : `🌊 Next`}</span>${list.map(x => { const m = GK.MONSTERS[x.k]; return `<span class="m${x.boss ? " boss" : ""}${x.fly ? " fly" : ""}" title="${esc(m.name)}">${m.icon}<small>${x.boss ? "👹" : "×" + x.n}</small></span>`; }).join("")}` : "";
+            if (nw.dataset.h !== html) { nw.dataset.h = html; nw.innerHTML = html; nw.hidden = !html; }
+        }
+        const selT = selPad != null ? GK.towerOn(st, selPad) : null, selC = selT ? cat[selT.k] : null;
+        if (hint && v3) { const txt = hint3(); if (hint.textContent !== txt) hint.textContent = txt; hint.hidden = !txt; }
+        else if (hint) { const txt = selCard != null ? `Tap a glowing pad to place ${cat[st.squad[selCard].k].name}` : selC && GK.canWalk(selC) ? `🦸 Tap the road — ${selC.name} walks there` : selC && GK.hasFlag(selC) ? `🚩 Tap the road near its hut — its soldiers go there` : st.phase === "build" && !st.towers.length ? "Tap a unit below, then a pad beside the road" : ""; if (hint.textContent !== txt) hint.textContent = txt; hint.hidden = !txt; }
     }
     // the bottom: your squad (or the unit you've tapped on the map)
     function renderDock() {
         const dock = $("dock"); if (!dock) return;
+        if (v3) return renderDock3();
         if (selPad != null && GK.towerOn(st, selPad)) {
             const t = GK.towerOn(st, selPad), c = cat[t.k], s = st.squad[t.slot];
             dock.innerHTML = `<div class="tw-panel" id="twPanel" style="--c:var(--${c.rarity})"><img src="${img(t.k)}" alt=""><span class="who"><b>${esc(c.name)} <span style="color:var(--gold)">${"▲".repeat(t.star)}</span></b><small id="twInfo"></small></span>
                 <button type="button" class="icon-btn cast" id="castBtn" aria-label="Use its ability">${abIcon(c.ability.kind)}</button><button type="button" class="icon-btn" id="twMode" aria-label="This unit: auto or manual"></button>
-                <button type="button" class="btn go" id="upBtn"></button><button type="button" class="btn" id="sellBtn"></button><button type="button" class="icon-btn" id="twClose" aria-label="Close">✖</button></div><button type="button" class="btn go act" id="actBtn" hidden></button>`;
+                <button type="button" class="icon-btn" id="homeBtn" aria-label="${GK.canWalk(c) ? "Back to its pad" : "Soldiers back to the hut"}" hidden>🏠</button><button type="button" class="btn go" id="upBtn"></button><button type="button" class="btn" id="sellBtn"></button><button type="button" class="icon-btn" id="twClose" aria-label="Close">✖</button></div><button type="button" class="btn go act" id="actBtn" hidden></button>`;
             void s; updatePanel(t);
         } else {
             dock.innerHTML = `<div class="cards" id="cards">${st.squad.map((s, i) => { const c = cat[s.k]; return `<button type="button" class="card${selCard === i ? " sel" : ""}" style="--c:var(--${c.rarity})" data-slot="${i}" aria-label="${esc(c.name)}"><img src="${img(s.k)}" alt=""><span class="cdv"></span><span class="upb" aria-hidden="true"></span><span class="cost"></span></button>`; }).join("")}</div><button type="button" class="btn go act" id="actBtn" hidden></button>`;
         }
-        if (view) view.setPads(selCard != null ? st.L.map.pads.map((_, i) => i).filter(i => !GK.towerOn(st, i)) : null, selPad, selPad != null && GK.towerOn(st, selPad) ? GK.RANGE[cat[GK.towerOn(st, selPad).k].attack] * (st.squad[GK.towerOn(st, selPad).slot].asc >= 1 ? 1.15 : 1) : null);
+        syncPads();
         hud();
     }
+    // the pads to glow, the one picked — its reach round where it stands, and 🚩 how far its flag can go
+    function syncPads() {
+        if (!view || !st) return;
+        if (v3) return syncSel3();
+        const t = selPad != null ? GK.towerOn(st, selPad) : null, c = t ? cat[t.k] : null;
+        view.setPads(selCard != null ? st.L.map.pads.map((_, i) => i).filter(i => !GK.towerOn(st, i)) : null, selPad, t ? GK.RANGE[c.attack] * (st.squad[t.slot].asc >= 1 ? 1.15 : 1) : null, t ? { at: t.to || t.at || null, flagR: GK.hasFlag(c) ? GK.FLAG_R : null } : null);
+    }
+    // 🦸 🚩 a tap on the road with a hero or a hut picked: there it goes (g: the spot tapped, in tiles)
+    function sendTo(t, g) {
+        const c = cat[t.k], hero = GK.canWalk(c), near = GK.nearRoad(st.L.map, g);
+        if (!near || near[2] > 1.1) { toast(hero ? "Tap the road — your hero walks there" : "Tap the road near its hut"); return; }
+        const pad = st.L.map.pads[t.pad];
+        if (!hero && Math.hypot(near[0] - pad[0], near[1] - pad[1]) > GK.FLAG_R) { toast("Too far — put the flag on the road inside the red ring"); return; }
+        goTo(t, near[0], near[1]);
+    }
+    function goTo(t, x, y) {
+        const ev = [];
+        try { move(["go", t.id, GK.packSpot(x, y)], ev); } catch (e) { toast(e.message); return; }
+        if (view) view.sync(st, posAt);
+        showEvents(ev); syncPads(); hud();
+    }
     function updatePanel(t) {
+        const hb = $("homeBtn"); if (hb) { const away = !!t.to || (!!t.at && (Math.abs(t.at[0] - st.L.map.pads[t.pad][0]) > 1e-6 || Math.abs(t.at[1] - st.L.map.pads[t.pad][1]) > 1e-6)); if (hb.hidden === away) hb.hidden = !away; }
         const c = cat[t.k], s = st.squad[t.slot], up = GK.upgradeCost(c, t.star), back = Math.floor(t.spent * GK.SELL_BACK);
         const info = `Lv ${s.lv} ${"★".repeat(GK.STARS[s.asc])} · ${t.dmg.toLocaleString("en-US")} dmg`;
         if ($("twInfo") && $("twInfo").textContent !== info) $("twInfo").textContent = info;
@@ -1183,8 +1274,16 @@
         const u = $("upBtn"); if (u) { const html = up == null ? "▲3 — top" : `⬆ ▲${t.star + 1} · ${up} 💰`; if (u.innerHTML !== html) u.innerHTML = html; u.disabled = up == null || st.gold < up; u.classList.toggle("afford", !u.disabled); }
         const sb = $("sellBtn"); if (sb) { const html = `Sell +${back}`; if (sb.innerHTML !== html) sb.innerHTML = html; sb.disabled = GK.over(st); }
     }
-    function tapPad(i) {
+    function tapPad(i, g) {
         if (!st || GK.over(st)) return;
+        // 🦸 🚩 a hero or a hut picked, and a tap on the road (or an empty pad beside it): send it there — a tap on the road
+        // by a pad counts as the road (unless it's right on another unit's pad: that one's picked)
+        const picked = selPad != null ? GK.towerOn(st, selPad) : null;
+        if (picked && g && (GK.canWalk(cat[picked.k]) || GK.hasFlag(cat[picked.k]))) {
+            const other = i != null ? GK.towerOn(st, i) : null, P = i != null ? st.L.map.pads[i] : null;
+            const onRoad = GK.nearRoad(st.L.map, g)[2] < 0.5, onPad = !!P && Math.hypot(g[0] - P[0], g[1] - P[1]) < 0.45;
+            if (i == null || !other || (onRoad && !(onPad && other !== picked))) { sendTo(picked, g); return; }
+        }
         if (i == null) { if (selPad != null || selCard != null) { selPad = null; selCard = null; renderDock(); } return; }
         const t = GK.towerOn(st, i);
         if (t) { if (!t.auto && t.ab <= 0 && st.phase === "wave" && selPad !== i) { if (castNow(t)) return; } selCard = null; selPad = selPad === i ? null : i; renderDock(); return; }
@@ -1203,6 +1302,7 @@
     }
     function tapCard(i) {
         if (!st || GK.over(st)) return;
+        if (v3) return tapCard3(i);
         const t = towerOfSlot(i);
         if (t) {
             // ✋ ready: use it; otherwise: its panel
@@ -1218,9 +1318,162 @@
         catch (e) { toast(e.message); }
         hud();
     }
+    /* ================= 🏯 Gatekeepers 2 (a match started from 2027-01-01 on — match.v 3) =================
+       (the user: "they can place these tiles on places that are green, if its red then they cant put it down"; "each tap
+       can be of a radius, that groups them up"; a gather button — "soldiers follow the hero")
+       - a card: 🟩 the tiles it can go on (🟥: the road, a tree or rock, a building) — tap one;
+       - tap a hut or machine: its panel (⬆, 🔧 repair / rebuild, dismantle, its ability);
+       - tap a hero: its panel (📯 gather) — then tap the map: it walks there;
+       - tap your units (or near them): that group's picked — then tap where they go. */
+    let v3 = false, sel = null; // sel: { bld: id } · { hero: id } · { grp: true } (st.grp)
+    const bldAt = (g) => (g ? st.buildings.find(b => b.tiles.some(t => Math.abs(t[0] - g[0]) <= 0.48 && Math.abs(t[1] - g[1]) <= 0.48)) || null : null);
+    const heroOfSlot = (i) => st.units.find(u => u.hero && u.slot === i) || null;
+    const selObj = () => (!sel || !st ? null : sel.bld != null ? GK.bById(st, sel.bld) : sel.hero != null ? GK.uById(st, sel.hero) : null);
+    const grpLeft = () => (st.grp || []).filter(id => { const u = GK.uById(st, id); return u && !u.dead; });
+    const reachOf = (x) => (x.hero ? GK.heroFacts(cat, st, x) : GK.hutFacts(cat, st, x)).reach;
+    // 🟩 / 🟥 every tile, for the card picked (a hero: none — it goes anywhere)
+    function gridFor(i) {
+        if (i == null) return null;
+        const c = cat[st.squad[i].k]; if (c.type === "hero") return null;
+        const m = st.L.map, out = [];
+        for (let x = 0; x < m.cols; x++) for (let y = 0; y < m.rows; y++) out.push([x, y, GK.canBuild(cat, st, x, y, c.key)]);
+        return out;
+    }
+    function syncSel3() {
+        if (!view || !st) return;
+        view.setGrid(selCard != null ? gridFor(selCard) : null);
+        const o = selObj();
+        if (sel && sel.grp) view.setSel({ ids: grpLeft() });
+        else if (o && o.hero) view.setSel({ ids: [o.id], reach: o.dead ? null : reachOf(o), reachAt: o.pos });
+        else if (o) view.setSel({ bld: o.id, reach: o.kind === "machine" && !o.dead ? reachOf(o) : null, reachAt: o.pos });
+        else view.setSel(null);
+    }
+    function after(ev) { if (view) view.sync(st, posAt); showEvents(ev || []); syncSel3(); hud(); }
+    function tap3(_pad, g, mineId) {
+        if (!st || GK.over(st) || ending) return;
+        // ⚒️ placing: the tile tapped (a war machine: its left tile) — a hero: the spot
+        if (selCard != null) {
+            if (!g) { selCard = null; return renderDock(); }
+            const c = cat[st.squad[selCard].k], hero = c.type === "hero", ev = [];
+            const spot = hero ? GK.packSpot(g[0], g[1]) : GK.packSpot(Math.round(g[0]), Math.round(g[1]));
+            try { move(["build", spot, selCard], ev); } catch (e) { toast(e.message); return; }
+            const h = hero ? heroOfSlot(selCard) : null;
+            selCard = null; sel = h ? { hero: h.id } : null;
+            after(ev); return renderDock();
+        }
+        const o = selObj(), b = bldAt(g), u = mineId != null ? GK.uById(st, mineId) : null;
+        // 🦸 a hero picked: tap the map — it walks there (it stays picked; tap it again to let go)
+        if (o && o.hero && !o.dead && !(b || (u && u.hero && u !== o))) {
+            if (mineId === o.id || !g) { sel = null; return renderDock(); }
+            const ev = []; try { move(["go", o.id, GK.packSpot(g[0], g[1])], ev); } catch (e) { toast(e.message); return; }
+            return after(ev);
+        }
+        // 👆 a group picked: tap where they go
+        if (sel && sel.grp && !b && !(u && u.hero)) {
+            if (!g) { sel = null; return renderDock(); }
+            const ev = []; try { move(["mv", GK.packSpot(g[0], g[1])], ev); } catch (e) { toast(e.message); }
+            sel = null; after(ev); return renderDock();
+        }
+        // what's tapped: a hero, a building (its middle beats a unit standing by it), your units round there
+        // (a unit by its hut: whichever's nearer the tap — the hut's middle, or the unit)
+        const onB = !!b && b.tiles.some(t => { const d = Math.hypot(t[0] - g[0], t[1] - g[1]); return d < 0.36 && (!u || d < Math.hypot(u.pos[0] - g[0], u.pos[1] - g[1])); });
+        if (u && u.hero) return pickThing({ hero: u.id }, u);
+        if (b && (onB || !u)) return pickThing({ bld: b.id }, b);
+        const at = u ? u.pos : g;
+        if (at && GK.unitsNear(st, at).length) {
+            const ev = []; try { move(["grp", GK.packSpot(at[0], at[1])], ev); } catch (e) { toast(e.message); return; }
+            sel = { grp: true }; after(ev); return renderDock();
+        }
+        if (sel) { sel = null; return renderDock(); }
+        if (g) toast(st.buildings.length ? "Tap a hut, a hero or your units" : "Tap a unit below, then a green tile");
+    }
+    // a building or a hero tapped: ✋ ready in manual — its ability; else its panel (tapped again: closed)
+    function pickThing(s2, x) {
+        const same = sel && ((s2.bld != null && sel.bld === s2.bld) || (s2.hero != null && sel.hero === s2.hero));
+        if (!same && !x.auto && x.ab <= 0 && !x.dead && st.phase === "wave") { if (castNow(x)) return; }
+        selCard = null; sel = same ? null : s2; renderDock();
+    }
+    function tapCard3(i) {
+        const c = cat[st.squad[i].k], h = c.type === "hero" ? heroOfSlot(i) : null;
+        if (h) { if (!h.auto && h.ab <= 0 && !h.dead && st.phase === "wave") { castNow(h); return; } selCard = null; sel = sel && sel.hero === h.id ? null : { hero: h.id }; return renderDock(); }
+        if (st.gold < GK.placeCost(c)) { toast(`Not enough gold — ${c.name} costs ${GK.placeCost(c)} 💰`); return; }
+        selCard = selCard === i ? null : i; sel = null; renderDock();
+    }
+    function renderDock3() {
+        const dock = $("dock"), o = selObj(), actB = `<button type="button" class="btn go act" id="actBtn" hidden></button>`;
+        if (o) {
+            const c = cat[o.k];
+            dock.innerHTML = `<div class="tw-panel" id="twPanel" style="--c:var(--${c.rarity})"><img src="${img(o.k)}" alt=""><span class="who"><b>${esc(c.name)} <span style="color:var(--gold)" id="twStars">${"▲".repeat(o.star)}</span></b><small id="twInfo"></small></span>
+                <button type="button" class="icon-btn cast" id="castBtn" aria-label="Use its ability">${abIcon(c.ability.kind)}</button><button type="button" class="icon-btn" id="twMode" aria-label="Its ability: auto or manual"></button>
+                ${o.hero ? `<button type="button" class="icon-btn" id="gatherBtn" aria-label="Gather: your units follow this hero">📯</button>` : `<button type="button" class="btn" id="fixBtn"></button>`}<button type="button" class="btn go" id="upBtn"></button>${o.hero ? "" : `<button type="button" class="btn" id="sellBtn"></button>`}<button type="button" class="icon-btn" id="twClose" aria-label="Close">✖</button></div>${actB}`;
+            updatePanel3(o);
+        } else if (sel && sel.grp) {
+            dock.innerHTML = `<div class="tw-panel grp" id="twPanel"><span class="who"><b>👆 <span id="grpN">${grpLeft().length}</span> picked</b><small>Tap where they go</small></span><button type="button" class="icon-btn" id="twClose" aria-label="Close">✖</button></div>${actB}`;
+        } else {
+            dock.innerHTML = `<div class="cards" id="cards">${st.squad.map((s, i) => { const c = cat[s.k]; return `<button type="button" class="card${selCard === i ? " sel" : ""}" style="--c:var(--${c.rarity})" data-slot="${i}" aria-label="${esc(c.name)}"><img src="${img(s.k)}" alt=""><span class="cdv"></span><span class="nb"></span><span class="upb" aria-hidden="true"></span><span class="cost"></span></button>`; }).join("")}</div>${actB}`;
+        }
+        syncSel3();
+        hud();
+    }
+    function updatePanel3(o) {
+        const c = cat[o.k], s = st.squad[o.slot], up = GK.upgradeCost(c, o.star);
+        const life = o.dead ? (o.hero ? `💤 back in ${Math.ceil(o.back / GK.TPS)} s` : "💥 Ruined") : `❤️ ${fmt(o.hp)}/${fmt(o.max)}`;
+        const crew = o.kind === "hut" && !o.dead ? ` · 👥 ${st.units.filter(u => u.from === o.id && !u.summoned).length}/${GK.HUT_CAP[o.star]}` : "";
+        const info = `Lv ${s.lv} ${"★".repeat(GK.STARS[s.asc])} · ${life}${crew}`;
+        if ($("twInfo") && $("twInfo").textContent !== info) $("twInfo").textContent = info;
+        const ts = $("twStars"); if (ts && ts.textContent !== "▲".repeat(o.star)) ts.textContent = "▲".repeat(o.star);
+        const cb = $("castBtn"); if (cb) { const ready = o.ab <= 0 && st.phase === "wave" && !o.dead; cb.classList.toggle("ready", ready); cb.disabled = !ready; cb.title = ready ? "Use it now" : o.dead ? "It's down" : `Ready in ${Math.ceil(o.ab / GK.TPS)} s`; }
+        const mb = $("twMode"); if (mb) { const h = o.auto ? "🤖" : "✋"; if (mb.textContent !== h) mb.textContent = h; }
+        const ub = $("upBtn"); if (ub) { const html = up == null ? "▲3 — top" : `⬆ ▲${o.star + 1} · ${up} 💰`; if (ub.innerHTML !== html) ub.innerHTML = html; ub.disabled = up == null || st.gold < up || (o.dead && !o.hero) || GK.over(st); ub.classList.toggle("afford", !ub.disabled); }
+        const fb = $("fixBtn"); if (fb) { const cost = GK.repairCost(o), html = o.dead ? `🔧 Rebuild · ${cost} 💰` : cost ? `🔧 Repair · ${cost} 💰` : "🔧 Full health"; if (fb.innerHTML !== html) fb.innerHTML = html; fb.disabled = !cost || st.gold < cost || GK.over(st); fb.classList.toggle("go", o.dead && !fb.disabled); }
+        const sb = $("sellBtn"); if (sb) { const html = o.dead ? "Ruin" : `Dismantle +${GK.dismantleBack(o)}`; if (sb.innerHTML !== html) sb.innerHTML = html; sb.disabled = o.dead || GK.over(st); }
+        const gb = $("gatherBtn"); if (gb) { const on = st.gather === o.id; gb.classList.toggle("on", on); gb.title = on ? "📯 Gathered — tap to send them back" : "📯 Gather: your units follow this hero"; }
+    }
+    function card3(el) {
+        const i = Number(el.dataset.slot), s = st.squad[i], c = cat[s.k], hero = c.type === "hero", h = hero ? heroOfSlot(i) : null;
+        el.classList.toggle("poor", !h && st.gold < GK.placeCost(c));
+        el.classList.toggle("placed", !!h);
+        const ready = !!h && !h.dead && h.ab <= 0 && st.phase === "wave", tap = ready && !h.auto, up = !!h && canUpgrade(h);
+        el.classList.toggle("ready", ready && !tap); el.classList.toggle("tap", tap); el.classList.toggle("up", up);
+        const txt = !h ? `💰 ${GK.placeCost(c)}` : h.dead ? `💤 ${Math.ceil(h.back / GK.TPS)}s` : tap ? "✋ TAP" : up ? `${upCostOf(h)}` : ready ? `${abIcon(c.ability.kind)} ready` : `${abIcon(c.ability.kind)} ${Math.ceil(h.ab / GK.TPS)}s`;
+        const cost = el.querySelector(".cost"); if (cost.textContent !== txt) cost.textContent = txt;
+        const n = hero ? 0 : st.buildings.filter(b => b.slot === i).length, nb = el.querySelector(".nb"), nt = n ? `×${n}` : "";
+        if (nb && nb.textContent !== nt) nb.textContent = nt;
+        const cv = el.querySelector(".cdv"), k = h && !h.dead && st.phase === "wave" ? Math.max(0, Math.min(1, h.ab / GK.abCd(c, s.asc))) : 0;
+        cv.style.transform = `scaleY(${k})`;
+    }
+    function hud3() {
+        const o = selObj();
+        if (sel && !sel.grp && !o) { sel = null; renderDock(); return; }
+        if (o) updatePanel3(o);
+        if (sel && sel.grp) { const n = grpLeft().length; if (!n) { sel = null; renderDock(); return; } const el = $("grpN"); if (el && el.textContent !== String(n)) el.textContent = String(n); }
+        syncSel3();
+    }
+    function hint3() {
+        const o = selObj();
+        if (selCard != null) { const c = cat[st.squad[selCard].k]; return c.type === "hero" ? `🦸 Tap the map — ${c.name} goes there` : `🟩 Tap a green tile for ${c.name}${GK.isMachine(c) ? " (it takes 2 tiles)" : ""}`; }
+        if (o && o.hero) return o.dead ? "" : `🦸 Tap the map — ${cat[o.k].name} walks there · 📯 Gather: your units follow`;
+        if (sel && sel.grp) return "👆 Now tap where they go";
+        if (st.phase === "build" && !st.buildings.length) return view && view.big ? "Tap a unit below, then a green tile · 🗺️ drag to look round the map" : "Tap a unit below, then a green tile";
+        if (st.wave <= 1 && !o && st.units.some(u => !u.hero)) return "👆 Tap your units, then where they go";
+        return "";
+    }
+    function panel3Click(t) {
+        const o = selObj();
+        if (t.closest("#twClose")) { sel = null; renderDock(); return true; }
+        if (!o) return false;
+        const run = (m, ok) => { const ev = []; let r; try { r = move(m, ev); } catch (er) { toast(er.message); return; } if (ok) ok(r); after(ev); };
+        if (t.closest("#castBtn")) { castNow(o); return true; }
+        if (t.closest("#twMode")) { toggleOne(); return true; }
+        if (t.closest("#upBtn")) { run(["up", o.id]); renderDock(); return true; }
+        if (t.closest("#fixBtn")) { run(["fix", o.id], (cost) => toast(`${o.dead ? "🔧 Rebuilt" : "🔧 Repaired"} · −${cost} 💰`)); renderDock(); return true; }
+        if (t.closest("#sellBtn")) { run(["sell", o.id], (back) => { toast(`Dismantled: +${back} 💰`); sel = null; }); renderDock(); return true; }
+        if (t.closest("#gatherBtn")) { const on = st.gather !== o.id; run(["gather", o.id, on], () => toast(on ? `📯 Your units follow ${cat[o.k].name}` : "🏠 Back to where they were")); renderDock(); return true; }
+        return false;
+    }
     function setSpeed() { speed = speed === 1 ? GK.MAX_SPEED : 1; if (view) view.setSpeed(speed); $("speedBtn").textContent = speed === 1 ? "▶" : "⏩"; toast(speed === 1 ? "Normal speed" : "Double speed"); }
     function toggleAll() { move(["auto", !st.auto]); toast(st.auto ? "🤖 Auto — your units use their abilities by themselves" : "✋ Manual — tap a unit when it's ready to use its ability"); if (view) view.sync(st, posAt); hud(); if (selPad != null) renderDock(); }
-    function toggleOne() { const t = GK.towerOn(st, selPad); if (!t) return; move(["mode", t.id, !t.auto]); toast(`${cat[t.k].name}: ${t.auto ? "🤖 auto" : "✋ manual"}`); if (view) view.sync(st, posAt); hud(); }
+    function toggleOne() { if (v3) { const o = selObj(); if (!o) return; move(["mode", o.id, !o.auto]); toast(`${cat[o.k].name}: ${o.auto ? "🤖 auto" : "✋ manual"}`); if (view) view.sync(st, posAt); hud(); return; } const t = GK.towerOn(st, selPad); if (!t) return; move(["mode", t.id, !t.auto]); toast(`${cat[t.k].name}: ${t.auto ? "🤖 auto" : "✋ manual"}`); if (view) view.sync(st, posAt); hud(); }
     function pause() {
         paused = true;
         $("sheetBg").dataset.stay = "1";
@@ -1231,14 +1484,14 @@
         $("howBtn").onclick = () => { helpSheet(); $("sheetBg").dataset.stay = "1"; $("closeIt").onclick = () => pause(); };
         $("quitBtn").onclick = () => {
             sheet(`<h2>🏳️ Leave this match?</h2><p>You get <b>no rewards</b> for a match you leave — not even XP. Finishing it, even a defeat, pays something.</p>
-                <div class="row"><button type="button" class="btn" id="quitYes">🏳️ Leave</button><button type="button" class="btn go" id="quitNo">▶ Keep playing</button></div>`);
+                <div class="row"><button type="button" class="btn go" id="quitNo">▶ Keep playing</button><button type="button" class="btn" id="quitYes">🏳️ Leave</button></div>`);
             $("sheetBg").dataset.stay = "1";
             $("quitNo").onclick = resume;
             $("quitYes").onclick = async () => { const id = match && match.id; closeSheet(); leaveLevel(); if (id) { try { await api("gkQuit", { matchId: id }); } catch (e) { } renderHome(); } };
         };
     }
     function resume() { closeSheet(); paused = false; lastMs = performance.now(); }
-    function stopPlay() { cancelAnimationFrame(raf); if (view) { view.destroy(); view = null; } st = null; match = null; }
+    function stopPlay() { cancelAnimationFrame(raf); if (view) { view.destroy(); view = null; } st = null; match = null; sel = null; }
     function leaveLevel() { stopPlay(); renderHome(); }
     // the match is over: the server plays it again from your moves, and pays
     async function endLevel() {
@@ -1298,7 +1551,7 @@
         if (!squadSel.length) squadSel = (me.squad.length ? me.squad : GK.bestSquad(cat, me)).slice();
         renderSquad();
     }
-    const readyMissionsOf = (kind) => { const Q = me.q && me.q[kind]; return Q ? GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0) : 0; };
+    const readyMissionsOf = (kind) => { const Q = me.q && me.q[kind]; return Q ? GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0) + (kind === "d" && GK.giftReady(me, Date.now()) ? 1 : 0) : 0; };
     async function busy(fn) { if (busy.on) return; busy.on = true; try { await fn(); } catch (e) { toast(e.message); } finally { busy.on = false; } }
     $("app").addEventListener("click", (e) => {
         const t = e.target;
@@ -1352,9 +1605,11 @@
         if (t.closest("#modeBtn")) return toggleAll();
         if (t.closest("#speedBtn")) return setSpeed();
         if (t.closest("#pauseBtn")) return pause();
+        if (screen === "play" && v3 && st && panel3Click(t)) return;
         if (t.closest("#twClose")) { selPad = null; return renderDock(); }
         if (t.closest("#castBtn")) { const tw = GK.towerOn(st, selPad); if (tw) castNow(tw); return; }
         if (t.closest("#twMode")) return toggleOne();
+        if (t.closest("#homeBtn")) { const tw = GK.towerOn(st, selPad); if (tw) { const p0 = st.L.map.pads[tw.pad]; goTo(tw, p0[0], p0[1]); } return; }
         if (t.closest("#upBtn")) { try { move(["up", selPad]); if (view) view.sync(st, posAt); } catch (er) { toast(er.message); } return renderDock(); }
         if (t.closest("#sellBtn")) { try { const back2 = move(["sell", selPad]); toast(`Sold: +${back2} 💰`); selPad = null; if (view) view.sync(st, posAt); } catch (er) { toast(er.message); } return renderDock(); }
     });
@@ -1366,7 +1621,7 @@
         run(n) { for (let i = 0; i < n && st && st.phase === "wave"; i++) tickOnce(); return st && st.phase; },
         refresh() { if (view) view.sync(st, posAt); hud(); }, // (what a tick or a move does to the screen — after a test sets st.gold)
         freeze(on) { paused = !!on; if (!on) lastMs = performance.now(); }, // (the clock stopped, with no ⏸ sheet over the screen)
-        home: () => renderHome(), tapPad, tapCard, endLevel, api, stageSheet, battle, openChests, missions: () => renderMissions(), missionGo, chests: () => renderChests(), codex: () => renderCodex(), ach: () => renderAch(), shop: () => renderShop(), monSheet, grabDrop, get bal() { return bal; }, get snaps() { return snaps; }, get demo() { return demo; }, get land() { return land; },
+        home: () => renderHome(), tapPad, tapCard, tap3, get sel() { return sel; }, get v3() { return v3; }, endLevel, api, stageSheet, battle, openChests, missions: () => renderMissions(), missionGo, chests: () => renderChests(), codex: () => renderCodex(), ach: () => renderAch(), shop: () => renderShop(), monSheet, grabDrop, get bal() { return bal; }, get snaps() { return snaps; }, get demo() { return demo; }, get land() { return land; },
         grant(x) { if (!LOCAL) return; const p = GK.cleanAccount(JSON.parse(localStorage.getItem(LKEY) || "null")); Object.keys(x).forEach(k => { if (k === "xp") p.units.forEach(u => { u.xp += x.xp; }); else if (k === "units") x.units.forEach(kk => GK.addUnit(p, kk)); else if (k === "stars") Object.assign(p.stars, x.stars); else if (k === "chests") x.chests.forEach(t => GK.addChest(p, t)); else if (k === "stats" || k === "codex") Object.keys(x[k]).forEach(s => { p[k][s] = (p[k][s] | 0) + x[k][s]; }); else if (k === "missions") { GK.rollQuests(p, Date.now()); ["d", "w"].forEach(kind => GK.missionsFor(kind, p.q[kind].key).forEach((m, i) => { p.q[kind].p[i] = m.n; })); } else p[k] = (p[k] || 0) + x[k]; }); localStorage.setItem(LKEY, JSON.stringify(p)); me = GK.view(p); }
     };
 

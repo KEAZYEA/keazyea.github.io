@@ -575,7 +575,7 @@ function indexPage(ordered, names) {
     require(path.join(__dirname, "build-guide-data.js")).write(); // what the 🧭 KIH Guide knows about every unit
     if (unknownHandlers.size) console.warn("⚠️  Card buttons this page doesn't handle yet:\n   " + [...unknownHandlers].join("\n   "));
 
-    const pages = ["", "units/", "about.html", "promo.html", "tips.html", "games.html", "troopsandheroes.html", "social.html", "store.html", "privacy.html", "terms.html"]
+    const pages = ["", "units/", "about.html", "promo.html", "tips.html", "games.html", "troopsandheroes.html", "lostbanners.html", "odds.html", "gear.html", "modes.html", "social.html", "store.html", "privacy.html", "terms.html"]
         .concat(ordered.map(u => "units/" + urlOf(u)), bossList.map(b => "units/" + b.bossPage));
     fs.writeFileSync(path.join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

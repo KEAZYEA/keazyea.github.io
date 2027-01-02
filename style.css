@@ -23,6 +23,8 @@ h1 {
     /* still (a moving text gradient repaints every frame on every page) */
 }
 @keyframes kihTitleShimmer { to { background-position: 300% 0; } }
+/* an emoji in a title keeps its own colours (the gradient above would paint it one flat colour: a blue 📖) */
+h1 .h1-ic { background: none; -webkit-text-fill-color: initial; color: initial; }
 @media (prefers-reduced-motion: reduce) { h1 { animation: none; } }
 
 /* Page glow: soft coloured light behind a page, fixed while it scrolls.

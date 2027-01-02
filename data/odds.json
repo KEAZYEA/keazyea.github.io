@@ -1,0 +1,1353 @@
+{
+ "wheels": [
+  {
+   "id": "roulette_1",
+   "hero": "accurateMerida",
+   "heroName": "Merida",
+   "total": 200,
+   "prizes": [
+    {
+     "id": "hero_accurateMerida_1",
+     "name": "Merida x1",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_100",
+     "name": "Gems x100",
+     "w": 12,
+     "g": false
+    },
+    {
+     "id": "squad_hunter_1_1",
+     "name": "Hunter x1",
+     "w": 10,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_15000",
+     "name": "Gold x15,000",
+     "w": 60,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_5",
+     "name": "Double Gold x5",
+     "w": 55,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_2",
+     "name": "Horseshoe x2",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "hero_accurateMerida_2",
+     "name": "Merida x2",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_400",
+     "name": "Gems x400",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_hunter_4_1",
+     "name": "Hunter x4",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_40000",
+     "name": "Gold x40,000",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_10",
+     "name": "Double Gold x10",
+     "w": 6,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_3",
+     "name": "Horseshoe x3",
+     "w": 8,
+     "g": false
+    }
+   ],
+   "steps": [
+    {
+     "at": 10,
+     "name": "Wooden chest"
+    },
+    {
+     "at": 25,
+     "name": "Merida x1"
+    },
+    {
+     "at": 50,
+     "name": "Gold chest"
+    },
+    {
+     "at": 100,
+     "name": "Merida x2"
+    },
+    {
+     "at": 150,
+     "name": "Epic chest"
+    },
+    {
+     "at": 200,
+     "name": "Merida x4"
+    }
+   ]
+  },
+  {
+   "id": "roulette_2",
+   "hero": "darkKnight",
+   "heroName": "Dark Knight",
+   "total": 200,
+   "prizes": [
+    {
+     "id": "hero_darkKnight_1",
+     "name": "Dark Knight x1",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_100",
+     "name": "Gems x100",
+     "w": 12,
+     "g": false
+    },
+    {
+     "id": "squad_undeadHeadless_1_1",
+     "name": "Headless x1",
+     "w": 10,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_15000",
+     "name": "Gold x15,000",
+     "w": 60,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_5",
+     "name": "Double Gold x5",
+     "w": 55,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_2",
+     "name": "Horseshoe x2",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "hero_darkKnight_2",
+     "name": "Dark Knight x2",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_400",
+     "name": "Gems x400",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_undeadHeadless_4_1",
+     "name": "Headless x4",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_40000",
+     "name": "Gold x40,000",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_10",
+     "name": "Double Gold x10",
+     "w": 6,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_3",
+     "name": "Horseshoe x3",
+     "w": 8,
+     "g": false
+    }
+   ],
+   "steps": [
+    {
+     "at": 10,
+     "name": "Wooden chest"
+    },
+    {
+     "at": 25,
+     "name": "Dark Knight x1"
+    },
+    {
+     "at": 50,
+     "name": "Gold chest"
+    },
+    {
+     "at": 100,
+     "name": "Dark Knight x2"
+    },
+    {
+     "at": 150,
+     "name": "Epic chest"
+    },
+    {
+     "at": 200,
+     "name": "Dark Knight x4"
+    }
+   ]
+  },
+  {
+   "id": "roulette_3",
+   "hero": "general",
+   "heroName": "General",
+   "total": 200,
+   "prizes": [
+    {
+     "id": "hero_general_1",
+     "name": "General x1",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_100",
+     "name": "Gems x100",
+     "w": 12,
+     "g": false
+    },
+    {
+     "id": "squad_hunter_1_1",
+     "name": "Hunter x1",
+     "w": 10,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_15000",
+     "name": "Gold x15,000",
+     "w": 60,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_5",
+     "name": "Double Gold x5",
+     "w": 55,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_2",
+     "name": "Horseshoe x2",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "hero_general_2",
+     "name": "General x2",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_400",
+     "name": "Gems x400",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_hunter_4_1",
+     "name": "Hunter x4",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_40000",
+     "name": "Gold x40,000",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_10",
+     "name": "Double Gold x10",
+     "w": 6,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_3",
+     "name": "Horseshoe x3",
+     "w": 8,
+     "g": false
+    }
+   ],
+   "steps": [
+    {
+     "at": 10,
+     "name": "Wooden chest"
+    },
+    {
+     "at": 25,
+     "name": "General x1"
+    },
+    {
+     "at": 50,
+     "name": "Gold chest"
+    },
+    {
+     "at": 100,
+     "name": "General x2"
+    },
+    {
+     "at": 150,
+     "name": "Epic chest"
+    },
+    {
+     "at": 200,
+     "name": "General x4"
+    }
+   ]
+  },
+  {
+   "id": "roulette_4",
+   "hero": "doubleShield",
+   "heroName": "Tiberius the Indefatigable",
+   "total": 200,
+   "prizes": [
+    {
+     "id": "hero_doubleShield_1",
+     "name": "Tiberius the Indefatigable x1",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_100",
+     "name": "Gems x100",
+     "w": 12,
+     "g": false
+    },
+    {
+     "id": "squad_paladin_1_1",
+     "name": "Paladin x1",
+     "w": 10,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_15000",
+     "name": "Gold x15,000",
+     "w": 60,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_5",
+     "name": "Double Gold x5",
+     "w": 55,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_2",
+     "name": "Horseshoe x2",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "hero_doubleShield_2",
+     "name": "Tiberius the Indefatigable x2",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_400",
+     "name": "Gems x400",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_paladin_4_1",
+     "name": "Paladin x4",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_40000",
+     "name": "Gold x40,000",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_10",
+     "name": "Double Gold x10",
+     "w": 6,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_3",
+     "name": "Horseshoe x3",
+     "w": 8,
+     "g": false
+    }
+   ],
+   "steps": [
+    {
+     "at": 10,
+     "name": "Wooden chest"
+    },
+    {
+     "at": 25,
+     "name": "Tiberius the Indefatigable x1"
+    },
+    {
+     "at": 50,
+     "name": "Gold chest"
+    },
+    {
+     "at": 100,
+     "name": "Tiberius the Indefatigable x2"
+    },
+    {
+     "at": 150,
+     "name": "Epic chest"
+    },
+    {
+     "at": 200,
+     "name": "Tiberius the Indefatigable x4"
+    }
+   ]
+  },
+  {
+   "id": "roulette_5",
+   "hero": "cursedGiant",
+   "heroName": "Mortimer the Damned",
+   "total": 200,
+   "prizes": [
+    {
+     "id": "hero_cursedGiant_1",
+     "name": "Mortimer the Damned x1",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_100",
+     "name": "Gems x100",
+     "w": 12,
+     "g": false
+    },
+    {
+     "id": "squad_monk_1_1",
+     "name": "Monk x1",
+     "w": 10,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_15000",
+     "name": "Gold x15,000",
+     "w": 60,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_5",
+     "name": "Double Gold x5",
+     "w": 55,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_2",
+     "name": "Horseshoe x2",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "hero_cursedGiant_2",
+     "name": "Mortimer the Damned x2",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_400",
+     "name": "Gems x400",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_monk_4_1",
+     "name": "Monk x4",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_40000",
+     "name": "Gold x40,000",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_10",
+     "name": "Double Gold x10",
+     "w": 6,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_3",
+     "name": "Horseshoe x3",
+     "w": 8,
+     "g": false
+    }
+   ],
+   "steps": [
+    {
+     "at": 10,
+     "name": "Wooden chest"
+    },
+    {
+     "at": 25,
+     "name": "Mortimer the Damned x1"
+    },
+    {
+     "at": 50,
+     "name": "Gold chest"
+    },
+    {
+     "at": 100,
+     "name": "Mortimer the Damned x2"
+    },
+    {
+     "at": 150,
+     "name": "Epic chest"
+    },
+    {
+     "at": 200,
+     "name": "Mortimer the Damned x4"
+    }
+   ]
+  },
+  {
+   "id": "roulette_6",
+   "hero": "undeadWarrior",
+   "heroName": "Charon the Blazing",
+   "total": 200,
+   "prizes": [
+    {
+     "id": "hero_undeadWarrior_1",
+     "name": "Charon the Blazing x1",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_100",
+     "name": "Gems x100",
+     "w": 12,
+     "g": false
+    },
+    {
+     "id": "squad_skeletonWarrior_1_1",
+     "name": "Immortal x1",
+     "w": 10,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_15000",
+     "name": "Gold x15,000",
+     "w": 60,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_5",
+     "name": "Double Gold x5",
+     "w": 55,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_2",
+     "name": "Horseshoe x2",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "hero_undeadWarrior_2",
+     "name": "Charon the Blazing x2",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_400",
+     "name": "Gems x400",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_skeletonWarrior_4_1",
+     "name": "Immortal x4",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_40000",
+     "name": "Gold x40,000",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_10",
+     "name": "Double Gold x10",
+     "w": 6,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_3",
+     "name": "Horseshoe x3",
+     "w": 8,
+     "g": false
+    }
+   ],
+   "steps": [
+    {
+     "at": 10,
+     "name": "Wooden chest"
+    },
+    {
+     "at": 25,
+     "name": "Charon the Blazing x1"
+    },
+    {
+     "at": 50,
+     "name": "Gold chest"
+    },
+    {
+     "at": 100,
+     "name": "Charon the Blazing x2"
+    },
+    {
+     "at": 150,
+     "name": "Epic chest"
+    },
+    {
+     "at": 200,
+     "name": "Charon the Blazing x4"
+    }
+   ]
+  },
+  {
+   "id": "roulette_7",
+   "hero": "lightningElemental",
+   "heroName": "Zeirath the Lord of Lightning",
+   "total": 200,
+   "prizes": [
+    {
+     "id": "hero_lightningElemental_1",
+     "name": "Zeirath the Lord of Lightning x1",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_100",
+     "name": "Gems x100",
+     "w": 12,
+     "g": false
+    },
+    {
+     "id": "squad_stormSpearman_1_1",
+     "name": "Storm Mistresses x1",
+     "w": 10,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_15000",
+     "name": "Gold x15,000",
+     "w": 60,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_5",
+     "name": "Double Gold x5",
+     "w": 55,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_2",
+     "name": "Horseshoe x2",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "hero_lightningElemental_2",
+     "name": "Zeirath the Lord of Lightning x2",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currency_Gem_400",
+     "name": "Gems x400",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_stormSpearman_4_1",
+     "name": "Storm Mistresses x4",
+     "w": 3,
+     "g": false
+    },
+    {
+     "id": "currency_Gold_40000",
+     "name": "Gold x40,000",
+     "w": 20,
+     "g": false
+    },
+    {
+     "id": "BadgesX2_10",
+     "name": "Double Gold x10",
+     "w": 6,
+     "g": false
+    },
+    {
+     "id": "currency_roulette_spin_3",
+     "name": "Horseshoe x3",
+     "w": 8,
+     "g": false
+    }
+   ],
+   "steps": [
+    {
+     "at": 10,
+     "name": "Wooden chest"
+    },
+    {
+     "at": 25,
+     "name": "Zeirath the Lord of Lightning x1"
+    },
+    {
+     "at": 50,
+     "name": "Gold chest"
+    },
+    {
+     "at": 100,
+     "name": "Zeirath the Lord of Lightning x2"
+    },
+    {
+     "at": 150,
+     "name": "Epic chest"
+    },
+    {
+     "at": 200,
+     "name": "Zeirath the Lord of Lightning x4"
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "id": "casinoRoulette_1",
+   "name": "Awakening the Heavens",
+   "sub": "Trio of Elevates",
+   "pity": 100,
+   "heroes": [
+    {
+     "id": "elevateTank",
+     "name": "Remus the Indestructible"
+    },
+    {
+     "id": "elevateArcher",
+     "name": "Atreya, Hand of Vengeance"
+    },
+    {
+     "id": "elevateSupport",
+     "name": "Calyra, Celestial Healer"
+    }
+   ],
+   "pityText": "Attempts to gain guaranteed ELEVATE",
+   "rules": [
+    "1. The event lasts 7 days.",
+    "2. Players complete quests and earn points to level up the event's Battle Pass.",
+    "3. Battle Pass rewards include tickets you can spend on special roulette spins to win valuable prizes.",
+    "4. Every 100 spins is a guaranteed event hero.",
+    "5. When the event ends, all unused tickets will be canceled.",
+    "6. Good luck!"
+   ],
+   "total": 10000,
+   "prizes": [
+    {
+     "id": "currencyCasino_Gold_1000000",
+     "name": "Gold x1,000,000",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_300",
+     "name": "Gems x300",
+     "w": 150,
+     "g": false
+    },
+    {
+     "id": "mythHeroElevateChest",
+     "name": "Elevate x1",
+     "w": 100,
+     "g": true
+    },
+    {
+     "id": "currencyCasino_Gold_30000",
+     "name": "Gold x30,000",
+     "w": 1000,
+     "g": false
+    },
+    {
+     "id": "squad_mountainsChampion_1_1",
+     "name": "Bonebreaker x1",
+     "w": 500,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_200",
+     "name": "Gems x200",
+     "w": 200,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_500000",
+     "name": "Gold x500,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_monk_1_1",
+     "name": "Monk x1",
+     "w": 700,
+     "g": false
+    },
+    {
+     "id": "squad_bomber_1_1",
+     "name": "Bombers x1",
+     "w": 1100,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_10000",
+     "name": "Gold x10,000",
+     "w": 2145,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_100",
+     "name": "Gems x100",
+     "w": 600,
+     "g": false
+    },
+    {
+     "id": "squad_assasin_1_1",
+     "name": "Assassins x1",
+     "w": 1100,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_20000",
+     "name": "Gold x20,000",
+     "w": 1200,
+     "g": false
+    },
+    {
+     "id": "squad_phoenix_1_1",
+     "name": "Phoenix x1",
+     "w": 500,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_20000",
+     "name": "Gems x20,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_stormSpearman_1_1",
+     "name": "Storm Mistresses x1",
+     "w": 700,
+     "g": false
+    }
+   ]
+  },
+  {
+   "id": "casinoRoulette_2",
+   "name": "Awakening the Abyss",
+   "sub": "Dreads Trio",
+   "pity": 100,
+   "heroes": [
+    {
+     "id": "demonTank",
+     "name": "Brutallus the Terrorbringer"
+    },
+    {
+     "id": "demonFat",
+     "name": "Herald of Flame Harkon"
+    },
+    {
+     "id": "demonMage",
+     "name": "Fire Fury Xana"
+    }
+   ],
+   "pityText": "Attempts to get a guaranteed Dread",
+   "rules": [
+    "1. The event lasts 7 days.",
+    "2. Players complete quests and earn points to level up the event's Battle Pass.",
+    "3. Battle Pass rewards include tickets you can spend on special roulette spins to win valuable prizes.",
+    "4. Every 100 spins is a guaranteed event hero.",
+    "5. When the event ends, all unused tickets will be canceled.",
+    "6. Good luck!"
+   ],
+   "total": 10000,
+   "prizes": [
+    {
+     "id": "currencyCasino_Gold_1000000",
+     "name": "Gold x1,000,000",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_300",
+     "name": "Gems x300",
+     "w": 150,
+     "g": false
+    },
+    {
+     "id": "mythHeroDemonChest",
+     "name": "Dread x1",
+     "w": 100,
+     "g": true
+    },
+    {
+     "id": "currencyCasino_Gold_30000",
+     "name": "Gold x30,000",
+     "w": 1000,
+     "g": false
+    },
+    {
+     "id": "squad_mountainsChampion_1_1",
+     "name": "Bonebreaker x1",
+     "w": 500,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_200",
+     "name": "Gems x200",
+     "w": 200,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_500000",
+     "name": "Gold x500,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_monk_1_1",
+     "name": "Monk x1",
+     "w": 700,
+     "g": false
+    },
+    {
+     "id": "squad_bomber_1_1",
+     "name": "Bombers x1",
+     "w": 1100,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_10000",
+     "name": "Gold x10,000",
+     "w": 2145,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_100",
+     "name": "Gems x100",
+     "w": 600,
+     "g": false
+    },
+    {
+     "id": "squad_assasin_1_1",
+     "name": "Assassins x1",
+     "w": 1100,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_20000",
+     "name": "Gold x20,000",
+     "w": 1200,
+     "g": false
+    },
+    {
+     "id": "squad_phoenix_1_1",
+     "name": "Phoenix x1",
+     "w": 500,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_20000",
+     "name": "Gems x20,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_stormSpearman_1_1",
+     "name": "Storm Mistresses x1",
+     "w": 700,
+     "g": false
+    }
+   ]
+  },
+  {
+   "id": "casinoRouletteReflectWeapon_new",
+   "name": "Weapon Forge",
+   "sub": "",
+   "pity": 25,
+   "pityText": "",
+   "rules": [
+    "1. The event lasts 3 days.",
+    "2. Players complete quests and earn points to level up the event's Battle Pass.",
+    "3. Battle Pass rewards include tickets you can spend on special roulette spins to win valuable prizes.",
+    "4. Every 25 spins is a guaranteed event item.",
+    "5. The main event reward lets you choose any item from the list.",
+    "6. When the event ends, all unused tickets will be canceled.",
+    "7. Good luck!"
+   ],
+   "total": 10000,
+   "prizes": [
+    {
+     "id": "currencyCasino_Gold_1000000",
+     "name": "Gold x1,000,000",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_300",
+     "name": "Gems x300",
+     "w": 150,
+     "g": false
+    },
+    {
+     "id": "selection_reflectWeapon_0",
+     "name": "Weapon x30 (your pick: Absorption Hammer or Mirage Glaive)",
+     "w": 300,
+     "g": true
+    },
+    {
+     "id": "currencyCasino_Gold_30000",
+     "name": "Gold x30,000",
+     "w": 1000,
+     "g": false
+    },
+    {
+     "id": "selection_reflectWeapon_1",
+     "name": "Weapon x1 (your pick: Absorption Hammer or Mirage Glaive)",
+     "w": 1200,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_200",
+     "name": "Gems x200",
+     "w": 200,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_500000",
+     "name": "Gold x500,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_monk_1_1",
+     "name": "Monk x1",
+     "w": 500,
+     "g": false
+    },
+    {
+     "id": "squad_bomber_1_1",
+     "name": "Bombers x1",
+     "w": 800,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_10000",
+     "name": "Gold x10,000",
+     "w": 2045,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_100",
+     "name": "Gems x100",
+     "w": 600,
+     "g": false
+    },
+    {
+     "id": "squad_assasin_1_1",
+     "name": "Assassins x1",
+     "w": 800,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_20000",
+     "name": "Gold x20,000",
+     "w": 1200,
+     "g": false
+    },
+    {
+     "id": "selection_reflectWeapon_2",
+     "name": "Weapon x2 (your pick: Absorption Hammer or Mirage Glaive)",
+     "w": 700,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_20000",
+     "name": "Gems x20,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_stormSpearman_1_1",
+     "name": "Storm Mistresses x1",
+     "w": 500,
+     "g": false
+    }
+   ]
+  },
+  {
+   "id": "casinoRouletteReflectArmor_new",
+   "name": "Armor Workshop",
+   "sub": "",
+   "pity": 25,
+   "pityText": "",
+   "rules": [
+    "1. The event lasts 3 days.",
+    "2. Players complete quests and earn points to level up the event's Battle Pass.",
+    "3. Battle Pass rewards include tickets you can spend on special roulette spins to win valuable prizes.",
+    "4. Every 25 spins is a guaranteed event item.",
+    "5. The main event reward lets you choose any item from the list.",
+    "6. When the event ends, all unused tickets will be canceled.",
+    "7. Good luck!"
+   ],
+   "total": 10000,
+   "prizes": [
+    {
+     "id": "currencyCasino_Gold_1000000",
+     "name": "Gold x1,000,000",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_300",
+     "name": "Gems x300",
+     "w": 150,
+     "g": false
+    },
+    {
+     "id": "selection_reflectArmor_0",
+     "name": "Armor x30 (your pick: Absorption Armor or Mirage Robe)",
+     "w": 300,
+     "g": true
+    },
+    {
+     "id": "currencyCasino_Gold_30000",
+     "name": "Gold x30,000",
+     "w": 1000,
+     "g": false
+    },
+    {
+     "id": "selection_reflectArmor_1",
+     "name": "Armor x1 (your pick: Absorption Armor or Mirage Robe)",
+     "w": 1200,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_200",
+     "name": "Gems x200",
+     "w": 200,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_500000",
+     "name": "Gold x500,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_monk_1_1",
+     "name": "Monk x1",
+     "w": 500,
+     "g": false
+    },
+    {
+     "id": "squad_bomber_1_1",
+     "name": "Bombers x1",
+     "w": 800,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_10000",
+     "name": "Gold x10,000",
+     "w": 2045,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_100",
+     "name": "Gems x100",
+     "w": 600,
+     "g": false
+    },
+    {
+     "id": "squad_assasin_1_1",
+     "name": "Assassins x1",
+     "w": 800,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_20000",
+     "name": "Gold x20,000",
+     "w": 1200,
+     "g": false
+    },
+    {
+     "id": "selection_reflectArmor_2",
+     "name": "Armor x2 (your pick: Absorption Armor or Mirage Robe)",
+     "w": 700,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_20000",
+     "name": "Gems x20,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "squad_stormSpearman_1_1",
+     "name": "Storm Mistresses x1",
+     "w": 500,
+     "g": false
+    }
+   ]
+  },
+  {
+   "id": "casinoEventRoulette_iceMage",
+   "name": "ICE PATH",
+   "sub": "LEGENDARY HERO",
+   "pity": 50,
+   "pityText": "Attempts left to guarantee Sigurd the Ice Mage",
+   "rules": [
+    "1. The event lasts 2 days.",
+    "2. Players complete quests and earn points to level up the event's Battle Pass.",
+    "3. Battle Pass rewards include tickets you can spend on special roulette spins to win valuable prizes.",
+    "4. Guaranteed event hero every 50 spins.",
+    "5. When the event ends, all unused tickets will be canceled.",
+    "6. Good luck!"
+   ],
+   "total": 10000,
+   "prizes": [
+    {
+     "id": "currencyCasino_Gem_100",
+     "name": "Gems x100",
+     "w": 150,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_3500",
+     "name": "Gold x3,500",
+     "w": 900,
+     "g": false
+    },
+    {
+     "id": "hero_iceMage_1",
+     "name": "Sigurd the Ice Mage x1",
+     "w": 200,
+     "g": true
+    },
+    {
+     "id": "currencyCasino_Gold_2500",
+     "name": "Gold x2,500",
+     "w": 900,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_25",
+     "name": "Gems x25",
+     "w": 1100,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_10000",
+     "name": "Gold x10,000",
+     "w": 645,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_75000",
+     "name": "Gold x75,000",
+     "w": 2,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_20",
+     "name": "Gems x20",
+     "w": 1100,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_50",
+     "name": "Gems x50",
+     "w": 300,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_2000",
+     "name": "Gold x2,000",
+     "w": 900,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_1000",
+     "name": "Gold x1,000",
+     "w": 900,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_15",
+     "name": "Gems x15",
+     "w": 1100,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_200000",
+     "name": "Gold x200,000",
+     "w": 1,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_3000",
+     "name": "Gold x3,000",
+     "w": 900,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gold_1500",
+     "name": "Gold x1,500",
+     "w": 900,
+     "g": false
+    },
+    {
+     "id": "currencyCasino_Gem_1500",
+     "name": "Gems x1,500",
+     "w": 2,
+     "g": false
+    }
+   ]
+  }
+ ],
+ "wofRules": [
+  "1. Wheel of Fortune lasts 4 days.",
+  "2. Spin cost: 1 spin – 120 gems.",
+  "3. After a certain amount of spins, you will get a special reward."
+ ]
+}
