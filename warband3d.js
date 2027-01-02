@@ -1530,6 +1530,20 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         const { particle, burst, fxAdd, ringFx, flashFx, pillarFx, shot, meteor, lightning, slash, posOf, scaleOf, handOf, drawUnit } = K;
         const X0 = (map.cols - 1) / 2, Z0 = (map.rows - 1) / 2;
         const wp = (p) => [p[0] - X0, p[1] - Z0];
+        // 🗺️ a big map (wider than 13 tiles): the camera shows a 13 × 7 piece of it — drag to slide it, it starts at the gate;
+        // an arrow at the edge for the monsters out of sight (tap: go to them)
+        const bigMap = map.cols > 13, VIEW = { c: 13, r: 7 };
+        const panMax = [Math.max(0, (map.cols - VIEW.c) / 2), Math.max(0, (map.rows - VIEW.r) / 2)];
+        const clampPan = (p) => [Math.max(-panMax[0], Math.min(panMax[0], p[0])), Math.max(-panMax[1], Math.min(panMax[1], p[1]))];
+        let pan = bigMap ? clampPan(MAP.gate) : [0, 0], panGoal = null;
+        const edges = {};
+        if (bigMap) ["left", "right", "top", "bottom"].forEach(side => {
+            const el = document.createElement("button"); el.type = "button"; el.className = "w3-edge " + side; el.hidden = true; el.dataset.edge = side;
+            el.innerHTML = `<i>${{ left: "◀", right: "▶", top: "▲", bottom: "▼" }[side]}</i><b></b>`;
+            el.addEventListener("pointerdown", (ev) => { ev.stopPropagation(); });
+            el.addEventListener("click", (ev) => { ev.stopPropagation(); const e = edges[side]; if (e.to) panGoal = clampPan(e.to); });
+            ov.appendChild(el); edges[side] = { el, n: 0, to: null };
+        });
         const units = {};
         // 🏯 Gatekeepers 2 (opts.v3): buildings (🛖 huts, ⚙️ machines) by id, the 🟩/🟥 grid while placing, what's picked
         const v3 = !!opts.v3, blds = {};
@@ -1839,11 +1853,13 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         let dist = 12, fitPts = [];
         function camera() {
             const asp = W / H, pitch = asp < 1.2 ? 1.12 : 0.98, fov = 0.6, P = persp(fov, asp, 0.1, 90);
-            const tgt = [0.25, 0, 0.3];
+            const tgt = [0.25 + pan[0], 0, 0.3 + pan[1]];
             const eyeAt = (d) => [tgt[0], tgt[1] + Math.sin(pitch) * d, tgt[2] + Math.cos(pitch) * d];
-            const x0 = -X0 - 2.2, x1 = map.cols - X0 + 1.1, z0 = -Z0 - 0.6, z1 = map.rows - Z0 - 0.4;
-            const pts = fitPts = [[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, 1.3, z0], [x1, 1.3, z0], [(x0 + x1) / 2, 1.3, z0], [MAP.gate[0] + 0.25, 2.6, MAP.gate[1] - 1.95],
-                ...MAP.portals.slice(1).map(P => [P.x, 1.7, P.z])]; // (🛣️ a road's portal at the top or bottom: in sight too)
+            // (🗺️ a big map: the 13 × 7 piece round where the camera is, not all of it)
+            const vx = bigMap ? pan[0] - (VIEW.c - 1) / 2 : -X0, vz = bigMap ? pan[1] - (VIEW.r - 1) / 2 : -Z0, vc = bigMap ? VIEW.c : map.cols, vr = bigMap ? VIEW.r : map.rows;
+            const x0 = vx - 2.2, x1 = vx + vc + 1.1, z0 = vz - 0.6, z1 = vz + vr - 0.4;
+            const pts = fitPts = [[x0, 0, z0], [x1, 0, z0], [x0, 0, z1], [x1, 0, z1], [x0, 1.3, z0], [x1, 1.3, z0], [(x0 + x1) / 2, 1.3, z0],
+                ...(bigMap ? [] : [[MAP.gate[0] + 0.25, 2.6, MAP.gate[1] - 1.95], ...MAP.portals.slice(1).map(P => [P.x, 1.7, P.z])])]; // (🛣️ a road's portal at the top or bottom: in sight too)
             // the band between the bars, in screen units (−1 … 1)
             const yTop = 1 - 2 * inset.top / H, yBot = -1 + 2 * inset.bottom / H, xL = -1 + 2 * inset.left / W, xR = 1 - 2 * inset.right / W;
             const hw = Math.max(0.2, (xR - xL) / 2), hh = Math.max(0.2, (yTop - yBot) / 2);
@@ -1903,10 +1919,26 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             return bd <= 24 ? best : null;
         }
         let down = null;
-        canvas.addEventListener("pointerdown", (ev) => { down = { x: ev.clientX, y: ev.clientY }; });
+        canvas.addEventListener("pointerdown", (ev) => {
+            down = { x: ev.clientX, y: ev.clientY };
+            if (bigMap && canvas.setPointerCapture) { try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* (a finger already gone) */ } }
+        });
+        // 🗺️ a big map: dragging slides the camera (the ground follows the finger)
+        canvas.addEventListener("pointermove", (ev) => {
+            if (!down || !bigMap) return;
+            const dx = ev.clientX - down.x, dy = ev.clientY - down.y;
+            if (!down.pan) {
+                if (Math.hypot(dx, dy) <= 12) return;
+                const o = project([pan[0], 0, pan[1]]), ox = project([pan[0] + 1, 0, pan[1]]), oz = project([pan[0], 0, pan[1] + 1]);
+                down.pan = pan.slice(); down.sx = o && ox ? Math.max(8, ox[0] - o[0]) : 40; down.sz = o && oz ? Math.max(8, oz[1] - o[1]) : 30;
+                panGoal = null;
+            }
+            pan = clampPan([down.pan[0] - dx / down.sx, down.pan[1] - dy / down.sz]);
+        });
+        canvas.addEventListener("pointercancel", () => { down = null; });
         canvas.addEventListener("pointerup", (ev) => {
             if (!down) return; const d = down; down = null;
-            if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
+            if (d.pan || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 12) return;
             const r = canvas.getBoundingClientRect();
             const tx = ev.clientX - r.left, ty = ev.clientY - r.top;
             if (opts.onTap) opts.onTap(padAt(tx, ty), groundAt(tx, ty), v3 ? mineAt(tx, ty) : null);
@@ -1939,11 +1971,40 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
                 if (!p) return;
                 u.bar.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`;
             });
+            if (bigMap) placeEdges();
+        }
+        // 🗺️ the monsters out of sight: how many past each edge of the band, and the nearest one (an arrow's tap goes there)
+        function placeEdges() {
+            const L = inset.left, R = W - inset.right, T = inset.top, Bm = H - inset.bottom, cx = (L + R) / 2, cy = (T + Bm) / 2;
+            const got = { left: [], right: [], top: [], bottom: [] };
+            Object.values(units).forEach(u => {
+                if (u.side !== "foe" || u.deadAt != null || u.gone || u.burrowed) return;
+                const p = project([u.x, 0.3, u.z]); if (!p) return;
+                if (p[0] >= L && p[0] <= R && p[1] >= T && p[1] <= Bm) return;
+                // (the edge it's furthest past, for the band's shape)
+                const ex = (p[0] - cx) / Math.max(1, (R - L) / 2), ey = (p[1] - cy) / Math.max(1, (Bm - T) / 2);
+                const side = Math.abs(ex) >= Math.abs(ey) ? (ex < 0 ? "left" : "right") : ey < 0 ? "top" : "bottom";
+                got[side].push({ u, d: Math.hypot(u.x - pan[0], u.z - pan[1]), p });
+            });
+            Object.keys(edges).forEach(side => {
+                const e = edges[side], list = got[side];
+                e.n = list.length; e.to = null;
+                if (!list.length) { if (!e.el.hidden) e.el.hidden = true; return; }
+                list.sort((a, b) => a.d - b.d);
+                const n = list[0]; e.to = [n.u.x, n.u.z];
+                if (e.el.hidden) e.el.hidden = false;
+                const b = e.el.lastChild, t = String(list.length); if (b.textContent !== t) b.textContent = t;
+                // (along its edge, level with the nearest one — kept inside the band)
+                const x = side === "left" ? L + 24 : side === "right" ? R - 24 : Math.max(L + 30, Math.min(R - 30, n.p[0]));
+                const y = side === "top" ? T + 24 : side === "bottom" ? Bm - 24 : Math.max(T + 30, Math.min(Bm - 30, n.p[1]));
+                e.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+            });
         }
         function frame(ms) {
             if (!alive) return;
             const dt = Math.min(0.05, (ms - last) / 1000); last = ms; clock += dt * speed;
             const now = clock;
+            if (panGoal) { const k = Math.min(1, dt * 9); pan = [pan[0] + (panGoal[0] - pan[0]) * k, pan[1] + (panGoal[1] - pan[1]) * k]; if (Math.hypot(panGoal[0] - pan[0], panGoal[1] - pan[1]) < 0.02) { pan = panGoal; panGoal = null; } }
             camera();
             K.shake = Math.max(0, K.shake - dt * 0.8);
             MAP.B.forEach(b => eng.draw(b.mesh, ID(), b.col, b.em, b.alpha, b.blend));
@@ -2056,6 +2117,11 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
             unit: (id) => { const u = units["u" + id]; return u ? { hpBar: !!(u.fill && u.bar.classList.contains("v3")), barW: u.fill ? u.fill.style.width : null, burrowed: !!u.burrowed, monster: u.model.monster || null, height: u.model.height, fly: u.model.fly || 0, x: u.x, z: u.z, hp: u.hp, dead: u.deadAt != null, drawn: u.drawn || null, walk: u.walk, walkAmt: u.walkAmt, atkAt: u.atkAt, castAt: u.castAt, now: clock, face: u.face, stars: u.s, stunned: u.stunned, body: u.model.body, weapon: u.model.weapon, screen: project(posOf(u, 0.5)), hut: !!u.hut, soldiers: u.soldiers || 0, away: !!u.away, flag: u.flag || null, dest: u.dest || null } : null; },
             // a spot on the map (in tiles) on the screen
             tileScreen: (c, rr) => project([c - X0, 0, rr - Z0]),
+            // 🗺️ a big map: where the camera is (in tiles), sliding it there, the arrows at the edges
+            big: bigMap,
+            pan: () => [pan[0] + X0, pan[1] + Z0],
+            panTo(c, rr, now) { const g = clampPan([c - X0, rr - Z0]); if (now) { pan = g; panGoal = null; camera(); } else panGoal = g; }, // (now: there at once — the screen spots too)
+            edges: () => Object.fromEntries(Object.keys(edges).map(k => [k, { n: edges[k].n, shown: !edges[k].el.hidden, to: edges[k].to && [edges[k].to[0] + X0, edges[k].to[1] + Z0], screen: edges[k].el.hidden ? null : edges[k].el.getBoundingClientRect() }])),
             resize: fit,
             destroy() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); eng.free(); host.innerHTML = ""; host.classList.remove("w3-host"); }
         };
@@ -2357,6 +2423,9 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
         voidWisp: { b: mWraith, wisp: 1, col: "#b46bff", ring: "#e8d8ff", scale: 0.9, fly: 0.3 },
         shade: { b: mWraith, col: "#1a1626", hood: "#120e1c", eye: "#b46bff", alpha: 0.7, tatters: "#2a2238", scale: 0.95 },
         voidSpider: { b: mSpider, body: "#1a1430", abdomen: "#2a1a4a", glow: "#b46bff", eye: "#e8a0ff", legCol: "#2a2040", scale: 0.95 },
+        // 🗺️ the big maps' own
+        ironWarden: { b: mHumanoid, skin: "#9a7a5a", cloth: "#3a4a5e", plate: "#a4aebb", pants: "#2a303c", hat: "helm", hatCol: "#8a94a4", weapon: "sword", wpnCol: "#c0c6cc", shield: "#c8a040", wide: 1.2, scale: 0.98, eye: "#ffd24a", sleeves: 1 },
+        boneReaver: { b: mHumanoid, skin: "#ddd4b6", bones: 1, cloth: "#5a2424", horns: "#efe6cc", weapon: "axe", wpnCol: "#9aa2aa", wide: 1.15, arms: 1.25, scale: 1.08, eye: "#ff3a3a" },
         shadowKnight: { b: mHumanoid, skin: "#2a2a34", cloth: "#1c1c26", plate: "#3a3a4a", pants: "#1c1c26", cape: "#3a1a4a", hat: "helm", hatCol: "#2a2a36", weapon: "sword", wpnCol: "#6a5a8a", shield: "#2a2a36", eye: "#b46bff", wide: 1.1, scale: 1.0, sleeves: 1 },
         starSerpent: { b: mWorm, serpent: 1, col: "#2a3a8a", stars: "#ffffff", eye: "#ffd24a", scale: 1.1 },
         crystalGolem: { b: mGolem, stone: "#6a4aa8", deep: "#4a2a7a", glow: "#e8a0ff", crystals: 1, scale: 1.0, em: 0.15 },
@@ -2578,7 +2647,7 @@ float f=clamp((length(wp-eye)-16.)/26.,0.,1.);gl_FragColor=vec4(mix(c,fogc,f*.85
     }
 
     // BUILD: which update of this file it is (gatekeepers.html needs 12: 🏯 Gatekeepers 2 — buildings with health, units that walk, 🟩/🟥 tiles; warband.html needs 10: 👑 faces, 🎯 dummies and the modes, ⚔️ commanders' powers and 🐺 wolves, 🏠 the home's live hero, 🎨 skins, 🕳️ 🌌 tiles)
-    const api = { BUILD: 12, SKIN_TINT, SKIN_KEYS: SKIN_KEYS3, skinLook, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, hero, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
+    const api = { BUILD: 13, SKIN_TINT, SKIN_KEYS: SKIN_KEYS3, skinLook, supported, fight, td, preview, previewMonster, snapshot, portrait, cmdDef, cmdPortrait, previewCmd, hero, CMD_LOOKS, weaponOf, bodyOf, MON_LOOKS, _m: { tdMeshes, kit, mul, lookAt, persp, xf, ID, tr, rx, ry, rz, sc, at, Geo, LOOKS, buildModel, buildMonster, Model, poseOf, previewFit, previewRings, previewPoses, posedPoints, previewCam, ndcOf, PV_FOV, PV_EDGE, PV_TURNS } };
     if (typeof module !== "undefined" && module.exports) module.exports = api;
     else root.Warband3D = api;
 })(typeof window !== "undefined" ? window : this);

@@ -381,6 +381,10 @@
         @keyframes spark { 0% { opacity: 1; transform: translate(0, 0) scale(1.2); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
         @keyframes flipIn { from { opacity: 0; transform: perspective(500px) rotateY(90deg) scale(.7); } to { opacity: 1; transform: none; } }
         /* 💎 a drop on the road: tap it before it fades */
+        .w3-edge { position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0; border: 2px solid rgba(255, 90, 106, .9); border-radius: 50%; background: rgba(40, 10, 16, .82); color: #fff; pointer-events: auto; cursor: pointer; z-index: 5; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); will-change: transform; animation: w3edge 1s ease-in-out infinite alternate; }
+        .w3-edge[hidden] { display: none; } .w3-edge i { font-style: normal; font-size: 18px; line-height: 1; color: #ff8a96; } .w3-edge b { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #ff3b5c; font: 800 12px/20px system-ui, sans-serif; }
+        @keyframes w3edge { to { box-shadow: 0 0 0 5px rgba(255, 90, 106, .25), 0 2px 10px rgba(0, 0, 0, .5); } }
+        @media (prefers-reduced-motion: reduce) { .w3-edge { animation: none; } }
         .w3-drop { position: absolute; left: 0; top: 0; width: 52px; height: 52px; margin: -44px 0 0 -26px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; z-index: 4; will-change: transform; }
         .w3-drop i { display: grid; place-items: center; width: 40px; height: 40px; margin: 6px; border-radius: 50%; border: 2px solid #ffe27a; font-style: normal; font-size: 1.4rem; background: radial-gradient(circle, rgba(52, 40, 92, 0.95), rgba(26, 20, 48, 0.95)); box-shadow: 0 0 14px rgba(255, 210, 74, 0.85), 0 3px 6px rgba(0, 0, 0, 0.5); animation: bob .9s ease-in-out infinite alternate; }
         .w3-drop.k-stardust i { border-color: #8fd8ff; box-shadow: 0 0 14px rgba(138, 216, 255, 0.9), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-hearts i { border-color: #ff9fd0; box-shadow: 0 0 14px rgba(255, 122, 176, 0.9), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-tokens i { box-shadow: 0 0 20px rgba(255, 210, 74, 1), 0 3px 6px rgba(0, 0, 0, 0.5); } .w3-drop.k-stones i { border-color: #ffb02e; }
@@ -412,8 +416,8 @@
     // 🔄 after an update a browser can keep an old copy of the game's scripts for a while (and the Games page fetches
     // them ahead of time): with an old one this page can't start — so fresh copies, then once more. (Tried in the last
     // minute already: it says so, with ↻.) BUILD: what this page needs — raise it with gatekeepers-core.js's.
-    const BUILD = 6;
-    const BUILD_3D = 12; // (warband3d.js 12: 🏯 Gatekeepers 2 — buildings with health, units that walk, 🟩/🟥 tiles)
+    const BUILD = 8;
+    const BUILD_3D = 13; // (warband3d.js 13: 🗺️ big maps — the camera slides, ◀ ▶ arrows for the monsters out of sight)
     if (!GK || (GK.BUILD | 0) < BUILD || !window.Warband3D || (window.Warband3D.BUILD | 0) < BUILD_3D || !W || !G) {
         let tried = 0; try { tried = Number(sessionStorage.getItem("gk_fresh")) || 0; } catch (e) { tried = 0; }
         if (Date.now() - tried > 60e3) {
@@ -668,7 +672,7 @@
         const next = nextStage(), n = next && GK.STAGES[next - 1].chapter === land ? next : firstOf(land) + Math.floor(Math.random() * GK.PER_LAND);
         const sq = squadUnits().map(u => ({ k: u.k, lv: u.lv, asc: u.asc }));
         let g, v;
-        try { g = GK.newGame3(cat, n, sq.length ? sq : GK.START_TROOPS); v = window.Warband3D.td(host, { cat, v3: true, monsters: GK.MONSTERS, map: g.L.map, theme: GK.CHAPTERS[g.L.chapter - 1].theme, abilityIconOf: abIcon, onTap: () => { } }); }
+        try { g = GK.newGame3(cat, n, sq.length ? sq : GK.START_TROOPS, { b: GK.RULES }); v = window.Warband3D.td(host, { cat, v3: true, monsters: GK.MONSTERS, map: g.L.map, theme: GK.CHAPTERS[g.L.chapter - 1].theme, abilityIconOf: abIcon, onTap: () => { } }); }
         catch (e) { return; }
         const at = (x) => GK.posAt(g.L.map, x), me2 = { view: v, st: g, raf: 0, acc: 0, last: performance.now(), again: 0 };
         demo = me2;
@@ -702,10 +706,10 @@
     function stageSheet(id) {
         const daily = GK.isDaily(id), L = GK.levelInfo(id).L, C = GK.CHAPTERS[(L.chapter || 1) - 1];
         const open = daily || GK.stageOpen(me, id), s = daily ? (me.daily && me.daily.day === day ? me.daily.stars : 0) : me.stars[id] | 0;
-        const foes = GK.enemyStats(cat, id), sq = squadUnits(), avg = sq.length ? Math.round(sq.reduce((t, u) => t + u.lv, 0) / sq.length) : 0, sug = GK.suggestedLevel(id);
+        const foes = GK.enemyStats(cat, id, { b: GK.RULES }), sq = squadUnits(), avg = sq.length ? Math.round(sq.reduce((t, u) => t + u.lv, 0) / sq.length) : 0, sug = GK.suggestedLevel(id);
         const pay = GK.stagePay(daily ? GK.DAILY_LIKE : id), dk = !daily && GK.DROPS[id], first = !daily && !s;
         // 🛣️ how many roads in; 🪽 fliers — and whether your squad can hit them
-        const roads = GK.level(cat, id).roads, fliers = foes.some(f => f.traits.includes("flying")), air = sq.filter(u => GK.hitsAir(cat[u.k])).length;
+        const roads = GK.level(cat, id, GK.RULES >= 3).roads, fliers = foes.some(f => f.traits.includes("flying")), air = sq.filter(u => GK.hitsAir(cat[u.k])).length;
         const paidToday = daily && me.daily && me.daily.day === day && me.daily.paid;
         const loot = daily ? (paidToday ? `<span>Won today ✓ — again for a little</span>` : `<span>📅 A win today: 👑 +300 · ✴️ +5 · 🥈 chest</span>`)
             : (first ? `<span>🎉 First clear: 👑 +${fmt(GK.firstBonus(id))}</span><span>${id % GK.PER_LAND === 0 ? "🥇 Golden" : "🥈 Silver"} chest</span>${dk && cat[dk] ? `<span>🎁 ${esc(cat[dk].name)} joins you</span>` : ""}` : "");
@@ -730,7 +734,7 @@
         const m = GK.MONSTERS[k]; if (!m) return;
         const kills = (me.codex && me.codex[k]) | 0, known = kills > 0 || !!f, boss = f ? f.boss : !!m.boss, champ = boss && !m.boss;
         const home = m.land ? GK.CHAPTERS[m.land - 1] : null, parents = GK.MON_KEYS.filter(x => GK.MONSTERS[x].split === k);
-        const where = home ? `${home.icon} ${esc(home.name)}` : `🫧 Comes out of ${parents.map(x => known || (me.codex && me.codex[x]) ? esc(GK.MONSTERS[x].name) : "???").join(" and ")}`;
+        const where = home ? `${home.icon} ${esc(home.name)}` : m.roams ? "🗺️ Every land — on the big maps" : `🫧 Comes out of ${parents.map(x => known || (me.codex && me.codex[x]) ? esc(GK.MONSTERS[x].name) : "???").join(" and ")}`;
         const more = (t) => (t === "split" && m.split ? ` Into two ${esc(plural(GK.MONSTERS[m.split].name))}.` : t === "summoner" && m.summon ? ` (${esc(plural(GK.MONSTERS[m.summon].name))})` : "");
         const hp = f ? (f.hpMin === f.hpMax ? fmt(f.hpMin) : `${fmt(f.hpMin)}–${fmt(f.hpMax)}`) : null, spd = f ? f.spd : GK.enemySpeed(m, false);
         sheet(`<div class="md"><div class="md-model${known ? "" : " off"}" id="mdModel">${monPic(k)}</div><div>
@@ -757,6 +761,7 @@
         const seen = (k) => ((me.codex && me.codex[k]) | 0) > 0, main = GK.CODEX.filter(k => !GK.MONSTERS[k].child), kids = GK.CODEX.filter(k => GK.MONSTERS[k].child);
         show(`<div class="menu">${topBar("📖 Codex", `${main.filter(seen).length}/${main.length} monsters defeated`)}
             ${GK.CHAPTERS.map((C, i) => { const list = main.filter(k => GK.MONSTERS[k].land === i + 1); return `<div class="h2">${C.icon} ${esc(C.name)} · ${list.filter(seen).length}/${list.length}</div><div class="cx">${list.map(cxCard).join("")}</div>`; }).join("")}
+            ${(() => { const list = main.filter(k => GK.MONSTERS[k].roams); return list.length ? `<div class="h2">🗺️ Every land — on the big maps · ${list.filter(seen).length}/${list.length}</div><div class="cx">${list.map(cxCard).join("")}</div>` : ""; })()}
             <div class="h2">🫧 Little ones · ${kids.filter(seen).length}/${kids.length}</div><div class="cx">${kids.map(cxCard).join("")}</div>
             <p class="note">Tap one to see what it does · defeat one to learn about it</p>
         </div>`, keepScroll);
@@ -1114,7 +1119,7 @@
         try { r = await api("gkStart", { level: id, squad: squadSel }); } catch (e) { toast(e.message); return; }
         match = r.match; log = []; ending = false; lastResult = null;
         v3 = match.v === GK.V3; sel = null; // (🏯 a match from before 2027-01-01 plays out by the old rules)
-        st = (v3 ? GK.newGame3 : GK.newGame)(cat, match.level, match.squad, { salt: match.id, allow: match.allow });
+        st = (v3 ? GK.newGame3 : GK.newGame)(cat, match.level, match.squad, { salt: match.id, allow: match.allow, b: match.b }); // (🔨🎯 Build 2's rules: a match started after it)
         screen = "play"; document.body.classList.add("playing");
         selCard = null; selPad = null; paused = false; acc = 0;
         show(`<div id="play">
@@ -1449,7 +1454,7 @@
         if (selCard != null) { const c = cat[st.squad[selCard].k]; return c.type === "hero" ? `🦸 Tap the map — ${c.name} goes there` : `🟩 Tap a green tile for ${c.name}${GK.isMachine(c) ? " (it takes 2 tiles)" : ""}`; }
         if (o && o.hero) return o.dead ? "" : `🦸 Tap the map — ${cat[o.k].name} walks there · 📯 Gather: your units follow`;
         if (sel && sel.grp) return "👆 Now tap where they go";
-        if (st.phase === "build" && !st.buildings.length) return "Tap a unit below, then a green tile";
+        if (st.phase === "build" && !st.buildings.length) return view && view.big ? "Tap a unit below, then a green tile · 🗺️ drag to look round the map" : "Tap a unit below, then a green tile";
         if (st.wave <= 1 && !o && st.units.some(u => !u.hero)) return "👆 Tap your units, then where they go";
         return "";
     }

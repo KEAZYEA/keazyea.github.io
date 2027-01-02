@@ -21,7 +21,7 @@ const SQUADS = {
 };
 const squad = (n, lv, asc) => SQUADS[n].map(byName).map(k => ({ k, lv: lv || 1, asc: asc || 0 }));
 // a match's own bot: 🏯 Gatekeepers 2's for a match started now (v 3), the old one for one from before
-const simFor = (m, opts) => (m.v === GK.V3 ? GK.simulate3 : GK.simulate)(cat, m.level, m.squad, opts);
+const simFor = (m, opts) => (m.v === GK.V3 ? GK.simulate3 : GK.simulate)(cat, m.level, m.squad, { ...(opts || {}), b: m.b }); // (🔨 by the rules it started under)
 const ofKind = (kind, attack) => Object.values(cat).filter(c => c.ability.kind === kind && (!attack || c.attack === attack)).sort((a, b) => (a.key < b.key ? -1 : 1))[0].key;
 // a level with its waves set by hand: `foes` come out one by one (tick 1, 2…), nothing after them
 function lab(units, foes, opts) {
@@ -674,7 +674,7 @@ describe("🎁 a match on your account: started, played again, paid", () => {
         assert.throws(() => GK.startMatch(cat, p, 1, [p.units[0].id, p.units[4].id], T0, "m1"), /only be in the squad once/);
         p.units[0].lv = 12; p.units[0].asc = 0;
         const m = GK.startMatch(cat, p, 1, [p.units[0].id, p.units[1].id], T0, "m1");
-        assert.deepEqual(m, { id: "m1", v: GK.V3, level: 1, squad: [{ id: p.units[0].id, k: p.units[0].k, lv: 12, asc: 0 }, { id: p.units[1].id, k: p.units[1].k, lv: 1, asc: 0 }], at: T0, allow: { stardust: 60, hearts: 2, tokens: 1 } });
+        assert.deepEqual(m, { id: "m1", v: GK.V3, b: GK.RULES, level: 1, squad: [{ id: p.units[0].id, k: p.units[0].k, lv: 12, asc: 0 }, { id: p.units[1].id, k: p.units[1].k, lv: 1, asc: 0 }], at: T0, allow: { stardust: 60, hearts: 2, tokens: 1 } });
         assert.deepEqual(p.squad, [p.units[0].id, p.units[1].id], "your squad, kept for next time");
         assert.ok(GK.startMatch(cat, p, "d:2026-12-15", p.squad, T0, "m2"), "today's map");
     });
@@ -702,7 +702,8 @@ describe("🎁 a match on your account: started, played again, paid", () => {
         assert.throws(() => GK.finishMatch(cat, p, again.m.id, again.r.log, T0 + 3600e3), /over/);
         // a worse win later keeps the ★ you had
         assert.equal(p.stars[1], 3);
-        const worse = play(p, 1, { idle: true });
+        const keep = p.squad; p.squad = p.squad.slice(0, 1); // (one soldier, nobody moved: a close win)
+        const worse = play(p, 1, { idle: true }); p.squad = keep;
         assert.ok(worse.done.won && worse.done.stars < 3, `a ★${worse.done.stars} win`); assert.equal(p.stars[1], 3, "★★★ kept");
         // 🏳️ leaving: nothing
         const c0 = p.crowns, xp0 = p.units[0].xp, m = GK.startMatch(cat, p, 2, p.squad, T0, "mq");
@@ -781,8 +782,10 @@ describe("👹 monsters: their own kinds, their traits", () => {
         for (let i = 0; i < 400; i++) { GK.step(cat, st, ev); st.enemies.forEach(e => { e.def = 0; }); const h = howKind ? ev.find(e => e[0] === "skill") : ev.find(e => e[0] === "hit" && e[5] === "a"); if (h) return howKind ? h[4][0][1] : h[3]; }
         return null;
     };
-    test("53 monsters, none of them your units: 6 lands (the first: 7 and a boss; the Dunes: 8 and a boss; the rest: 7 and a boss), 4 little ones; every land has a 🪽 flier; every trait real; splits and calls make real monsters; the codex lists them all, land by land", () => {
-        assert.equal(GK.MON_KEYS.length, 53);
+    test("55 monsters, none of them your units: 6 lands (the first: 7 and a boss; the Dunes: 8 and a boss; the rest: 7 and a boss), 2 of the big maps' own, 4 little ones; every land has a 🪽 flier; every trait real; splits and calls make real monsters; the codex lists them all, land by land", () => {
+        assert.equal(GK.MON_KEYS.length, 55);
+        const roam = GK.MON_KEYS.filter(k => GK.MONSTERS[k].roams);
+        assert.deepEqual(roam.sort(), ["boneReaver", "ironWarden"]); roam.forEach(k => { const m = GK.MONSTERS[k]; assert.equal(m.land, 0); assert.ok(!m.child && !m.boss); });
         for (let L = 1; L <= GK.LANDS; L++) {
             const list = GK.MON_KEYS.filter(k => GK.MONSTERS[k].land === L);
             assert.equal(list.length, L === 1 ? 8 : L === 4 ? 9 : 8, `land ${L}`);
@@ -805,6 +808,7 @@ describe("👹 monsters: their own kinds, their traits", () => {
         assert.deepEqual(GK.CODEX.slice().sort(), GK.MON_KEYS.slice().sort());
         assert.deepEqual(GK.CODEX.slice(0, 9).map(k => GK.MONSTERS[k].land), [1, 1, 1, 1, 1, 1, 1, 1, 2]); assert.ok(GK.MONSTERS[GK.CODEX[7]].boss, "the boss last in its land");
         assert.deepEqual(GK.CODEX.slice(-4).sort(), kids.slice().sort(), "the little ones at the end");
+        assert.deepEqual(GK.CODEX.slice(-6, -4).sort(), roam, "the big maps' own just before them");
     });
     test("🪽 a flier: only 🏹 ranged units and units that fly themselves can hit it — a melee unit on the ground can't (its attack, its ability, its splash), nor hold it; one that flies can; a 👑 champion never flies; 👻 a ghost takes half from attacks, all of an ability; 🪨 steadfast: no stun", () => {
         const melee = byName("Royal Guard"), fly = withTrait("flying"), sky = byName("Night Hunter");
@@ -1496,7 +1500,7 @@ describe("🏯 Gatekeepers 2: huts on green tiles, units that walk, buildings wi
         const o = opts || {};
         const sq = units.map(k => (typeof k === "string" ? { k, lv: o.lv || 1, asc: o.asc || 0 } : k));
         for (const c of Object.values(cat)) if (sq.length < GK.SQUAD && !sq.some(s => s.k === c.key)) sq.push({ k: c.key, lv: 1, asc: 0 });
-        const st = GK.newGame3(cat, o.stage || 1, sq);
+        const st = GK.newGame3(cat, o.stage || 1, sq, o.b ? { b: o.b } : undefined);
         st.gold = 100000;
         if (!o.trees) st.L.map.blocks = [];
         st.L.waves = [foes.map((f, i) => ({ at: f.at != null ? f.at : i * (o.gap != null ? o.gap : 1), k: f.k || "goblin", hp: f.hp || 100000, boss: !!f.boss }))];
@@ -1620,6 +1624,181 @@ describe("🏯 Gatekeepers 2: huts on green tiles, units that walk, buildings wi
         mine(st3, b3).forEach(u => { u.hp = u.max = 9e9; u.post = [u.pos[0], u.pos[1]]; });
         GK.callWave(st3); const ev3 = []; run3(st3, 2000, ev3);
         assert.ok(!ev3.some(x => x[0] === "hurt" || x[0] === "bhurt"), "a flier hits nothing"); assert.ok(ev3.some(x => x[0] === "leak"), "… and gets through");
+    });
+    /* 🔨🎯 Build 2's two kinds (the user, 2027-01-02: "some target huts, but they wont go out of the way, meaning taht if its along the
+       path and within a certain radius, or if the troops agro it, then it will attack, else it will walk past if out of range,
+       alternatively some troops solely target huts/ tower straight") */
+    const roadGap = (st, t) => Math.min(...st.L.map.tiles.map(q => Math.hypot(q[0] - t[0], q[1] - t[1])));
+    const greenAt = (st, lo, hi) => { for (let c = 0; c < (st.L.map.cols || GK.COLS); c++) for (let r = 0; r < (st.L.map.rows || GK.ROWS); r++) { const g = roadGap(st, [c, r]); if (g >= lo && g <= hi && GK.canBuild(cat, st, c, r, HUT)) return [c, r]; } return null; };
+    const still = (st, h) => { h.hp = h.max = 9e9; mine(st, h).forEach(u => { u.hp = u.max = 9e9; }); };
+    test("🔨🎯 the two kinds: wreckers (Tusk Boar, Orc Brute, Yeti, Swamp Troll) stay on the road; raiders (Sand Worm, Shadow Knight) go straight for buildings", () => {
+        const kind = (t) => GK.MON_KEYS.filter(k => GK.MONSTERS[k].traits.includes(t));
+        assert.deepEqual(kind("wrecker"), ["boar", "orc", "yeti", "swampTroll"]); assert.deepEqual(kind("wrecker").map(k => GK.MONSTERS[k].land), [1, 2, 3, 5]);
+        assert.deepEqual(kind("raider"), ["sandWorm", "shadowKnight"]); assert.deepEqual(kind("raider").map(k => GK.MONSTERS[k].land), [4, 6]);
+        assert.ok(kind("wrecker").concat(kind("raider")).every(k => !GK.MONSTERS[k].boss && !GK.MONSTERS[k].traits.includes("flying")));
+        assert.deepEqual(GK.TRAITS.wrecker, { icon: "🔨", name: "Wrecker", desc: "Stays on the road, but smashes any hut or machine near it — twice as hard. It walks past your soldiers unless one hits it first." });
+        assert.deepEqual(GK.TRAITS.raider, { icon: "🎯", name: "Raider", desc: "Leaves the road and walks straight to your nearest hut or machine — your soldiers don't hold it up. With none left, it heads for the gate." });
+        assert.deepEqual([GK.WRECK_R, GK.AGGRO_FOR, GK.RAID_R, GK.WRECK_K], [1.6, 20, 0.75, 2]);
+    });
+    test("🔨 a wrecker reaches further for a building than other monsters (no soldiers about): it smashes a hut a step off the road — twice as hard — and stays on the road", () => {
+        const run = (wreck, b) => {
+            const st = lab3([HUT], [{ k: "boar", hp: 9e9 }], { gap: 0, b }), t = greenAt(st, GK.MON_BUILD_R + 0.1, GK.WRECK_R - 0.1), h = put(st, HUT, t);
+            st.units = []; h.spawnT = 9e9; h.hp = h.max = 9e9;
+            GK.callWave(st); GK.step3(cat, st); if (!wreck) st.enemies[0].wreck = false;
+            const ev = []; run3(st, 3000, ev);
+            return { t, st, bhurt: ev.filter(x => x[0] === "bhurt").map(x => x[3]), leak: ev.some(x => x[0] === "leak") };
+        };
+        const w = run(true, 2), plain = run(false, 2), old = run(true, undefined);
+        assert.ok(w.t, "a green tile a step off the road (between the two reaches)");
+        assert.ok(w.bhurt.length > 0 && !w.leak, "🔨 it stops and smashes the hut"); assert.ok(!w.st.enemies[0].off, "… from the road");
+        assert.ok(!plain.bhurt.length && plain.leak, "a monster that isn't a wrecker: out of its reach — past it to the gate");
+        assert.ok(!old.bhurt.length && old.leak, "Build 1 (a match from before): the same as any monster");
+        // twice as hard: the same boar, a hut right beside the road, as a wrecker and not
+        const hit = (wreck) => { const st = lab3([HUT], [{ k: "boar", hp: 9e9 }], { gap: 0, b: 2 }), h = put(st, HUT, beside(st, 2).tile); st.units = []; h.spawnT = 9e9; h.hp = h.max = 9e9; GK.callWave(st); GK.step3(cat, st); if (!wreck) st.enemies[0].wreck = false; const ev = []; run3(st, 900, ev); return ev.find(x => x[0] === "bhurt")[3]; };
+        const two = hit(true), one = hit(false);
+        assert.ok(Math.abs(two - 2 * one) <= 1, `${two} = 2 × ${one}`);
+    });
+    test("🔨 a wrecker: a hut out of its reach and no soldiers — it walks past to the gate; soldiers that hit it — it fights back (only after it's hit)", () => {
+        const st = lab3([HUT], [{ k: "boar", hp: 9e9 }], { gap: 0, b: 2 }), far = greenAt(st, GK.WRECK_R + 1.2, 9);
+        assert.ok(far, "a green tile away from the road");
+        const h = put(st, HUT, far); st.units = []; h.spawnT = 9e9; h.hp = h.max = 9e9;
+        GK.callWave(st); const ev = []; run3(st, 3000, ev);
+        assert.equal(ev.filter(x => x[0] === "bhurt").length, 0, "the hut out of reach: untouched");
+        assert.ok(ev.some(x => x[0] === "leak"), "it walked on to the gate");
+        // a hut just beside the road with its soldiers: they run out and hit it first — then it fights them
+        const s2 = lab3([HUT], [{ k: "boar", hp: 9e9 }], { gap: 0, b: 2 }), h2 = put(s2, HUT, beside(s2, 2).tile); still(s2, h2);
+        GK.callWave(s2); const e2 = []; run3(s2, 900, e2);
+        const id = e2.find(x => x[0] === "spawn")[1], firstHit = e2.findIndex(x => x[0] === "hit" && x[2] === id), firstBack = e2.findIndex(x => x[0] === "hurt" && x[1] === id);
+        assert.ok(firstHit >= 0, "a soldier hit it"); assert.ok(firstBack > firstHit, "it fought back — after it was hit");
+        assert.ok(e2.filter(x => x[0] === "hurt" && x[1] === id).every(x => s2.units.some(u => u.id === x[2] && u.from === h2.id)), "… the soldiers that fight it");
+    });
+    test("🎯 a raider: off the road, straight to the nearest building, soldiers don't stop it; twice as hard; then back to the road and on to the gate", () => {
+        const st = lab3([HUT], [{ k: "shadowKnight", hp: 9e9 }], { gap: 0, b: 2 }), far = greenAt(st, 2.2, 9);
+        assert.ok(far, "a green tile away from the road");
+        const h = put(st, HUT, far); still(st, h);
+        GK.callWave(st); const ev = []; let off = null;
+        for (let i = 0; i < 1500 && st.phase === "wave"; i++) { GK.step3(cat, st, ev); const x = st.enemies[0]; if (x && x.off && !off) off = { d: x.d, pos: x.pos.slice() }; if (ev.some(y => y[0] === "bhurt")) break; }
+        const e = st.enemies[0];
+        assert.ok(off, "it left the road");
+        assert.ok(off.d >= GK.onMapAt(st.L.map, e.r) && off.pos[0] >= 0, "…only once it's out of its portal, on the map " + JSON.stringify(off)); assert.ok(ev.some(x => x[0] === "bhurt" && x[1] === e.id), "it reached the hut and hits it");
+        assert.ok(Math.min(...h.tiles.map(t => Math.hypot(t[0] - e.pos[0], t[1] - e.pos[1]))) <= GK.RAID_R + 0.05, "right beside it");
+        assert.equal(ev.filter(x => x[0] === "hurt" && x[1] === e.id).length, 0, "it never stopped for a soldier");
+        assert.ok(ev.some(x => x[0] === "hit" && x[2] === e.id), "(your soldiers did hit it)"); assert.equal(e.blk, null, "… and none holds it (it faces the hut it's smashing)");
+        // twice as hard on a building: the same knight, a hut right beside the road, as a raider and not
+        const hit = (raid) => { const s2 = lab3([HUT], [{ k: "shadowKnight", hp: 9e9 }], { gap: 0, b: 2 }), h2 = put(s2, HUT, beside(s2, 3).tile); s2.units = []; h2.spawnT = 9e9; h2.hp = h2.max = 9e9; GK.callWave(s2); GK.step3(cat, s2); if (!raid) s2.enemies[0].raid = false; const e2 = []; run3(s2, 1500, e2); return e2.find(x => x[0] === "bhurt")[3]; };
+        const two = hit(true), one = hit(false);
+        assert.ok(Math.abs(two - 2 * one) <= 1, `🎯 ${two} = 2 × ${one}`);
+        // the hut falls: it goes back to the road and out at the gate
+        h.hp = 0; const ev2 = []; let back = false;
+        for (let i = 0; i < 4000 && st.phase === "wave"; i++) { GK.step3(cat, st, ev2); const x = st.enemies.find(q => q.id === e.id); if (x && !x.off) back = true; if (ev2.some(y => y[0] === "leak")) break; }
+        assert.ok(back, "back on the road"); assert.ok(ev2.some(x => x[0] === "leak" && x[1] === e.id), "and out at the gate");
+        // Build 1: the same monster just walks the road
+        const s1 = lab3([HUT], [{ k: "shadowKnight", hp: 9e9 }], { gap: 0 }), h1 = put(s1, HUT, greenAt(s1, 2.2, 9)); still(s1, h1);
+        GK.callWave(s1); let off1 = false; for (let i = 0; i < 400; i++) { GK.step3(cat, s1); if (s1.enemies[0] && s1.enemies[0].off) off1 = true; }
+        assert.equal(off1, false, "Build 1: on the road");
+    });
+    test("🎯 a raider's pick: the nearest building (of several); with none on the map it walks the road like the rest", () => {
+        const st = lab3([HUT, RANGED], [{ k: "sandWorm", hp: 9e9 }], { gap: 0, b: 2 });
+        const a = put(st, HUT, beside(st, 2).tile), b = put(st, RANGED, greenAt(st, 2.2, 9)); st.units = []; [a, b].forEach(x => { x.spawnT = 9e9; x.hp = x.max = 9e9; });
+        GK.callWave(st); GK.step3(cat, st);
+        assert.ok(st.enemies[0].siege == null && !st.enemies[0].off, "(still in its portal: not yet)");
+        for (let i = 0; i < 200 && st.enemies[0].siege == null; i++) GK.step3(cat, st);
+        const e = st.enemies[0], near = [a, b].sort((x, y) => Math.min(...x.tiles.map(t => Math.hypot(t[0] - e.pos[0], t[1] - e.pos[1]))) - Math.min(...y.tiles.map(t => Math.hypot(t[0] - e.pos[0], t[1] - e.pos[1]))))[0];
+        assert.equal(e.siege, near.id, "the nearest one");
+        const s0 = lab3([HUT], [{ k: "sandWorm", hp: 9e9 }], { gap: 0, b: 2 }); GK.callWave(s0); const ev = []; run3(s0, 3000, ev);
+        assert.ok(ev.some(x => x[0] === "leak"), "no buildings: down the road to the gate");
+    });
+    test("🔨 a match started now plays by the newest rules (match.b), one from before by its own; Build 2's numbers (TUNE2) and each stage's monster HP (STAGE_K2)", () => {
+        assert.equal(GK.RULES, 3);
+        const sq = squad("mid", 20);
+        assert.equal(GK.newGame3(cat, 5, sq).b, 1, "no mark: Build 1"); assert.equal(GK.newGame3(cat, 5, sq, { b: 2 }).b, 2);
+        assert.equal(GK.newGame3(cat, 5, sq, { b: 7 }).b, GK.RULES, "(any later mark: the newest rules here)");
+        assert.equal(GK.tuneOf({ b: 2 }), GK.TUNE2); assert.equal(GK.tuneOf({ b: 1 }), GK.TUNE); assert.equal(GK.tuneOf(null), GK.TUNE);
+        // a stage's factor: on its monsters' HP in Build 2 only; not on 📅 daily maps
+        const was = GK.STAGE_K2[5]; GK.STAGE_K2[5] = 1.5;
+        try {
+            const a = GK.newGame3(cat, 5, sq), b = GK.newGame3(cat, 5, sq, { b: 2 });
+            a.L.waves.forEach((w, i) => w.forEach((x, j) => assert.equal(b.L.waves[i][j].hp, Math.max(20, Math.round(x.hp * 1.5)))));
+            assert.notEqual(a.L.waves, b.L.waves); assert.equal(GK.newGame3(cat, 5, sq).L.waves[0][0].hp, a.L.waves[0][0].hp, "the level itself untouched");
+        } finally { if (was == null) delete GK.STAGE_K2[5]; else GK.STAGE_K2[5] = was; }
+        const d = "d:2027-01-02"; assert.deepEqual(GK.newGame3(cat, d, sq, { b: 2 }).L.waves, GK.newGame3(cat, d, sq).L.waves, "📅 daily maps: no stage factor");
+        // the server plays a match again by its own mark
+        const p = GK.newAccount(); GK.pickStarter(cat, p, GK.STARTERS[0]);
+        const m = GK.startMatch(cat, p, 1, p.units.slice(0, 2).map(u => u.id), Date.parse("2027-01-02T00:00:00Z"), "m9");
+        assert.equal(m.b, GK.RULES);
+        const sim = simFor(m); assert.equal(sim.st.b, 3);
+        assert.equal(GK.replay(cat, m.level, m.squad, sim.log, { v: m.v, b: m.b }).b, 3); assert.equal(GK.replay(cat, m.level, m.squad, sim.log, { v: m.v }).b, 1);
+        // (a match from before Build 3 — b 2 — still replays by Build 2: its map, its monsters)
+        const s2 = GK.simulate3(cat, 1, m.squad.map(u => ({ k: u.k, lv: u.lv, asc: u.asc })), { b: 2 }), r2 = GK.replay(cat, 1, s2.st.squad, s2.log, { v: GK.V3, b: 2 });
+        assert.equal(r2.b, 2); assert.equal(r2.L.map.cols, GK.COLS); assert.equal(r2.phase, s2.st.phase); assert.equal(r2.lives, s2.st.lives); assert.equal(r2.kills, s2.st.kills);
+    });
+    test("🗺️ Build 3: a big map (24 × 13, the road turning twice as often), 🔰 Iron Wardens and 🪓 Bone Reavers from the 3rd wave; Build 2 keeps its own map and monsters", () => {
+        assert.deepEqual(GK.BIG, { cols: 24, rows: 13 });
+        const sq = squad("mid", 20);
+        for (const id of [5, 13, 44, "d:2027-01-02"]) {
+            const a = GK.newGame3(cat, id, sq, { b: 2 }), c = GK.newGame3(cat, id, sq, { b: 3 });
+            assert.equal(a.b, 2); assert.equal(c.b, 3);
+            assert.deepEqual([a.L.map.cols, a.L.map.rows], [GK.COLS, GK.ROWS], `${id}: Build 2's map`); assert.deepEqual([c.L.map.cols, c.L.map.rows], [24, 13], `${id}: the big map`);
+            assert.equal(c.L.turns, a.L.turns * 2); assert.ok(c.L.map.length > a.L.map.length * 1.5, `${id}: a longer road (${a.L.map.length.toFixed(1)} → ${c.L.map.length.toFixed(1)})`);
+            c.L.map.tiles.forEach(([x, y]) => assert.ok(x >= 0 && x < 24 && y >= 0 && y < 13, "the road on the map"));
+            assert.equal(c.L.roads, a.L.roads, `${id}: as many roads`);
+            const roam = (st) => st.L.waves.map(w => w.filter(q => GK.MONSTERS[q.k].roams).map(q => q.k));
+            assert.ok(roam(a).every(w => !w.length), "Build 2: none of them");
+            roam(c).forEach((w, i) => { const n = i + 1; assert.deepEqual(w, n < 3 ? [] : Array(n >= 7 ? 2 : 1).fill(n % 2 ? "ironWarden" : "boneReaver"), `${id}: wave ${n}`); });
+            // (in place of others: as many monsters, at the same times)
+            c.L.waves.forEach((w, i) => { assert.equal(w.length, a.L.waves[i].length); w.forEach((q, j) => assert.equal(q.at, a.L.waves[i][j].at)); });
+        }
+        assert.ok(GK.enemyStats(cat, 13, { b: 3 }).some(f => f.k === "ironWarden"), "the stage sheet: by the newest rules"); assert.ok(!GK.enemyStats(cat, 13).some(f => f.k === "ironWarden"));
+        // each stage's factor: STAGE_K3 on Build 3 only (not Build 2, not 📅 daily maps)
+        const was = GK.STAGE_K3[5], was2 = GK.STAGE_K2[5];
+        try {
+            delete GK.STAGE_K3[5]; const base = GK.newGame3(cat, 5, sq, { b: 3 }), b2 = GK.newGame3(cat, 5, sq, { b: 2 });
+            GK.STAGE_K3[5] = 1.5; const k = GK.newGame3(cat, 5, sq, { b: 3 });
+            base.L.waves.forEach((w, i) => w.forEach((x, j) => assert.equal(k.L.waves[i][j].hp, Math.max(20, Math.round(x.hp * 1.5)))));
+            assert.deepEqual(GK.newGame3(cat, 5, sq, { b: 2 }).L.waves, b2.L.waves, "Build 2: its own factor");
+        } finally { if (was == null) delete GK.STAGE_K3[5]; else GK.STAGE_K3[5] = was; GK.STAGE_K2[5] = was2; }
+        Object.keys(GK.STAGE_K3).forEach(n => { assert.ok(Number(n) >= 1 && Number(n) <= 60); assert.ok(GK.STAGE_K3[n] > 0.2 && GK.STAGE_K3[n] < 2); });
+        // 📅 the day's map: DAILY_K3 on Build 3 (its own fit), none on Build 2
+        assert.equal(GK.DAILY_K3, 0.45);
+        const d = "d:2027-01-05", d2 = GK.newGame3(cat, d, sq, { b: 2 }), d3 = GK.newGame3(cat, d, sq, { b: 3 });
+        const L3 = GK.level(cat, d, true); L3.waves.forEach((w, i) => w.forEach((x, j) => assert.equal(d3.L.waves[i][j].hp, Math.max(20, Math.round(x.hp * GK.DAILY_K3)))));
+        assert.deepEqual(d2.L.waves, GK.level(cat, d).waves, "Build 2: as it was");
+    });
+    test("🗺️ a spot on a big map's lower rows is packed below 0 (the rest exactly as before); Build 3 takes it, Build 2 doesn't", () => {
+        [[0, 0], [23.5, 12.5], [-0.5, 12.49], [5, 9], [12.34, 6.5], [-0.5, -0.5], [7.25, 8.99]].forEach(([x, y]) => assert.deepEqual(GK.unpackSpot(GK.packSpot(x, y)), [x, y]));
+        assert.equal(GK.packSpot(4.5, 3.25), 550425, "as before"); assert.ok(GK.packSpot(5, 8.99) > 0); assert.ok(GK.packSpot(5, 9) < 0);
+        const s3 = lab3([HERO, HUT], [{}], { b: 3 }), s2 = lab3([HERO, HUT], [{}], { b: 2 });
+        let low = null; for (let r = 12; r >= 9 && !low; r--) for (let c = 0; c < 24 && !low; c++) if (GK.canBuild(cat, s3, c, r, HUT)) low = [c, r];
+        assert.ok(low, "a green tile on a lower row"); const b = put(s3, HUT, low); assert.deepEqual(b.tiles, [low]);
+        const h = GK.input3(cat, s3, [0, "build", GK.packSpot(low[0] + 0.5, 11.75), slot(s3, HERO)]); assert.ok(h, "a hero there too");
+        assert.throws(() => GK.input3(cat, s2, [0, "build", -GK.packSpot(3, 3), slot(s2, HUT)]), /No such spot/);
+    });
+    test("🔰 an Iron Warden: the monsters within SHIELD_R of it take SHIELD_PART less (not itself, not once it's down, Build 3 only) · 🪓 a Bone Reaver's swing hits your soldiers within CLEAVE_R of the one it fights", () => {
+        const hit = (b, far, down, self) => {
+            const st = lab3([RANGED], [{ k: "goblin", hp: 50000 }, { k: "ironWarden", hp: 50000 }, { k: "ironWarden", hp: 50000 }], { gap: 0, b });
+            GK.callWave(st); for (let i = 0; i < 5 && st.enemies.length < 3; i++) GK.step3(cat, st);
+            const g = st.enemies.find(e => e.k === "goblin"), [w, w2] = st.enemies.filter(e => e.k === "ironWarden");
+            g.pos = [5, 3]; w.pos = far ? [5 + GK.SHIELD_R + 0.2, 3] : [5 + GK.SHIELD_R - 0.1, 3]; if (down) w.hp = 0;
+            w2.pos = self ? [w.pos[0] + 0.5, 3] : [20, 3]; // (the other Warden: right beside the first when it's the one hit — a Warden never shields a Warden)
+            const x = self ? w : g, hp0 = x.hp; GK.hurt(st, null, { id: 0, dmg: 0 }, x, 1000, "a"); return hp0 - x.hp;
+        };
+        const full = (def) => Math.round(1000 * 100 / (100 + def)), G = GK.MONSTERS.goblin.def;
+        assert.equal(hit(3), Math.round(1000 * (1 - GK.SHIELD_PART) * 100 / (100 + G)), "next to it: less");
+        assert.equal(hit(3, true), full(G), "further than SHIELD_R: all of it");
+        assert.equal(hit(3, false, true), full(G), "the Warden down: all of it");
+        assert.equal(hit(3, false, false, true), full(GK.MONSTERS.ironWarden.def), "a Warden — even beside another: all of it");
+        assert.equal(hit(2), full(G), "Build 2: no shield");
+        // 🪓 cleave: hurt events from the same swing (same tick) on more than one soldier — each within CLEAVE_R of the first
+        const swing = (k) => {
+            const st = lab3([HUT], [{ k, hp: 9e9 }], { gap: 0, b: 3, lv: 60 }), spot = beside(st, 3), b = put(st, HUT, spot.tile);
+            b.hp = b.max = 9e9; const ev = []; GK.callWave(st); for (let i = 0; i < 1500 && st.phase === "wave"; i++) { ev.push(["tick"]); GK.step3(cat, st, ev); }
+            // (one swing: "hurt" events from the monster one right after the other)
+            const swings = []; ev.forEach((x, i) => { if (x[0] !== "hurt") return; const p = ev[i - 1]; if (p && p[0] === "hurt" && p[1] === x[1]) swings[swings.length - 1].push(x[2]); else swings.push([x[2]]); });
+            return { st, multi: swings.filter(t => t.length > 1), all: swings.length };
+        };
+        const r = swing("boneReaver"); assert.ok(r.multi.length > 0, "a swing hit more than one");
+        r.multi.forEach(t => assert.equal(new Set(t).size, t.length, "each soldier once a swing"));
+        const gob = swing("goblin"); assert.ok(gob.all > 3, "the goblin fought them"); assert.equal(gob.multi.length, 0, "a goblin: one at a time");
     });
     test("⚔️ unmoved units go after a monster that comes near, then walk back; never further than LEASH from their spot", () => {
         const st = lab3([HUT], [{ k: "goblin", hp: 300 }, { k: "goblin", at: 99999 }], { gap: 0, lv: 30 }), spot = beside(st, 3), b = put(st, HUT, spot.tile);

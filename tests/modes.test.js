@@ -91,8 +91,8 @@ describe("🗂️ data/guide-modes.json: the modes' numbers", () => {
 describe("🏟️ modes.html: drawn from the data, a guide (not the game's words)", () => {
     test("the parts: no Tournament or 2-day events (not in the game yet), 🎯 Headhunt and 🎟️ every pass; Collections just a wallpaper", () => {
         const ids = [...PAGE.matchAll(/<details class="md" id="([a-z-]+)"/g)].map(m => m[1]);
-        assert.deepEqual(ids, ["m-basics", "m-arena", "m-glory", "m-hunt", "m-headhunt", "m-conquests", "m-exp", "m-library", "m-tower", "m-fusion", "m-passes", "m-coll", "c-clans", "c-week", "c-hunt", "c-clash", "c-revenge", "c-shop", "c-keeper", "c-chest"]);
-        for (const id of ["basics", "arena", "hunt", "headhunt", "conquests", "exp", "library", "tower", "fusion", "passes"]) assert.match(PAGE, new RegExp(`<div class="md-body" data-draw="${id}">`), id);
+        assert.deepEqual(ids, ["m-path", "m-basics", "m-quests", "m-arena", "m-glory", "m-hunt", "m-headhunt", "m-conquests", "m-exp", "m-library", "m-tower", "m-fusion", "m-passes", "m-coll", "c-clans", "c-week", "c-hunt", "c-clash", "c-revenge", "c-shop", "c-keeper", "c-chest"]);
+        for (const id of ["path", "basics", "quests", "arena", "hunt", "headhunt", "conquests", "exp", "library", "tower", "fusion", "passes"]) assert.match(PAGE, new RegExp(`<div class="md-body" data-draw="${id}">`), id);
         assert.match(text("m-coll"), /just a wallpaper/);
         assert.doesNotMatch(PAGE, /tournament|2-day|What the game says|the game says/i);
         // VIP only where the user asked: the idle chest's hours (2027-01-01: the Gold Keeper's "extended summon" is only a leftover caption — no VIP setting for it — so it's gone)
@@ -154,8 +154,8 @@ describe("🏟️ modes.html: drawn from the data, a guide (not the game's words
         const game = GAME.replace(/(\d),(\d{3})/g, "$1$2") + "\n" + JSON.stringify(GM);
         // (1,000 💎 for 10 spins: the user's, and odds-core.js's WOF_PRICE — checked above; the user's screenshots, 2027-01-01: the Temple's
         //  1+3+3 → 9 → 4,500 / 50% and the Clan Hunt mail's 18,000 → 26,100 + 1,750 = 27,850, +262 clan rating, the Clan Clash mail's 18,000 at rank 11 → 27,000 + 1,980 = 28,980,
-        //  +258 — checked in their own tests; the user's gold tip, 2027-01-02: ×2 + the ad "if the level gives more thant 7000 gold" — also in their video)
-        const SHOT = new Set(["1000", "9", "4500", "50", "3", "18000", "26100", "1750", "27850", "262", "45", "11", "27000", "1980", "28980", "258", "7000"]);
+        //  +258 — checked in their own tests; the user's gold tip, 2027-01-02: ×2 + the ad "if the level gives more thant 7000 gold" — also in their video; and "443 … 9 units for every tile", 2027-01-02)
+        const SHOT = new Set(["1000", "9", "4500", "50", "3", "18000", "26100", "1750", "27850", "262", "45", "11", "27000", "1980", "28980", "258", "7000", "443"]);
         for (const n of nums) if (!SHOT.has(n)) assert.ok(new RegExp(`(^|[^\\d])${n}([^\\d]|$)`).test(game), `${n} isn't in the game's text or data`);
     });
     test("Open ▾ / Close ▴ on every part and every fold, so it's clear they open", () => {
@@ -292,7 +292,7 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
     test("🔁 revenge: up to 20 a day; 📦 the clan chest opens like an Epic Chest, with a link to try it", () => {
         assert.match(text("c-revenge"), /Revenge rewards: up to 20 a day/);
         const E = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "chests.json"), "utf8")).chests.find(c => c.id === "bankChestOffer_2");
-        assert.deepEqual(GM.clans.chest, { troop: E.troopW, hero: E.heroW, sameAs: "Epic Chest" }); // (the game's clanChest: the Epic Chest's tables, 70 / 30)
+        const { troop, hero, sameAs } = GM.clans.chest; assert.deepEqual({ troop, hero, sameAs }, { troop: E.troopW, hero: E.heroW, sameAs: "Epic Chest" }); // (the game's clanChest: the Epic Chest's tables, 70 / 30)
         assert.deepEqual([E.troopW, E.heroW], [70, 30]);
         assert.match(PAGE, /<a href="odds\.html#chests" data-guide="odds">/);
     });
@@ -542,6 +542,142 @@ describe("🛡️ the game's clan coins (red shield, I / II / III) and gold toke
 describe("💡 the guide's tips (the user, 2027-01-02: \"this is a guide afterall\")", () => {
     const vals = Object.values(EN).map(v => (typeof v === "string" ? v : JSON.stringify(v)));
     const inGame = (t) => vals.some(v => v.includes(t));
+    test("🎬 tips from Keazyea's videos (GoIWObRMvas top 10 tips, 6UGlGuP6y7I + bJT3iu51Mso Arena gold, LQOZS4RTc2c Assassins, f3idUu7Th_o Gravediggers, yM52N9gmy0s enemy heroes)", () => {
+        for (const n of ["Explosive Spider", "Storm Mistresses", "Magic Archer", "Alchemist", "Imp", "Zaheer the Airlord", "Night Hunter", "Monk", "Gravedigger", "Assassins", "Baron Benua"]) assert.ok(inGame(n), n);
+        const rv = PAGE.match(/<div class="md-good" id="tipRevenge">[\s\S]*?<\/ul><\/div>/)[0];
+        assert.match(rv, /Play <b>as many revenges as you can<\/b> — a win gives extra gold\. Set a time with your clanmates to come online together and share revenges/);
+        assert.match(rv, /under \$\{num\(A\.over\)\} trophies<\/b> with low power: they usually play more troops \(<b>250\+<\/b> is a good haul\)/);
+        assert.match(rv, /A win gives at most <b>\$\{A\.win\}<\/b> trophies — <b>\$\{num\(A\.win \* A\.attacks\)\}<\/b> a day/);
+        assert.deepEqual([GM.arena.win, GM.arena.attacks, GM.arena.over], [25, 20, 4000]); // (the video: "25 … and in a day 500"; "under 4k trophies")
+        assert.doesNotMatch(PAGE, /single hero|throw (it|the battle) away|lose on purpose to/i); // (the old "throw your last battle" tip is out: the user, 2027-01-02, "no u shouldn lose arena")
+        const gold = PAGE.match(/<div class="md-good" id="tipGold">[\s\S]*?<\/ul><\/div>/)[0];
+        assert.match(gold, /Fewer ×2 multipliers\? Save them for battles over <b>8,000 gold<\/b>, with the ad\. Don't use one without the ad, or on a small haul\./);
+        assert.match(gold, /melee troops in a <b>staircase<\/b> or a <b>square<\/b>, with <b>Baron Benua<\/b> at the side — add <b>Night Hunters<\/b> to push the enemies back/);
+        const c = PAGE.match(/<div class="md-good" id="tipCounters">[\s\S]*?<\/ul><\/div>/)[0];
+        assert.match(c, /<b>Assassins:<\/b> put <b>Explosive Spiders<\/b> at the back\. If the enemy also plays <b>Magic Archers<\/b>, the spiders do less — put <b>Storm Mistresses<\/b> at the back instead/);
+        assert.match(c, /<b>Gravediggers:<\/b> tanky ranged troops \(<b>Alchemists<\/b> or <b>Imps<\/b> — 4 or more\) in your <b>third row from the back<\/b>, and melee troops in the last two rows/);
+        assert.match(c, /hero at the back\? <b>Gravediggers<\/b> or <b>Assassins<\/b> reach it\. If not: <b>Zaheer the Airlord<\/b> opposite it/);
+        assert.match(PAGE, /<div class="md-good" id="tipBuys">💡 <b>Keazyea's best buys:<\/b> the regular \(not Advanced\) <b>Weapon<\/b> and <b>Armor<\/b> passes, and the regular <b>battle pass<\/b>\.<\/div>/);
+        assert.match(PAGE, /a <b>promo code<\/b> about once a month/);
+        assert.match(PAGE, /A troop that took a lot of damage and lived only a few seconds needs a new spot\./);
+    });
+    test("🎬 the music-only videos, read off the screen (inZXMeTdsPU revenges, pcEcCZLI7sY gold past level 10,000, PtgMlGgmZtI Limited PVP)", () => {
+        for (const n of ["Zaheer the Airlord", "Bumi the Dreamwalker", "Mortimer the Damned", "Limited PVP", "You've already reached level 10000"]) assert.ok(inGame(n), n);
+        const rv = PAGE.match(/<div class="md-good" id="tipRevenge">[\s\S]*?<\/ul><\/div>/)[0];
+        assert.match(rv, /<li id="tipCC">Lost a revenge\? First <b>move your heroes to other spots<\/b> and try again\. Still no\? Turn <b>Auto off<\/b> and use your crowd-control heroes' abilities <b>one after the other<\/b> yourself/);
+        assert.match(rv, /<b>Zaheer the Airlord<\/b>, <b>Bumi the Dreamwalker<\/b>, <b>Mortimer the Damned<\/b>/);
+        assert.match(rv, /held twice over for <b>7–8 s<\/b>, then not at all for the next <b>6–7 s<\/b>\. Timed by hand, they're held the whole time\. Heroes that only heal or boost: leave them on Auto\./);
+        const gold = PAGE.match(/<div class="md-good" id="tipGold">[\s\S]*?<\/ul><\/div>/)[0];
+        assert.match(gold, /<li id="tipLv10k">Past <b>level 10,000<\/b> the campaign gives no more rewards \("You've already reached level 10000"\)/);
+        assert.match(gold, /<b>leave the day's last mission unplayed<\/b>\. Put in a formation built for gold, fight it and <b>lose on purpose<\/b>\. You still keep the gold for every unit you defeated, the mission stays, and you can play it again\./);
+        assert.ok(!/id="tipLv10k"[^<]*Arena/.test(PAGE), "(a Headhunt tip — never the Arena)");
+        const cl = PAGE.match(/<li id="tipLimited">[\s\S]*?<\/li>/)[0];
+        assert.ok(PAGE.indexOf(cl) > PAGE.indexOf('id="c-clans"') && PAGE.indexOf(cl) < PAGE.indexOf('id="c-week"'), "in 👥 Clans");
+        assert.match(cl, /🚫 <b>Limited PVP<\/b> on a member: the game caught them cheating\. They can still help clanmates, but they bring the clan <b>no points in Clan Clashes<\/b>, and they can't appear on the <b>Arena<\/b> or <b>Boss<\/b> leaderboards\. If their trophies are high, your clan may be matched with stronger opponents in Clan Clashes\./);
+        assert.doesNotMatch(PAGE, /Matheo|keepern|Nana\b|Boogeyman|Slayer\[/, "(no other players' names from the videos)");
+    });
+    test("🧭 Start here (the user's list: a beginner pathway): every step from the game's unlock levels, in order, each linking to its part", () => {
+        const P = src("path");
+        // the levels come from the data, not typed
+        for (const k of ["G.headhunt.opens", "A.opens", "c.needLevel", "G.boss.opens", "G.library.opens", "G.fusion.opens", "f.from"]) assert.ok(P.includes(k), k);
+        assert.match(P, /steps\.sort\(\(a, b\) => a\.lv - b\.lv\)/);
+        assert.deepEqual([GM.headhunt.opens, GM.arena.opens, ...GM.conquests.chapters.map(c => c.needLevel), GM.boss.opens, GM.library.opens, GM.fusion.opens], [17, 50, 100, 250, 300, 300, 500]);
+        for (const id of ["m-basics", "m-quests", "m-headhunt", "m-arena", "m-conquests", "m-hunt", "m-library", "m-fusion"]) assert.ok(P.includes(`goTo("${id}"`), id);
+        assert.match(P, /Play it seriously — wins give rewards — and pick opponents you can beat/);
+        assert.match(P, /Take <b>Baron Benua<\/b> for more gold, and stack the missions before they refresh/);
+        assert.match(P, /but only when your field is full and a substitute can take the empty square/);
+        assert.ok(PAGE.indexOf('id="m-path"') < PAGE.indexOf('id="m-basics"'), "first");
+    });
+    test("⚔️ Conquest missions (the user's list: mission cards from their videos): the game's 20 a chapter, 3 goals each in its words, the map, the video", () => {
+        const C = GM.conquests.chapters, RE = vals.filter(v => /\{\d\}/.test(v) && v.length < 90).map(v => new RegExp("^" + v.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "\\d+") + "$"));
+        assert.deepEqual(C.map(c => c.missions.length), [20, 20]);
+        const ids = new Set();
+        for (const c of C) for (const m of c.missions) {
+            const at = `chapter ${c.n} mission ${m.n}`;
+            assert.equal(m.n, c.missions.indexOf(m) + 1, at);
+            assert.equal(m.goals.length, 3, at);
+            for (const g of m.goals) assert.ok(vals.includes(g) || RE.some(re => re.test(g)), at + ": " + g);
+            assert.ok([240, 300, 480, 600].includes(m.sec), at);
+            assert.match(m.yt, /^[\w-]{11}$/, at); ids.add(m.yt);
+            const img = path.join(ROOT, "images", "conquest", `c${c.n}-${String(m.n).padStart(2, "0")}.webp`);
+            assert.ok(fs.existsSync(img) && fs.statSync(img).size < 40000, at + ": its map picture (small)");
+        }
+        assert.equal(ids.size, 40, "40 different videos");
+        // (spot checks against Keazyea's videos' goal screens)
+        assert.deepEqual(C[0].missions[0], { n: 1, sec: 240, goals: ["Complete the level within 240 sec", "Capture all castles", "Complete the level within 200 sec"], yt: "5KfJeUaCWpU" });
+        assert.deepEqual(C[1].missions[4].goals, ["Complete the level within 600 sec", "Your castles can be captured no more than 3 times", "Complete the level within 240 sec"]);
+        assert.deepEqual(C[1].missions[19].goals, ["Complete the level within 480 sec", "Capture all castles", "Capture 5 Level 5 castles"]);
+        const card = PAGE.match(/const missionCard = [\s\S]*?<\/div><\/div>`; \};/)[0];
+        assert.match(card, /<img src="images\/conquest\/\$\{id\}\.webp" alt="Chapter \$\{ch\}, mission \$\{m\.n\}: the map" loading="lazy" width="294" height="518">/);
+        assert.match(card, /href="https:\/\/www\.youtube\.com\/watch\?v=\$\{esc\(m\.yt\)\}" target="_blank" rel="noopener noreferrer"/);
+        assert.match(card, /firstGold\[m\.n - 1\]/);
+        assert.match(src("conquests"), /Keazyea got all \$\{c\.stars\} stars — tap ▶ to watch how\./);
+    });
+    test("📜 quests (the user, 2027-01-02: \"if they get stuck on a mission … whats the best way to clear it\"): the game's daily pool + Permanent Quests, a tip for every kind, in Keazyea's words", () => {
+        const Q = GM.quests;
+        assert.equal(Q.perDay, 7);
+        assert.equal(Q.daily.length, 16); assert.equal(Q.perm.length, 41);
+        for (const q of Q.daily) { assert.ok(q.pts.every(p => [150, 175, 200].includes(p)), q.k); assert.ok(q.free || q.prem, q.k); }
+        assert.deepEqual(Q.daily.filter(q => !q.free).map(q => q.k), ["toLevel4"]); // (premium only)
+        assert.deepEqual([...new Set(Q.perm.filter(r => r.prem).map(r => r.d))], [1, 2, 3, 4, 5, 6, 7, 8]); // (the ⭐ Premium Quests: days 1–8)
+        assert.deepEqual(Q.perm.filter(r => r.d === 1).map(r => r.t), ["Fight the boss 5 times", "Complete 12 expeditions", "Complete 60 missions in Headhunt"]);
+        // every quest's text is the game's (with its {0} filled in, a range for the daily ones)
+        const RE = vals.filter(v => /\{\d\}/.test(v) && v.length < 90).map(v => new RegExp("^" + v.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "\\d[\\d,]*(–\\d[\\d,]*)?") + "$"));
+        for (const q of [...Q.daily, ...Q.perm].filter(q => q.k !== "passHero")) assert.ok(RE.some(re => re.test(q.t)) || vals.includes(q.t), q.t);
+        assert.ok(inGame("Play as Lirael {0} times"), "Play as the pass hero (this season: Lirael; one such quest per pass hero)");
+        for (const n of ["Premium Quest", "Permanent Quests", "Daily Quests", "Bonus Card", "Idle Chest", "Wooden Chest", "Epic Chest", "Clan Chest", "Magic Archer", "Immortal", "Gravedigger", "Assassins", "Butcher", "Bombers", "Calyra, Celestial Healer", "Malium the Herald of Corruption", "Cleric Tristan", "Baron Benua", "Alchemist"]) assert.ok(inGame(n), n);
+        // a tip for every kind
+        const T = PAGE.match(/const QTIP = \{[\s\S]*?\r?\n            \};\r?\n            QTIP\.arenaWin = QTIP\.arenaPlay; QTIP\.toLevel3 = QTIP\.toLevel4 = QTIP\.upgrade;/);
+        assert.ok(T, "QTIP");
+        const have = new Set([...T[0].matchAll(/\n                (\w+): \(\) =>/g)].map(m => m[1]).concat(["arenaWin", "toLevel3", "toLevel4"]));
+        for (const k of new Set([...Q.daily, ...Q.perm].map(q => q.k))) assert.ok(have.has(k), "a tip for " + k);
+        const tip = (k) => { const m = T[0].match(new RegExp(`\\n                ${k}: \\(\\) => ([\\s\\S]*?)(?=\\r?\\n                \\w+: \\(\\) =>|\\r?\\n            \\};)`)); assert.ok(m, k); return m[1]; };
+        // Keazyea's answers (2027-01-02)
+        assert.match(tip("epicHero"), /<b>Fastest:<\/b> in the campaign, a formation with just <b>2 epic heroes<\/b> and no troops — start, lose, repeat\./);
+        assert.match(tip("epicHero"), /If you lose, pick a stronger epic hero, like <b>Cleric Tristan<\/b> or <b>Malium the Herald of Corruption<\/b>\./);
+        assert.match(tip("arenaPlay"), /Don't lose on purpose — play the Arena seriously: wins give rewards\. Pick opponents you know you can beat; for gold, go after the <b>443<\/b> formations\./);
+        assert.match(tip("ads"), /×3 gold/); assert.match(tip("ads"), /there's no rush to open chests/);
+        assert.match(tip("anyChest"), /Keep a chest \(a <b>Wooden Chest<\/b>, say\) unopened until this quest comes up/);
+        assert.match(tip("anyChest"), /After the Arena pass's last level \(<b>\$\{ap\.levels\}<\/b>\), its chests count too\./);
+        assert.equal(GM.passes.find(p => p.kind === "arena").levels, 20); // (the user: "the chest after lvl 20")
+        assert.match(tip("boss"), /the <b>demo battle<\/b> doesn't \(it's for testing troops and where they stand\)/);
+        assert.match(tip("campaign"), /<b>10,000<\/b> levels, and there's no gold after level 10,000/);
+        assert.match(tip("headhunt"), /brings <b>10<\/b> normal and <b>10<\/b> hard missions; the quest only counts how many you complete/);
+        assert.match(tip("hero"), /its hero is yours for sure at <b>25 spins<\/b>/); assert.match(tip("hero"), /If you're desperate, buy an <b>Epic Chest<\/b>/);
+        assert.match(tip("hero"), /its <b>Gold<\/b> and <b>Epic<\/b> chests can drop heroes too — Wooden chests never do/);
+        assert.match(tip("kill_infantry"), /Infantry is a <b>9-unit<\/b> troop, weak to splash damage\./);
+        assert.match(tip("kill_bomber"), /Troops that teleport reach them: <b>Assassins<\/b> or <b>Gravediggers<\/b>\./);
+        for (const k of ["kill_bomber", "kill_infantry"]) assert.match(tip(k), /Play the <b>campaign<\/b> and <b>Headhunt<\/b> — most players in the Arena don't play/);
+        assert.match(tip("upgrade"), /troops from chests come at <b>level 1<\/b> — merge them up to level 2, then 3/);
+        // the 120,000 draw: level-4 troops, 6% epic (data/chests.json)
+        const CH = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "chests.json"), "utf8")).gold, four = CH.chests[CH.steps.find(s => s.price === 120000).chest].rows;
+        assert.equal(Math.round(100 * four.find(r => r.rar === "epic").w / four.reduce((a, r) => a + r.w, 0)), 6); assert.ok(four.every(r => r.u.every(u => u.lv === 4)));
+        assert.match(tip("merge4"), /Merge two level-4 troops into a level 5\. Most players do it with the <b>120,000<\/b> gold draw — the best epic chance \(<b>6%<\/b>\), level-4 troops — and merge when they've got spares that do the same job\./);
+        assert.match(tip("fusion"), /fuse <b>3 level-4 rare troops<\/b> into an epic/); assert.match(tip("fusion"), /like <b>Butchers<\/b> and <b>Bombers<\/b>/);
+        assert.match(tip("heal"), /<b>Calyra, Celestial Healer<\/b> or <b>Alchemists<\/b>/);
+        assert.match(tip("killHero"), /Play the <b>Arena<\/b> or the .*📚 Library/);
+        // 🍀 Bonus Cards (the user, 2027-01-02: "afte ru get 200/200 lucktime" + their video S13V0xZ7C4g "WHAT ARE MULTIPLIERS???"; numbers: the game's luckyChestSequence, troopsLevel.luckyPoints, lucky_modifier_1_10)
+        assert.deepEqual(GM.luck, { need: [15, 15, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200], bonusFrom: 6, bonus: [{ x: 1, pct: 65 }, { x: 2, pct: 17.5 }, { x: 3, pct: 10 }, { x: 5, pct: 5 }, { x: 10, pct: 2.5 }], points: { common: 2, rare: 4, epic: 6, legendary: 8 } });
+        const bc = tip("bonusCards");
+        assert.match(bc, /Every troop you get from a <b>gold draw<\/b> adds <b>luck points<\/b> — more for a higher rarity, and double for each ★/);
+        assert.match(bc, /\$\{n \* 2 \*\* k\}/); // (the video's table: common 2 4 8 16, rare 4 8 16 32, epic 6 12 24 48)
+        assert.match(bc, /it's <b>Lucky Time<\/b>: choose one of 3 cards \(2★\) — that's a <b>Bonus Card<\/b>/);
+        assert.match(bc, /<b>Always draw the \$\{num\(120000\)\}<\/b> one \(4★\): the most epics, so the most points and the most Lucky Time\./);
+        assert.match(bc, /Pick <b>Bonebreaker<\/b>, <b>Magic Archer<\/b>, <b>Immortal<\/b> or <b>Lava Golem<\/b> if one's there; if not, the highest rarity, or one you'll use \(like <b>Imps<\/b> or <b>Alchemists<\/b>\)/);
+        for (const n of ["Bonebreaker", "Lava Golem", "Imp"]) assert.ok(inGame(n), n);
+        assert.match(tip("expedition"), /Send your <b>highest-rarity heroes<\/b>.*while you play.*before you sleep/);
+        assert.deepEqual(GM.expeditions.tasks.map(t => t.sec), [7200, 21600, 43200]); // (the user's 2 h, 6 h, 12 h)
+        assert.equal(GM.expeditions.factionChestEvery, 6); assert.match(tip("expTroops"), /every <b>\$\{G\.expeditions\.factionChestEvery\}<\/b> expeditions for a faction give a 2★ troop/);
+        assert.match(tip("undeadWin"), /<b>Every Undead hero on your field counts<\/b>: with 2 Undead heroes it takes half the battles\. Want gold at the same time\? <b>Baron Benua<\/b> \+ 1 Undead hero takes twice the battles, but his Gold Mark brings in more gold — time or gold, your pick\./);
+        assert.match(tip("wheel"), /A <b>×10 spin counts as 10<\/b>, so one ×10 clears it — best when the wheel has <b>Immortals<\/b>\. Or take the <b>free spin<\/b> each day\./);
+        assert.match(tip("golden"), /seems to have been taken out/);
+        assert.match(tip("passHero"), /the free pass gives it/); assert.match(tip("legendaryHero"), /<b>2 legendary heroes<\/b> and no troops/);
+        // "1 times" → once; Permanent Quests only up to the season's length; the season from its first day (on the day one ends, the next one's day 1)
+        assert.match(PAGE, /const qText = \(t\) => esc\(t\)\.replace\(\/\\b1 times\\b\/, "once"\);/);
+        assert.match(src("quests"), /const perm = Q\.perm\.filter\(r => !len \|\| r\.d <= len\)/);
+        assert.match(PAGE, /const qSeason = \(\) => G\.seasonSchedule\.find\(x => x\.from <= today\(\) && today\(\) < x\.to\);/);
+        assert.ok(GM.seasonSchedule.every(s => (Date.parse(s.to) - Date.parse(s.from)) / 864e5 === 21), "21-day seasons");
+    });
     test("🎓 merging: field full + a substitute; no Tank on the bench → a ranged troop plays instead; Archive troops: no fusion, no merging", () => {
         const m = PAGE.match(/<div class="md-good" id="tipMerge">[\s\S]*?<\/div>/)[0];
         assert.match(m, /every square on your field is filled<\/b> and you have a <b>substitute<\/b>/);
@@ -581,8 +717,56 @@ describe("💡 the guide's tips (the user, 2027-01-02: \"this is a guide afteral
         for (const [boss, alias] of [["Ashira", "Spider Queen"], ["Dagon", "Ancient Kraken"], ["Balthazar", "Fire Dragon"]]) { assert.ok(t.includes(`${boss} (${alias})`), boss); assert.ok(inGame(alias), alias); assert.ok(fs.existsSync(path.join(ROOT, "units", "boss-" + boss.toLowerCase() + ".html")), boss + "'s page"); }
         for (const n of ["Storm Mistresses", "Imp", "Necromancer", "Paladin", "Alchemist", "Drake Terror of the Seas", "Bone Dragon", "Dragon Rider", "Cleric Tristan", "Lava Golem", "Stone Golem", "Bonebreaker", "Mirage Glaive"]) assert.ok(inGame(n), n);
         assert.match(t, /<b>4<\/b> of them worked best \(more did less\)/);
+        // 🪜 step by step (the user, 2027-01-02: "for the boss the tips and all can be in the form of steps … pick heroe pick equipments etc")
+        const steps = t.match(/<div class="md-good" id="bossSteps">[\s\S]*?<\/ol><\/div>/)[0];
+        assert.deepEqual([...steps.matchAll(/<li><b>([^<]+)<\/b>/g)].map((m) => m[1]), ["🪖 Troops", "📍 Where they stand", "🦸 Heroes", "🛡️ Equipment", "🔁 Test"]);
+        assert.match(steps, /\$\{G\.boss\.demoGems\} 💎, no try used — and it doesn't count for quests/);
+        const boxes = [...t.matchAll(/<div class="md-boss"><b>([^<]+)<\/b><ol class="md-steps">([\s\S]*?)<\/ol>/g)];
+        assert.deepEqual(boxes.map((m) => m[1].split(" ")[1]), ["Ashira", "Dagon", "Balthazar", "Kalidor", "Shai-Khold"]);
+        const order = ["🪖 Troops", "📍 Where they stand", "🦸 Heroes", "🛡️ Equipment", "⚔️ In the battle", "🔁 Test"];
+        for (const [, name, body] of boxes) {
+            const got = [...body.matchAll(/<li><b>([^<:]+):<\/b>/g)].map((m) => m[1]);
+            assert.equal(got[0], "🪖 Troops", name); // (troops always first)
+            assert.deepEqual(got, order.filter((k) => got.includes(k)), name + ": the same order every time");
+            assert.equal(got.length, (body.match(/<li>/g) || []).length, name);
+        }
         assert.match(t, /Press the <b>retreat<\/b> button on his first and second skills — not on the third: it can't be dodged/);
         assert.match(t, /The Absorption set doesn't help: it's only for reflected damage\./);
+        // 🏜️ Kalidor (the user: "take the newest one with the most updated version of the boss") — their own words on screen, the game's names
+        assert.ok(t.includes("<b>🏜️ Kalidor</b>") && fs.existsSync(path.join(ROOT, "units", "boss-kalidor.html")), "Kalidor and his page");
+        for (const n of ["Wind Mantle", "Kalidor has increased resistance to ranged unit attacks.", "Headless", "Assassins", "Monk", "Royal Guard", "Iron Guards", "Firetamer Anavin", "Lirael", "Mirage"]) assert.ok(inGame(n), n);
+        assert.match(t, /His <b>Wind Mantle<\/b> takes <b>30%<\/b> off ranged damage/);
+        assert.match(t, /<b>Bonebreakers<\/b> did the most damage, then <b>Lava Golems<\/b>, <b>Storm Mistresses<\/b> and <b>Headless<\/b>\. <b>Iron Guards<\/b>, <b>Stone Golems<\/b> and <b>Paladins<\/b> weren't worth a place\./);
+        assert.match(t, /<b>Firetamer Anavin<\/b> did best — she can't die, and she buffs your troops \(<b>28\.69M → 34\.87M<\/b>/);
+        assert.match(t, /The Absorption set is useless — he has no reflected damage\./);
+        // the formation: 7 rows of 7, as on Keazyea's screen (top row nearest the Boss)
+        const forms = [...t.matchAll(/\$\{formation\((\[[^\]]+\])\)\}/g)].map(m => JSON.parse(m[1]).map(r => r.split(" ").flatMap(x => { const [k, n] = x.split("*"); return Array(+(n || 1)).fill(k); })));
+        assert.equal(forms.length, 2, "Kalidor's and Shai-Khold's");
+        const F = forms[0];
+        assert.deepEqual(F.map(r => r.length), [7, 7, 7, 7, 7, 7, 7]);
+        assert.deepEqual(F[0], ["mountainsChampion", "mountainsChampion", "mountainsChampion", "mountainsChampion", "mountainsChampion", "undeadHeadless", "undeadHeadless"]);
+        assert.deepEqual(F[6], Array(7).fill("alchemist"));
+        const cnt = {}; F.flat().forEach(k => { cnt[k] = (cnt[k] || 0) + 1; });
+        assert.deepEqual(cnt, { mountainsChampion: 5, undeadHeadless: 3, assasin: 9, monk: 5, stormSpearman: 9, eliteWarrior: 4, vulkanGolem: 4, alchemist: 10 });
+        for (const k of Object.keys(cnt)) assert.ok(fs.existsSync(path.join(ROOT, "images", "thumbs", k.toUpperCase() + ".jpg")), k + "'s picture");
+        // ❄️ Shai-Khold (their newest Shai-Khold video): A.D.E.P.T.s in front — the game's Impenetrable shield: piercing damage × 0.25 (75% less), at every level
+        assert.ok(t.includes("<b>❄️ Shai-Khold</b>") && fs.existsSync(path.join(ROOT, "units", "boss-shai-khold.html")), "Shai-Khold and his page");
+        for (const n of ["A.D.E.P.T.", "Impenetrable shield", "Frost Needles", "Imp", "Lirael, Aria of Triumph", "Bone Dragon"]) assert.ok(inGame(n), n);
+        assert.match(t, /Put <b>A\.D\.E\.P\.T\.s<\/b> in the <b>front row<\/b>: their Impenetrable Shield stops his piercing Frost Needles and cuts their damage by <b>75%<\/b> — even at level 1 — so the troops behind take less\. <b>Don't merge them<\/b>: 3 did better than 2\./);
+        assert.match(t, /<b>Monks<\/b> and <b>Alchemists<\/b> didn't do much\./); assert.match(t, /Just swapping places added <b>1M\+<\/b> damage \(<b>30\.64M<\/b> with the formation below\)/);
+        const S2 = forms[1], c2 = {}; S2.flat().forEach(k => { c2[k] = (c2[k] || 0) + 1; });
+        assert.deepEqual(S2.map(r => r.length), [7, 7, 7, 7, 7, 7, 7]);
+        assert.deepEqual(S2[0], ["mountainsChampion", "humanAdept", "humanAdept", "mountainsChampion", "humanAdept", "humanAdept", "mountainsChampion"], "the front row: A.D.E.P.T.s");
+        assert.deepEqual(c2, { mountainsChampion: 6, humanAdept: 4, assasin: 10, imp: 19, stormSpearman: 10 });
+        for (const k of Object.keys(c2)) assert.ok(fs.existsSync(path.join(ROOT, "images", "thumbs", k.toUpperCase() + ".jpg")), k + "'s picture");
+    });
+    test("📦 the clan chest's points: the daily quests (the user: \"i claim a 150 quest it goes 118750 … check if there's a cap\") — 7 a day, 1,200 each, none capped; 💰 443", () => {
+        const C = GM.clans.chest;
+        // (the game's 31 daily sets: 7 quests each, always 1,200 in all — the premium one 150, 175 or 200, the other six 1,050, 1,025 or 1,000)
+        assert.deepEqual(C.quests, { perDay: 7, points: [150, 175, 200], day: 1200, free: [1000, 1050] }); assert.equal(C.members, 50, "clanConstants.maxMembersCount");
+        assert.match(PAGE, /each one you claim adds its points to the chest — the same \$\{pts\.slice\(0, -1\)\.join\(", "\)\} or \$\{pts\[pts\.length - 1\]\} it gives your pass/);
+        assert.match(PAGE, /up to <b>\$\{num\(all\)\}<\/b> points a player \(<b>\$\{num\(Q\.free\[0\]\)\}–\$\{num\(Q\.free\[1\]\)\}<\/b> without the premium one, by the day\) — <b>\$\{num\(all \* C\.members\)\}<\/b> a day for a full clan of \$\{C\.members\}\. There's no cap/);
+        assert.match(PAGE, /The best is a <b>443<\/b>: every tile holds a troop of <b>9 units<\/b> \(any kind\), so you get the most gold as they fall\./);
     });
     test("👥 clans: share a formation (Share → a description → the chat → View; needs a hero); Weekly Activity", () => {
         for (const t of ["You shared formation", "Add a description before sharing this formation with your clan", "View clan member's formation", "You can't share a formation without a hero", "Weekly Activity", "Statistics on points players have contributed to the clan chest over the last 7 days"]) assert.ok(inGame(t), t);

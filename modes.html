@@ -62,6 +62,28 @@
         .md-boss { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(200, 60, 90, 0.1); border-left: 4px solid rgba(200, 60, 90, 0.7); }
         .md-boss > b { color: #fff; font-size: 15px; }
         .md-boss ul { margin: 6px 0 0; padding-left: 18px; }
+        .md-steps { margin: 6px 0 0; padding-left: 22px; }
+        .path { list-style: none; margin: 8px 0; padding: 0 0 0 14px; border-left: 3px solid rgba(46, 196, 182, .55); }
+        .path > li { position: relative; margin: 0 0 12px; padding-left: 10px; }
+        .path > li::before { content: ""; position: absolute; left: -22px; top: 3px; width: 13px; height: 13px; border-radius: 50%; background: rgb(46, 196, 182); box-shadow: 0 0 0 3px rgba(46, 196, 182, .25); }
+        .path-lv { display: block; font-size: 14px; color: rgb(120, 230, 215); margin-bottom: 2px; }
+        .path ul { margin: 0; padding-left: 18px; }
+        .path ul li { margin: 4px 0; line-height: 1.45; }
+        .cq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-top: 8px; }
+        .cq-card { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+        .cq-card img { width: 100%; height: auto; aspect-ratio: 294 / 518; object-fit: cover; display: block; }
+        .cq-b { padding: 8px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+        .cq-b small { opacity: .8; }
+        .cq-goals { list-style: none; margin: 2px 0; padding: 0; font-size: 13px; line-height: 1.35; }
+        .cq-goals li { margin: 3px 0; }
+        .md-body a.cq-yt, .cq-yt { margin-top: auto; display: block; text-align: center; padding: 7px 6px; border-radius: 8px; background: #c4302b; color: #fff; font-weight: 700; text-decoration: none; font-size: 13px; }
+        .md-qtip { line-height: 1.5; }
+        .md-qtip .md-steps { margin-top: 4px; }
+        .q-dated tr:not(.q-open) td { opacity: .5; } /* (days not open yet) */
+        .md-steps > li { margin: 4px 0; }
+        .md-form { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); gap: 3px; margin: 8px 0 4px; }
+        .md-form img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: top; border-radius: 6px; display: block; }
+        .md-form-key { font-size: 12px; opacity: .85; margin: 0; }
         .md-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0 2px; }
         .md-days span { padding: 6px 0; border-radius: 8px; text-align: center; font: 800 12px Arial, sans-serif; background: rgba(255, 255, 255, 0.05); color: #8a8aa8; }
         .md-days span.h { background: rgba(230, 120, 60, 0.35); color: #fff; }
@@ -184,7 +206,9 @@
         <div id="modesPage" class="page active">
             <p id="dataErr" class="md-note" hidden>Couldn't load the numbers. Check your connection and try again.</p>
             <div class="md-list">
+                <details class="md" id="m-path" style="--c: 46, 196, 182"><summary><span class="md-ic">🧭</span><span class="md-t"><b>Start here</b><small>New player? What opens when, and what to do — level by level</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="path"></div></details>
                 <details class="md" id="m-basics" style="--c: 81, 207, 102"><summary><span class="md-ic">🎓</span><span class="md-t"><b>The basics</b><small>Your field, merging troops, heroes, gold</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="basics"></div></details>
+                <details class="md" id="m-quests" style="--c: 214, 170, 90"><summary><span class="md-ic">📜</span><span class="md-t"><b>Quests</b><small>Daily &amp; Permanent Quests — and the fastest way to clear each one</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="quests"></div></details>
                 <details class="md" id="m-arena" style="--c: 240, 62, 62"><summary><span class="md-ic">🏟️</span><span class="md-t"><b>Arena</b><small>From level 50 · 20 attacks a day · trophies, leagues, its pass</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="arena"></div></details>
                 <details class="md" id="m-glory" style="--c: 255, 196, 25"><summary><span class="md-ic">🛣️</span><span class="md-t"><b>Glory Road</b><small>A reward each time your power reaches a mark</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body"><div id="gloryBox" aria-live="polite"><p class="md-note">Loading the rewards…</p></div></div></details>
                 <details class="md" id="m-hunt" style="--c: 200, 60, 90"><summary><span class="md-ic">👹</span><span class="md-t"><b>Glorious Hunt (Boss)</b><small>From level 300 · 3-day seasons · 3 tries a day</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body" data-draw="hunt"></div></details>
@@ -211,6 +235,7 @@
                         <li><b>Advisors</b> can remove players ranked below them. A removed player can join again later.</li>
                         <li id="tipShare"><b>Share a formation</b> with your clan: tap <b>Share</b> on your formation and add a description — it goes into the clan chat, where clanmates tap <b>View</b> to see it. A formation needs a hero to be shared. Handy for showing what beats a Boss, or asking for help with a level.</li>
                         <li>A member's <b>Weekly Activity</b> shows their Arena fights, Boss fights and the points they've put into the <b>Clan Chest</b> over the last 7 days.</li>
+                        <li id="tipLimited">🚫 <b>Limited PVP</b> on a member: the game caught them cheating. They can still help clanmates, but they bring the clan <b>no points in Clan Clashes</b>, and they can't appear on the <b>Arena</b> or <b>Boss</b> leaderboards. If their trophies are high, your clan may be matched with stronger opponents in Clan Clashes. Keep them or remove them: it's the clan's choice.</li>
                     </ul>
                 </div></details>
 
@@ -232,8 +257,8 @@
                 <details class="md" id="c-clash" style="--c: 110, 120, 255"><summary><span class="md-ic">⚔️</span><span class="md-t"><b>Clan Clashes</b><small>Thursday–Sunday · 3 battles a day</small></span><span class="md-open" aria-hidden="true"></span></summary><div class="md-body">
                     <ul>
                         <li>Every week, <b>Thursday to Sunday</b>.</li>
-                        <li><b>Day 1 — preparation:</b> set and save your formation. It's locked for the event.</li>
-                        <li><b>Days 2–4 — battles:</b> fight enemy clan players up to <b>3 times a day</b>. Battles are automatic, <b>5 minutes</b> at the most.</li>
+                        <li><b>Day 1 — preparation:</b> Set and save your formation. It's locked for the event.</li>
+                        <li><b>Days 2–4 — battles:</b> Fight enemy clan players up to <b>3 times a day</b>. Battles are automatic, <b>5 minutes</b> at the most.</li>
                         <li>Your points depend on your army's power, the enemy's strength and the units you defeat. The clan with the most points wins.</li>
                         <li>Joined the clan while it's on? You can't battle in that one.</li>
                         <li>At the end your points turn into clan currency.</li>
@@ -314,6 +339,13 @@
             /* the numbers (data/guide-modes.json, from the game's data) and the site's troops, heroes, pictures and pages (data/gear.json) */
             let G = null, D = null, T = {}, H = {}, GEAR = {};
             const pic = (id) => `images/thumbs/${esc(String(id).toUpperCase())}.jpg`;
+            // 🧩 a Boss formation from Keazyea's video: 7 rows ("monk*3 alchemist" …), the top row nearest the Boss — pictures, then how many of each
+            const formation = (rows) => {
+                const F = rows.map(r => r.split(" ").flatMap(x => { const [k, n] = x.split("*"); return Array(+(n || 1)).fill(k); }));
+                const nm = (k) => (T[k] ? T[k].name : k), count = {}; F.flat().forEach(k => { count[k] = (count[k] || 0) + 1; });
+                return fold("🧩 The formation that did best", `<p class="md-form-key">Laid out as on the formation screen: the top row is your first row, closest to the Boss.</p><div class="md-form">${F.flat().map(k => `<img src="${pic(k)}" alt="${esc(nm(k))}" title="${esc(nm(k))}" loading="lazy">`).join("")}</div>
+                    <p class="md-form-key">${Object.keys(count).map(k => `${esc(nm(k))} ×${count[k]}`).join(" · ")}</p>`);
+            };
             const unitName = (r) => (r.k === "troop" ? T[r.id] : H[r.id]) ? (r.k === "troop" ? T[r.id] : H[r.id]).name : r.n;
             const page = (name) => D && D.pages[name] || null;
             const ICON = { gold: ["🪙", "Gold"], gems: ["💎", "Gems"], x2: ["✖️", "Double Gold"], x4: ["✖️", "Quadruple Gold"], horseshoe: ["🧲", "Horseshoe"], sphere: ["📘", "Books of knowledge"], ticket: ["🎟️", "Event tickets"],
@@ -373,9 +405,95 @@
                     ${table(["Mode", "$Most gold a battle"], [["Campaign", cap.campaign], ["Arena", cap.arena], ["Headhunt", cap.headHunt], ["Library", cap.library]].map(([n, v]) => `<tr><td>${n}</td><td class="n"><b>${num(v)}</b></td></tr>`))}
                     <div class="md-good" id="tipGold">💡 <b>More gold from your battles:</b>
                         <ul><li>After a battle that gives <b>more than 7,000 gold</b>, use a <b>×2 gold</b> multiplier and <b>watch the ad</b> — that's when they're worth the most.</li>
-                            <li>The gold is for the units you defeat — so pick opponents with <b>more units</b> on their field.</li>
-                            <li>Take <b>Baron Benua</b> (a rare hero): his <b>Gold Mark</b> "gives an additional reward for enemy heads" — extra gold for enemies defeated near him. Use him in <a href="#m-headhunt" data-open="m-headhunt">🎯 Headhunt</a> and other battles where you're there for the gold.</li></ul></div>
+                            <li>The gold is for the units you defeat — so pick opponents with <b>more units</b> on their field. The best is a <b>443</b>: every tile holds a troop of <b>9 units</b> (any kind), so you get the most gold as they fall.</li>
+                            <li>Take <b>Baron Benua</b> (a rare hero): his <b>Gold Mark</b> "gives an additional reward for enemy heads" — extra gold for enemies defeated near him. Use him in <a href="#m-headhunt" data-open="m-headhunt">🎯 Headhunt</a> and other battles where you're there for the gold.</li>
+                            <li>Fewer ×2 multipliers? Save them for battles over <b>8,000 gold</b>, with the ad. Don't use one without the ad, or on a small haul.</li>
+                            <li>A <b>coin farming formation</b> for weaker opponents and Headhunt: melee troops in a <b>staircase</b> or a <b>square</b>, with <b>Baron Benua</b> at the side — add <b>Night Hunters</b> to push the enemies back, so Baron's ability has time to work.</li>
+                            <li id="tipLv10k">Past <b>level 10,000</b> the campaign gives no more rewards ("You've already reached level 10000"). Your gold then comes from 🎯 Headhunt: <b>leave the day's last mission unplayed</b>. Put in a formation built for gold, fight it and <b>lose on purpose</b>. You still keep the gold for every unit you defeated, the mission stays, and you can play it again.</li></ul></div>
+                    <h3>🛡️ Counters</h3>
+                    <div class="md-good" id="tipCounters">💡 <b>What beats what</b> (from Keazyea's videos):
+                        <ul><li><b>Assassins:</b> put <b>Explosive Spiders</b> at the back. If the enemy also plays <b>Magic Archers</b>, the spiders do less — put <b>Storm Mistresses</b> at the back instead: the Assassins chase them and take damage doing it.</li>
+                            <li><b>Gravediggers:</b> tanky ranged troops (<b>Alchemists</b> or <b>Imps</b> — 4 or more) in your <b>third row from the back</b>, and melee troops in the last two rows. Your troops turn back to clear them, and the Gravediggers end up in front, in your splash damage.</li>
+                            <li><b>Enemy heroes:</b> hero at the back? <b>Gravediggers</b> or <b>Assassins</b> reach it. If not: <b>Zaheer the Airlord</b> opposite it, <b>Assassins</b> and <b>Night Hunters</b> to push the enemy troops back, <b>Monks</b> to break into their lines and <b>Storm Mistresses</b> to back the Monks up — Zaheer's ability lifts the troops guarding the hero into the air, so it's left open.</li></ul></div>
+                    <ul><li>🎁 Follow the game's Facebook, Discord and Instagram: they post a <b>promo code</b> about once a month, and hold giveaways now and then.</li></ul>
                     <ul><li>The idle chest fills up in <b>${B.idleChestHours} hours</b> (<b>${B.idleChestVipHours} hours</b> with VIP) — after that it stops filling, so open it at least that often.</li></ul>`;
+            };
+            // 🧭 a new player's path: what opens at which campaign level (the game's data), with the tips to use there — every step links to its part
+            DRAW.path = () => {
+                const B = G.basics, A = G.arena, steps = [];
+                const at = (lv, html) => { let s = steps.find(x => x.lv === lv); if (!s) steps.push(s = { lv, items: [] }); s.items.push(html); };
+                at(0, `🧩 Your field is <b>${B.field[0].w} × ${B.field[0].h}</b>. Merge two identical troops of the same level into one of the next level — but only when your field is full and a substitute can take the empty square. ${goTo("m-basics", "🎓 The basics")}`);
+                at(0, `📜 Every day: your <b>${G.quests.perDay} Daily Quests</b>, the Idle Chest (it stops filling after <b>${B.idleChestHours} hours</b>) and the Wheel of Fortune's free spin. ${goTo("m-quests", "📜 Quests")}`);
+                for (const f of B.field.slice(1)) at(f.from, `🧩 Your field grows to <b>${f.w} × ${f.h}</b> — room for more troops.`);
+                at(G.headhunt.opens, `🎯 <b>Headhunt</b> opens: up to <b>${num(G.headhunt.goldCap)}</b> gold a battle. Take <b>Baron Benua</b> for more gold, and stack the missions before they refresh. ${goTo("m-headhunt", "🎯 Headhunt")}`);
+                at(A.opens, `🏟️ The <b>Arena</b> opens: <b>${A.attacks}</b> attacks a day. Play it seriously — wins give rewards — and pick opponents you can beat. Its pass opens at <b>${num(A.passRating)}</b> trophies. ${goTo("m-arena", "🏟️ Arena")}`);
+                for (const c of G.conquests.chapters) at(c.needLevel, `🏰 <b>Conquests</b>, chapter ${c.n}: <b>${c.levels}</b> missions — each one's goals and Keazyea's video are on its card. ${goTo("m-conquests", "🏰 Conquests")}`);
+                at(G.boss.opens, `👹 The <b>Glorious Hunt</b> (Boss) opens: <b>${G.boss.tries} tries a day</b>. Follow ⚔️ Boss by Boss, step by step, and test in the demo battle first. ${goTo("m-hunt", "👹 Glorious Hunt")}`);
+                at(G.library.opens, `📚 The <b>Library</b> opens. ${goTo("m-library", "📚 Library")}`);
+                at(G.fusion.opens, `⚗️ The <b>Temple of Fusion</b> opens: 3 troops → 1 of the next rarity. Fuse troops you don't use. ${goTo("m-fusion", "⚗️ Temple of Fusion")}`);
+                steps.sort((a, b) => a.lv - b.lv);
+                return `<p>Your campaign level opens new modes. Here's what comes when — and what to do with it:</p>
+                    <ol class="path" id="pathSteps">${steps.map(s => `<li><span class="path-lv">${s.lv ? `Level <b>${s.lv}</b>` : "<b>From the start</b>"}</span><ul>${s.items.map(i => `<li>${i}</li>`).join("")}</ul></li>`).join("")}</ol>
+                    <div class="md-good">💡 <b>All the way through:</b> get heroes from the battle pass, the Clan Shop and the Wheel of Fortune (${goTo("m-basics", "🦸 Heroes")}); when you draw troops for gold, the <b>${num(120000)}</b> draw has the most epics and fills Lucky Time fastest (${goTo("m-quests", "🍀 Bonus Cards")}).</div>`;
+            };
+            // 📜 quests: the game's daily pool and this season's Permanent Quests; the tips are Keazyea's (the user, 2027-01-02: "if they get stuck on a mission … whats the best way to clear it")
+            const goTo = (id, label) => `<a href="#${id}" data-open="${id}">${label}</a>`;
+            const QTIP = {
+                ads: () => `After a battle, tap <b>watch the ad</b> for <b>×3 gold</b> — each one counts. Ads can also cut a chest's timer, but there's no rush to open chests.`,
+                anyChest: () => { const ap = G.passes.find(p => p.kind === "arena"); return `Keep a chest (a <b>Wooden Chest</b>, say) unopened until this quest comes up, then open it. After the Arena pass's last level (<b>${ap.levels}</b>), its chests count too.`; },
+                arenaPlay: () => `Don't lose on purpose — play the Arena seriously: wins give rewards. Pick opponents you know you can beat; for gold, go after the <b>443</b> formations. After a win, watch the ad and use the <b>×2 gold</b> multiplier. ${goTo("m-arena", "🏟️ Arena")}`,
+                boss: () => `Only real fights count: the <b>demo battle</b> doesn't (it's for testing troops and where they stand). You get <b>${G.boss.tries} tries a day</b> — see <b>⚔️ Boss by Boss</b> in ${goTo("m-hunt", "👹 Glorious Hunt")} for what to bring.`,
+                campaign: () => `Play the campaign. It has <b>10,000</b> levels, and there's no gold after level 10,000 — players who've cleared them all don't seem to get this quest any more.`,
+                epicHero: () => `Two ways:<ol class="md-steps"><li><b>Fastest:</b> in the campaign, a formation with just <b>2 epic heroes</b> and no troops — start, lose, repeat. Every battle counts, win or lose.</li>
+                        <li><b>Or</b> keep your main formation and put any 2 epic heroes in it. If you lose, pick a stronger epic hero, like <b>Cleric Tristan</b> or <b>Malium the Herald of Corruption</b>.</li></ol>`,
+                golden: () => `This one seems to have been taken out — some players had already opened every Golden Chest.`,
+                headhunt: () => `Each refresh (every <b>${dur(G.headhunt.refreshSec)}</b>) brings <b>10</b> normal and <b>10</b> hard missions; the quest only counts how many you complete. ${goTo("m-headhunt", "🎯 Headhunt")}`,
+                hero: () => `The <b>battle pass</b> (its hero, and its <b>Gold</b> and <b>Epic</b> chests can drop heroes too — Wooden chests never do), the <b>Wheel of Fortune</b> — its hero is yours for sure at <b>25 spins</b> — the <b>Clan Chest</b> (<b>${G.clans.chest.hero}%</b> a hero), and the <b>Clan Shop</b>'s legendary or epic hero. If you're desperate, buy an <b>Epic Chest</b> (<b>${G.clans.chest.hero}%</b> a hero).`,
+                idle: () => `The Idle Chest fills for <b>${G.basics.idleChestHours} hours</b>, then stops — collect it each time you're on. ${goTo("m-basics", "🎓 The basics")}`,
+                kill_bomber: () => `Play the <b>campaign</b> and <b>Headhunt</b> — most players in the Arena don't play Bombers. Bring strong troops like <b>Magic Archers</b> and <b>Immortals</b>. Bombers at the back? Troops that teleport reach them: <b>Assassins</b> or <b>Gravediggers</b>.`,
+                kill_infantry: () => `Play the <b>campaign</b> and <b>Headhunt</b> — most players in the Arena don't play Infantry. Bring strong troops like <b>Magic Archers</b> and <b>Immortals</b>. Infantry is a <b>9-unit</b> troop, weak to splash damage.`,
+                upgrade: () => `It doesn't have to be troops from the gold draws: troops from chests come at <b>level 1</b> — merge them up to level 2, then 3. ${goTo("m-basics", "⬆️ Merging troops")}`,
+                merge4: () => `Merge two level-4 troops into a level 5. Most players do it with the <b>120,000</b> gold draw — the best epic chance (<b>6%</b>), level-4 troops — and merge when they've got spares that do the same job.`,
+                dailies: () => `Just do your daily quests: <b>${G.quests.perDay}</b> a day (<b>${G.quests.perDay - 1}</b> without the premium pass).`,
+                killHero: () => `Play the <b>Arena</b> or the ${goTo("m-library", "📚 Library")} — that's where enemies bring heroes.`,
+                bonusCards: () => { const L = G.luck, P = L.points, top = L.need[L.need.length - 1], b = L.bonus.filter(x => x.x > 1);
+                    return `How it works:<ol class="md-steps"><li>Every troop you get from a <b>gold draw</b> adds <b>luck points</b> — more for a higher rarity, and double for each ★:</li></ol>
+                        ${table(["Rarity", "#1★", "#2★", "#3★", "#4★"], Object.entries(P).map(([r, n]) => `<tr><td>${r[0].toUpperCase() + r.slice(1)}</td>${[0, 1, 2, 3].map(k => `<td class="n">${n * 2 ** k}</td>`).join("")}</tr>`))}
+                        <ol class="md-steps" start="2"><li>When the bar is full, it's <b>Lucky Time</b>: choose one of 3 cards (2★) — that's a <b>Bonus Card</b>. The bar needs <b>${L.need[0]}</b> points the first time, more each time, up to <b>${top}</b> from your ${L.need.length}th Lucky Time on.</li>
+                        <li>From your ${L.bonusFrom}th Lucky Time on, a draw's points can get a random <b>bonus multiplier</b>: ${b.map(x => `×${x.x} (${x.pct}%)`).join(", ")}.</li>
+                        <li><b>Always draw the ${num(120000)}</b> one (4★): the most epics, so the most points and the most Lucky Time.</li>
+                        <li>Pick <b>Bonebreaker</b>, <b>Magic Archer</b>, <b>Immortal</b> or <b>Lava Golem</b> if one's there; if not, the highest rarity, or one you'll use (like <b>Imps</b> or <b>Alchemists</b>).</li></ol>`; },
+                expedition: () => { const X = G.expeditions.tasks; return `Send your <b>highest-rarity heroes</b> — they come back fastest. Do all three in a day: the Short one (up to <b>${dur(X[0].sec)}</b>) while you play, the Medium (up to <b>${dur(X[1].sec)}</b>), and the Long (up to <b>${dur(X[2].sec)}</b>) before you sleep. ${goTo("m-exp", "🗺️ Expeditions")}`; },
+                expTroops: () => `Tap <b>Claim</b> on your expeditions: every <b>${G.expeditions.factionChestEvery}</b> expeditions for a faction give a 2★ troop.`,
+                passHero: () => { const s = qSeason(), p = s && G.passes.find(x => x.id === s.pass), h = p && H[p.feat], f = p && p.rows.free.find(r => r.r.n === (h && h.name));
+                    return `Play with the season's pass hero${h ? ` (<b>${esc(h.name)}</b> this season)` : ""} once you have it — the free pass gives it${f ? ` at level <b>${f.lv}</b>` : ""}.`; },
+                legendaryHero: () => `Use the pass hero once you have it. Fastest: <b>2 legendary heroes</b> and no troops in the campaign — start, lose, repeat.`,
+                fusion: () => `Epics are the strongest: many players fuse <b>3 level-4 rare troops</b> into an epic. For a number of fusions, fuse troops you don't use, like <b>Butchers</b> and <b>Bombers</b>. ${goTo("m-fusion", "⚗️ Temple of Fusion")}`,
+                heal: () => `Play healers, like <b>Calyra, Celestial Healer</b> or <b>Alchemists</b>.`,
+                undeadWin: () => `<b>Every Undead hero on your field counts</b>: with 2 Undead heroes it takes half the battles. Want gold at the same time? <b>Baron Benua</b> + 1 Undead hero takes twice the battles, but his Gold Mark brings in more gold — time or gold, your pick. Fastest in the Library, the tower and other events, or Headhunt.`,
+                wheel: () => `A <b>×10 spin counts as 10</b>, so one ×10 clears it — best when the wheel has <b>Immortals</b>. Or take the <b>free spin</b> each day.`,
+            };
+            QTIP.arenaWin = QTIP.arenaPlay; QTIP.toLevel3 = QTIP.toLevel4 = QTIP.upgrade;
+            const qSeason = () => G.seasonSchedule.find(x => x.from <= today() && today() < x.to); // (on the day one ends, the next one's day 1)
+            const qText = (t) => esc(t).replace(/\b1 times\b/, "once");
+            DRAW.quests = () => {
+                const Q = G.quests, s = qSeason();
+                const len = s ? Math.round((Date.parse(s.to) - Date.parse(s.from)) / 864e5) : 0, day = s ? Math.floor((Date.parse(today()) - Date.parse(s.from)) / 864e5) + 1 : 0;
+                const perm = Q.perm.filter(r => !len || r.d <= len), premDays = Math.max(...Q.perm.filter(r => r.prem).map(r => r.d));
+                const star = (q) => q.prem ? (q.free === false ? " ⭐ <small>premium only</small>" : " ⭐") : "";
+                const tipFold = (title, tip) => fold(title, `<div class="md-qtip">💡 ${tip}</div>`);
+                let h = `<ul><li>Every day: <b>${Q.perDay} Daily Quests</b> — ${Q.perDay - 1} for everyone and one ⭐ <b>Premium Quest</b> that needs the premium battle pass. Together they give <b>${num(G.clans.chest.quests.day)}</b> points, for your pass and your clan's <b>📦 Clan Chest</b>.</li>
+                        <li><b>Permanent Quests</b> run through the pass season (<b>${len} days</b>): new ones open day by day and stay until the season ends. The ⭐ ones, in the first <b>${premDays}</b> days, need the premium pass.</li></ul>
+                    <h3>☀️ Daily Quests — tap yours</h3>
+                    <p class="md-note">A ⭐ quest can be the day's Premium Quest. The numbers change day to day.</p>
+                    <div id="qDaily">${Q.daily.map(q => tipFold(`${qText(q.t)} · <b>${q.pts.map(num).join(" / ")}</b> points${star(q)}`, QTIP[q.k] ? QTIP[q.k]() : "")).join("")}</div>
+                    <h3>📅 Permanent Quests</h3>
+                    ${s ? `<p>This season: <b>${dayText(s.from)} → ${dayText(s.to)}</b>${day >= 1 && day <= len ? ` — today is day <b>${day}</b>, so the quests up to day ${day} are open (the rest are greyed out)` : ""}.</p>` : ""}
+                    ${fold(`All ${perm.length} quests, day by day`, table(["#Day", "Quest", "$Points", "$Gold", "$Gems"], perm.map(r => `<tr${day && r.d <= day ? ' class="q-open"' : ""}><td class="n"><b>${r.d}</b></td><td>${qText(r.t)}${r.prem ? " ⭐" : ""}</td><td class="n">${num(r.pts)}</td><td class="n">${num(r.coins)}</td><td class="n">${num(r.gems)}</td></tr>`), day >= 1 && day <= len ? "q-perm q-dated" : "q-perm"))}
+                    <p>How to clear them — tap yours:</p>
+                    <div id="qPerm">${[...new Set(perm.map(r => r.k))].map(k => { const rs = perm.filter(r => r.k === k);
+                        return tipFold(`${[...new Set(rs.map(r => qText(r.t)))].join(" · ")}`, QTIP[k] ? QTIP[k]() : ""); }).join("")}</div>`;
+                return h;
             };
             // 🏟️ the trophies for a win or a loss, by how far apart the two ratings are (the game's +25 / −15 for an equal fight, on its 400-point scale)
             const trophies = (A, gap) => { const e = 1 / (1 + Math.pow(10, gap / A.scale)); return { win: Math.round(2 * A.win * (1 - e)), lose: Math.round(2 * A.lose * e), defWin: Math.round(2 * A.defWin * (1 - e)), defLose: Math.round(2 * A.defLose * e) }; };
@@ -408,6 +526,11 @@
                     <div class="calc" id="leagueCalc"><label>Your trophies this season <input type="number" id="lgTr" value="2500" min="0" max="20000" inputmode="numeric"></label><div class="calc-out" id="lgOut" aria-live="polite"></div></div>
                     <h3>🔁 Revenge</h3>
                     <ul><li>Someone attacked you? Tap <b>Revenge</b> in the Duels Archive to attack them back — it gives back <b>half</b> of the trophies you lost.</li></ul>
+                    <div class="md-good" id="tipRevenge">💡 <b>Gold from the Arena:</b>
+                        <ul><li>Play <b>as many revenges as you can</b> — a win gives extra gold. Set a time with your clanmates to come online together and share revenges, so everyone gets in.</li>
+                            <li id="tipCC">Lost a revenge? First <b>move your heroes to other spots</b> and try again. Still no? Turn <b>Auto off</b> and use your crowd-control heroes' abilities <b>one after the other</b> yourself — <b>Zaheer the Airlord</b>, <b>Bumi the Dreamwalker</b>, <b>Mortimer the Damned</b>. On Auto two can go off at once: the enemy is held twice over for <b>7–8 s</b>, then not at all for the next <b>6–7 s</b>. Timed by hand, they're held the whole time. Heroes that only heal or boost: leave them on Auto.</li>
+                            <li>For gold, look for players <b>under ${num(A.over)} trophies</b> with low power: they usually play more troops (<b>250+</b> is a good haul). Against weaker players, use a coin farming formation (🎓 ${goTo("m-basics", "gold tips")}).</li>
+                            <li>A win gives at most <b>${A.win}</b> trophies — <b>${num(A.win * A.attacks)}</b> a day with your ${A.attacks} attacks — so count the days you need to climb before the season ends.</li></ul></div>
                     <h3>🎟️ The Arena pass</h3>
                     <div id="arPassNow" hidden></div>
                     <ul><li>Opens at <b>${num(A.passRating)} trophies</b>. Win in the Arena for pass points: <b>${ap[0].step}</b> a level, <b>${ap[0].levels}</b> levels — then a chest every <b>${ap[0].endlessStep}</b> points, with a <b>15%</b> chance of the pass's troop.</li>
@@ -427,22 +550,41 @@
                             <li>Test a new one in the <b>demo battle</b> first — it doesn't use up a try.</li></ul></div>
                     <h3 id="bossTactics">⚔️ Boss by Boss</h3>
                     <p class="md-note">From Keazyea's Boss videos — tested with one account's troops, so check yours in the demo battle.</p>
-                    <div class="md-boss"><b>🕷️ Ashira (Spider Queen)</b><ul>
-                        <li>Her spiders are the problem: after you press the <b>retreat</b> button, your melee troops walk back to kill them, and her poison lands first. <b>Storm Mistresses</b> teleport, so the spiders die sooner and your troops get back to her — <b>4</b> of them worked best (more did less).</li>
-                        <li><b>Imps</b> did more damage here than <b>Necromancers</b>.</li>
-                        <li>Hero: <b>Drake Terror of the Seas</b> did the most (his Ghost Ship makes enemies take more damage, from every troop). With mostly Undead troops and a high-level Bone Dragon, try <b>Bone Dragon</b> too.</li>
-                        <li>Equipment makes almost no difference on her.</li></ul></div>
-                    <div class="md-boss"><b>🐙 Dagon (Ancient Kraken)</b><ul>
-                        <li>Wear the <b>Mirage Robe + Mirage Glaive</b> — they added damage. The Absorption set doesn't help: it's only for reflected damage.</li>
-                        <li><b>Necromancers</b>: their skeletons make it less likely your troops get swallowed by his second skill. Add <b>Paladins</b> — their shields keep the skeletons alive — and place the Necromancers so the skeletons don't have to walk out in front. <b>Alchemists</b> heal.</li>
-                        <li>Use the <b>cannon</b> on his second and third skills, turn about; when it's still cooling down, let that skill land.</li>
-                        <li>Hero: <b>Drake Terror of the Seas</b> did the most, just ahead of Bone Dragon and Dragon Rider.</li></ul></div>
-                    <div class="md-boss"><b>🐉 Balthazar (Fire Dragon)</b><ul>
-                        <li>Press the <b>retreat</b> button on his first and second skills — not on the third: it can't be dodged, so keep hitting. In a long fight, keep saving the retreat for the second.</li>
-                        <li><b>Storm Mistresses</b> did more here than Lava Golems, Stone Golems or Necromancers.</li>
-                        <li><b>Cleric Tristan</b> heals <i>and</i> raises their attack — he did better than a healer alone.</li>
-                        <li>Where your hero stands matters: <b>Drake at the back</b> did more than Drake at the side.</li>
-                        <li>The Mirage set adds a little; the Absorption set adds nothing.</li></ul></div>
+                    <div class="md-good" id="bossSteps">🪜 <b>For every Boss, step by step:</b><ol class="md-steps">
+                        <li><b>🪖 Troops</b> — start from what worked on that Boss (below) and your strongest troops.</li>
+                        <li><b>📍 Where they stand</b> — swapping places alone can add a lot of damage.</li>
+                        <li><b>🦸 Heroes</b> — pick the ones that fit your troops (see <b>Which hero?</b> below).</li>
+                        <li><b>🛡️ Equipment</b> — the Mirage set added damage on Dagon, Balthazar and Kalidor; the Absorption set only matters against reflected damage.</li>
+                        <li><b>🔁 Test</b> — run the <b>demo battle</b> (${G.boss.demoGems} 💎, no try used — and it doesn't count for quests), open the <b>Battle Report</b>, swap out the troops that did little, and go again. A troop that took a lot of damage and lived only a few seconds needs a new spot.</li></ol></div>
+                    <div class="md-boss"><b>🕷️ Ashira (Spider Queen)</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> Her spiders are the problem: after you press the <b>retreat</b> button, your melee troops walk back to kill them, and her poison lands first. <b>Storm Mistresses</b> teleport, so the spiders die sooner and your troops get back to her — <b>4</b> of them worked best (more did less). <b>Imps</b> did more damage here than <b>Necromancers</b>.</li>
+                        <li><b>🦸 Heroes:</b> <b>Drake Terror of the Seas</b> did the most (his Ghost Ship makes enemies take more damage, from every troop). With mostly Undead troops and a high-level Bone Dragon, try <b>Bone Dragon</b> too.</li>
+                        <li><b>🛡️ Equipment:</b> Makes almost no difference on her.</li></ol></div>
+                    <div class="md-boss"><b>🐙 Dagon (Ancient Kraken)</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> <b>Necromancers</b> — their skeletons make it less likely your troops get swallowed by his second skill. Add <b>Paladins</b> — their shields keep the skeletons alive. <b>Alchemists</b> heal.</li>
+                        <li><b>📍 Where they stand:</b> Place the Necromancers so the skeletons don't have to walk out in front.</li>
+                        <li><b>🦸 Heroes:</b> <b>Drake Terror of the Seas</b> did the most, just ahead of Bone Dragon and Dragon Rider.</li>
+                        <li><b>🛡️ Equipment:</b> Wear the <b>Mirage Robe + Mirage Glaive</b> — they added damage. The Absorption set doesn't help: it's only for reflected damage.</li>
+                        <li><b>⚔️ In the battle:</b> Use the <b>cannon</b> on his second and third skills, turn about; when it's still cooling down, let that skill land.</li></ol></div>
+                    <div class="md-boss"><b>🐉 Balthazar (Fire Dragon)</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> <b>Storm Mistresses</b> did more here than Lava Golems, Stone Golems or Necromancers.</li>
+                        <li><b>📍 Where they stand:</b> Where your hero stands matters — <b>Drake at the back</b> did more than Drake at the side.</li>
+                        <li><b>🦸 Heroes:</b> <b>Cleric Tristan</b> heals <i>and</i> raises their attack — he did better than a healer alone.</li>
+                        <li><b>🛡️ Equipment:</b> The Mirage set adds a little; the Absorption set adds nothing.</li>
+                        <li><b>⚔️ In the battle:</b> Press the <b>retreat</b> button on his first and second skills — not on the third: it can't be dodged, so keep hitting. In a long fight, keep saving the retreat for the second.</li></ol></div>
+                    <div class="md-boss"><b>🏜️ Kalidor</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> His <b>Wind Mantle</b> takes <b>30%</b> off ranged damage, and ranged troops usually end up standing in his abilities, so they take more damage and fall sooner — <b>go melee</b>. With every troop tested, <b>Bonebreakers</b> did the most damage, then <b>Lava Golems</b>, <b>Storm Mistresses</b> and <b>Headless</b>. <b>Iron Guards</b>, <b>Stone Golems</b> and <b>Paladins</b> weren't worth a place.</li>
+                        <li><b>📍 Where they stand:</b> The formation below.</li>
+                        <li><b>🦸 Heroes:</b> With mostly Humans, <b>Dragon Rider</b> and <b>Lirael</b> didn't do much. <b>Firetamer Anavin</b> did best — she can't die, and she buffs your troops (<b>28.69M → 34.87M</b> damage with the formation below).</li>
+                        <li><b>🛡️ Equipment:</b> The <b>Mirage</b> set (Tricksters dodge basic AoE attacks and hit harder after a dodge). The Absorption set is useless — he has no reflected damage.</li>
+                        <li><b>⚔️ In the battle:</b> No abilities to press — nothing to time.</li></ol>
+                        ${formation(["mountainsChampion*5 undeadHeadless*2", "undeadHeadless assasin*6", "assasin monk assasin monk assasin monk monk", "stormSpearman eliteWarrior stormSpearman monk stormSpearman eliteWarrior stormSpearman", "vulkanGolem stormSpearman vulkanGolem stormSpearman vulkanGolem stormSpearman vulkanGolem", "stormSpearman alchemist eliteWarrior alchemist eliteWarrior alchemist stormSpearman", "alchemist*7"])}</div>
+                    <div class="md-boss"><b>❄️ Shai-Khold</b><ol class="md-steps">
+                        <li><b>🪖 Troops:</b> Melee troops did best — the top ones were <b>Bonebreakers</b>, <b>Assassins</b>, <b>Lava Golems</b> and <b>Storm Mistresses</b>. <b>Monks</b> and <b>Alchemists</b> didn't do much. To get A.D.E.P.T.s, play against the Boss: more damage, more points toward its Summon.</li>
+                        <li><b>📍 Where they stand:</b> Put <b>A.D.E.P.T.s</b> in the <b>front row</b>: their Impenetrable Shield stops his piercing Frost Needles and cuts their damage by <b>75%</b> — even at level 1 — so the troops behind take less. <b>Don't merge them</b>: 3 did better than 2. Just swapping places added <b>1M+</b> damage (<b>30.64M</b> with the formation below).</li>
+                        <li><b>🦸 Heroes:</b> <b>Lirael</b> and <b>Bone Dragon</b>.</li>
+                        <li><b>🔁 Test:</b> A new A.D.E.P.T. can change what works best — keep testing in the demo battle and reading the Battle Report.</li></ol>
+                        ${formation(["mountainsChampion humanAdept humanAdept mountainsChampion humanAdept humanAdept mountainsChampion", "assasin mountainsChampion assasin mountainsChampion assasin mountainsChampion assasin", "imp assasin*6", "imp*7", "imp*7", "imp imp stormSpearman*3 imp imp", "stormSpearman*7"])}</div>
                     <div class="md-good">💡 <b>Which hero?</b> It depends on its level and how many of your troops share its faction — <b>Bone Dragon</b> with lots of Undead (like Imps), <b>Dragon Rider</b> with lots of Humans (like Alchemists and Bonebreakers). Try each in the demo battle.</div>
                     <p class="md-see">👹 Each Boss's attacks at any level — <a href="troopsandheroes.html?tab=bosses" data-guide="bosses">👹 Bosses</a>.</p>`;
             };
@@ -455,6 +597,12 @@
                     <h3>🎁 Rewards for hard missions done</h3>
                     ${table(["#Missions", "Reward"], X.steps.map(s => `<tr><td class="n"><b>${s.at}</b></td><td>${esc(rwText(s.r))}</td></tr>`))}`;
             };
+            // ⚔️ a Conquest mission: the map at the start (from Keazyea's video), its time, first-clear gold and 3 goals (the game's mwLocation), and the video
+            const missionCard = (ch, m) => { const id = `c${ch}-${String(m.n).padStart(2, "0")}`, gold = G.conquests.chapters.find(c => c.n === ch).firstGold[m.n - 1];
+                return `<div class="cq-card" id="cq-${id}"><img src="images/conquest/${id}.webp" alt="Chapter ${ch}, mission ${m.n}: the map" loading="lazy" width="294" height="518">
+                    <div class="cq-b"><b>Mission ${m.n}</b><small>⏱️ ${dur(m.sec)} · 🪙 ${num(gold)} the first time</small>
+                    <ol class="cq-goals">${m.goals.map(g => `<li>⭐ ${esc(g)}</li>`).join("")}</ol>
+                    <a class="cq-yt" href="https://www.youtube.com/watch?v=${esc(m.yt)}" target="_blank" rel="noopener noreferrer" aria-label="Watch Keazyea clear chapter ${ch}, mission ${m.n} on YouTube">▶ Watch how</a></div></div>`; };
             DRAW.conquests = () => {
                 const Q = G.conquests, Bd = Q.buildings;
                 const castle = { Infantry: "🏰 Castle", HeavyInfantry: "🛡️ Fortified Castle", Cavalry: "🐎 Cavalry Castle", ArcherTower: "🏹 Archer Tower" };
@@ -474,7 +622,8 @@
                             <li>You can replay a level for more stars, but its reward comes only the first time.</li></ul>
                         ${table(["#Stars", "Free", `Premium (${num(c.premium)} 💎)`], c.free.map((x, i) => `<tr><td class="n"><b>${x.at}</b></td><td>${esc(rwText(x.r))}</td><td>${c.paid[i] ? esc(rwText(c.paid[i].r)) : ""}</td></tr>`))}
                         <div class="md-good">💡 <b>Is the premium worth ${num(c.premium)} 💎?</b> It gives back <b>${num(gems)} 💎</b> and <b>${shoes} 🧲 horseshoes</b> (${shoes} Wheel of Fortune spins, worth ${num(shoes * 120)} 💎) — so the rest really costs <b>${num(rest)} 💎</b>: ${addUp(paidList).filter(r => r.k !== "gems" && r.k !== "horseshoe").map(r => esc(rwText(r))).join(", ")}.
-                        Get it if you'll earn all ${c.stars} stars; skip it if you won't.</div>`;
+                        Get it if you'll earn all ${c.stars} stars; skip it if you won't.</div>
+                        ${c.missions ? fold(`⚔️ The ${c.missions.length} missions — goals and how Keazyea cleared them`, `<p class="md-note">Each mission's 3 goals, one star each. Keazyea got all ${c.stars} stars — tap ▶ to watch how.</p><div class="cq-grid">${c.missions.map(m => missionCard(c.n, m)).join("")}</div>`) : ""}`;
                 }
                 if (Q.comingChapters) h += `<p class="md-note">Chapter ${Q.chapters.length + 1} isn't out yet.</p>`;
                 return h;
@@ -603,8 +752,10 @@
                         <div class="kp-out" id="kpOut" aria-live="polite"></div>
                     </div>`;
             };
-            DRAW.clanChest = () => `<ul><li>Opening it is like an <b>Epic Chest</b>: <b>${G.clans.chest.troop}%</b> an epic or legendary troop, <b>${G.clans.chest.hero}%</b> a hero (rare, epic or legendary).</li></ul>
-                <p class="md-see">📦 Open some to try it — <a href="odds.html#chests" data-guide="odds">🎡 Spin odds → 📦 Chests</a>.</p>`;
+            DRAW.clanChest = () => { const C = G.clans.chest, Q = C.quests, all = Q.day, pts = Q.points;
+                return `<ul id="chestQuests"><li>The points come from the <b>daily quests</b>: each one you claim adds its points to the chest — the same ${pts.slice(0, -1).join(", ")} or ${pts[pts.length - 1]} it gives your pass.</li>
+                    <li>There are <b>${Q.perDay}</b> daily quests a day: up to <b>${num(all)}</b> points a player (<b>${num(Q.free[0])}–${num(Q.free[1])}</b> without the premium one, by the day) — <b>${num(all * C.members)}</b> a day for a full clan of ${C.members}. There's no cap: every member's quests keep adding.</li></ul>` + `<ul><li>Opening it is like an <b>Epic Chest</b>: <b>${G.clans.chest.troop}%</b> an epic or legendary troop, <b>${G.clans.chest.hero}%</b> a hero (rare, epic or legendary).</li></ul>
+                <p class="md-see">📦 Open some to try it — <a href="odds.html#chests" data-guide="odds">🎡 Spin odds → 📦 Chests</a>.</p>`; };
             // ⚗️ the fusion trial: fill the 3 troop lists for the fusion picked, then the price / level / chance; ⚗️ Fuse rolls it
             function fxFill() {
                 const F = G.fusion, ids = F.troops[fxKind];
@@ -666,6 +817,7 @@
                         <li><b>Event wheels</b> spin for the event's tickets, which come from its pass. <b>7-day</b> events: a guaranteed event hero every <b>100</b> spins. <b>3-day</b> equipment events: a guaranteed piece every <b>25</b> spins, and you pick which.</li>
                         <li>Tickets you haven't used when an event ends are gone.</li></ul>
                     <p class="md-see">🎡 Every wheel's prizes and exact chances, and a wheel to try — <a href="odds.html" data-guide="odds">🎡 Spin odds</a>.</p>
+                    <div class="md-good" id="tipBuys">💡 <b>Keazyea's best buys:</b> the regular (not Advanced) <b>Weapon</b> and <b>Armor</b> passes, and the regular <b>battle pass</b>.</div>
                     <h3>🎟️ Every pass</h3>
                     <p>Each pass has 3 rows: <b>Free</b>, <b>Premium</b> and <b>Advanced</b> (both bought). Pick one:</p>
                     <div class="pp-kinds" id="ppKinds" role="tablist">${KINDS.map(([k, n]) => `<button type="button" data-kind="${k}" role="tab">${n}</button>`).join("")}</div>
