@@ -172,11 +172,23 @@
         .th-radar-legend i.dash { border-top-style: dashed; }
         .th-radar-cap { font-size: 13px; color: #b9b9d0; line-height: 1.4; margin: 6px auto 0; max-width: 360px; min-height: 2.8em; }
         .th-radar-cap b { color: #f2f2f7; }
+        /* 🔢 more a row (2027-01-02, the user: "the troops are not 2 troops per row, its very annoying if i need to scroll … decrease
+           the size and fit more per row"): a grid of small cards — 5 a row on a phone (4 on the smallest), ~9 on a computer.
+           (style.css pads every box in the results, the row too: undone here for the row and the cards — div.… to outweigh it.) */
+        #troopsResults div.unit-gallery, #bossResults div.unit-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; padding: 2px 0 6px; border: 0; width: 100%; box-sizing: border-box; }
+        #troopsResults div.gallery-item, #bossResults div.gallery-item { width: auto; min-width: 0; padding: 5px 2px 6px; box-sizing: border-box; justify-content: flex-start; }
+        #troopsResults div.gallery-item img, #bossResults div.gallery-item img { width: 100%; max-width: 64px; height: auto; aspect-ratio: 1; }
+        #troopsResults div.gallery-item span, #bossResults div.gallery-item span { margin-top: 4px; padding: 1px 2px; font-size: 9.5px; letter-spacing: -0.2px; line-height: 1.2; max-width: 100%; box-sizing: border-box; word-break: normal; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+        @media (min-width: 700px) {
+            #troopsResults div.unit-gallery, #bossResults div.unit-gallery { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+            #troopsResults div.gallery-item img, #bossResults div.gallery-item img { max-width: 80px; }
+            #troopsResults div.gallery-item span, #bossResults div.gallery-item span { font-size: 11px; }
+        }
         /* 💎 the gallery's sort, and its rarity headings */
         .th-filters { box-sizing: border-box; width: 100%; max-width: 900px; margin: 6px auto 0; padding: 10px 12px; border-radius: 14px; background: #1c1c34; border: 1px solid #30305a; display: flex; flex-direction: column; gap: 8px; }
-        .th-frow { display: flex; align-items: flex-start; gap: 8px; margin: 0; }
-        .th-flabel { flex: 0 0 56px; line-height: 36px; text-align: left; color: #9a9ab8; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
-        .th-fchips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+        .th-frow { display: flex; flex-direction: column; align-items: stretch; gap: 5px; margin: 0; } /* (centred on every screen — the user: "make it middle and centralised") */
+        .th-flabel { flex: none; line-height: 1.2; text-align: center; color: #9a9ab8; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+        .th-fchips { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
         .th-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 12px; border-radius: 999px; border: 1px solid #3a3a66; background: #24243f; color: #d6d6ea; font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s; }
         .th-chip small { font-size: 0.72rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #c8c8de; }
         .th-chip.on { background: #4169e1; border-color: #7d9bff; color: #fff; box-shadow: 0 0 0 2px rgba(65, 105, 225, 0.25); }
@@ -2140,10 +2152,13 @@ function goBackToCompareTab() {
             const RARITY_ORDER = ["mythic", "legendary", "epic", "rare", "common"];
             const RARITY_NAME = { mythic: "Mythic", legendary: "Legendary", epic: "Epic", rare: "Rare", common: "Common" };
             const rarityRank = (r) => { const i = RARITY_ORDER.indexOf(r); return i < 0 ? RARITY_ORDER.length : i; };
-            let gallerySort = (() => { try { const v = localStorage.getItem("kih_th_sort"); return ["rarity", "az", "game"].includes(v) ? v : "rarity"; } catch (e) { return "rarity"; } })();
+            // (2027-01-01, the user: "sort it default by game order, so put game order as the first button" — a new key, so
+            //  everyone starts on 📋 Game order once: the old kih_th_sort was saved back when 💎 Rarity came first)
+            const SORT_KEY = "kih_th_sort2";
+            let gallerySort = (() => { try { const v = localStorage.getItem(SORT_KEY); return ["game", "rarity", "az"].includes(v) ? v : "game"; } catch (e) { return "game"; } })();
             function setGallerySort(v) {
                 gallerySort = v;
-                try { localStorage.setItem("kih_th_sort", v); } catch (e) { }
+                try { localStorage.setItem(SORT_KEY, v); } catch (e) { }
                 showTroopsGallery();
             }
             function galleryItem(unit, type, resultsDiv) {
@@ -2180,7 +2195,7 @@ function goBackToCompareTab() {
                 bar.innerHTML =
                     `<p class="th-frow"><span class="th-flabel">Show</span><span class="th-fchips">${kinds.map(([v, label, list]) => chip("kind", v, label, list.length, v === galleryKind)).join("")}</span></p>` +
                     `<p class="th-frow"><span class="th-flabel">Rarity</span><span class="th-fchips">${chip("rar", "all", "All", inKind.length, galleryRarity === "all")}${rarities.map(r => chip("rar", r, `<i class="th-dot ${r}"></i>${RARITY_NAME[r] || r}`, inKind.filter(u => u.rarity === r).length, galleryRarity === r, r)).join("")}</span></p>` +
-                    `<p class="th-frow"><span class="th-flabel">Sort</span><span class="th-fchips">${[["rarity", "💎 Rarity"], ["az", "🔤 A–Z"], ["game", "📋 Game order"]].map(([v, label]) => chip("sort", v, label, undefined, v === gallerySort)).join("")}</span></p>`;
+                    `<p class="th-frow"><span class="th-flabel">Sort</span><span class="th-fchips">${[["game", "📋 Game order"], ["rarity", "💎 Rarity"], ["az", "🔤 A–Z"]].map(([v, label]) => chip("sort", v, label, undefined, v === gallerySort)).join("")}</span></p>`;
                 bar.addEventListener("click", (e) => {
                     const b = e.target.closest("button"); if (!b || b.disabled) return;
                     if (b.dataset.sort) { if (b.dataset.sort !== gallerySort) setGallerySort(b.dataset.sort); return; }

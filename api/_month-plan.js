@@ -10,9 +10,10 @@
  *                                             { posted: false, already: true } if it went out before
  *   adminMonthPlanDelete { month }          -> the plan gone, and its Inbox message
  *   cron (weekly-notify.js): on the 1st, monthNews() sends that month's plan, if there is one
- *   monthPlan            {}                 -> { month, plan|null, months: [{ month, plan|null } × 2] } — anyone: this month's
- *                                             and next month's, as soon as the admin saves them (📖 Guide, to plan ahead);
- *                                             month/plan = this month's (as before)
+ *   monthPlan            {}                 -> { month, plan|null, months: [{ month, plan|null } × 2], past: [{ month, plan }] }
+ *                                             — anyone: this month's and next month's, as soon as the admin saves them (📖 Guide,
+ *                                             to plan ahead); month/plan = this month's (as before); past = the months before
+ *                                             with a plan, oldest first (the 📍 calendar's ‹ — at most the last 24)
  *
  * Firestore (server-only — the rules give the browser no access, so no rules change):
  *   monthPlans/{YYYY-MM}          { month, items, at, by }
@@ -116,15 +117,22 @@ function makeMonthPlan(HttpError) {
   /* 🗓️ for everyone, signed in or not (📖 Kingdom Clash Guide): this month's and next month's plans, as soon as the admin
      saves them — to plan ahead (the user, 2027-01-01: "this month and next months things should be here for early planning").
      The 📬 Inbox message still goes on the 1st. Read at most once a minute per server. */
+  // (2027-01-01, the user: "this shows all previous months + the current month and the next month" — one read of them all:
+  //  a plan a month, so a few dozen at most)
   async function current(db, now) {
     const m = thisMonth(now), ms = [m, nextMonth(now)];
-    let months = pubCache && pubCache.month === m && now - pubCache.at < 60e3 ? pubCache.months : null;
-    if (!months) {
-      const docs = await Promise.all(ms.map(x => db.collection("monthPlans").doc(x).get()));
-      months = ms.map((x, i) => { const c = docs[i].exists ? MP.clean({ month: x, items: docs[i].data().items }) : null; return { month: x, plan: c && !c.error ? c.plan : null }; });
-      pubCache = { at: now, month: m, months };
+    let hit = pubCache && pubCache.month === m && now - pubCache.at < 60e3 ? pubCache : null;
+    if (!hit) {
+      const plans = {};
+      (await db.collection("monthPlans").get()).docs.forEach(d => {
+        const x = d.data() || {}, c = MP.isMonth(x.month) && x.month === d.id && x.month <= ms[1] ? MP.clean({ month: x.month, items: x.items }) : null;
+        if (c && !c.error) plans[x.month] = c.plan;
+      });
+      const months = ms.map(x => ({ month: x, plan: plans[x] || null }));
+      const past = Object.keys(plans).filter(x => x < m).sort().slice(-24).map(x => ({ month: x, plan: plans[x] }));
+      hit = pubCache = { at: now, month: m, months, past };
     }
-    return { ok: true, month: m, plan: months[0].plan, months };
+    return { ok: true, month: m, plan: hit.months[0].plan, months: hit.months, past: hit.past };
   }
 
   return { get, save, send, sendNow, del, monthNews, thisMonth, nextMonth, current, resetCache: () => { pubCache = null; } };

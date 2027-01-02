@@ -1988,7 +1988,64 @@ body {
         .kc-title { margin: 0; text-align: center; font-size: clamp(1.45rem, 6vw, 2rem); font-weight: 900; line-height: 1.15; }
         .kc-sub { margin: 4px 0 18px; text-align: center; color: var(--kih-text-dim); font-weight: 700; }
         .kc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-        @media (min-width: 900px) { .kc-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; } } /* (10 tiles: 2 rows of 5; a phone: 5 rows of 2) */
+        @media (min-width: 900px) { .kc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } } /* (8 tiles: 2 rows of 4; a phone: 4 rows of 2) */
+        /* 📍 the Guide's calendar: the month, then today's things (how long they're on for) */
+        .kcal { margin: 0 auto 12px; max-width: 760px; padding: 8px 10px 6px; border-radius: 16px; border: 1px solid rgba(140, 160, 255, 0.3); background: linear-gradient(180deg, rgba(38, 38, 74, 0.92), rgba(29, 29, 58, 0.92)); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
+        .kcal-now { max-width: 1100px; margin: 16px auto 0; padding: 10px; border-radius: 14px; background: rgba(255, 215, 94, 0.08); border: 1px solid rgba(255, 215, 94, 0.35); }
+        .kcal-now > h2 { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.25; color: #ffd75e; }
+        .mp-sheet .kcal-list { grid-template-columns: 1fr; }
+        .kcal-back { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 215, 94, 0.6); background: transparent; color: #ffd75e; font: inherit; font-weight: 800; font-size: 0.85rem; cursor: pointer; }
+        .kcal-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+        .kcal-it { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border-left: 4px solid var(--k); line-height: 1.3; min-width: 0; }
+        .kcal-ic { flex-shrink: 0; width: 30px; height: 30px; display: grid; place-items: center; font-size: 1.2rem; }
+        .kcal-ic img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }
+        .kcal-tx { min-width: 0; overflow-wrap: anywhere; }
+        .kcal-tx b { display: block; font-size: 0.95rem; }
+        .kcal-kind { display: block; color: #9fb0ff; font-weight: 800; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+        .kcal-left { display: block; color: #ffd75e; font-weight: 800; font-size: 0.82rem; }
+        .kcal-note { display: block; color: #c8c8e0; font-size: 0.78rem; }
+        .kcal-wait { color: #c8c8e0; font-size: 0.9rem; }
+        .kcal-soon-h { margin: 10px 0 6px; font-size: 0.9rem; color: #9fb0ff; }
+        .kcal-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 6px; }
+        .kcal-head h3 { margin: 0; font-size: 1rem; text-align: center; flex: 1; min-width: 0; }
+        .kcal-nav { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 1.25rem; font-weight: 900; line-height: 1; cursor: pointer; }
+        .kcal-nav:disabled { opacity: 0.3; cursor: default; }
+        /* the month like a phone's calendar: a box a day, what's on it in short lines inside; today's date in a gold ring */
+        #kcCalGrid { position: relative; }
+        .kcal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.1); }
+        .kcal-wd { text-align: center; font-size: 10.5px; font-weight: 800; color: #9fb0ff; padding: 5px 0 4px; background: #1b1b38; }
+        .kcal-day { min-width: 0; min-height: 70px; padding: 3px 2px 4px; border: 0; border-radius: 0; background: #24244a; color: #e8e8f6; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; }
+        .kcal-day:hover { background: #2b2b56; }
+        .kcal-day.off { background: #1d1d3c; cursor: default; }
+        .kcal-day.past { background: #202042; }
+        .kcal-day.past .kcal-n { color: #7f7fa0; }
+        .kcal-day.past .kcal-ev { opacity: 0.6; }
+        .kcal-n { align-self: flex-start; min-width: 18px; height: 18px; margin-left: 1px; font-size: 11.5px; font-weight: 800; line-height: 18px; text-align: center; border-radius: 999px; }
+        .kcal-day.today { background: rgba(255, 215, 94, 0.12); box-shadow: inset 0 0 0 2px #ffd75e; }
+        .kcal-day.today .kcal-n { background: #ffd75e; color: #1d1d3a; padding: 0 3px; }
+        .kcal-day.sel { box-shadow: inset 0 0 0 2px #9fb0ff; }
+        .kcal-evs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .kcal-ev { display: block; min-width: 0; padding: 0 3px; border-radius: 3px; background: var(--kb); color: #fff; font-size: 9.5px; font-weight: 700; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .kcal-ev.start { padding-left: 6px; box-shadow: inset 3px 0 0 #fff; } /* (a thing's first day: a white edge) */
+        .kcal-ev.end { background: #1b1b38; color: var(--kb); box-shadow: inset 0 0 0 1px var(--kb); filter: brightness(1.45); } /* (its last day: outlined, 🏁) */
+        .kcal-ev i { font-style: normal; margin-right: 3px; }
+        @media (max-width: 599px) { .kcal-ev { padding: 0 2px; } .kcal-ev.start { padding-left: 5px; } .kcal-ev:not(.end) i { display: none; } } /* (a phone: the colour says the kind, the name what it is; 🏁 stays) */
+        .kcal-more { padding-left: 3px; font-size: 9.5px; font-weight: 800; line-height: 12px; color: #ffd75e; }
+        @media (min-width: 600px) { .kcal-day { min-height: 92px; padding: 4px 4px 5px; } .kcal-ev { font-size: 11px; line-height: 17px; padding: 0 5px; } .kcal-n { font-size: 12.5px; } }
+        .kcal-cmd { position: absolute; z-index: 3; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #ffd75e; background: #1d1d3a; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55); overflow: hidden; pointer-events: none; transition-property: left, top; transition-timing-function: linear; }
+        .kcal-cmd img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .kcal-cmd.hop { animation: kcalHop 0.16s ease-out; }
+        @keyframes kcalHop { 50% { transform: translateY(-5px); } }
+        @media (prefers-reduced-motion: reduce) { .kcal-cmd { transition: none !important; } .kcal-cmd.hop { animation: none; } }
+        .kcal-page .kcal-now { margin-top: 14px; }
+        .kcal-key { margin: 4px 0 0; font-size: 0.72rem; color: #c8c8e0; line-height: 1.5; text-align: center; }
+        .kcal-all { margin: 10px 0 0; }
+        .kcal-all > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); cursor: pointer; font-weight: 800; }
+        .kcal-all > summary::-webkit-details-marker { display: none; }
+        .kcal-all-open::before { content: "Open ▾"; font-size: 0.8rem; color: #ffd75e; white-space: nowrap; }
+        .kcal-all[open] .kcal-all-open::before { content: "Close ▴"; }
+        .kcal-all > .kcal-list { margin-top: 8px; }
+        @media (max-width: 360px) { .kcal { padding: 8px; } .kcal-ev { font-size: 8.5px; padding: 0 2px; } .kcal-ev.start { padding-left: 5px; } .kcal-day { padding: 3px 1px; } .kcal-cmd { width: 16px; height: 16px; border-width: 1.5px; } .kcal-list { grid-template-columns: 1fr; } }
         .kc-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 118px; padding: 14px; border-radius: 16px;
             text-align: left; text-decoration: none; color: #fff; font: inherit; cursor: pointer; overflow: hidden;
             background: linear-gradient(160deg, rgba(var(--kc), 0.30), rgba(var(--kc), 0.08) 70%), var(--kih-panel, #1b1b33);
@@ -2010,6 +2067,9 @@ body {
         .kc-ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 12px; font-size: 1.5rem;
             background: rgba(var(--kc), 0.35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
         .kc-tile b { font-size: 1.02rem; font-weight: 900; line-height: 1.2; }
+        .kc-tile.kc-wide { grid-column: 1 / -1; min-height: 92px; padding-right: 38%; }
+        .kc-tile.kc-wide b { font-size: 1.15rem; }
+        .kc-tile.kc-wide::before { width: 55%; }
         .kc-tile small { color: rgba(255, 255, 255, 0.72); font-size: 0.8rem; font-weight: 600; line-height: 1.3; }
         @media (max-width: 340px) { .kc-guide { padding-left: 10px; padding-right: 10px; } .kc-grid { gap: 8px; } .kc-tile { padding: 11px; min-height: 108px; } .kc-tile b { font-size: 0.95rem; } }
         /* 📣 Share the site: a button under the home menu, and its pop-up. */
@@ -2526,6 +2586,7 @@ body {
         <h1 class="kc-title"><span class="h1-ic">📖</span> Kingdom Clash Guide</h1>
         <p class="kc-sub">Everything you need to know</p>
         <nav class="kc-grid" id="kcGrid" aria-label="Kingdom Clash Guide">
+            <a class="kc-tile kc-wide kc-emo" href="index.html" data-kc="calendar" id="kcCalTile" data-emo="🗓️" style="--kc: 255, 196, 60"><span class="kc-ic">🗓️</span><b>Calendar</b><small id="kcCalTileSub">What's on today, and for how long</small></a>
             <a class="kc-tile" href="units/" data-kc="troops" style="--kc: 76, 110, 245; --kc-bg: url(images/thumbs/DARKKNIGHT.jpg)"><span class="kc-ic">⚔️</span><b>Troops &amp; Heroes</b><small>Every unit's stats, level by level</small></a>
             <a class="kc-tile" href="units/" data-kc="bosses" style="--kc: 240, 62, 62; --kc-bg: url(images/thumbs/BOSSDRAGON.jpg)"><span class="kc-ic">👹</span><b>Bosses</b><small>Their attacks at any level</small></a>
             <a class="kc-tile" href="gear.html" data-kc="gear" style="--kc: 34, 184, 207; --kc-bg: url(images/gear/hammer-of-devourment.jpg)"><span class="kc-ic">🛡️</span><b>Equipment</b><small>What each piece does</small></a>
@@ -2534,9 +2595,34 @@ body {
             <a class="kc-tile kc-emo" href="modes.html" data-kc="modes" data-emo="🏟️" style="--kc: 240, 120, 60"><span class="kc-ic">🏟️</span><b>Game modes</b><small>Arena, Glory Road, Boss…</small></a>
             <a class="kc-tile kc-emo" href="modes.html#clans" data-kc="clans" data-emo="🛡️" style="--kc: 90, 130, 255"><span class="kc-ic">🛡️</span><b>Clans</b><small>Hunts, Clashes, the Clan Shop</small></a>
             <a class="kc-tile kc-emo" href="tips.html" data-kc="tips" data-emo="💡" style="--kc: 252, 196, 25"><span class="kc-ic">💡</span><b>Tips</b><small>Team comps, talents, events</small></a>
-            <button type="button" class="kc-tile kc-emo" data-kc="month" id="kcMonth" data-emo="🗓️" style="--kc: 81, 207, 102"><span class="kc-ic">🗓️</span><b id="kcMonthName">This month</b><small id="kcMonthText">Battle pass, boss battles, clan hunts</small></button>
-            <button type="button" class="kc-tile kc-emo" data-kc="nextMonth" id="kcNext" data-emo="📅" style="--kc: 45, 170, 160"><span class="kc-ic">📅</span><b id="kcNextName">Next month</b><small id="kcNextText">Coming up — plan ahead</small></button>
         </nav>
+    </div>
+</div>
+
+<!-- 🗓️ CALENDAR (from the 📖 Guide — its first button, 2027-01-02: "a separate calendar … make it the first tab they see since
+     it's one of the daily things they may use"): the month like a phone's calendar, your commander on today; what's on today -->
+<div class="home-page-content" id="page-calendar">
+    <div class="kc-guide kcal-page">
+        <h1 class="kc-title"><span class="h1-ic">🗓️</span> Calendar</h1>
+        <p class="kc-sub">What's on in Kingdom Clash, and for how long</p>
+        <!-- ‹ › to every month gone by and next month; the month like a phone's calendar; tap a day: what's on it (a pop-up) -->
+        <section class="kcal" id="kcCal" aria-labelledby="kcCalMonth">
+            <div class="kcal-head">
+                <button type="button" class="kcal-nav" id="kcCalPrev" aria-label="The month before">‹</button>
+                <h3 id="kcCalMonth">🗓️ This month</h3>
+                <button type="button" class="kcal-back" id="kcCalBack" hidden>📍 Today</button>
+                <button type="button" class="kcal-nav" id="kcCalNext" aria-label="The month after">›</button>
+            </div>
+            <div id="kcCalGrid"></div>
+            <p class="kcal-key" id="kcCalKey"></p>
+        </section>
+        <!-- 📍 what's on today (how long for), what starts soon, everything this month -->
+        <section class="kcal-now" id="kcCalToday" aria-labelledby="kcCalH">
+            <h2 id="kcCalH">📍 You are here: <span id="kcCalDay">today</span></h2>
+            <ul class="kcal-list" id="kcCalNow"><li class="kcal-wait">Loading what's on…</li></ul>
+            <div id="kcCalSoon"></div>
+            <details class="kcal-all"><summary><span id="kcCalAllH">📋 Everything this month</span><span class="kcal-all-open" aria-hidden="true"></span></summary><ul class="kcal-list" id="kcCalAll"></ul></details>
+        </section>
     </div>
 </div>
 
@@ -3197,8 +3283,8 @@ body {
         let cameFromAbout = false;
         let cameFromOtherPage = null; // { page, url, label } — see goToPage
         let cameFromGuideLink = null; // { page, back } — a link on one page of the Guide opened this one (kihGuideLink)
-        const GUIDE_LABELS = { troops: "Troops & Heroes", gear: "Equipment", bonus: "My bonuses", odds: "Spin odds", modes: "Game modes", clans: "Clans", tips: "Tips" };
-        const GUIDE_PAGES = ["troops", "gear", "bonus", "odds", "modes", "clans", "tips"]; // (📖 the Kingdom Clash Guide's pages: ← Guide on them)
+        const GUIDE_LABELS = { calendar: "Calendar", troops: "Troops & Heroes", gear: "Equipment", bonus: "My bonuses", odds: "Spin odds", modes: "Game modes", clans: "Clans", tips: "Tips" };
+        const GUIDE_PAGES = ["calendar", "troops", "gear", "bonus", "odds", "modes", "clans", "tips"]; // (📖 the Kingdom Clash Guide's pages: ← Guide on them)
         function pageBack() {
             if (cameFromAbout) { goToPage("about"); return; }
             if (cameFromOtherPage) { location.href = cameFromOtherPage.url; return; }
@@ -3530,7 +3616,7 @@ body {
         markInboxSeen();
     }
     if (page === "quests") onQuestsPageOpened();
-    if (page === "guide") loadGuideMonth();
+    if (page === "guide" || page === "calendar") loadGuideMonth();
     setTimeout(updateScrollBottomBtn, 50);
 }
 
@@ -6805,10 +6891,11 @@ window.closeInboxItemModal = closeInboxItemModal;
            Bosses and Compare are the one Troops page on its tab; Equipment and Spin odds are gear.html / odds.html in
            frames; Tips is the Tips page; 🗓️ is this month's plan as a calendar (month-plan-core.js), once it's out. */
         var cameFromGuide = null; // (var: goToPage may run before this line does)
-        let guideMonth = { months: [], loaded: false }; // (🗓️ this month's and 📅 next month's: [{ month, plan|null }] × 2)
+        let guideMonth = { months: [], past: [], loaded: false }; // (🗓️ this month's and next month's: [{ month, plan|null }] × 2; past: the months gone by with a plan)
         function openGuidePart(part) {
             if (part === "month") return openGuideMonth(0);
-            if (part === "nextMonth") return openGuideMonth(1);
+            if (part === "nextMonth") return openGuideMonth(1); // (the calendar, on that month)
+            if (part === "calendar") { cameFromGuide = "calendar"; goToPage("calendar"); return; }
             const tab = { troops: "troops", bosses: "bosses" }[part];
             if (tab) {
                 const frame = document.querySelector("#page-troops iframe");
@@ -6846,32 +6933,31 @@ window.closeInboxItemModal = closeInboxItemModal;
             try { const m = siteMonths()[0], n = mergedNotifications().find(x => x.id === "month-" + m && x.plan); return n ? n.plan : null; } catch (e) { return null; }
         }
         async function loadGuideMonth() {
-            let months = null;
-            try { months = await AppState.getMonthPlans(); } catch (e) { }
+            let months = null, past = [];
+            try { months = await AppState.getMonthPlans(); past = await AppState.getPastMonthPlans(); } catch (e) { }
             const [m0, m1] = siteMonths();
             if (!months || !months.length) months = [{ month: m0, plan: null }, { month: m1, plan: null }];
             if (months.length < 2) months = [months[0], { month: m1, plan: null }];
             if (!months[0].plan) { const ib = monthFromInbox(); if (ib && ib.month === months[0].month) months = [{ month: months[0].month, plan: ib }, months[1]]; }
-            guideMonth = { months, loaded: true };
-            paintGuideMonth();
-            paintGuideTiles().catch(() => { });
+            guideMonth = { months, past: Array.isArray(past) ? past : [], loaded: true };
+            await paintGuideTiles().catch(() => { });
+            paintCalendar();
+            paintCalTile();
+        }
+        // 🗓️ the Guide's first button: today's things in a line (the clan's week, then what's new, …), the battle pass's hero behind it
+        function paintCalTile() {
+            const MP = window.MonthPlanCore, sub = document.getElementById("kcCalTileSub"); if (!MP || !sub) return;
+            const today = MP.gameDay(), on = calOn(calItems(today.slice(0, 7)), today);
+            const sign = (it) => { const k = MP.kindOf(it.kind) || MP.kindOf("other"); return /^[\p{Extended_Pictographic}]/u.test(it.title) ? it.title : k.icon + " " + it.title; };
+            sub.textContent = "Today: " + on.slice(0, 3).map(it => sign(it) + (it.from === today && !it.clan ? " 🆕" : "")).join(" · ") + (on.length > 3 ? ` · +${on.length - 3} more` : "");
+            const pass = on.find(it => it.kind === "bp" && /^[A-Za-z0-9]+$/.test(it.feat || ""));
+            if (pass) setTilePic("kcCalTile", pass.feat, "🗓️ Calendar — the battle pass now: " + pass.title);
         }
         const hasPlan = (x) => !!(x && x.plan && x.plan.items && x.plan.items.length);
-        function paintGuideMonth() {
-            const MP = window.MonthPlanCore; if (!MP) return;
-            [["kcMonthName", "kcMonthText"], ["kcNextName", "kcNextText"]].forEach(([ni, ti], k) => {
-                const name = document.getElementById(ni), txt = document.getElementById(ti), x = guideMonth.months[k]; if (!name) return;
-                const n = hasPlan(x) ? x.plan.items.length : 0, things = n + " thing" + (n === 1 ? "" : "s");
-                name.textContent = x ? MP.monthName(x.month).split(" ")[0] : k ? "Next month" : "This month";
-                txt.textContent = !guideMonth.loaded ? (k ? "Coming up — plan ahead" : "Battle pass, boss battles, clan hunts")
-                    : n ? (k ? `Coming up: ${things} — tap to plan ahead` : `${things} on this month — tap for the calendar`)
-                    : k ? "Not planned yet — check back soon" : "Not out yet — battle pass, boss battles, clan hunts";
-            });
-        }
-        /* 🖼️ the Guide's tiles: 🗓️ this month = the battle pass hero on today (it changes the day a new pass starts), 📅 next month =
-           the one on the 1st of next month (data/guide-tiles.json); 🎡 Spin odds = the Wheel of Fortune hero on now (the 🗓️ calendar's 🎡 line) */
+        /* 🖼️ 🎡 Spin odds' tile = the Wheel of Fortune hero on now (the calendar's 🎡 line); data/guide-tiles.json also gives the
+           calendar the game's own dates (battle passes, Library and Arena seasons) */
         let guideTiles = null;
-        const tileDay = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+        const tileDay = () => new Date().toISOString().slice(0, 10); // (the game's day: it resets at 00:00 UTC)
         const tileLetters = (x) => String(x || "").toLowerCase().replace(/[^a-z]/g, "");
         function setTilePic(id, unit, label) {
             const el = document.getElementById(id); if (!el || !unit || !/^[A-Za-z0-9]+$/.test(unit)) return;
@@ -6887,25 +6973,149 @@ window.closeInboxItemModal = closeInboxItemModal;
                 const [t, o] = await Promise.all([get("data/guide-tiles.json"), get("data/odds.json")]);
                 guideTiles = { t, o };
             }
-            const T = guideTiles.t, day = tileDay(), next1 = siteMonths()[1] + "-01";
-            const passOn = (d) => T && T.season ? T.season.find(x => x.from <= d && d < x.to) : null;
-            const p0 = passOn(day), p1 = passOn(next1);
-            if (p0) setTilePic("kcMonth", p0.feat, "🎟️ Battle pass now: " + p0.title);
-            if (p1) setTilePic("kcNext", p1.feat, "🎟️ Battle pass on the 1st: " + p1.title);
-            const W = guideTiles.o && guideTiles.o.wheels;
+            const day = tileDay(), W = guideTiles.o && guideTiles.o.wheels;
             if (W) for (const x of guideMonth.months || []) for (const it of (x && x.plan && x.plan.items) || []) {
                 if (it.kind !== "wheel" || !(it.from <= day && day <= (it.to || it.from))) continue;
                 const t = tileLetters(it.title), w = t && W.find(w => { const h = tileLetters(w.heroName), f = tileLetters(String(w.heroName).split(" ")[0]); return h === t || h.indexOf(t) === 0 || (f.length > 2 && t.indexOf(f) >= 0); });
                 if (w) { setTilePic("kcOdds", w.hero, "🎡 Wheel of Fortune now: " + w.heroName); return; }
             }
+            // …else the Wheel of Fortune's turn (data/guide-tiles.json's wheel, the user's order — 4 days each), on the game's day (UTC)
+            const MP = window.MonthPlanCore, R = guideTiles.t && guideTiles.t.wheel, r = W && R && MP && MP.wheelAt ? MP.wheelAt(R, day) : null;
+            const rw = r && r.from >= R.from && W.find(x => x.hero === r.hero);
+            if (rw) setTilePic("kcOdds", rw.hero, "🎡 Wheel of Fortune now: " + rw.heroName);
         }
         window.kihGuideTiles = { paint: paintGuideTiles, set: (t) => { guideTiles = t; } };
+
+        /* 📍 the calendar on top of the Guide (2027-01-01, the user: "make the jan and feb the calendar as a proper calendar and
+           that will be the top of the guide and then there will be like u are here, and this shows all previous months + the
+           current month and the next month, this way people can know what is going on today e.g. clan clash, new tower mode,
+           new pass etc, and how long it last for"): 📍 today's things, each with how long it's on for (the clan's week too),
+           what starts soon; ‹ › from the first month anything's known for to next month; tap a day: what's on that day.
+           Today is this device's day (only days are shown — no time zone). */
+        const cal = { month: null, sel: null };
+        function calPlans() { const m = {}; for (const x of (guideMonth.past || []).concat(guideMonth.months || [])) if (x && x.month && hasPlan(x)) m[x.month] = x.plan; return m; }
+        function calRange() {
+            const MP = window.MonthPlanCore, T = guideTiles && guideTiles.t, last = siteMonths()[1];
+            const firsts = Object.keys(calPlans()).concat([].concat((T && T.season) || [], (T && T.library) || [], (T && T.arena) || []).map(x => String(x.from || "").slice(0, 7)).filter(MP.isMonth));
+            const first = firsts.filter(m => m <= last).sort()[0] || siteMonths()[0];
+            return { first, last };
+        }
+        const calItems = (m) => window.MonthPlanCore.monthItems(m, calPlans()[m] || null, guideTiles && guideTiles.t);
+        // what's on a day: the clan's week first, then the rest (a plan's own "Clan hunt" that day is the same one: once)
+        function calOn(items, day) { const MP = window.MonthPlanCore, cw = MP.clanWeek(day); return MP.onNow(items, day).filter((it, i) => i === 0 || !(it.kind === cw.kind && it.title.toLowerCase() === cw.title.toLowerCase())); }
+        /* tap a day: what's on it, in a pop-up (the month stays short, the Guide's buttons in sight); ✖ / a tap outside / Esc
+           closes it — the commander goes back to today */
+        function openCalDay(day) {
+            const MP = window.MonthPlanCore, today = MP.gameDay();
+            cal.sel = day; paintCalendar();
+            const old = document.getElementById("kcDaySheet"); if (old) old.remove();
+            MP.css(document);
+            const bg = document.createElement("div");
+            bg.className = "mp-sheet-bg"; bg.id = "kcDaySheet";
+            bg.setAttribute("role", "dialog"); bg.setAttribute("aria-modal", "true"); bg.setAttribute("aria-labelledby", "kcDaySheetH");
+            bg.innerHTML = `<div class="mp-sheet"><div class="mp-top"><h2 id="kcDaySheetH">${day === today ? "📍 You are here: " : "📅 "}${MP.esc(MP.dayText(day))}</h2><button type="button" class="mp-x" id="kcDaySheetX" aria-label="Close">✖</button></div>`
+                + `<ul class="kcal-list" id="kcDayList">${calOn(calItems(day.slice(0, 7)), day).map(it => MP.lineHtml(it, { left: day })).join("")}</ul></div>`;
+            document.body.appendChild(bg);
+            const close = () => {
+                if (!bg.isConnected) return; bg.remove(); document.removeEventListener("keydown", onKey, true);
+                cal.sel = null; paintCalendar();
+                const b = document.querySelector(`#kcCalGrid [data-day="${day}"]`); if (b) try { b.focus({ preventScroll: true }); } catch (e) { }
+            };
+            function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); close(); } }
+            document.addEventListener("keydown", onKey, true);
+            ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(t => bg.addEventListener(t, (e) => e.stopPropagation()));
+            bg.addEventListener("click", (e) => { e.stopPropagation(); if (e.target === bg || e.target.closest("#kcDaySheetX")) close(); });
+            try { bg.querySelector("#kcDaySheetX").focus({ preventScroll: true }); } catch (e) { }
+        }
+        function paintCalendar() {
+            const MP = window.MonthPlanCore, box = document.getElementById("kcCalGrid"); if (!MP || !box) return;
+            const today = MP.gameDay(), R = calRange();
+            if (!cal.month) cal.month = today.slice(0, 7) < R.first ? R.first : today.slice(0, 7) > R.last ? R.last : today.slice(0, 7);
+            const m = cal.month, items = calItems(m), day = cal.sel || today;
+            // 📍 today (under the Guide's buttons): the clan's week, then each thing on, with how long it's on for
+            const dayItems = today.slice(0, 7) === m ? items : calItems(today.slice(0, 7));
+            document.getElementById("kcCalH").innerHTML = `📍 You are here: <span id="kcCalDay">${MP.esc(MP.dayText(today))}</span>`;
+            document.getElementById("kcCalBack").hidden = m === today.slice(0, 7);
+            document.getElementById("kcCalNow").innerHTML = calOn(dayItems, today).map(it => MP.lineHtml(it, { left: today })).join("");
+            const next = MP.soon(dayItems.concat(calItems(MP.nextMonth(today.slice(0, 7)))), today, 14);
+            document.getElementById("kcCalSoon").innerHTML = next.length ? `<h4 class="kcal-soon-h">⏭️ Coming up in the next 2 weeks</h4><ul class="kcal-list">${next.slice(0, 6).map(it => MP.lineHtml(it, { start: today })).join("")}</ul>` : "";
+            // the month
+            document.getElementById("kcCalMonth").textContent = "🗓️ " + MP.monthName(m);
+            document.getElementById("kcCalPrev").disabled = m <= R.first;
+            document.getElementById("kcCalNext").disabled = m >= R.last;
+            box.innerHTML = MP.calendarHtml(m, items, { today, sel: cal.sel });
+            // 🧑 your commander: on today — walks in from the 1st the first time, then stays put (the user, 2027-01-02: tapping a day
+            //  made him run there and back — "quite annoying to see him run")
+            box.appendChild(calCmd.el());
+            const at = today.slice(0, 7) === m ? today : null;
+            calCmd.go(at, calCmd.seen ? at : m + "-01"); if (at) calCmd.seen = true;
+            document.getElementById("kcCalKey").textContent = at === today ? "🧑 You are here · ▌ first day · 🏁 last day · tap a day to see more" : "▌ first day · 🏁 last day · tap a day to see more";
+            const name = MP.monthName(m).split(" ")[0];
+            document.getElementById("kcCalAllH").textContent = `📋 Everything in ${name} (${items.length})`;
+            document.getElementById("kcCalAll").innerHTML = items.length ? items.map(it => MP.lineHtml(it)).join("") : `<li class="kcal-wait">Nothing planned for ${MP.esc(name)} yet — check back soon. 🏹 Clan Hunts and ⚔️ Clan Clashes are every week.</li>`;
+        }
+        /* 🧑 the commander on the calendar (2027-01-01, the user: "for the calendar can u make it like a commander moving through
+           the tiles"): your own picture, standing on a day; to another day it walks day by day (a hop a day, the whole walk
+           under a second); off this month: not shown. Only moves on a box that's on the screen (a hidden page waits). */
+        const calCmd = {
+            day: null, node: null, timer: null, want: null, seen: false,
+            el() {
+                if (!this.node) {
+                    const c = document.createElement("div"); c.className = "kcal-cmd"; c.id = "kcCalCmd"; c.setAttribute("aria-hidden", "true");
+                    c.innerHTML = `<img alt="" src="images/KIH.jpg">`; this.node = c;
+                    try { new ResizeObserver(() => { const w = this.want; if (w) { this.want = null; this.go(w.to, w.from); } else if (this.day && !this.timer) this.put(this.day, 0); }).observe(document.getElementById("kcCalGrid")); } catch (e) { }
+                }
+                const me = document.getElementById("topbarAvatarIcon"), img = this.node.querySelector("img"), src = me && me.style.display !== "none" && me.getAttribute("src");
+                if (src && img.getAttribute("src") !== src) img.src = src;
+                return this.node;
+            },
+            put(day, ms) {
+                const box = document.getElementById("kcCalGrid"), d = box && box.querySelector(`.kcal-day[data-day="${day}"]`), c = this.node;
+                if (!d || !c) return false;
+                const g = box.getBoundingClientRect(), r = d.getBoundingClientRect();
+                c.style.transitionDuration = ms + "ms";
+                c.style.left = Math.round(r.right - g.left - c.offsetWidth - 2) + "px";
+                c.style.top = Math.round(r.top - g.top + 2) + "px";
+                if (ms) { c.classList.remove("hop"); void c.offsetWidth; c.classList.add("hop"); }
+                return true;
+            },
+            go(to, from) {
+                const MP = window.MonthPlanCore, box = document.getElementById("kcCalGrid"), c = this.node;
+                clearInterval(this.timer); this.timer = null;
+                if (!c) return;
+                c.hidden = !to;
+                if (!to) { this.day = null; return; }
+                if (!box.getBoundingClientRect().width) { this.want = { to, from }; this.day = to; return; }
+                const still = !from || from.slice(0, 7) !== to.slice(0, 7) || from === to || matchMedia("(prefers-reduced-motion: reduce)").matches;
+                if (still) { this.day = to; this.put(to, 0); return; }
+                this.put(from, 0);
+                const dir = to > from ? 1 : -1, steps = Math.abs(Math.round((MP.dayMs(to) - MP.dayMs(from)) / 864e5)), ms = Math.max(40, Math.min(140, Math.round(900 / steps)));
+                let at = from; this.day = to;
+                this.timer = setInterval(() => {
+                    at = MP.addDays(at, dir); this.put(at, ms);
+                    if (at === to) { clearInterval(this.timer); this.timer = null; }
+                }, ms);
+            }
+        };
+        function calGo(d) {
+            const MP = window.MonthPlanCore, R = calRange(), m = d < 0 ? MP.prevMonth(cal.month) : MP.nextMonth(cal.month);
+            if (m < R.first || m > R.last) return;
+            cal.month = m; paintCalendar();
+        }
+        document.getElementById("kcCalPrev").addEventListener("click", () => calGo(-1));
+        document.getElementById("kcCalNext").addEventListener("click", () => calGo(1));
+        document.getElementById("kcCalBack").addEventListener("click", () => { cal.sel = null; cal.month = null; paintCalendar(); });
+        document.getElementById("kcCalGrid").addEventListener("click", (e) => {
+            const b = e.target.closest(".kcal-day[data-day]"); if (!b) return;
+            openCalDay(b.dataset.day);
+        });
+        // (old links to the 🗓️ / 📅 tiles: the calendar, on that month)
         async function openGuideMonth(k) {
+            if (!document.getElementById("page-calendar").classList.contains("active")) { cameFromGuide = "calendar"; goToPage("calendar"); }
             if (!guideMonth.loaded) await loadGuideMonth();
             const x = guideMonth.months[k];
-            if (hasPlan(x) && window.MonthPlanCore) { window.MonthPlanCore.openSheet(document, x.plan); return; }
-            const name = x && window.MonthPlanCore ? window.MonthPlanCore.monthName(x.month).split(" ")[0] : k ? "Next month" : "This month";
-            showQuestToast(`🗓️ ${name}'s calendar isn't out yet — check back soon.`);
+            if (x && x.month) { cal.month = x.month; cal.sel = null; paintCalendar(); }
+            const c = document.getElementById("kcCal"); if (c) c.scrollIntoView({ block: "start", behavior: "smooth" });
         }
 
         let questToday = null;       // { dayKey, resetAt, quests }

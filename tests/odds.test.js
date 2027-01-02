@@ -263,4 +263,68 @@ describe("🎡 the Wheel of Fortune page (2026-12-31, the user: \"put the extra 
         assert.match(PAGE, /function defaultWheel\(\) \{ if \(onNow\) return onNow;/);
         assert.match(PAGE, /if \(tab === "wof" && !userPicked && !location\.hash && !\(sp && sp\.spins\)\)/);
     });
+    test("⏳ how long till a wheel ends or starts: the game's day starts at 00:00 UTC; days, hours, minutes", () => {
+        // the user, 2027-01-02: "in spin odds, mention when they end how many days,hours etc..."
+        assert.equal(O.dayStart("2027-01-05"), Date.UTC(2027, 0, 5));
+        assert.equal(O.dayEnd("2027-01-04"), Date.UTC(2027, 0, 5)); // ("1–4 Jan" ends at 00:00 UTC on the 5th)
+        assert.equal(O.dayEnd("2027-01-31"), Date.UTC(2027, 1, 1));
+        assert.equal(O.gameDay(Date.UTC(2027, 0, 2, 23, 59)), "2027-01-02");
+        assert.equal(O.gameDay(Date.UTC(2027, 0, 3, 0, 0)), "2027-01-03");
+        const H = 3600e3, M = 60e3;
+        assert.equal(O.timeLeft(2 * 24 * H + 5 * H), "2 days 5 h");
+        assert.equal(O.timeLeft(24 * H), "1 day");
+        assert.equal(O.timeLeft(24 * H + 30 * M), "1 day"); // (days and hours; minutes only under a day)
+        assert.equal(O.timeLeft(5 * H + 12 * M), "5 h 12 min");
+        assert.equal(O.timeLeft(3 * H), "3 h");
+        assert.equal(O.timeLeft(12 * M), "12 min");
+        assert.equal(O.timeLeft(20e3), "1 min"); // (a part minute counts up: never "0 min")
+        assert.equal(O.timeLeft(0), "");
+        assert.equal(O.timeLeft(-5), "");
+        // the page: "On now — till 4 Jan · ⏳ ends in …", "Next: … · ⏳ starts in …", fresh every 30 s; on now by the game's day
+        assert.match(PAGE, /left\(O\.dayEnd\(now\.to\), "ends"\)/);
+        assert.match(PAGE, /left\(O\.dayStart\(w\.next\.from\), "starts"\)/);
+        assert.match(PAGE, /setInterval\(\(\) => document\.querySelectorAll\("\.od-left"\)/);
+        assert.match(PAGE, /applyPlans\(plans, O\.gameDay\(Date\.now\(\)\)\)/);
+    });
+    test("🎡 the wheel on now by the Wheel of Fortune's turn (data/guide-tiles.json); a 🎡 line in the admin's calendar still wins", () => {
+        assert.match(PAGE, /<script src="month-plan-core\.js"><\/script>\s*<script src="odds-core\.js">/);
+        assert.match(PAGE, /fetch\("data\/guide-tiles\.json"\)[^\n]*ROT = t && t\.wheel/);
+        assert.match(PAGE, /Promise\.all\(\[plansP, tilesLoad\]\)/);
+        assert.match(PAGE, /onNow = planNow \|\| R\.now;/);
+        assert.match(PAGE, /if \(planNow\) for \(const k in R\.when\) R\.when\[k\] = \{ now: null, next: R\.when\[k\]\.next \};/);
+        assert.match(PAGE, /now: w && w\.from >= ROT\.from && byHero\(w\.hero\)/, "only from the turn's first day on");
+        assert.match(PAGE, /when = Object\.assign\(O\.mergeWhen\(R\.when, O\.whenOn\(DATA\.wheels/);
+        assert.match(PAGE, /if \(t\.now && t\.now\.from < ROT\.from\) t\.now = null;/, "no ● now from before the turn's first day");
+        // merging: the calendar's on-now wins; the sooner next wins (a far-off calendar line doesn't hide the turn's 22 Jan)
+        const S = (f, t) => ({ from: f, to: t });
+        assert.deepEqual(O.mergeWhen({ a: { now: null, next: S("2027-01-22", "2027-01-25") } }, { a: { now: null, next: S("2099-03-05", "2099-03-08") } }), { a: { now: null, next: S("2027-01-22", "2027-01-25") } });
+        assert.deepEqual(O.mergeWhen({ a: { now: null, next: S("2027-01-22", "2027-01-25") } }, { a: { now: S("2027-01-03", "2027-01-03"), next: S("2027-01-10", "2027-01-11") } }), { a: { now: S("2027-01-03", "2027-01-03"), next: S("2027-01-10", "2027-01-11") } });
+        assert.deepEqual(O.mergeWhen({ a: { now: S("2027-01-02", "2027-01-05"), next: null } }, {}), { a: { now: S("2027-01-02", "2027-01-05"), next: null } });
+        assert.deepEqual(O.mergeWhen({}, { b: { now: null, next: S("2027-02-01", "2027-02-01") } }), { b: { now: null, next: S("2027-02-01", "2027-02-01") } });
+        assert.deepEqual(O.mergeWhen(null, null), {});
+        assert.deepEqual(O.mergeWhen({ a: { now: S("2027-01-02", "2027-01-05"), next: null } }, { a: { now: S("2027-01-03", "2027-01-04"), next: null } }).a.now, S("2027-01-03", "2027-01-04"), "both on now: the calendar's days");
+    });
+});
+
+describe("👼😈 the event wheels' grand prizes (the user, 2027-01-02: \"show the 3 heroes that they can get as a background, the elevate they get is a random elevate, do show some animation\")", () => {
+    const UNITS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "guide-units.json"), "utf8"));
+    const U = new Map((Array.isArray(UNITS) ? UNITS : UNITS.units || Object.values(UNITS)).filter(u => u && u.k).map(u => [u.k, u]));
+    test("Awakening the Heavens: ⭐ Elevate = Remus, Atreya or Calyra; the Abyss: ⭐ Dread = Brutallus, Harkon or Xana (the game's chests: 1 in 3 each)", () => {
+        const H = DATA.events.find(e => e.id === "casinoRoulette_1"), A = DATA.events.find(e => e.id === "casinoRoulette_2");
+        assert.deepEqual(H.heroes.map(h => h.id), ["elevateTank", "elevateArcher", "elevateSupport"]);
+        assert.deepEqual(A.heroes.map(h => h.id), ["demonTank", "demonFat", "demonMage"]);
+        for (const h of [...H.heroes, ...A.heroes]) {
+            assert.equal(h.name, U.get(h.id).n, "the site's own name for " + h.id);
+            assert.equal(U.get(h.id).r, "mythic");
+            assert.ok(fs.existsSync(path.join(ROOT, "images", h.id.toUpperCase() + ".jpg")), "its picture");
+        }
+        assert.equal(H.prizes.find(p => p.g).id, "mythHeroElevateChest"); assert.equal(A.prizes.find(p => p.g).id, "mythHeroDemonChest");
+        assert.ok(DATA.events.filter(e => e.heroes).length === 2, "only these two give a random hero");
+    });
+    test("the page: the 3 behind the card; the show picks ONE of them at random (each equally); 🗡️🛡️ the two picks' pictures exist", () => {
+        assert.match(PAGE, /heroes: e\.heroes \|\| null,/);
+        assert.match(PAGE, /picks = Array\.from\(\{ length: n \}, \(\) => cur\.heroes\[Math\.floor\(Math\.random\(\) \* cur\.heroes\.length\)\]\);/);
+        assert.match(PAGE, /const stars = tab === "wof" \? 0 : got\.filter\(r => r\.i === gi\)\.length;/);
+        for (const f of ["hammer-of-devourment", "mirage-glaive", "armor-of-devourment", "mirage-garment"]) { assert.match(PAGE, new RegExp(`"images/gear/${f}\\.jpg"`)); assert.ok(fs.existsSync(path.join(ROOT, "images", "gear", f + ".jpg")), f); }
+    });
 });

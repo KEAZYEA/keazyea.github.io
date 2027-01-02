@@ -129,6 +129,7 @@
         .od-chip .now { color: #4caf50; font-size: 10.5px; font-weight: 900; }
         .od-chip .nx { color: #9fc0ff; font-size: 10.5px; font-weight: 900; white-space: nowrap; }
         .od-when { margin: 4px 0 8px; font-size: 13.5px; color: #e6e6ff; }
+        .od-left { color: #ffd75e; font-weight: 800; white-space: nowrap; }
         .od-h3 { margin: 16px 0 2px; font-size: 16px; color: #dcdcff; }
         #loadErr, .od-err { text-align: center; color: #ffb4b4; font-weight: 700; }
         /* 📦 chests: the result as it comes out, what you got (pictures, by rarity), the gold draws' card */
@@ -164,6 +165,9 @@
         .ch-top { width: 100%; max-height: none; margin-top: 6px; text-align: left; }
         .ch-u { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border-left: 4px solid var(--r); font-size: 12px; line-height: 1.25; color: #c8c8e0; }
         .ch-u img, .ch-u .ic { width: 34px; height: 34px; flex-shrink: 0; border-radius: 7px; object-fit: cover; display: grid; place-items: center; font-size: 18px; background: #1a1a33; }
+        /* troop cards carry the game's name strip along the bottom — a square cut from the top leaves it out whole
+           instead of showing half of it (the user, 2027-01-02: "make the images nicely cut"); hero pictures are square already */
+        img[src*="images/thumbs/"] { object-position: 50% 0; }
         .ch-u span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
         .ch-u span b { display: block; color: #fff; font-size: 13px; }
         .ch-u em { flex-shrink: 0; font-style: normal; font-weight: 900; color: #ffd75e; }
@@ -181,6 +185,52 @@
         .ch-all { margin-top: 8px; color: #c8c8e0; font-size: 14px; }
         .ch-all summary { cursor: pointer; font-weight: 800; color: #dcdcff; padding: 6px 0; }
         @media (max-width: 400px) { .od-table.ch-cards th, .od-table.ch-cards td { padding: 6px 3px; font-size: 12.5px; } }
+        /* 👼😈 the 3 mythic heroes an Awakening wheel's ⭐ can give, behind its card (the user, 2027-01-02: "show the 3 heroes
+           that they can get as a background") */
+        .od-trio-card { position: relative; overflow: hidden; }
+        .od-trio { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); z-index: 0; pointer-events: none; }
+        .od-trio img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; opacity: 0.5; }
+        .od-trio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(28, 28, 56, 0.45), rgba(28, 28, 56, 0.9) 70%, #1c1c38); }
+        .od-trio-card > :not(.od-trio) { position: relative; z-index: 1; }
+        .od-trio-card h2, .od-trio-card .od-sub { text-shadow: 0 2px 6px #000; }
+        .od-trio-line { margin: 8px 0 0; font-size: 13.5px; color: #f3e6ff; text-shadow: 0 1px 4px #000; }
+        .od-trio-line b { color: #ffd75e; }
+        /* ⭐ the grand prize: a show over the page (the user: "do show the animations whne they win the grandprize, e.g. 30
+           equipments, the mythic hero"; the Elevate is a random one of 3 — "do show some animation once they get the elevate") */
+        .od-win { position: fixed; inset: 0; z-index: 50; display: grid; grid-template-columns: minmax(0, 460px); justify-content: center; align-items: center; padding: 12px; background: rgba(6, 6, 18, 0.82); animation: odFade 0.25s ease; }
+        .od-win[hidden] { display: none; }
+        .od-win-box { position: relative; width: 100%; box-sizing: border-box; max-height: calc(100vh - 24px); overflow: auto; padding: 18px 14px 14px; border-radius: 20px; text-align: center; background: radial-gradient(circle at 50% 30%, #3c2a6e, #1a1533 70%); border: 2px solid #ffd75e; box-shadow: 0 0 40px rgba(255, 215, 94, 0.45); }
+        .od-rays-clip { position: absolute; inset: 0; overflow: hidden; border-radius: 18px; pointer-events: none; } /* (the rays don't make the box scroll) */
+        .od-rays { position: absolute; left: 50%; top: 38%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 215, 94, 0.16) 0 10deg, transparent 10deg 20deg); animation: odRays 9s linear infinite; pointer-events: none; }
+        .od-win-box > :not(.od-rays-clip) { position: relative; }
+        .od-win-h { margin: 0 0 10px; font-size: 24px; font-weight: 900; color: #ffd75e; letter-spacing: 1px; text-shadow: 0 0 14px rgba(255, 215, 94, 0.8); animation: odPop 0.5s ease; }
+        .od-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .od-pick figure { margin: 0; border-radius: 12px; overflow: hidden; border: 3px solid #4a3f7a; background: #15132a; transition: transform 0.12s, border-color 0.12s, filter 0.4s, opacity 0.4s; }
+        .od-pick img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+        .od-pick figcaption { padding: 4px 3px 5px; font-size: 11px; font-weight: 800; color: #e6e6ff; line-height: 1.2; overflow-wrap: anywhere; }
+        .od-pick .on { border-color: #fff; transform: scale(1.06); }
+        .od-pick .chosen { border-color: #ffd75e; transform: scale(1.1); box-shadow: 0 0 26px #ffd75e; animation: odGlow 0.9s ease-in-out infinite alternate; }
+        .od-pick .out { filter: grayscale(1) brightness(0.55); opacity: 0.6; transform: scale(0.94); }
+        .od-one { width: min(56vw, 200px); aspect-ratio: 1; margin: 0 auto; border-radius: 16px; overflow: hidden; border: 3px solid #ffd75e; box-shadow: 0 0 30px #ffd75e; animation: odPop 0.6s ease; }
+        .od-one img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .od-gear { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin: 0 auto; max-width: 380px; }
+        .od-gear img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; border: 1px solid #ffd75e; opacity: 0; animation: odDrop 0.35s ease forwards; }
+        .od-x { display: block; margin: 8px 0 2px; font-size: 34px; font-weight: 900; color: #fff; text-shadow: 0 0 12px #ffd75e; font-variant-numeric: tabular-nums; }
+        .od-choose { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+        .od-choose button { display: flex; align-items: center; gap: 6px; padding: 5px 9px 5px 5px; border-radius: 10px; border: 2px solid #4a3f7a; background: #211c40; color: #fff; font: 800 12.5px inherit; cursor: pointer; }
+        .od-choose button img { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; }
+        .od-choose button.on { border-color: #ffd75e; background: #3a2f12; }
+        .od-win-name { margin: 12px 0 4px; font-size: 19px; font-weight: 900; color: #fff; min-height: 1.3em; }
+        .od-win-sub { margin: 0 0 12px; font-size: 13px; color: #cfc6ff; }
+        .od-win .od-btn { min-width: 150px; }
+        /* a short screen (a phone on its side): smaller, so Nice ✓ is in sight without scrolling */
+        @media (max-height: 480px) { .od-win-box { padding: 10px 12px; } .od-win-h { font-size: 18px; margin-bottom: 6px; } .od-pick, .od-gear { max-width: 330px; margin: 0 auto; } .od-pick figcaption { font-size: 10px; padding: 2px; } .od-one { width: 130px; } .od-x { font-size: 24px; margin: 4px 0 0; } .od-win-name { margin: 6px 0 2px; font-size: 16px; } .od-win-sub { margin-bottom: 6px; } .od-choose { margin-top: 4px; } .od-gear { grid-template-columns: repeat(15, 1fr); max-width: 400px; gap: 2px; } .od-choose button { padding: 3px 8px 3px 3px; } .od-choose button img { width: 24px; height: 24px; } .od-win-sub { font-size: 12px; } }
+        @keyframes odFade { from { opacity: 0; } }
+        @keyframes odRays { to { transform: rotate(360deg); } }
+        @keyframes odPop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+        @keyframes odGlow { from { box-shadow: 0 0 12px #ffd75e; } to { box-shadow: 0 0 34px #ffd75e; } }
+        @keyframes odDrop { from { opacity: 0; transform: translateY(-26px) scale(0.6); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .od-win, .od-rays, .od-win-h, .od-one, .od-pick .chosen, .od-gear img { animation: none; } .od-gear img { opacity: 1; } }
     </style>
 </head>
 
@@ -200,9 +250,11 @@
         </div>
         <div class="od-chips" id="chips" role="tablist" aria-label="Which wheel"></div>
         <div id="card"></div>
+        <div class="od-win" id="win" role="dialog" aria-modal="true" hidden></div>
         <p id="loadErr" hidden>Couldn't load the odds. Check your connection and try again.</p>
     </div>
 
+    <script src="month-plan-core.js"></script>
     <script src="odds-core.js"></script>
     <script src="chest-core.js"></script>
     <script>
@@ -232,8 +284,12 @@
                 const w = when[it.id] || {};
                 const now = w.now || (it.id === onNow ? {} : null);
                 if (!now && !w.next) return "";
-                return `<p class="od-when">${now ? `🟢 <b>On now</b>${now.to ? ` — till ${dayText(now.to)}` : ""}` : ""}${now && w.next ? " · " : ""}${w.next ? `📅 <b>Next:</b> ${spanText(w.next)}` : ""}</p>`;
+                // ⏳ and how long: "ends in 2 days 5 h" / "starts in 3 days" (to 00:00 UTC, the game's day; kept fresh each minute)
+                const left = (ms, word) => `<span class="od-left" data-at="${ms}" data-word="${word}">${esc(leftText(ms, word))}</span>`;
+                return `<p class="od-when">${now ? `🟢 <b>On now</b>${now.to ? ` — till ${dayText(now.to)} · ${left(O.dayEnd(now.to), "ends")}` : ""}` : ""}${now && w.next ? "<br>" : ""}${w.next ? `📅 <b>Next:</b> ${spanText(w.next)} · ${left(O.dayStart(w.next.from), "starts")}` : ""}</p>`;
             }
+            const leftText = (ms, word) => { const t = O.timeLeft(ms - Date.now()); return t ? `⏳ ${word} in ${t}` : word === "ends" ? "⏳ ended" : "⏳ on now"; };
+            setInterval(() => document.querySelectorAll(".od-left").forEach(e => { e.textContent = leftText(+e.dataset.at, e.dataset.word); }), 30e3);
             const CHEST_IC = { "Wooden chest": "🟫", "Gold chest": "🟨", "Epic chest": "🟪" };
             const icOf = (p) => { const src = O.imgOf(p); return src ? imgTag(src) : `<span class="ic">${esc(CHEST_IC[p.name] || CHEST_IC[p.base] || O.iconOf(p))}</span>`; };
 
@@ -242,7 +298,7 @@
                 if (t === "chests") return chestItems();
                 if (!DATA) return [];
                 if (t === "wof") return DATA.wheels.map(w => ({ id: w.id, hero: w.hero, heroName: w.heroName, label: w.heroName, img: "images/thumbs/" + w.hero.toUpperCase() + ".jpg", title: "Wheel of Fortune: " + w.heroName, sub: "", rules: DATA.wofRules, steps: w.steps, wheel: { id: w.id, total: w.total, pity: 0, prizes: w.prizes } }));
-                return DATA.events.map(e => ({ id: e.id, img: EVENT_IMG[e.id] || null, ic: EVENT_IC[e.id] || "🎰", label: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), title: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), sub: e.sub, rules: e.rules, pityText: e.pityText, wheel: { id: e.id, total: e.total, pity: e.pity, prizes: e.prizes } }));
+                return DATA.events.map(e => ({ id: e.id, img: EVENT_IMG[e.id] || null, ic: EVENT_IC[e.id] || "🎰", label: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), title: e.name.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), sub: e.sub, rules: e.rules, pityText: e.pityText, heroes: e.heroes || null, wheel: { id: e.id, total: e.total, pity: e.pity, prizes: e.prizes } }));
             }
 
             function wheelSvg(w) {
@@ -281,7 +337,9 @@
                 const facts = [`<span class="od-fact">🎡 <b>${w.prizes.length}</b> prizes</span>`];
                 if (tab === "wof") facts.push(`<span class="od-fact">💎 <b>${num(PRICE.one)}</b> gems a spin · <b>${num(PRICE.ten)}</b> for ×10 — one prize, 10 times over</span>`, `<span class="od-fact">🧲 or 1 horseshoe a spin</span>`);
                 if (w.pity && g) facts.push(`<span class="od-fact">⭐ ${esc(g.name)} is <b>guaranteed every ${w.pity} spins</b></span>`);
-                let h = `<div class="od-card"><h2>${esc(cur.title)}</h2>${cur.sub ? `<p class="od-sub">${esc(cur.sub)}</p>` : ""}${whenLine(cur)}<div class="od-facts">${facts.join("")}</div>
+                const trio = cur.heroes && g ? `<div class="od-trio" aria-hidden="true">${cur.heroes.map(x => `<img src="${esc(heroImg(x))}" alt="" decoding="async">`).join("")}</div>` : "";
+                let h = `<div class="od-card${trio ? " od-trio-card" : ""}">${trio}<h2>${esc(cur.title)}</h2>${cur.sub ? `<p class="od-sub">${esc(cur.sub)}</p>` : ""}${whenLine(cur)}<div class="od-facts">${facts.join("")}</div>
+                    ${trio ? `<p class="od-trio-line">⭐ <b>${esc(baseOf(g))}</b> = one of these 3 mythic heroes, at random — <b>1 in 3</b> each: ${cur.heroes.map(x => esc(x.name)).join(" · ")}</p>` : ""}
                     <details><summary>📜 Rules</summary><ol>${(cur.rules || []).map(r => `<li>${esc(r.replace(/^\d+\.\s*/, ""))}</li>`).join("")}</ol></details></div>`;
                 h += `<div class="od-card"><div class="od-play"><div>${tab === "wof" ? `<div class="od-wheelbox"><span class="od-pin" aria-hidden="true"></span>${wheelSvg(w)}</div>
                     <p class="od-note">Every slice is drawn the same size — the chances are in the table below.</p>` : `${boardHtml(w)}<p class="od-note">Every prize has its own square — the chances are in the table below.</p>`}</div><div>
@@ -327,7 +385,8 @@
                     { id: "goldDraw", ic: "🃏", img: CARD_IMG, label: "Troops for gold", title: "🃏 Troops for gold", gold: CH.gold }];
             }
             const CARD_IMG = "images/chests/troop-card.webp"; // (the game's troop card, cut from the user's screenshot)
-            const freshChest = () => ({ got: {}, opened: 0, spent: 0, last: null, done: 0, stars: 1, draws: 0 });
+            // (🃏 troops for gold: from the card prices — 1★ 15,000 … — the cheap first draws are a new player's; the user, 2027-01-02)
+            const freshChest = () => ({ got: {}, opened: 0, spent: 0, last: null, done: cur && cur.gold ? goldTop() : 0, stars: 1, draws: 0 });
             // the draw to come (from 0): its price and card — before the last step it's set; from then on, the card you pick
             const goldNext = (k) => C.goldPlan(CH.gold, chs.done, k || 1, chs.stars);
             const goldTop = () => CH.gold.steps[CH.gold.steps.length - 1].n;
@@ -362,8 +421,8 @@
             function goldFacts() {
                 const S = CH.gold.steps, top = goldTop(), base = S.filter(s => s.n < top), cards = S.filter(s => s.n === top);
                 const first = base.filter(s => s.chest === base[0].chest).length;
-                return `<span class="od-fact">🪙 The 1st draw <b>${num(base[0].price)}</b> gold, then <b>+${num(base[1].price - base[0].price)}</b> each draw, up to <b>${num(base[base.length - 1].price)}</b> (the ${ord(top)})</span>
-                    <span class="od-fact">🃏 From the ${ord(top + 1)} draw on, you pick a card: ${cards.map(s => `<b>${s.stars}★</b> ${num(s.price)}`).join(" · ")}</span>
+                return `<span class="od-fact">🃏 Each draw, you pick a card: ${cards.map(s => `<b>${s.stars}★</b> ${num(s.price)}`).join(" · ")}</span>
+                    <span class="od-fact">🐣 A new player's first <b>${top}</b> draws are cheaper: <b>${num(base[0].price)}</b> gold, then <b>+${num(base[1].price - base[0].price)}</b> each draw, up to <b>${num(base[base.length - 1].price)}</b> — set "draws made already" to 0 to try them</span>
                     <span class="od-fact">★ = the troop's level · the first <b>${first}</b> draws give a common troop</span>`;
             }
             function goldPicker() {
@@ -479,7 +538,7 @@
             function lastHtml() {
                 if (!last) return "Tap 🎡 Spin to try it.";
                 if (last.many) return last.text;
-                return `🎉 ${esc(O.iconOf(last.prize))} ${esc(last.prize.name)}${last.pity ? ` <span class="pity">— ⭐ the guaranteed spin</span>` : ""}`;
+                return `🎉 ${esc(O.iconOf(last.prize))} ${esc(last.prize.name)}${last.hero ? ` → <b>${esc(last.hero)}</b>` : ""}${last.pity ? ` <span class="pity">— ⭐ the guaranteed spin</span>` : ""}`;
             }
             function statsHtml() {
                 const n = sp ? sp.spins : 0, w = cur.wheel, g = w.prizes.find(p => p.g);
@@ -518,7 +577,7 @@
                 $("calcOut").textContent = n > 0 ? O.chanceText(O.chanceAtLeastOne(cur.wheel, n)) : "—";
             }
 
-            function choose(it) { if (tab === "chests") { turn++; busy = false; cur = it; chs = freshChest(); return render(); } turn++; busy = false; cur = it; sp = O.spinner(it.wheel); tally = {}; last = null; rot = 0; boardAt = 0; gems = 0; render(); }
+            function choose(it) { closeWin(); if (tab === "chests") { turn++; busy = false; cur = it; chs = freshChest(); return render(); } turn++; busy = false; cur = it; sp = O.spinner(it.wheel); tally = {}; last = null; rot = 0; boardAt = 0; gems = 0; render(); }
 
             // spin: many results at once, the wheel turns to the last one
             function spin(how) {
@@ -540,6 +599,8 @@
                     else if (how === "g") last = { many: got.length, text: `⭐ ${esc(end.prize.name)} on spin <b>${num(got.length)}</b>${end.pity ? " (the guaranteed spin)" : ""}` };
                     else if (end.times > 1) last = { many: end.times, text: `🎉 ×${end.times}: ${esc(O.iconOf(end.prize))} ${esc(end.prize.name)} — 10 spins give one prize, 10 times over.` };
                     else last = { many: got.length, text: `🎉 ${num(got.length)} spins done — everything you got is in 🧮 Your total.` };
+                    const stars = tab === "wof" ? 0 : got.filter(r => r.i === gi).length;
+                    if (stars) { const picks = bigWin(end.i === gi ? end.prize : w.prizes[gi], stars); if (picks) { if (how === 1) last = Object.assign({}, end, { hero: picks.join(", ") }); else if (last && last.text) last.text += ` → <b>${esc(picks.join(", "))}</b>`; } }
                     paint();
                     document.querySelectorAll(".od-btns .od-btn").forEach(b => b.disabled = false);
                 };
@@ -560,6 +621,54 @@
                 el.addEventListener("transitionend", done, { once: true });
                 setTimeout(done, how === 1 ? 3500 : 600);
             }
+            /* ⭐ the grand prize, shown big: 👼😈 the 3 heroes light up in turn, slow down and stop on the one you got (a random one,
+               1 in 3 — the game's Elevate / Dread chest); 🗡️🛡️ 30 pieces drop in and count up (your pick of the two, as in the game);
+               ❄️ a hero prize pops up. n = how many ⭐ this spin / run gave. Returns the heroes got (or null). */
+            const heroImg = (x) => "images/" + x.id.toUpperCase() + ".jpg";
+            const baseOf = (p) => p.name.replace(/\s*x[\d,]+.*$/, "");
+            const GEAR_PICK = { Weapon: [["Absorption Hammer", "images/gear/hammer-of-devourment.jpg"], ["Mirage Glaive", "images/gear/mirage-glaive.jpg"]], Armor: [["Absorption Armor", "images/gear/armor-of-devourment.jpg"], ["Mirage Robe", "images/gear/mirage-garment.jpg"]] };
+            let winTimer = 0;
+            function bigWin(prize, n) {
+                const box = $("win"); if (!box || !cur) return null;
+                clearTimeout(winTimer);
+                const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                const gear = /^selection_\w*?(Armor|Weapon)_/.exec(prize.id), each = gear ? Number((/x([\d,]+)/.exec(prize.name) || [0, "1"])[1].replace(/,/g, "")) : 0;
+                let body = "", picks = null, name = "", sub = "";
+                if (cur.heroes) {
+                    picks = Array.from({ length: n }, () => cur.heroes[Math.floor(Math.random() * cur.heroes.length)]);
+                    body = `<div class="od-pick">${cur.heroes.map((x, i) => `<figure data-h="${i}"><img src="${esc(heroImg(x))}" alt=""><figcaption>${esc(x.name)}</figcaption></figure>`).join("")}</div>`;
+                    sub = `A random one of the 3 mythic heroes — 1 in 3 each${n > 1 ? ` · ${n} this time: ${picks.map(x => esc(x.name)).join(", ")}` : ""}`;
+                } else if (gear) {
+                    const opts = GEAR_PICK[gear[1]];
+                    body = `<div class="od-gear" id="winGear">${Array.from({ length: Math.min(30, each * n) }, (_, i) => `<img src="${esc(opts[0][1])}" alt="" style="animation-delay:${reduce ? 0 : i * 45}ms">`).join("")}</div>
+                        <b class="od-x">×<span id="winX">${reduce ? num(each * n) : 0}</span></b>
+                        <div class="od-choose" role="group" aria-label="Your pick">${opts.map(([t, src], i) => `<button type="button" class="${i ? "" : "on"}" data-gear="${esc(src)}"><img src="${esc(src)}" alt="">${esc(t)}</button>`).join("")}</div>`;
+                    name = `${num(each * n)} × ${gear[1] === "Weapon" ? "🗡️ weapon" : "🛡️ armor"}`;
+                    sub = `Your pick, as in the game: ${opts.map(o => o[0]).join(" or ")}${n > 1 ? ` · ${n} grand prizes this time` : ""}`;
+                } else {
+                    const src = O.imgOf(prize);
+                    body = src ? `<div class="od-one"><img src="${esc(src)}" alt=""></div>` : `<div class="od-one" style="display:grid;place-items:center;font-size:80px">${esc(O.iconOf(prize))}</div>`;
+                    name = esc(baseOf(prize)) + (n > 1 ? ` ×${n}` : ""); sub = "";
+                }
+                box.innerHTML = `<div class="od-win-box"><span class="od-rays-clip" aria-hidden="true"><span class="od-rays"></span></span><p class="od-win-h">⭐ GRAND PRIZE!</p>${body}<p class="od-win-name" id="winName">${name}</p><p class="od-win-sub">${sub}</p><button type="button" class="od-btn" id="winOk">Nice! ✓</button></div>`;
+                box.setAttribute("aria-label", "Grand prize: " + baseOf(prize));
+                box.hidden = false;
+                $("winOk").focus({ preventScroll: true });
+                if (cur.heroes) {
+                    const target = cur.heroes.indexOf(picks[0]), figs = [...box.querySelectorAll(".od-pick figure")];
+                    const land = () => { figs.forEach((f, i) => { f.classList.remove("on"); f.classList.toggle("chosen", i === target); f.classList.toggle("out", i !== target); }); $("winName").innerHTML = `${esc(baseOf(prize))}: <span style="color:#ffd75e">${esc(picks[0].name)}</span>!`; };
+                    if (reduce) land();
+                    else { const steps = 3 * 4 + target; let k = 0; const tick = () => { if (box.hidden) return; figs.forEach((f, i) => f.classList.toggle("on", i === k % 3)); if (k >= steps) return land(); k++; const f = k / steps; winTimer = setTimeout(tick, 70 + 330 * f * f * f); }; tick(); }
+                } else if (gear && !reduce) {
+                    const to = each * n, t0 = performance.now(), dur = Math.min(30, to) * 45 + 300;
+                    const run = () => { if (box.hidden || !$("winX")) return; const f = Math.min(1, (performance.now() - t0) / dur); $("winX").textContent = num(Math.round(to * f)); if (f < 1) requestAnimationFrame(run); };
+                    requestAnimationFrame(run);
+                }
+                return picks ? picks.map(x => x.name) : null;
+            }
+            function closeWin() { const box = $("win"); if (box && !box.hidden) { box.hidden = true; box.innerHTML = ""; clearTimeout(winTimer); } }
+            document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeWin(); });
+
             // 🎰 the light runs round the board (clockwise, as the game's), slowing down, and stops on the prize
             let boardAt = 0; // (where the light is: a place in O.RING)
             function runBoard(i, slow, mine, finish) {
@@ -581,6 +690,9 @@
             }
 
             document.addEventListener("click", (e) => {
+                if (e.target.closest("#winOk") || e.target.id === "win") { closeWin(); return; }
+                const gp = e.target.closest("[data-gear]");
+                if (gp) { gp.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === gp)); document.querySelectorAll("#winGear img").forEach(im => { im.src = gp.dataset.gear; }); return; }
                 const tb = e.target.closest(".tab-btn");
                 if (tb) { showTab(tb.dataset.tab); return; }
                 const chip = e.target.closest(".od-chip");
@@ -621,13 +733,28 @@
             }
             // 🎡 which Wheel of Fortune first: the one on now (🗓️ the admin's monthly calendar), else the one picked last time
             function defaultWheel() { if (onNow) return onNow; try { return localStorage.getItem("kih_wof_pick"); } catch (e) { return null; } }
+            /* 🎡 the wheel on now and each wheel's days: the Wheel of Fortune's turn (data/guide-tiles.json's wheel — the user, 2027-01-02:
+               "today is the first day of general … it should follow this order", 4 days each), then the admin's monthly calendar
+               on top (a 🎡 line there wins; 🎉 event lines) */
+            let ROT = null;
+            function rotWhen(day) {
+                const MP = window.MonthPlanCore, out = {}; if (!ROT || !MP || !MP.wheelAt) return { now: null, when: out };
+                const w = MP.wheelAt(ROT, day), byHero = (h) => DATA.wheels.find(x => x.hero === h);
+                for (const x of DATA.wheels) { const t = MP.wheelWhen(ROT, x.hero, day); if (t.now && t.now.from < ROT.from) t.now = null; if (t.now || t.next) out[x.id] = t; }
+                return { now: w && w.from >= ROT.from && byHero(w.hero) ? byHero(w.hero).id : null, when: out };
+            }
+            function applyPlans(plans, day) {
+                const R = rotWhen(day), planNow = O.wheelOnNow(DATA.wheels, plans, day);
+                // (a 🎡 line on today in the admin's calendar: that wheel's on, not the turn's)
+                if (planNow) for (const k in R.when) R.when[k] = { now: null, next: R.when[k].next };
+                onNow = planNow || R.now;
+                when = Object.assign(O.mergeWhen(R.when, O.whenOn(DATA.wheels.map(w => ({ id: w.id, name: w.heroName })), plans, day)), O.whenOn(DATA.events.map(e => ({ id: e.id, name: e.name })), plans, day));
+            }
             function loadOnNow() {
                 let A = null; try { A = window.parent !== window && window.parent.AppState; } catch (e) { A = null; }
-                if (!A || typeof A.getMonthPlans !== "function") return;
-                A.getMonthPlans().then(plans => {
-                    const day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // (the site's day, as the calendar's)
-                    onNow = O.wheelOnNow(DATA.wheels, plans, day);
-                    when = Object.assign(O.whenOn(DATA.wheels.map(w => ({ id: w.id, name: w.heroName })), plans, day), O.whenOn(DATA.events.map(e => ({ id: e.id, name: e.name })), plans, day));
+                const plansP = A && typeof A.getMonthPlans === "function" ? A.getMonthPlans().catch(() => []) : Promise.resolve([]);
+                Promise.all([plansP, tilesLoad]).then(([plans]) => {
+                    applyPlans(plans, O.gameDay(Date.now())); // (the game's day — it starts at 00:00 UTC, when a wheel changes)
                     if (!onNow) { if (!busy && tab !== "chests") render(); return; }
                     if (tab === "wof" && !userPicked && !location.hash && !(sp && sp.spins)) { const it = list("wof").find(x => x.id === onNow); if (it) choose(it); }
                     else if (!busy) render();
@@ -635,6 +762,7 @@
             }
 
             // 📦 the chests load beside the wheels (a missing chests file only stops the 📦 Chests tab)
+            const tilesLoad = fetch("data/guide-tiles.json").then(r => r.ok ? r.json() : null).then(t => { ROT = t && t.wheel || null; }).catch(() => { });
             const chestsLoad = fetch("data/chests.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(loadChests).catch(() => { });
             fetch("data/odds.json").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(async d => {
                 DATA = d;
@@ -643,7 +771,7 @@
                 loadOnNow();
             }).catch(() => { $("loadErr").hidden = false; });
 
-            window.OddsDebug = { state: () => ({ tab, cur, sp, tally, last, rot, busy, boardAt, gems, onNow }), showTab, spin, setOnNow: (plans, day) => { onNow = O.wheelOnNow(DATA.wheels, plans, day); when = Object.assign(O.whenOn(DATA.wheels.map(w => ({ id: w.id, name: w.heroName })), plans, day), O.whenOn(DATA.events.map(e => ({ id: e.id, name: e.name })), plans, day)); render(); return onNow; }, rand: (f) => { O.spinner = ((orig) => (w) => orig(w, f))(O.spinner); },
+            window.OddsDebug = { state: () => ({ tab, cur, sp, tally, last, rot, busy, boardAt, gems, onNow }), showTab, spin, setOnNow: (plans, day) => { applyPlans(plans, day); render(); return onNow; }, rand: (f) => { O.spinner = ((orig) => (w) => orig(w, f))(O.spinner); },
                 chest: { state: () => chs, open: (n) => openChest(n), draw: (n) => drawGold(n), data: () => CH, rand: (f) => { const o = C.openMany; C.openMany = (c, n) => o(c, n, f); } } };
         })();
     </script>

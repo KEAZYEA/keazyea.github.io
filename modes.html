@@ -59,6 +59,9 @@
         .md-body .md-see { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(255, 215, 94, 0.1); border: 1px solid rgba(255, 215, 94, 0.3); color: #fff3c4; font-size: 13.5px; font-weight: 700; }
         .md-good { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(76, 175, 80, 0.13); border: 1px solid rgba(76, 175, 80, 0.45); color: #e8ffe9; }
         .md-good b { color: #fff; }
+        .md-boss { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(200, 60, 90, 0.1); border-left: 4px solid rgba(200, 60, 90, 0.7); }
+        .md-boss > b { color: #fff; font-size: 15px; }
+        .md-boss ul { margin: 6px 0 0; padding-left: 18px; }
         .md-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0 2px; }
         .md-days span { padding: 6px 0; border-radius: 8px; text-align: center; font: 800 12px Arial, sans-serif; background: rgba(255, 255, 255, 0.05); color: #8a8aa8; }
         .md-days span.h { background: rgba(230, 120, 60, 0.35); color: #fff; }
@@ -95,6 +98,22 @@
         .calc input[type=number] { width: 92px; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #1a1a33; color: #fff; font: 700 15px Arial, sans-serif; }
         .calc-out { margin-top: 6px; line-height: 1.55; }
         .calc-out b { color: #ffd75e; }
+        .kp-lv { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .kp-lv label { font-weight: 700; color: #e6e6ff; margin: 0; }
+        .kp-lv output { font: 900 28px/1 Arial, sans-serif; color: #ffd75e; }
+        .kp-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+        .kp-row input[type=range] { flex: 1; min-width: 0; height: 34px; margin: 0; background: transparent; accent-color: #ffb43c; -webkit-appearance: none; appearance: none; cursor: pointer; }
+        .kp-row input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ffb43c var(--kp, 0%), #2a2a55 var(--kp, 0%)); }
+        .kp-row input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #ffb43c var(--kp, 0%), #2a2a55 var(--kp, 0%)); }
+        .kp-row input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; background: #ffd75e; border: 3px solid #1a1a33; box-shadow: 0 0 0 2px #ffb43c; }
+        .kp-row input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #ffd75e; border: 3px solid #1a1a33; box-shadow: 0 0 0 2px #ffb43c; }
+        .kp-row input[type=range]:focus-visible { outline: 2px solid #ffd75e; outline-offset: 2px; border-radius: 8px; }
+        .kp-ends { display: flex; justify-content: space-between; padding: 0 42px; font-size: 11px; color: #9a9acb; }
+        .kp-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-top: 8px; }
+        .kp-stat { padding: 8px 10px; border-radius: 10px; background: #1a1a33; border: 1px solid rgba(140, 160, 255, 0.25); min-width: 0; }
+        .kp-stat small { display: block; font-size: 11px; color: #b8b8e0; }
+        .kp-stat b { display: block; font: 900 18px/1.25 Arial, sans-serif; color: #ffd75e; white-space: nowrap; }
+        .kp-next { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: #c8c8ee; }
         .kp-step { width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(140, 160, 255, 0.4); background: #2a2a55; color: #fff; font: 900 18px/1 Arial, sans-serif; cursor: pointer; }
         .fx-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
         .fx-k, .fx-go { min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.4); background: #2a2a55; color: #fff; font: 800 13px Arial, sans-serif; cursor: pointer; }
@@ -190,6 +209,8 @@
                         <li>A clan has <b>one Leader</b>, Advisors and Members.</li>
                         <li><b>The Leader</b> changes the clan's settings and can promote, demote or remove anyone. The Leader can hand the job over (and becomes an Advisor) — and must, before leaving the clan.</li>
                         <li><b>Advisors</b> can remove players ranked below them. A removed player can join again later.</li>
+                        <li id="tipShare"><b>Share a formation</b> with your clan: tap <b>Share</b> on your formation and add a description — it goes into the clan chat, where clanmates tap <b>View</b> to see it. A formation needs a hero to be shared. Handy for showing what beats a Boss, or asking for help with a level.</li>
+                        <li>A member's <b>Weekly Activity</b> shows their Arena fights, Boss fights and the points they've put into the <b>Clan Chest</b> over the last 7 days.</li>
                     </ul>
                 </div></details>
 
@@ -339,12 +360,21 @@
                     <h3>⬆️ Merging troops</h3>
                     <ul><li>Drag a troop onto an <b>identical troop of the same level</b> to merge them into one of the next level.</li>
                         <li>Troops you don't need: drag them onto the <b>Archive</b> button to send them to the archive.</li></ul>
+                    <div class="md-good" id="tipMerge">💡 <b>Before you merge:</b>
+                        <ul><li>Merge only when <b>every square on your field is filled</b> and you have a <b>substitute</b> on the bench to fill the square the merge empties.</li>
+                            <li>Look at what takes that square. Merging two Tanks when there's <b>no other Tank on your bench</b> means a ranged troop ends up playing in their place — that can lose you the battle. Find a troop that does the <b>same job</b> first.</li>
+                            <li>Troops in the <b>Archive</b> don't show up in the <a href="#m-fusion" data-open="m-fusion">⚗️ Temple of Fusion</a>, and you can't merge them.</li></ul></div>
                     <h3>🦸 Heroes</h3>
                     <ul><li>Tap a hero during a battle to use its ability — the first time after <b>${B.heroCooldown} seconds</b>.</li>
                         <li>A <b>second hero</b> on the field and <b>×${B.speedX} speed</b> battles come from the <a href="#m-glory" data-open="m-glory">🛣️ Glory Road</a>.</li></ul>
+                    <div class="md-good" id="tipHeroes">💡 <b>The best ways to get heroes:</b> the <b>battle pass</b>, the <b>Clan Shop</b> (a legendary hero every day) and, now and then, the <b>Wheel of Fortune</b> — its hero x1 is yours for sure at <b>25 spins</b>.</div>
                     <h3>🪙 Gold from a battle</h3>
                     <p>The gold for defeated units has a top limit in each mode:</p>
                     ${table(["Mode", "$Most gold a battle"], [["Campaign", cap.campaign], ["Arena", cap.arena], ["Headhunt", cap.headHunt], ["Library", cap.library]].map(([n, v]) => `<tr><td>${n}</td><td class="n"><b>${num(v)}</b></td></tr>`))}
+                    <div class="md-good" id="tipGold">💡 <b>More gold from your battles:</b>
+                        <ul><li>After a battle that gives <b>more than 7,000 gold</b>, use a <b>×2 gold</b> multiplier and <b>watch the ad</b> — that's when they're worth the most.</li>
+                            <li>The gold is for the units you defeat — so pick opponents with <b>more units</b> on their field.</li>
+                            <li>Take <b>Baron Benua</b> (a rare hero): his <b>Gold Mark</b> "gives an additional reward for enemy heads" — extra gold for enemies defeated near him. Use him in <a href="#m-headhunt" data-open="m-headhunt">🎯 Headhunt</a> and other battles where you're there for the gold.</li></ul></div>
                     <ul><li>The idle chest fills up in <b>${B.idleChestHours} hours</b> (<b>${B.idleChestVipHours} hours</b> with VIP) — after that it stops filling, so open it at least that often.</li></ul>`;
             };
             // 🏟️ the trophies for a win or a loss, by how far apart the two ratings are (the game's +25 / −15 for an equal fight, on its 400-point scale)
@@ -391,12 +421,36 @@
                         <li>The <b>demo battle</b> costs <b>${B.demoGems} 💎</b>. It doesn't use up a try — but it gives no gold. Use it to test a formation.</li>
                         <li>The Boss gets stronger every time it levels up during the fight, and some troop and hero skills don't work on it.</li>
                         <li>Top 10, top 100 or top 1,000 at the end of the season: an avatar frame for <b>12 days</b>.</li></ul>
+                    <div class="md-good" id="tipBoss">💡 <b>Finding a formation that works on the Boss:</b>
+                        <ul><li>After a try, open the <b>Battle Report</b>: it shows which of your troops did the damage — keep those, and swap out the ones that did little.</li>
+                            <li>Look at what the <b>top players</b> of the Boss ranking are running, and copy what fits your troops.</li>
+                            <li>Test a new one in the <b>demo battle</b> first — it doesn't use up a try.</li></ul></div>
+                    <h3 id="bossTactics">⚔️ Boss by Boss</h3>
+                    <p class="md-note">From Keazyea's Boss videos — tested with one account's troops, so check yours in the demo battle.</p>
+                    <div class="md-boss"><b>🕷️ Ashira (Spider Queen)</b><ul>
+                        <li>Her spiders are the problem: after you press the <b>retreat</b> button, your melee troops walk back to kill them, and her poison lands first. <b>Storm Mistresses</b> teleport, so the spiders die sooner and your troops get back to her — <b>4</b> of them worked best (more did less).</li>
+                        <li><b>Imps</b> did more damage here than <b>Necromancers</b>.</li>
+                        <li>Hero: <b>Drake Terror of the Seas</b> did the most (his Ghost Ship makes enemies take more damage, from every troop). With mostly Undead troops and a high-level Bone Dragon, try <b>Bone Dragon</b> too.</li>
+                        <li>Equipment makes almost no difference on her.</li></ul></div>
+                    <div class="md-boss"><b>🐙 Dagon (Ancient Kraken)</b><ul>
+                        <li>Wear the <b>Mirage Robe + Mirage Glaive</b> — they added damage. The Absorption set doesn't help: it's only for reflected damage.</li>
+                        <li><b>Necromancers</b>: their skeletons make it less likely your troops get swallowed by his second skill. Add <b>Paladins</b> — their shields keep the skeletons alive — and place the Necromancers so the skeletons don't have to walk out in front. <b>Alchemists</b> heal.</li>
+                        <li>Use the <b>cannon</b> on his second and third skills, turn about; when it's still cooling down, let that skill land.</li>
+                        <li>Hero: <b>Drake Terror of the Seas</b> did the most, just ahead of Bone Dragon and Dragon Rider.</li></ul></div>
+                    <div class="md-boss"><b>🐉 Balthazar (Fire Dragon)</b><ul>
+                        <li>Press the <b>retreat</b> button on his first and second skills — not on the third: it can't be dodged, so keep hitting. In a long fight, keep saving the retreat for the second.</li>
+                        <li><b>Storm Mistresses</b> did more here than Lava Golems, Stone Golems or Necromancers.</li>
+                        <li><b>Cleric Tristan</b> heals <i>and</i> raises their attack — he did better than a healer alone.</li>
+                        <li>Where your hero stands matters: <b>Drake at the back</b> did more than Drake at the side.</li>
+                        <li>The Mirage set adds a little; the Absorption set adds nothing.</li></ul></div>
+                    <div class="md-good">💡 <b>Which hero?</b> It depends on its level and how many of your troops share its faction — <b>Bone Dragon</b> with lots of Undead (like Imps), <b>Dragon Rider</b> with lots of Humans (like Alchemists and Bonebreakers). Try each in the demo battle.</div>
                     <p class="md-see">👹 Each Boss's attacks at any level — <a href="troopsandheroes.html?tab=bosses" data-guide="bosses">👹 Bosses</a>.</p>`;
             };
             DRAW.headhunt = () => {
                 const X = G.headhunt;
                 return `<ul><li>Opens at <b>level ${X.opens}</b>. Normal and hard missions; new ones every <b>${dur(X.refreshSec)}</b>.</li>
                         <li>Up to <b>${num(X.goldCap)}</b> gold a battle — a good place to earn gold for new units.</li></ul>
+                    <div class="md-good" id="tipBaron">💡 <b>Take Baron Benua.</b> His <b>Gold Mark</b> gives extra gold for enemies defeated near him — the most useful hero in a mode you play for gold.</div>
                     <div class="md-good">💡 <b>Stack them:</b> tap <b>Play</b> on a mission, leave the match, and come back <b>7 h 45 min</b> later — just before the missions refresh (every ${dur(X.refreshSec)}) — so you've got them lined up. Then take the free <b>${X.midas.demoMin}-minute ${esc(X.midas.name)}</b>: ×${X.midas.x} coins without watching ads, so you get the most gold from all of them with no ads.</div>
                     <h3>🎁 Rewards for hard missions done</h3>
                     ${table(["#Missions", "Reward"], X.steps.map(s => `<tr><td class="n"><b>${s.at}</b></td><td>${esc(rwText(s.r))}</td></tr>`))}`;
@@ -509,13 +563,15 @@
             const coinAmt = (t, n) => `<span class="cn">${t ? coinImg(t) : TOKEN_IMG}<b>${n}</b></span>`; // (0 = tokens)
             const shopWhat = (it) => it.k === "cur" ? `${esc(it.what)} ×${num(it.c)}` : it.k === "troop" || it.k === "hero" ? `<img class="mini" src="${pic(it.troop || it.hero)}" alt="">${esc(it.what)}${it.lv ? ` (level ${it.lv})` : ""}` : `🎁 ${esc(it.what)} (random)`;
             const shopLim = (it) => it.limit ? `${it.limit}${it.perDay ? " a day" : ""}` : "no limit";
-            // 🦸 the Clan Shop's loop from today: [{ hero | null, when: "Today" / "Tomorrow" / "Sat 3 Jan", today }] — the shop's day starts at 00:00 UTC
+            // 🦸 the Clan Shop's hero from today: [{ hero, when: "Today" / "Tomorrow" / "Sat 3 Jan", today }] — the shop's day starts at 00:00 UTC.
+            // A hero every day, 7 in turn (the user, 2027-01-02: "clan shop has a hero everyday"; the game's offerClan list has the shop's usual items
+            // as well as the 7 heroes — the usual items are there every day, so they aren't a day of their own; 1 Jan 2027 = Morgrane)
             const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MONN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
             function heroLoop(C, now) {
                 const N = C.loop.length, today = Math.floor((now || Date.now()) / 864e5), a = Math.floor(Date.parse(C.loopAnchor.day + "T00:00:00Z") / 864e5);
                 const at = (((C.loopAnchor.at + today - a) % N) + N) % N;
                 return Array.from({ length: N }, (_, k) => { const i = (at + k) % N, d = new Date((today + k) * 864e5);
-                    return { hero: C.loop[i] === null ? null : C.heroDays[C.loop[i]], today: k === 0, when: k === 0 ? "Today" : k === 1 ? "Tomorrow" : `${DAYN[d.getUTCDay()]} ${d.getUTCDate()} ${MONN[d.getUTCMonth()]}` }; });
+                    return { hero: C.heroDays[C.loop[i]], today: k === 0, when: k === 0 ? "Today" : k === 1 ? "Tomorrow" : `${DAYN[d.getUTCDay()]} ${d.getUTCDate()} ${MONN[d.getUTCMonth()]}` }; });
             }
             // 🪙 a Clan Hunt's / Clash's tokens → clan coins: +5% a rank after the 1st (up to 15), the coins' tier by rank, then a bonus by rank
             // (the user's mails, 2027-01-01: a Clan Hunt, 18,000 at rank 10 → 26,100 + a 1,750 bonus; a Clan Clash, 18,000 at rank 11 → 27,000 + a 1,980 bonus — the only rank bonuses seen so far)
@@ -531,18 +587,21 @@
                     <h3>🛍️ What it sells</h3>` +
                     table(["Item", "$Price", "#Rank", "Limit"], C.shop.slice().sort((a, b) => a.rank - b.rank || a.price - b.price).map(it => `<tr><td>${shopWhat(it)}</td><td class="n">${COIN[it.cur] ? coinAmt(COIN[it.cur], num(it.price)) : `<b>${num(it.price)}</b> 🪙`}</td><td class="n">${it.rank}</td><td>${shopLim(it)}</td></tr>`)) +
                     `<h3>🦸 The Clan Shop's legendary hero — a different one each day</h3>
-                    <p>From clan rank <b>${C.heroDays[0].rank}</b>, the Clan Shop sells one legendary hero for ${coinAmt(COIN[C.heroDays[0].cur], num(C.heroDays[0].price))} (${shopLim(C.heroDays[0])}) — which hero changes every day. The shop goes round <b>${C.loop.length} days</b> — one day with no hero, then these ${C.heroDays.length}, one a day — and starts again:</p>
-                    <div class="rw-list" id="heroDays">${heroLoop(C).map(d => d.hero ? `<div class="rw${d.today ? " today" : ""}"><img src="${pic(d.hero.hero)}" alt="" loading="lazy" decoding="async"><span>${esc(d.hero.what)}<small>${d.when}</small></span></div>` : `<div class="rw${d.today ? " today" : ""}"><span class="rw-ic">🛒</span><span>No hero<small>${d.when}</small></span></div>`).join("")}</div>
+                    <p>From clan rank <b>${C.heroDays[0].rank}</b>, the Clan Shop sells one legendary hero for ${coinAmt(COIN[C.heroDays[0].cur], num(C.heroDays[0].price))} (${shopLim(C.heroDays[0])}) — which hero changes every day. There's a hero every day: these <b>${C.loop.length}</b>, one a day, then it starts again:</p>
+                    <div class="rw-list" id="heroDays">${heroLoop(C).map(d => `<div class="rw${d.today ? " today" : ""}"><img src="${pic(d.hero.hero)}" alt="" loading="lazy" decoding="async"><span>${esc(d.hero.what)}<small>${d.when}</small></span></div>`).join("")}</div>
                     <h3>📈 Clan ranks</h3>` +
                     table(["#Rank", "$Clan rating", "Clan coins"], C.ranks.map(r => `<tr><td class="n"><b>${r.rank}</b></td><td class="n">${num(r.need)}</td><td><span class="cn">${coinImg(coinTier(r.rank))}Tier ${coinTier(r.rank)}</span> · +${coinPct(r.rank)}%</td></tr>`)) +
                     `<p class="md-note">Clan coins: +5% for each rank after the 1st, up to rank 15.</p>`;
             };
             DRAW.keeper = () => {
-                const K = G.clans.keeper, L = K.levels, pick = L.filter(l => l.lv === 1 || l.lv % 25 === 0);
+                const L = G.clans.keeper.levels;
                 return `<ul><li>He levels up as your army damages him: from <b>level 1</b> (${num(L[0].gold)} gold) to <b>level ${L[L.length - 1].lv}</b> (${num(L[L.length - 1].gold)} gold).</li></ul>
-                    <div class="calc" id="keeperCalc"><label>Level <button type="button" class="kp-step" data-kp="-1" aria-label="One level down">−</button><input type="number" id="kpLv" value="50" min="1" max="${L.length}" inputmode="numeric"><button type="button" class="kp-step" data-kp="1" aria-label="One level up">＋</button></label><div class="calc-out" id="kpOut" aria-live="polite"></div></div>
-                    ${table(["#Level", "$Damage to reach it", "$Gold"], pick.map(l => `<tr><td class="n"><b>${l.lv}</b></td><td class="n">${num(l.dmg)}</td><td class="n"><b>${num(l.gold)}</b></td></tr>`))}
-                    ${fold(`📋 All ${L.length} levels`, table(["#Level", "$Damage to reach it", "$Gold"], L.map(l => `<tr><td class="n"><b>${l.lv}</b></td><td class="n">${num(l.dmg)}</td><td class="n">${num(l.gold)}</td></tr>`)))}`;
+                    <div class="calc kp" id="keeperCalc">
+                        <div class="kp-lv"><label for="kpLv">💰 Gold Keeper level</label><output id="kpNum" for="kpLv">50</output></div>
+                        <div class="kp-row"><button type="button" class="kp-step" data-kp="-1" aria-label="One level down">−</button><input type="range" id="kpLv" value="50" min="1" max="${L.length}" step="1"><button type="button" class="kp-step" data-kp="1" aria-label="One level up">＋</button></div>
+                        <div class="kp-ends" aria-hidden="true"><span>1</span><span>${L.length}</span></div>
+                        <div class="kp-out" id="kpOut" aria-live="polite"></div>
+                    </div>`;
             };
             DRAW.clanChest = () => `<ul><li>Opening it is like an <b>Epic Chest</b>: <b>${G.clans.chest.troop}%</b> an epic or legendary troop, <b>${G.clans.chest.hero}%</b> a hero (rare, epic or legendary).</li></ul>
                 <p class="md-see">📦 Open some to try it — <a href="odds.html#chests" data-guide="odds">🎡 Spin odds → 📦 Chests</a>.</p>`;
@@ -569,11 +628,15 @@
                 $("fxRes").innerHTML = `<div class="fx-got"><img src="${pic(id)}" alt=""><span>🎉 <b>${esc(T[id] ? T[id].name : id)}</b> — level <b>${got}</b>${got > o.lv ? " ⭐ the lucky one!" : ""}<small>This fusion: ${num(o.cost)} ${P.cur === "Gold" ? "🪙" : "💎"}</small></span></div>
                     <p class="md-note">Which ${nx} troop comes out is random${(ban => ban.length ? ` (never ${ban.join(", ")})` : "")(F.banned.filter(b => F.troops[nx].includes(b)).map(b => esc(T[b] ? T[b].name : b)))}; the game doesn't show if some are likelier, so this trial picks any of them. Tap ⚗️ Fuse again to try these 3 again.</p>`;
             }
-            // 💰 the Gold Keeper at the level typed (or stepped with − ＋): the damage to get him there and the gold
+            // 💰 the Gold Keeper at the level on the slider (or stepped with − ＋): his gold and the damage to get him there
             function paintKeeper() {
                 const L = G.clans.keeper.levels, i = $("kpLv"); if (!i) return;
                 const lv = Math.max(1, Math.min(L.length, Math.floor(Number(i.value) || 1))), l = L[lv - 1];
-                $("kpOut").innerHTML = `Level <b>${lv}</b>: <b>${num(l.gold)}</b> gold — reached at <b>${num(l.dmg)}</b> damage.${lv < L.length ? ` The next level (${lv + 1}): ${num(L[lv].gold)} gold at ${num(L[lv].dmg)} damage.` : " That's his top level."}`;
+                i.value = lv; i.style.setProperty("--kp", ((lv - 1) / (L.length - 1) * 100).toFixed(2) + "%");
+                i.setAttribute("aria-valuetext", `Level ${lv}: ${num(l.gold)} gold`);
+                $("kpNum").textContent = lv;
+                $("kpOut").innerHTML = `<div class="kp-stat"><small>🪙 Gold</small><b>${num(l.gold)}</b></div><div class="kp-stat"><small>⚔️ Damage to reach it</small><b>${num(l.dmg)}</b></div>` +
+                    `<p class="kp-next">${lv < L.length ? `Next, level ${lv + 1}: ${num(L[lv].gold)} gold at ${num(L[lv].dmg)} damage.` : "That's his top level."}</p>`;
             }
             function paintCoins() {
                 const t = $("ccTok"), r = $("ccRank"); if (!t) return;
@@ -595,7 +658,7 @@
             /* 🎟️ every pass: pick a kind, then a pass — what each row gives in all, then level by level */
             const KINDS = [["season", "⚔️ Battle passes"], ["arena", "🏟️ Arena"], ["event", "🎰 Event wheels"], ["tower", "🗼 Challenge Tower"]];
             let ppKind = "season", ppId = null;
-            const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+            const today = () => new Date().toISOString().slice(0, 10); // (the game's day: it resets at 00:00 UTC)
             const nowPass = () => (G.seasonSchedule.find(s => s.from <= today() && today() <= s.to) || {}).pass;
             const dayText = (d) => { const [y, m, dd] = d.split("-").map(Number); return dd + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]; };
             DRAW.passes = () => `<h3>🎡 Wheels</h3>

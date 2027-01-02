@@ -749,6 +749,20 @@
    "name": "Awakening the Heavens",
    "sub": "Trio of Elevates",
    "pity": 100,
+   "heroes": [
+    {
+     "id": "elevateTank",
+     "name": "Remus the Indestructible"
+    },
+    {
+     "id": "elevateArcher",
+     "name": "Atreya, Hand of Vengeance"
+    },
+    {
+     "id": "elevateSupport",
+     "name": "Calyra, Celestial Healer"
+    }
+   ],
    "pityText": "Attempts to gain guaranteed ELEVATE",
    "rules": [
     "1. The event lasts 7 days.",
@@ -863,6 +877,20 @@
    "name": "Awakening the Abyss",
    "sub": "Dreads Trio",
    "pity": 100,
+   "heroes": [
+    {
+     "id": "demonTank",
+     "name": "Brutallus the Terrorbringer"
+    },
+    {
+     "id": "demonFat",
+     "name": "Herald of Flame Harkon"
+    },
+    {
+     "id": "demonMage",
+     "name": "Fire Fury Xana"
+    }
+   ],
    "pityText": "Attempts to get a guaranteed Dread",
    "rules": [
     "1. The event lasts 7 days.",

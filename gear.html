@@ -58,6 +58,15 @@
         .gr-pc b { padding: 8px 10px 0; font-size: 15px; line-height: 1.2; }
         .gr-pc small { padding: 2px 10px 9px; color: #b8b8d8; font-size: 12px; font-weight: 700; }
         .gr-pc small em { font-style: normal; color: #ffd75e; }
+        .gr-pc .gr-go { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; background: rgba(255, 170, 80, 0.16); border-top: 1px solid rgba(255, 170, 80, 0.35); color: #ffd9a8; font-size: 12.5px; font-weight: 800; }
+        .gr-pc .gr-go i { font-style: normal; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #ffb454; color: #1a1300; font-size: 14px; line-height: 1; }
+        .gr-pc:hover .gr-go, .gr-pc:focus-visible .gr-go { background: rgba(255, 170, 80, 0.3); }
+        .gr-pc:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
+        .gr-pc .gr-go { white-space: nowrap; }
+        @media (max-width: 360px) { .gr-pc .gr-go { padding: 8px 8px; font-size: 11.5px; } .gr-pc .gr-go i { width: auto; height: auto; background: none; color: #ffb454; font-size: 15px; } }
+        .gr-tip { margin: 10px 0 0; padding: 9px 12px; border-radius: 12px; background: rgba(81, 207, 102, 0.1); border: 1px solid rgba(81, 207, 102, 0.4); color: #dcffe4; font-size: 13.5px; line-height: 1.5; }
+        .gr-tip b { color: #9cf5ae; }
+        .gr-plain { margin: 8px 0 0; padding: 9px 12px; border-radius: 12px; background: rgba(108, 140, 255, 0.12); border: 1px solid rgba(140, 160, 255, 0.35); color: #e4e8ff; font-size: 13.5px; line-height: 1.5; }
         .gr-backbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 6px 0 2px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(140, 160, 255, 0.3);
             background: #fff; color: #111; font: 800 14px Arial, sans-serif; cursor: pointer; }
         .gr-detail .gr-dh { display: flex; gap: 12px; align-items: center; }
@@ -191,10 +200,16 @@
                     <details><summary>📋 All ${g.levels.length} levels</summary><table class="gr-table"><thead><tr><th>Level</th><th>${esc(g.caption.replace(/ \(%\)$/, ""))}</th><th>Shards</th><th>Shards in all</th><th>Bonus</th></tr></thead><tbody>${g.levels.map((L, i) => { const q = G.pieceAt(g, i + 1);
                         return `<tr${q.lv === p.lv ? ' class="on"' : ""}><td>${q.lv}</td><td>${q.v}%</td><td>${G.num(q.shards)}</td><td>${G.num(q.total)}</td><td>+${G.pctText(q.own)}</td></tr>`; }).join("")}</tbody></table></details></div>`;
             }
+            const PLAIN = {
+                reflectArmor: (v) => `In plain words: your 🛡️ Tanks — and the unit standing right behind each one in your formation — take <b>${v}% less damage from reflected damage</b> (damage that bounces back when they hit a unit that reflects, like Steel Revenant's Spiked Armor). It doesn't raise their defence stat: the game's own stats call this number "Reflected Damage Decrease".`,
+                reflectWeapon: (v) => `In plain words: each time your 🛡️ Tanks (or the unit right behind one) take reflected damage, their next basic attack hits <b>${v}% harder</b>.`,
+                aoeArmor: (v) => `In plain words: your 🥷 Tricksters get a <b>${v}% chance</b> to dodge a basic attack that hits an area.`,
+                aoeWeapon: (v) => `In plain words: after a 🥷 Trickster dodges an area attack, its next basic attack hits <b>${v}% harder</b>.`
+            };
             function pieceOut(g, p) {
-                return `<p>${esc(p.text).replace(esc(String(p.v)) + "%", `<b>${p.v}%</b>`)}</p><div class="gr-facts"><span class="gr-fact">🧩 <b>${G.num(p.shards)}</b> shard${p.shards === 1 ? "" : "s"} for this level · <b>${G.num(p.total)}</b> in all</span><span class="gr-fact">📈 Ownership bonus <b>+${G.pctText(p.own)}</b></span></div>`;
+                return `<p>${esc(p.text).replace(esc(String(p.v)) + "%", `<b>${p.v}%</b>`)}</p>${PLAIN[g.id] ? `<p class="gr-plain">${PLAIN[g.id](p.v)}</p>` : ""}<div class="gr-facts"><span class="gr-fact">🧩 <b>${G.num(p.shards)}</b> shard${p.shards === 1 ? "" : "s"} for this level · <b>${G.num(p.total)}</b> in all</span><span class="gr-fact">📈 Ownership bonus <b>+${G.pctText(p.own)}</b></span></div>`;
             }
-            const cardOf = (g) => `<button type="button" class="gr-pc" data-open="${g.id}">${g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy" decoding="async">` : `<span class="gr-noimg">${g.slot === "Weapon" ? "⚔️" : "🛡️"}</span>`}<b>${esc(g.name)}</b><small>${esc(g.slot)}${gearLv[g.id] > 1 ? ` · <em>Level ${gearLv[g.id]}</em>` : ""}</small></button>`;
+            const cardOf = (g) => `<button type="button" class="gr-pc" data-open="${g.id}">${g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy" decoding="async">` : `<span class="gr-noimg">${g.slot === "Weapon" ? "⚔️" : "🛡️"}</span>`}<b>${esc(g.name)}</b><small>${esc(g.slot)}${gearLv[g.id] > 1 ? ` · <em>Level ${gearLv[g.id]}</em>` : ""}</small><span class="gr-go" aria-hidden="true">See all levels <i>›</i></span></button>`;
             function renderGear() {
                 if (openId) return renderPiece(D.gear.find(g => g.id === openId));
                 const set = (id) => D.gear.filter(g => g.set === id);
@@ -203,10 +218,12 @@
                 $("gearPage").innerHTML = `
                 <div class="gr-card" id="setAbsorb"><h2>🛡️ Absorption set</h2><p class="gr-sub">For your 🛡️ Tanks · against reflected damage</p>
                     <div class="gr-pcs">${absorb.map(cardOf).join("")}</div>
+                    <p class="gr-tip">💡 <b>Best as a complete set.</b> The Armor makes your Tanks take less reflected damage, and the Hammer turns each reflected hit they take into a harder next attack — so together your Tanks can keep hitting units that reflect damage, and hit them harder for it.</p>
                     ${more("absorbHelps", "💪 Who it helps", D.roles.Tank.length, `<p class="gr-sub">Your 🛡️ Tanks — and the units standing right behind them in your formation</p><div class="gr-chips">${D.roles.Tank.map(n => link(n)).join("")}</div>`)}
                     ${more("absorbVs", "🎯 Best against", D.reflect.length, `<p class="gr-sub">Damage that's reflected back at you</p><ul class="gr-vs">${D.reflect.map(r => `<li>${nameLink(r.name)} — ${esc(r.what)}: ${esc(r.note)}, <b>${esc(range(r.values))}</b>${r.by && r.values.length > 1 && r.by !== "level" ? ` <small>(by ${esc(r.by)})</small>` : ""}</li>`).join("")}</ul>`)}</div>
                 <div class="gr-card" id="setMirage"><h2>🌫️ Mirage set</h2><p class="gr-sub">For your 🥷 Tricksters · against attacks that hit an area</p>
                     <div class="gr-pcs">${mirage.map(cardOf).join("")}</div>
+                    <p class="gr-tip">💡 <b>Best as a complete set.</b> The Garment gives your Tricksters the chance to dodge area attacks, and the Glaive powers up their next attack after each dodge — so the Glaive does much more when the Garment is worn with it.</p>
                     ${more("mirageHelps", "💪 Who it helps", D.roles.Trickster.length, `<p class="gr-sub">Your 🥷 Tricksters</p><div class="gr-chips">${D.roles.Trickster.map(n => link(n)).join("")}</div>`)}
                     ${more("mirageVs", "🎯 Best against", D.aoe.length, `<p class="gr-sub">Basic attacks that hit an area</p><div class="gr-chips">${D.aoe.map(a => link(a.name, a.from > 1 ? ` <small>from level ${a.from}</small>` : "")).join("")}</div>`)}</div>
                 <p class="gr-where">🏟️ The equipment only works in Arena and Boss modes. Its ownership bonus counts even when it isn't equipped.</p>

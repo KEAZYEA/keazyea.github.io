@@ -177,6 +177,31 @@
         }
         return out;
     }
+    /* 🎡 two sets of days (the Wheel of Fortune's turn, the admin's calendar): on now = the calendar's, else the turn's;
+       next = whichever comes first (a far-off calendar line never hides the turn's nearer one) */
+    function mergeWhen(turn, plan) {
+        const out = {};
+        for (const id of new Set(Object.keys(turn || {}).concat(Object.keys(plan || {})))) {
+            const a = (turn || {})[id] || {}, b = (plan || {})[id] || {};
+            const next = [a.next, b.next].filter(Boolean).sort((x, y) => x.from < y.from ? -1 : x.from > y.from ? 1 : 0)[0] || null;
+            out[id] = { now: b.now || a.now || null, next };
+        }
+        return out;
+    }
 
-    return { totalOf, pctText, chanceAtLeastOne, chanceText, pick, spinner, shortCount, iconOf, imgOf, cellOf, RING, WOF_PRICE, gemsFor, sumPrizes, stepPrize, wheelOnNow, whenOn };
+    /* ⏳ how long till a wheel ends or starts (the user, 2027-01-02: "in spin odds, mention when they end how many days,
+       hours etc..."). The game's day starts at 00:00 UTC, so a line "1–4 Jan" runs from 00:00 UTC on the 1st till 00:00 UTC
+       on the 5th. dayStart("2027-01-05") → that time (ms); timeLeft(ms) → "3 days 5 h", "5 h 12 min", "12 min", or "" (past) */
+    const dayStart = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+    const dayEnd = (d) => dayStart(d) + 864e5;
+    function timeLeft(ms) {
+        if (!(ms > 0)) return "";
+        const min = Math.ceil(ms / 60e3), d = Math.floor(min / 1440), h = Math.floor(min % 1440 / 60), m = min % 60;
+        const s = (n, one) => `${n} ${one}${n === 1 || one !== "day" ? "" : "s"}`;
+        return d ? s(d, "day") + (h ? ` ${h} h` : "") : h ? `${h} h` + (m ? ` ${m} min` : "") : `${m} min`;
+    }
+    // the game's day for a time (UTC) — what the wheels' lines are in
+    const gameDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+    return { totalOf, pctText, chanceAtLeastOne, chanceText, pick, spinner, shortCount, iconOf, imgOf, cellOf, RING, WOF_PRICE, gemsFor, sumPrizes, stepPrize, wheelOnNow, whenOn, mergeWhen, dayStart, dayEnd, timeLeft, gameDay };
 });

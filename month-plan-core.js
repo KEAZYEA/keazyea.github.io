@@ -23,6 +23,7 @@
         { id: "bp", icon: "🎟️", name: "Battle pass", color: "#ffd75e" },
         { id: "boss", icon: "👹", name: "Boss battle", color: "#ff6b6b" },
         { id: "hunt", icon: "🏹", name: "Clan hunt", color: "#4fc3f7" },
+        { id: "clash", icon: "⚔️", name: "Clan clash", color: "#ffb74d" },
         { id: "event", icon: "🎉", name: "Event", color: "#b388ff" },
         { id: "wheel", icon: "🎡", name: "Wheel of Fortune", color: "#81c784" },
         { id: "arena", icon: "🏟️", name: "Arena pass", color: "#ff8a65" },
@@ -79,7 +80,8 @@
     /* 🎟️ the game's own dates for a month (data/guide-tiles.json — the user, 2026-12-31: "can u start building the passes …
        as in the calendar for dec and jan"): every battle pass on in the month (its title, its hero in the note) and every
        Library season. A pass's "to" there is the morning it ends — the next one starts that day — so here it's the day before.
-       Only these have dates in the game's data; Arena, event and tower passes, bosses and wheels are the admin's to add. */
+       Only these have dates in the game's data; Arena, event and tower passes, bosses and wheels are the admin's to add —
+       except 🎡 the Wheel of Fortune, whose turn the user gave (tiles.wheel, wheelAt): one line a wheel, from its first day on. */
     function gameItems(tiles, month) {
         if (!isMonth(month) || !tiles) return [];
         const first = dayMs(month + "-01"), last = dayMs(month + "-" + String(daysIn(month)).padStart(2, "0")), out = [];
@@ -90,11 +92,37 @@
         };
         for (const x of tiles.season || []) add("bp", x.title, x.from, x.to, x.hero ? "🦸 The hero: " + x.hero : "");
         for (const x of tiles.library || []) add("event", "📚 Library season", x.from, x.to, "A new season: new floors to climb and new rewards");
+        const W = tiles.wheel;
+        if (W) for (let d = first; d <= last;) {
+            const w = wheelAt(W, dayOf(d)); if (!w) break;
+            if (w.from >= W.from) add("wheel", w.name, w.from, addDays(w.to, 1), `🎡 Wheel of Fortune · the troop: ${w.troop} · ${w.name} x1 for sure at 25 spins`);
+            d = dayMs(w.to) + 864e5;
+        }
         // 🏟️ Arena seasons ("to" there is the last whole day already): the pass's name when it's known, else the season's number
         for (const x of tiles.arena || []) add("arena", x.title || "🏟️ Arena season " + x.season, x.from, dayOf(dayMs(x.to) + 864e5),
             x.title ? `🏟️ Season ${x.season} · the troop: ${x.unit}` : `🏟️ Season ${x.season} — its Arena pass is out when the season starts`);
         return out;
     }
+    /* 🎡 the Wheel of Fortune on a day (the user, 2027-01-02: "today is the first day of general", and the order — "it should
+       follow this order", each 4 days): W = { days, from, first, order: [{ hero, name, troop }] } → { hero, name, troop, i,
+       from, to } (the wheel's 4 days round that day), or null */
+    function wheelAt(W, day) {
+        if (!W || !Array.isArray(W.order) || !W.order.length || !(W.days > 0)) return null;
+        const t = dayMs(day), a = dayMs(W.from), at = W.order.findIndex(x => x && x.hero === W.first);
+        if (isNaN(t) || isNaN(a) || at < 0) return null;
+        const n = W.order.length, k = Math.floor(Math.round((t - a) / 864e5) / W.days), i = (((at + k) % n) + n) % n;
+        const from = dayOf(a + k * W.days * 864e5);
+        return { ...W.order[i], i, from, to: addDays(from, W.days - 1) };
+    }
+    // …and when a wheel (its hero) is on: { now: { from, to } | null, next: { from, to } | null } — next = its next turn
+    function wheelWhen(W, hero, day) {
+        const w = wheelAt(W, day); if (!w) return { now: null, next: null };
+        const now = w.hero === hero ? { from: w.from, to: w.to } : null;
+        let d = addDays(w.to, 1), next = null;
+        for (let k = 0; k <= W.order.length && !next; k++) { const x = wheelAt(W, d); if (x.hero === hero) next = { from: x.from, to: x.to }; d = addDays(x.to, 1); }
+        return { now, next };
+    }
+
     /* the game's lines added to what's there (one already there — same kind, name and first day — isn't added again), up to
        the month's limit → { items, added, skipped, full } */
     function addGameItems(items, game) {
@@ -177,6 +205,9 @@
     }
 
     // a local day ("2027-01-05") from this device's clock — only to ring today on the calendar
+    /* the game's day: Kingdom Clash resets at 00:00 UTC (the user, 2027-01-02), so "today" in the Guide's calendar is the UTC
+       date — not the phone's own (in Asia that would turn to tomorrow hours before the game does) */
+    const gameDay = (d) => (d || new Date()).toISOString().slice(0, 10);
     const localDay = (d) => { d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 
     // the pop-up with the month: ✖, a tap outside or Esc closes it (a tap in it is its alone)
@@ -200,5 +231,118 @@
         return { close, el: bg };
     }
 
-    return { KINDS, LIMITS, kindOf, esc, isMonth, dayMs, daysIn, monthName, nextMonth, clean, gameItems, addGameItems, rangeText, message, onDay, gridHtml, CSS, css, localDay, openSheet };
+    /* 📍 The 📖 Guide's calendar (2027-01-01, the user: "make the jan and feb the calendar as a proper calendar and that will
+       be the top of the guide and then there will be like u are here, and this shows all previous months + the current month
+       and the next month, this way people can know what is going on today e.g. clan clash, new tower mode, new pass etc, and
+       how long it last for"). */
+    const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const prevMonth = (m) => { const y = +m.slice(0, 4), n = +m.slice(5, 7); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, "0")}`; };
+    const addDays = (day, n) => dayOf(dayMs(day) + n * 864e5);
+    const daysBetween = (a, b) => Math.round((dayMs(b) - dayMs(a)) / 864e5);
+    // "Fri 1 Jan"
+    const dayText = (day) => { const t = dayMs(day), d = new Date(t); return `${WD[(d.getUTCDay() + 6) % 7]} ${d.getUTCDate()} ${SHORT[d.getUTCMonth()]}`; };
+    // ⚔️ a clan's week, the game's (🏹 Clan Hunts Monday to Wednesday, ⚔️ Clan Clashes Thursday to Sunday): the one a day is in
+    function clanWeek(day) {
+        const t = dayMs(day); if (isNaN(t)) return null;
+        const wd = (new Date(t).getUTCDay() + 6) % 7, mon = dayOf(t - wd * 864e5);
+        return wd < 3 ? { kind: "hunt", title: "Clan Hunt", from: mon, to: addDays(mon, 2), note: "Monday to Wednesday, every week", clan: true }
+            : { kind: "clash", title: "Clan Clash", from: addDays(mon, 3), to: addDays(mon, 6), note: "Thursday to Sunday, every week", clan: true };
+    }
+    /* a month's things: the admin's plan + the game's own dates (battle passes, Library and Arena seasons) that aren't in it
+       already; a battle pass, Arena season or 🎡 wheel with its troop's or hero's picture (feat) when the game's data names it */
+    function monthItems(month, plan, tiles) {
+        const own = plan && Array.isArray(plan.items) ? plan.items : [], order = (k) => KINDS.findIndex(x => x.id === k);
+        const pics = [].concat((tiles && tiles.season) || [], (tiles && tiles.arena) || []).filter(x => x && x.title && /^[A-Za-z0-9]+$/.test(x.feat || ""));
+        const wheels = ((tiles && tiles.wheel && tiles.wheel.order) || []).filter(x => x && x.name && /^[A-Za-z0-9]+$/.test(x.hero || ""));
+        return addGameItems(own, gameItems(tiles, month)).items.map(it => {
+            const p = (it.kind === "bp" || it.kind === "arena") && pics.find(x => line(x.title).toLowerCase() === line(it.title).toLowerCase());
+            // 🎡 a Wheel of Fortune turn: its hero's picture
+            const w = it.kind === "wheel" && wheels.find(x => line(x.name).toLowerCase() === line(it.title).toLowerCase());
+            return p ? { ...it, feat: p.feat } : w ? { ...it, feat: w.hero } : it;
+        }).sort((a, b) => a.from.localeCompare(b.from) || order(a.kind) - order(b.kind) || a.to.localeCompare(b.to));
+    }
+    // how long it's on for, from a day (its last day counted): "Last day today", "Ends tomorrow", "9 days left — till 16 Jan"
+    function leftText(it, day) {
+        const n = daysBetween(day, it.to) + 1;
+        return n <= 1 ? "Last day today" : n === 2 ? "Ends tomorrow" : `${n} days left — till ${dayText(it.to)}`;
+    }
+    // "Starts tomorrow", "Starts in 5 days — Wed 6 Jan"
+    function startText(it, day) {
+        const n = daysBetween(day, it.from);
+        return n === 1 ? `Starts tomorrow — ${dayText(it.from)}` : `Starts in ${n} days — ${dayText(it.from)}`;
+    }
+    // what's on a day: the clan's week first, then the things on — what started that day first (new), then what ends soonest
+    // (items: any months' — the same one twice is once)
+    function onNow(items, day) {
+        const seen = new Set(), key = (it) => it.kind + "|" + it.title + "|" + it.from;
+        const its = (items || []).filter(it => it.from <= day && day <= it.to && !seen.has(key(it)) && seen.add(key(it)));
+        its.sort((a, b) => (b.from === day) - (a.from === day) || a.to.localeCompare(b.to) || a.from.localeCompare(b.from));
+        return [clanWeek(day)].concat(its);
+    }
+    // what starts in the next few days (not the clan's weeks — they're every week)
+    function soon(items, day, within) {
+        const until = addDays(day, within || 14), seen = new Set(), key = (it) => it.kind + "|" + it.title + "|" + it.from;
+        return (items || []).filter(it => it.from > day && it.from <= until && !seen.has(key(it)) && seen.add(key(it))).sort((a, b) => a.from.localeCompare(b.from));
+    }
+    /* what a thing is, said (2027-01-02, the user: "also do indicate what it is battle pass, clan clash, arena etc"):
+       "Battle pass", "Arena", "Boss"… — not when its name says it already ("Clan Clash", "🏟️ Arena season 96") */
+    const TAGS = { bp: ["Battle pass", /\bpass\b/i], boss: ["Boss", /\bboss\b/i], hunt: ["Clan hunt", /\bhunt\b/i], clash: ["Clan clash", /\bclash\b/i],
+        event: ["Event", /\bevent\b/i], wheel: ["Wheel of Fortune", /\bwheel\b/i], arena: ["Arena", /\barena\b/i] };
+    const tagOf = (it) => { const t = TAGS[it && it.kind]; return t && !t[1].test(it.title) ? t[0] : ""; };
+    // one thing as a line: what it is, its sign and name, then how long (o.left: from a day; else its dates)
+    function lineHtml(it, o) {
+        const k = kindOf(it.kind) || kindOf("other");
+        return `<li class="kcal-it${it.clan ? " clan" : ""}" style="--k:${k.color}"><span class="kcal-ic" aria-hidden="true">${/^[A-Za-z0-9]+$/.test(it.feat || "") ? `<img src="images/thumbs/${it.feat.toUpperCase()}.jpg" alt="" loading="lazy" decoding="async">` : k.icon}</span><span class="kcal-tx">${tagOf(it) ? `<small class="kcal-kind">${esc(tagOf(it))}</small>` : ""}<b>${esc(it.title)}</b>`
+            + `<small class="kcal-left">${o && o.left && it.from === o.left && !it.clan ? "🆕 New today · " : ""}${esc(o && o.left ? leftText(it, o.left) : o && o.start ? startText(it, o.start) : rangeText(it.from, it.to))}</small>`
+            + (it.note ? `<small class="kcal-note">${esc(it.note)}</small>` : "") + `</span></li>`;
+    }
+    /* the month like a phone's calendar (2027-01-02, the user picked it over 4 other looks: "Phone calendar grid"): Monday
+       first, a box a day, each box listing what's on that day in short lines — ⚔️ Clash / 🏹 Hunt (the clan's week), the short
+       things (a Tower mode, a boss, a wheel), and a season (a battle pass, an Arena or Library season — 10 days or more) only on
+       the day it starts and the day it ends (not in every box); 3 lines at most, then "+n". Each kind its own colour; a
+       season's start solid, its end outlined with 🏁 (the user: "a different colour for a different event e.g. if season end
+       and season start u need to show different colour"). Today's date in a gold ring. The boxes are the buttons (tap: all
+       that's on, in a pop-up). */
+    const LONG = 10; // days or more: a season (the Calendar's seasons list)
+    const isLong = (it) => !it.clan && daysBetween(it.from, it.to) + 1 >= LONG;
+    // a line's solid colour, one each (white writing on it readable) — the kinds' own colours are light, for borders
+    const SOLID = { bp: "#a16207", boss: "#991b1b", hunt: "#2563eb", clash: "#ea580c", event: "#7c3aed", wheel: "#15803d", arena: "#db2777", other: "#475569" };
+    const solidOf = (kind) => SOLID[kind] || SOLID.other;
+    // a name's own sign split off ("🗼 Tower mode" → 🗼 + "Tower mode")
+    const ownSign = (t) => { const m = String(t).match(/^([\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u200D]+)\s*/u); return m ? [m[1], t.slice(m[0].length)] : [null, t]; };
+    const pad2 = (n) => String(n).padStart(2, "0");
+    /* a day's lines: [{ it, sign, name, text, start, end }] — EVERYTHING on that day (the user, 2027-01-02: "show everything inside the box,
+       not just a clash, where there is still arena, battle pass, an event"): the clan's week first, then the rest by kind, so a thing keeps
+       its row from day to day. start: its first day (a bright edge); end: its last day (outlined, 🏁) */
+    function dayLines(day, items) {
+        const cw = clanWeek(day), order = (k) => { const i = KINDS.findIndex(x => x.id === k); return i < 0 ? KINDS.length : i; };
+        const same = (it) => (it.kind === "hunt" || it.kind === "clash") && /^clan (hunt|clash)$/i.test(line(it.title));
+        const on = (items || []).filter(it => it.from <= day && day <= it.to && !same(it));
+        const by = (a, b) => order(a.kind) - order(b.kind) || a.from.localeCompare(b.from) || a.title.localeCompare(b.title);
+        const mk = (it, sign, name, start, end) => ({ it, sign, name, text: sign + " " + name, start: !!start, end: !!end });
+        const own = (it) => { const [sign, name] = ownSign(it.title); return [sign || (kindOf(it.kind) || kindOf("other")).icon, name]; };
+        return [cw.kind === "hunt" ? mk(cw, "🏹", "Hunt") : mk(cw, "⚔️", "Clash")] // (every week — no start / end marks)
+            .concat(on.sort(by).map(it => { const [sign, name] = own(it), end = it.to === day && it.from !== day; return mk(it, end ? "🏁" : sign, name, it.from === day, end); }));
+    }
+    function calendarHtml(month, items, o) {
+        o = o || {};
+        const n = daysIn(month), lead = (new Date(dayMs(month + "-01")).getUTCDay() + 6) % 7, max = o.lines || Infinity;
+        let cells = "";
+        for (let i = 0; i < lead; i++) cells += `<span class="kcal-day off" aria-hidden="true"></span>`;
+        for (let d = 1; d <= n; d++) {
+            const day = month + "-" + pad2(d), today = o.today === day, L = dayLines(day, items);
+            const on = (items || []).filter(it => it.from <= day && day <= it.to);
+            const label = `${dayText(day)}${today ? " — you are here" : ""}: ${[clanWeek(day)].concat(on).map(it => (kindOf(it.kind) || kindOf("other")).name + " " + it.title).join(", ")}`;
+            const shown = L.length > max ? L.slice(0, max - 1) : L;
+            cells += `<button type="button" class="kcal-day${today ? " today" : o.today && day < o.today ? " past" : ""}${o.sel === day ? " sel" : ""}" data-day="${day}" aria-label="${esc(label)}"${today ? ' aria-current="date"' : ""}>`
+                + `<span class="kcal-n">${d}</span><span class="kcal-evs" aria-hidden="true">${shown.map(x => `<span class="kcal-ev${x.end ? " end" : x.start ? " start" : ""}" style="--kb:${solidOf(x.it.kind)}"><i>${esc(x.sign)}</i>${esc(x.name)}</span>`).join("")}`
+                + (L.length > shown.length ? `<span class="kcal-more">+${L.length - shown.length}</span>` : "") + `</span></button>`;
+        }
+        const tail = (7 - (lead + n) % 7) % 7;
+        for (let i = 0; i < tail; i++) cells += `<span class="kcal-day off" aria-hidden="true"></span>`;
+        return `<div class="kcal-grid" role="group" aria-label="${esc(monthName(month))}">${WD.map(w => `<span class="kcal-wd">${w}</span>`).join("")}${cells}</div>`;
+    }
+
+    return { KINDS, LIMITS, kindOf, esc, isMonth, dayMs, daysIn, monthName, nextMonth, prevMonth, addDays, dayText, clean, gameItems, addGameItems, wheelAt, wheelWhen, rangeText, message, onDay, gridHtml, CSS, css, localDay, gameDay, openSheet,
+        clanWeek, monthItems, leftText, startText, onNow, soon, tagOf, lineHtml, isLong, dayLines, calendarHtml };
 });

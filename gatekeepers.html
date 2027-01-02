@@ -347,6 +347,11 @@
         .gift { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(111, 227, 154, 0.55); background: linear-gradient(120deg, rgba(111, 227, 154, 0.18), rgba(24, 21, 44, 0.95) 60%); }
         .gift .big { font-size: 2.2rem; line-height: 1; } .gift .mid { flex: 1; min-width: 150px; } .gift b { display: block; } .gift small { display: block; color: var(--dim); font-size: .74rem; margin-top: 2px; }
         .gift.got { opacity: .6; }
+        .gift.wait { border-color: #6fe39a; animation: giftGlow 1.3s ease-in-out infinite alternate; }
+        .gift.wait .big { animation: wobble 1.6s ease-in-out infinite; display: inline-block; }
+        .gift .btn { position: relative; } .gift .btn .dot { right: -7px; top: -8px; }
+        @keyframes giftGlow { from { box-shadow: 0 0 0 1px rgba(111, 227, 154, .4), 0 0 6px rgba(111, 227, 154, .3); } to { box-shadow: 0 0 0 2px #6fe39a, 0 0 20px rgba(111, 227, 154, .65); } }
+        @media (prefers-reduced-motion: reduce) { .gift.wait, .gift.wait .big { animation: none; } }
         .offer.unit { --c: var(--gold); border-color: var(--c); background: radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--c) 26%, transparent), var(--panel) 70%); }
         .offer.unit .art img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; border: 2px solid var(--c); }
         .offer .kind { color: var(--dim); font-size: .66rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; margin-top: -4px; text-align: center; }
@@ -596,7 +601,7 @@
     const nextStage = () => GK.STAGES.map((_, i) => i + 1).find(n => !me.stars[n]) || null;
     const firstOf = (L) => (L - 1) * GK.PER_LAND + 1;
     const landStars = (L) => { let t = 0; for (let n = firstOf(L); n < firstOf(L + 1); n++) t += me.stars[n] | 0; return t; };
-    const readyMissions = () => ["d", "w"].reduce((t, kind) => { const Q = me.q && me.q[kind]; if (!Q) return t; return t + GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0); }, 0);
+    const readyMissions = () => ["d", "w"].reduce((t, kind) => { const Q = me.q && me.q[kind]; if (!Q) return t; return t + GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0) + (kind === "d" && GK.giftReady(me, Date.now()) ? 1 : 0); }, 0); // (🎁 today's gift waits on top of the daily missions too)
     const squadUnits = () => (me.squad.length ? me.squad : GK.bestSquad(cat, me)).map(myUnit).filter(Boolean);
     function renderHome() {
         screen = "home"; document.body.classList.remove("playing");
@@ -813,10 +818,9 @@
     const offerName = (o) => (o.kind === "chest" ? esc(GK.CHESTS[o.t].name) : o.kind === "unit" ? esc(cat[o.k].name) : `✴️ ×${o.n}`);
     function renderShop(keepScroll) {
         screen = "shop"; document.body.classList.remove("playing");
-        const now = Date.now(), offers = GK.shopFor(me, now, cat), g = GK.giftFor(me), ready = GK.giftReady(me, now);
+        const now = Date.now(), offers = GK.shopFor(me, now, cat);
         show(`<div class="menu">${topBar("🛒 Shop", `New offers in ${untilSgDay()} · the same for everyone`)}
-            <div class="gift${ready ? "" : " got"}" id="gift"><span class="big">🎁</span><div class="mid"><b>Today's free gift</b><small>👑 ${fmt(g.crowns)} · ✴️ ${g.stones} — once a day${ready ? "" : ` · the next in ${untilSgDay()}`}</small></div>
-                <button type="button" class="btn${ready ? " go" : ""}" id="giftBtn"${ready ? "" : " disabled"}>${ready ? "🎁 Claim" : "✓ Claimed"}</button></div>
+            ${giftCard(false)}
             ${[offers.filter(o => o.kind !== "unit"), offers.filter(o => o.kind === "unit")].map((list, n) => (n && list.length ? `<div class="h2">🧙 Today's troop and hero</div>` : "") + `<div class="shop">${list.map(o => `<div class="offer${o.kind === "unit" ? " unit" : ""}${o.bought ? " sold" : ""}"${o.kind === "unit" ? ` style="--c:var(--${o.rarity})"` : ""}><div class="art">${offerArt(o)}</div>${o.kind === "chest" ? `<button type="button" class="info" data-odds="${esc(o.t)}" aria-label="What's in a ${esc(GK.CHESTS[o.t].name)}">ⓘ</button>` : o.kind === "unit" ? `<button type="button" class="info" data-missing="${esc(o.k)}" aria-label="About ${esc(cat[o.k].name)}">ⓘ</button>` : ""}
                 <b>${offerName(o)}</b>${o.kind === "unit" ? `<span class="kind">${RARITY[o.rarity]} ${o.type === "hero" ? "hero" : "troop"}${o.have ? " · you have it: XP for it" : ""}</span>` : ""}<button type="button" class="btn${!o.bought && me.crowns >= o.price ? " go" : ""}" data-buy="${o.i}"${o.bought ? " disabled" : ""}>${o.bought ? "✓ Bought" : `👑 ${fmt(o.price)}`}</button></div>`).join("")}</div>`).join("")}
             <div class="h2">🪙 → 👑</div>
@@ -827,11 +831,18 @@
         </div>`, keepScroll);
         $("cvN").oninput = cvUpd;
     }
+    /* 🎁 today's free gift — in the 🛒 shop, and on top of 📜 Missions → 📅 Daily (the user, 2027-01-02: "whne claiming the
+       dailies make the caim the free gift more obvios"): there it glows and has its own "!" while it's waiting */
+    function giftCard(inMissions) {
+        const g = GK.giftFor(me), ready = GK.giftReady(me, Date.now());
+        return `<div class="gift${ready ? (inMissions ? " wait" : "") : " got"}" id="gift"><span class="big">🎁</span><div class="mid"><b>Today's free gift${inMissions && ready ? " — yours to claim" : ""}</b><small>👑 ${fmt(g.crowns)} · ✴️ ${g.stones} — once a day${ready ? "" : ` · the next in ${untilSgDay()}`}</small></div>
+                <button type="button" class="btn${ready ? " go" : ""}" id="giftBtn"${ready ? "" : " disabled"}>${ready ? "🎁 Claim" : "✓ Claimed"}${ready && inMissions ? `<span class="dot red">!</span>` : ""}</button></div>`;
+    }
     const cvN = () => Math.max(1, Math.min(10000, parseInt($("cvN").value, 10) || 1));
     function cvUpd() { if ($("cvOut")) $("cvOut").textContent = fmt(cvN() * GK.TOKEN_CROWNS); }
     function claimGift() {
         if (!GK.giftReady(me, Date.now())) return;
-        busy(async () => { const r = await api("gkShop", { i: "gift" }); renderShop(true); toast(`🎁 👑 +${fmt(r.gift.crowns)} · ✴️ +${r.gift.stones}`); });
+        busy(async () => { const r = await api("gkShop", { i: "gift" }); if (screen === "missions") renderMissions(); else renderShop(true); toast(`🎁 👑 +${fmt(r.gift.crowns)} · ✴️ +${r.gift.stones}`); });
     }
     function buyOffer(i) {
         const o = GK.shopFor(me, Date.now(), cat).find(x => x.i === i); if (!o || o.bought) return;
@@ -877,10 +888,11 @@
         const Q = me.q[mtab], list = GK.missionsFor(mtab, Q.key), all = mtab === "d" ? GK.DAILY_ALL_PAY : GK.WEEKLY_ALL_PAY, got = Q.c.filter(Boolean).length;
         const dp = GK.dailyMissionPay(me), wp = GK.WEEKLY_MISSION_PAY;
         const payText = mtab === "d" ? `👑 ${fmt(dp.crowns)} · ✴️ ${dp.stones} · XP ${fmt(dp.xp)} for your squad · ✨ ${dp.stardust}` : `${GK.CHESTS[wp.chest].icon} ${GK.CHESTS[wp.chest].name} · ✨ ${wp.stardust}`;
-        const tabDot = (kind) => { const q = me.q[kind]; const n = GK.missionsFor(kind, q.key).filter((m, i) => !q.c[i] && q.p[i] >= m.n).length + (q.c.every(Boolean) && !q.all ? 1 : 0); return n ? `<span class="dot">${n}</span>` : ""; };
+        const tabDot = (kind) => { const q = me.q[kind]; const n = GK.missionsFor(kind, q.key).filter((m, i) => !q.c[i] && q.p[i] >= m.n).length + (q.c.every(Boolean) && !q.all ? 1 : 0) + (kind === "d" && GK.giftReady(me, Date.now()) ? 1 : 0); return n ? `<span class="dot">${n}</span>` : ""; };
         show(`<div class="menu">${topBar("📜 Missions", "The same for everyone — paid when you claim them")}
             <div class="tabs"><button type="button" class="tab${mtab === "d" ? " on" : ""}" data-mtab="d">📅 Daily${tabDot("d")}</button><button type="button" class="tab${mtab === "w" ? " on" : ""}" data-mtab="w">🗓️ Weekly${tabDot("w")}</button></div>
             <p class="resets">${mtab === "d" ? "New daily missions" : "New weekly missions"} in <b>${untilReset(mtab)}</b></p>
+            ${mtab === "d" ? giftCard(true) : ""}
             <div class="bigchest">${chestHtml(all.chest)}<div class="mid"><b>Claim all ${GK.MISSION_COUNT}: ${esc(GK.CHESTS[all.chest].name)}</b><small>+ ${siteText(all)} — to your account${LOCAL ? " (not in 🧪 practice)" : ""}</small><div class="bar"><i style="width:${100 * got / GK.MISSION_COUNT}%"></i><span>${got}/${GK.MISSION_COUNT}</span></div></div>
                 ${Q.all ? `<button type="button" class="btn" disabled>✓ Claimed</button>` : `<button type="button" class="btn go" id="allBtn"${got < GK.MISSION_COUNT ? " disabled" : ""}>🎁 Claim</button>`}</div>
             ${list.map((m, i) => { const M = GK.MISSIONS[m.k], p = Math.min(m.n, Q.p[i]), done = p >= m.n, c = Q.c[i];
@@ -1467,7 +1479,7 @@
         $("howBtn").onclick = () => { helpSheet(); $("sheetBg").dataset.stay = "1"; $("closeIt").onclick = () => pause(); };
         $("quitBtn").onclick = () => {
             sheet(`<h2>🏳️ Leave this match?</h2><p>You get <b>no rewards</b> for a match you leave — not even XP. Finishing it, even a defeat, pays something.</p>
-                <div class="row"><button type="button" class="btn" id="quitYes">🏳️ Leave</button><button type="button" class="btn go" id="quitNo">▶ Keep playing</button></div>`);
+                <div class="row"><button type="button" class="btn go" id="quitNo">▶ Keep playing</button><button type="button" class="btn" id="quitYes">🏳️ Leave</button></div>`);
             $("sheetBg").dataset.stay = "1";
             $("quitNo").onclick = resume;
             $("quitYes").onclick = async () => { const id = match && match.id; closeSheet(); leaveLevel(); if (id) { try { await api("gkQuit", { matchId: id }); } catch (e) { } renderHome(); } };
@@ -1534,7 +1546,7 @@
         if (!squadSel.length) squadSel = (me.squad.length ? me.squad : GK.bestSquad(cat, me)).slice();
         renderSquad();
     }
-    const readyMissionsOf = (kind) => { const Q = me.q && me.q[kind]; return Q ? GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0) : 0; };
+    const readyMissionsOf = (kind) => { const Q = me.q && me.q[kind]; return Q ? GK.missionsFor(kind, Q.key).filter((m, i) => !Q.c[i] && Q.p[i] >= m.n).length + (Q.c.every(Boolean) && !Q.all ? 1 : 0) + (kind === "d" && GK.giftReady(me, Date.now()) ? 1 : 0) : 0; };
     async function busy(fn) { if (busy.on) return; busy.on = true; try { await fn(); } catch (e) { toast(e.message); } finally { busy.on = false; } }
     $("app").addEventListener("click", (e) => {
         const t = e.target;

@@ -154,8 +154,8 @@ describe("🏟️ modes.html: drawn from the data, a guide (not the game's words
         const game = GAME.replace(/(\d),(\d{3})/g, "$1$2") + "\n" + JSON.stringify(GM);
         // (1,000 💎 for 10 spins: the user's, and odds-core.js's WOF_PRICE — checked above; the user's screenshots, 2027-01-01: the Temple's
         //  1+3+3 → 9 → 4,500 / 50% and the Clan Hunt mail's 18,000 → 26,100 + 1,750 = 27,850, +262 clan rating, the Clan Clash mail's 18,000 at rank 11 → 27,000 + 1,980 = 28,980,
-        //  +258 — checked in their own tests)
-        const SHOT = new Set(["1000", "9", "4500", "50", "3", "18000", "26100", "1750", "27850", "262", "45", "11", "27000", "1980", "28980", "258"]);
+        //  +258 — checked in their own tests; the user's gold tip, 2027-01-02: ×2 + the ad "if the level gives more thant 7000 gold" — also in their video)
+        const SHOT = new Set(["1000", "9", "4500", "50", "3", "18000", "26100", "1750", "27850", "262", "45", "11", "27000", "1980", "28980", "258", "7000"]);
         for (const n of nums) if (!SHOT.has(n)) assert.ok(new RegExp(`(^|[^\\d])${n}([^\\d]|$)`).test(game), `${n} isn't in the game's text or data`);
     });
     test("Open ▾ / Close ▴ on every part and every fold, so it's clear they open", () => {
@@ -263,8 +263,9 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
         const C = GM.clans;
         assert.deepEqual(C.shop.find(x => x.id === "clan_offer_gold"), { id: "clan_offer_gold", cur: "ClanCoinGrade1", price: 800, rank: 1, limit: 0, perDay: false, k: "cur", what: "🪙 Gold", c: 20000 });
         assert.deepEqual(C.shop.find(x => x.id === "clan_offer_gem"), { id: "clan_offer_gem", cur: "ClanCoinGrade2", price: 2000, rank: 5, limit: 1, perDay: true, k: "cur", what: "💎 Gems", c: 150 });
-        // (the user's Clan Store screenshot, 2027-01-01: everything but the gold is 1 a day — the Giant Toad, the Phoenix and the Epic Troop too)
-        assert.deepEqual(C.shop.filter(x => !(x.limit === 1 && x.perDay)).map(x => x.id), ["clan_offer_gold"]);
+        // (the user's Clan Store screenshot, 2027-01-01: everything but the gold is 1 a day — the Giant Toad and the Phoenix too; 2027-01-02: "the epic troop in clan u can open it twice a day")
+        assert.deepEqual(C.shop.filter(x => !(x.limit === 1 && x.perDay)).map(x => x.id), ["clan_offer_gold", "clan_chestOffer_EpicTroop"]);
+        assert.deepEqual([C.shop.find(x => x.id === "clan_chestOffer_EpicTroop").limit, C.shop.find(x => x.id === "clan_chestOffer_EpicTroop").perDay], [2, true]);
         assert.equal(C.shop.length, 8);
         assert.deepEqual(C.heroDays.map(h => h.what), ["Inquisitor Durand", "Plague Lord Morgrane", "Bumi the Dreamwalker", "Edelina, Queen of the Forest", "Firetamer Anavin", "Morgana the Dark Mage", "Drake Terror of the Seas"]);
         assert.ok(C.heroDays.every(h => h.price === 31000 && h.cur === "ClanCoinGrade3" && h.rank === 9));
@@ -275,7 +276,7 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
         for (let i = 1; i < C.ranks.length; i++) assert.ok(C.ranks[i].need > C.ranks[i - 1].need);
         assert.match(PAGE, /<div class="md-drawn" data-draw="clanShop">/);
     });
-    test("💰 Gold Keeper: 300 levels, 2,000 → 8,000 gold; no VIP line (not a real VIP setting)", () => {
+    test("💰 Gold Keeper: 300 levels, 2,000 → 8,000 gold on a slider (no 300-row list); no VIP line (not a real VIP setting)", () => {
         const L = GM.clans.keeper.levels;
         assert.equal(L.length, 300);
         assert.deepEqual([L[0], L[299]], [{ lv: 1, dmg: 0, gold: 2000 }, { lv: 300, dmg: 37556733, gold: 8000 }]);
@@ -283,7 +284,10 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
         // (the user, 2027-01-01: "vip i dont give extra timing … if its not there remove it" — only caption_vip_gold_keeper's text has it; VIP's rewards
         //  in subscriptions.json are auto-battles and gems, no Gold Keeper time)
         assert.doesNotMatch(src("keeper"), /VIP|extended summon|active for longer/);
-        assert.match(src("keeper"), /id="kpLv"/);
+        assert.match(src("keeper"), /<input type="range" id="kpLv" value="50" min="1" max="\$\{L\.length\}" step="1">/);
+        // (the user, 2027-01-02: "make it a slider, no one is going to look through all 300")
+        assert.doesNotMatch(src("keeper"), /All \$\{L\.length\} levels|table\(/);
+        assert.match(PAGE, /\$\("kpNum"\)\.textContent = lv;/);
     });
     test("🔁 revenge: up to 20 a day; 📦 the clan chest opens like an Epic Chest, with a link to try it", () => {
         assert.match(text("c-revenge"), /Revenge rewards: up to 20 a day/);
@@ -296,20 +300,27 @@ describe("🆕 the user's list (2026-12-31): idle chest, Arena, Expeditions, Lib
 
 describe("🆕 the user's list (2027-01-01)", () => {
     const loop = new Function(PAGE.match(/const DAYN = [\s\S]*?(?=\n            DRAW\.clanShop)/)[0] + "; return heroLoop;")();
-    test("🦸 the hero of the day: 1 January 2027 = Plague Lord Morgrane (the user's screenshot), then one a day; the 8th day of the loop has none", () => {
+    test("🦸 the hero of the day: 1 January 2027 = Plague Lord Morgrane (the user's screenshot), then one a day — a hero EVERY day, 7 in turn", () => {
+        // (the user, 2027-01-02: "clan shop has a hero everyday" — the game's offerClan list is the shop's usual items + the 7 heroes, a day each;
+        //  the usual items are on sale every day, so they're not a hero-less day: 7 days in turn, counted from 1 Jan 1970, puts Morgrane on 1 Jan 2027)
+        assert.deepEqual(GM.clans.loop, [0, 1, 2, 3, 4, 5, 6]);
+        assert.equal(GM.clans.rotationDays, 7);
+        assert.equal(GM.clans.heroDays[(Date.parse("2027-01-01T00:00:00Z") / 864e5) % 7].what, "Plague Lord Morgrane", "the anchor = the game's own count");
+        assert.doesNotMatch(src("clanShop"), /No hero|no hero/);
         const at = (d) => loop(GM.clans, Date.parse(d));
         const today = (d) => { const x = at(d)[0]; return x.hero ? x.hero.what : null; };
         assert.equal(today("2027-01-01T07:56:00Z"), "Plague Lord Morgrane");
         assert.equal(today("2027-01-01T23:59:00Z"), "Plague Lord Morgrane");
         assert.equal(today("2027-01-02T00:00:00Z"), "Bumi the Dreamwalker", "a new day at 00:00 UTC (the shop's \"Update in\")");
         assert.equal(today("2027-01-06T12:00:00Z"), "Drake Terror of the Seas");
-        assert.equal(today("2027-01-07T12:00:00Z"), null);
-        assert.equal(today("2027-01-08T12:00:00Z"), "Inquisitor Durand");
-        assert.equal(today("2027-01-09T12:00:00Z"), "Plague Lord Morgrane");
+        assert.equal(today("2027-01-07T12:00:00Z"), "Inquisitor Durand");
+        assert.equal(today("2027-01-08T12:00:00Z"), "Plague Lord Morgrane");
+        assert.equal(today("2027-01-09T12:00:00Z"), "Bumi the Dreamwalker");
+        for (let d = 0; d < 60; d++) assert.ok(today(new Date(Date.parse("2027-01-01T12:00:00Z") + d * 864e5).toISOString()), "a hero on day " + d);
         assert.equal(today("2026-12-31T12:00:00Z"), "Inquisitor Durand", "and backwards");
         const w = at("2027-01-01T07:56:00Z");
         assert.deepEqual(w.map(d => d.when).slice(0, 3), ["Today", "Tomorrow", "Sun 3 Jan"]);
-        assert.equal(w.length, 8); assert.ok(w[0].today && !w[1].today);
+        assert.equal(w.length, 7); assert.ok(w[0].today && !w[1].today);
     });
     test("🏟️ trophies over 4,000 turn into 👑 crowns at the end of the season", () => {
         assert.match(src("arena"), /Trophies above <b>\$\{num\(A\.over\)\}<\/b> are exchanged for <b>👑 crowns<\/b> at the end of the season/);
@@ -350,24 +361,26 @@ describe("📖 in the Kingdom Clash Guide", () => {
         assert.match(home, /<a class="kc-tile[^"]*" href="modes\.html#clans" data-kc="clans"[^>]*><span class="kc-ic">🛡️<\/span><b>Clans<\/b>/);
         assert.match(home, /<div class="home-page-content" id="page-modes">\s*<iframe data-src="modes\.html\?only=modes"/);
         assert.match(home, /<div class="home-page-content" id="page-clans">\s*<iframe data-src="modes\.html\?only=clans"/);
-        assert.match(home, /const GUIDE_PAGES = \["troops", "gear", "bonus", "odds", "modes", "clans", "tips"\];/);
-        // 10 tiles: 2 across on a phone (5 rows), 5 across on a computer (2 rows) — no gap at the end
-        assert.equal((home.match(/class="kc-tile[ "]/g) || []).length, 10);
-        assert.match(home, /@media \(min-width: 900px\) \{ \.kc-grid \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\);/);
+        assert.match(home, /const GUIDE_PAGES = \["calendar", "troops", "gear", "bonus", "odds", "modes", "clans", "tips"\];/);
+        // 🗓️ Calendar first, the whole row (2027-01-02: "make it the first tab they see since it's one of the daily things they may use"),
+        // then 8 tiles: 2 across on a phone (4 rows), 4 across on a computer (2 rows) — no gap at the end
+        assert.equal((home.match(/class="kc-tile[ "]/g) || []).length, 9);
+        assert.match(home, /<nav class="kc-grid" id="kcGrid" aria-label="Kingdom Clash Guide">\s*<a class="kc-tile kc-wide kc-emo" href="index\.html" data-kc="calendar" id="kcCalTile" data-emo="🗓️"/);
+        assert.match(home, /\.kc-tile\.kc-wide \{ grid-column: 1 \/ -1;/);
+        assert.match(home, /@media \(min-width: 900px\) \{ \.kc-grid \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
     });
     test("🖼️ a picture behind each tile that makes sense (the user: \"why is game mode showing swordsmaster … it dont make sense\"): units, a boss, a piece; the modes, clans and tips their own sign; the months the battle pass hero", () => {
         const tiles = [...home.matchAll(/class="kc-tile[^"]*"[^>]* data-kc="(\w+)"[^>]* style="--kc: [\d, ]+; --kc-bg: url\(([^)]+)\)"/g)].map(m => [m[1], m[2]]);
         assert.deepEqual(tiles, [["troops", "images/thumbs/DARKKNIGHT.jpg"], ["bosses", "images/thumbs/BOSSDRAGON.jpg"], ["gear", "images/gear/hammer-of-devourment.jpg"], ["bonus", "images/thumbs/GENERAL.jpg"], ["odds", "images/thumbs/ACCURATEMERIDA.jpg"]]);
         for (const [k, u] of tiles) assert.ok(fs.existsSync(path.join(ROOT, u)), k + ": " + u + " isn't there");
-        const emo = [...home.matchAll(/class="kc-tile kc-emo"[^>]* data-kc="(\w+)"[^>]* data-emo="([^"]+)"/g)].map(m => [m[1], m[2]]);
-        assert.deepEqual(emo, [["modes", "🏟️"], ["clans", "🛡️"], ["tips", "💡"], ["month", "🗓️"], ["nextMonth", "📅"]]);
+        const emo = [...home.matchAll(/class="kc-tile (?:kc-wide )?kc-emo"[^>]* data-kc="(\w+)"[^>]* data-emo="([^"]+)"/g)].map(m => [m[1], m[2]]);
+        assert.deepEqual(emo, [["calendar", "🗓️"], ["modes", "🏟️"], ["clans", "🛡️"], ["tips", "💡"]]);
+        assert.match(home, /if \(pass\) setTilePic\("kcCalTile", pass\.feat,/, "🗓️ the battle pass's hero behind the Calendar");
         assert.match(home, /\.kc-tile::before \{ content: ""; position: absolute;[^}]*background: var\(--kc-bg\)[^}]*opacity: 0\.5; pointer-events: none;/);
         assert.match(home, /\.kc-tile\.kc-emo::before \{ content: attr\(data-emo\); background: none;/);
         assert.match(home, /mask-image: linear-gradient\(to right, transparent, #000 60%\)/);
         assert.match(home, /\.kc-tile > \* \{ position: relative; z-index: 1; \}/); // (the words over the picture)
-        // 🗓️ this month = the battle pass on today; 📅 next = the one on the 1st; 🎡 = the Wheel of Fortune hero on today's calendar
-        assert.match(home, /const passOn = \(d\) => T && T\.season \? T\.season\.find\(x => x\.from <= d && d < x\.to\) : null;/);
-        assert.match(home, /if \(p0\) setTilePic\("kcMonth", p0\.feat,/); assert.match(home, /if \(p1\) setTilePic\("kcNext", p1\.feat,/);
+        // 🎡 = the Wheel of Fortune hero on today's calendar (the battle pass's hero: beside its line in the 📍 calendar now)
         assert.match(home, /if \(w\) \{ setTilePic\("kcOdds", w\.hero,/);
     });
     test("🎟️ data/guide-tiles.json: every battle pass in turn, back to back, each with its hero's picture — Dec 26 to Jan 16 Sound of the Forest (bard), then Storm of the Seas (Drake)", () => {
@@ -523,5 +536,57 @@ describe("🛡️ the game's clan coins (red shield, I / II / III) and gold toke
         assert.match(PAGE, /\$\("ccOut"\)\.innerHTML = `\$\{coinAmt\(o\.tier, num\(o\.coins\)\)\} Tier/);
         assert.match(PAGE, /<span class="md-ic"><img src="images\/clan\/coin-3\.webp" alt=""><\/span>/);
         for (const t of [1, 2, 3]) assert.match(PAGE, new RegExp(`<span class="cn"><img class="coin" src="images/clan/coin-${t}\\.webp" alt="">Tier ${t}</span></b>`));
+    });
+});
+
+describe("💡 the guide's tips (the user, 2027-01-02: \"this is a guide afterall\")", () => {
+    const vals = Object.values(EN).map(v => (typeof v === "string" ? v : JSON.stringify(v)));
+    const inGame = (t) => vals.some(v => v.includes(t));
+    test("🎓 merging: field full + a substitute; no Tank on the bench → a ranged troop plays instead; Archive troops: no fusion, no merging", () => {
+        const m = PAGE.match(/<div class="md-good" id="tipMerge">[\s\S]*?<\/div>/)[0];
+        assert.match(m, /every square on your field is filled<\/b> and you have a <b>substitute<\/b>/);
+        assert.match(m, /<b>no other Tank on your bench<\/b> means a ranged troop ends up playing in their place/);
+        assert.match(m, /Troops in the <b>Archive<\/b> don't show up in the <a href="#m-fusion" data-open="m-fusion">⚗️ Temple of Fusion<\/a>, and you can't merge them\./);
+    });
+    test("🦸 getting heroes (the user, 2027-01-02): the battle pass, the Clan Shop, and the Wheel of Fortune's hero x1 for sure at 25 spins — in 🦸 Heroes", () => {
+        const h = PAGE.match(/<div class="md-good" id="tipHeroes">[\s\S]*?<\/div>/)[0];
+        assert.match(h, /the <b>battle pass<\/b>, the <b>Clan Shop<\/b> \(a legendary hero every day\) and, now and then, the <b>Wheel of Fortune<\/b> — its hero x1 is yours for sure at <b>25 spins<\/b>/);
+        const odds = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "odds.json"), "utf8"));
+        for (const w of odds.wheels) assert.ok(w.steps.some(st => st.at === 25 && st.name === w.heroName + " x1"), w.heroName + ": x1 at 25 spins");
+        assert.match(PAGE, /the Clan Shop sells one legendary hero for/);
+        assert.ok(PAGE.indexOf('id="tipHeroes"') > PAGE.indexOf("×${B.speedX} speed") && PAGE.indexOf('id="tipHeroes"') - PAGE.indexOf("×${B.speedX} speed") < 400, "under 🦸 Heroes");
+    });
+    test("🪙 gold: ×2 + the ad over 7,000 gold; more units; Baron Benua's Gold Mark in the game's words — and in 🎯 Headhunt", () => {
+        const g = PAGE.match(/<div class="md-good" id="tipGold">[\s\S]*?<\/div>/)[0];
+        assert.match(g, /<b>more than 7,000 gold<\/b>, use a <b>×2 gold<\/b> multiplier and <b>watch the ad<\/b>/);
+        assert.match(g, /pick opponents with <b>more units<\/b>/);
+        const quote = g.match(/"(gives an additional reward for enemy heads)"/);
+        assert.ok(quote && inGame("G" + quote[1].slice(1)), "the game's own words for Gold Mark");
+        assert.ok(inGame("Baron Benua") && inGame("Gold Mark"));
+        assert.match(PAGE, /<div class="md-good" id="tipBaron">💡 <b>Take Baron Benua\.<\/b> His <b>Gold Mark<\/b>/);
+        assert.ok(PAGE.indexOf('id="tipBaron"') > PAGE.indexOf("DRAW.headhunt") && PAGE.indexOf('id="tipBaron"') < PAGE.indexOf("DRAW.conquests"), "in 🎯 Headhunt");
+    });
+    test("👹 Boss: the Battle Report, the top players, the demo battle", () => {
+        const b = PAGE.match(/<div class="md-good" id="tipBoss">[\s\S]*?<\/div>/)[0];
+        assert.ok(inGame("Battle Report"));
+        assert.match(b, /open the <b>Battle Report<\/b>: it shows which of your troops did the damage/);
+        assert.match(b, /<b>top players<\/b> of the Boss ranking/);
+        assert.match(b, /<b>demo battle<\/b> first — it doesn't use up a try/);
+    });
+    test("⚔️ Boss by Boss (the user: \"show the best formation against each bosses\" — from their videos): the game's names for every Boss, troop and hero", () => {
+        const a = PAGE.indexOf('<h3 id="bossTactics">'), z = PAGE.indexOf("Try each in the demo battle.</div>");
+        assert.ok(a > PAGE.indexOf("DRAW.hunt") && z > a && z < PAGE.indexOf("DRAW.headhunt"), "in 👹 Glorious Hunt");
+        const t = PAGE.slice(a, z);
+        assert.match(t, /From Keazyea's Boss videos — tested with one account's troops, so check yours in the demo battle\./);
+        for (const [boss, alias] of [["Ashira", "Spider Queen"], ["Dagon", "Ancient Kraken"], ["Balthazar", "Fire Dragon"]]) { assert.ok(t.includes(`${boss} (${alias})`), boss); assert.ok(inGame(alias), alias); assert.ok(fs.existsSync(path.join(ROOT, "units", "boss-" + boss.toLowerCase() + ".html")), boss + "'s page"); }
+        for (const n of ["Storm Mistresses", "Imp", "Necromancer", "Paladin", "Alchemist", "Drake Terror of the Seas", "Bone Dragon", "Dragon Rider", "Cleric Tristan", "Lava Golem", "Stone Golem", "Bonebreaker", "Mirage Glaive"]) assert.ok(inGame(n), n);
+        assert.match(t, /<b>4<\/b> of them worked best \(more did less\)/);
+        assert.match(t, /Press the <b>retreat<\/b> button on his first and second skills — not on the third: it can't be dodged/);
+        assert.match(t, /The Absorption set doesn't help: it's only for reflected damage\./);
+    });
+    test("👥 clans: share a formation (Share → a description → the chat → View; needs a hero); Weekly Activity", () => {
+        for (const t of ["You shared formation", "Add a description before sharing this formation with your clan", "View clan member's formation", "You can't share a formation without a hero", "Weekly Activity", "Statistics on points players have contributed to the clan chest over the last 7 days"]) assert.ok(inGame(t), t);
+        assert.match(PAGE, /<li id="tipShare"><b>Share a formation<\/b> with your clan: tap <b>Share<\/b> on your formation and add a description — it goes into the clan chat, where clanmates tap <b>View<\/b> to see it\. A formation needs a hero to be shared\./);
+        assert.match(PAGE, /<b>Weekly Activity<\/b> shows their Arena fights, Boss fights and the points they've put into the <b>Clan Chest<\/b> over the last 7 days/);
     });
 });
